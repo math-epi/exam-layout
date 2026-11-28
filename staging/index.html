@@ -621,7 +621,9 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
 </div>
 <div class="banner" id="saveWarn" hidden></div>
 <div class="banner" id="guide">
-  <b>用法：</b>左邊填題目，右邊看預覽；做好按上方「<b>列印 / 存檔</b>」，選「<b>編譯成 PDF（建議）</b>」；想之後接著改，就選「存成考卷檔」。
+  <b>用法：</b>題目和版型是分開的，可以先出題，也可以先選版型。<br>
+  左邊填題目，右邊看預覽；要換版型，按上方「<b>版型／範例</b>」，選「<b>只換版型（保留題目）</b>」，也可以再細部調整。<br>
+  完成後按「<b>列印 / 存檔</b>」，選「<b>編譯成 PDF（建議）</b>」；想之後接著改，就選「存成考卷檔」。
   <div class="tip" id="boxTipMain">想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。</div>
   <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--t-1e407c);font-weight:600">更多說明</summary>
   <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：上面看目前這一題的排版，下面選題型、用大畫面輸入；打完再回到工作台調整版面。</div>
@@ -794,7 +796,7 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='1.8';
-const APP_BUILD='2026-11-28 21:40';
+const APP_BUILD='2026-11-28 22:04';
 const APP_LOG=[
   {v:'1.8',items:[
     '答案卷版面可調整：選擇題、填充題各自一列幾格，非選擇與計算題的作答列數（全卷與單題）、作答框一列 1 或 2 個。',
