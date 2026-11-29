@@ -801,7 +801,7 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='1.9';
-const APP_BUILD='2026-11-29 13:23';
+const APP_BUILD='2026-11-29 13:40';
 const APP_LOG=[
   {v:'1.9',items:[
     '使用手冊：改寫「換版本、換瀏覽器或換電腦時，怎麼把考卷搬過去」的說明。',
@@ -810,6 +810,7 @@ const APP_LOG=[
     '工作台和使用手冊加上聯絡信箱 mathepi@mathedu.tw，操作上有問題可以來信。',
     '工作台下載的 main.tex 現在附有考卷資料，可以直接匯回來接著改（不含圖片；舊版下載的檔案沒有）。',
     '匯入其他 LaTeX 檔改成請你的 AI 協助辨識，做法和匯入 PDF 相同。',
+    '存檔畫面和存出的考卷檔、main.tex、zip 都加上提醒：檔案含答案，請勿提供給學生。',
   ]},
   {v:'1.8',items:[
     '「版型／範例」合併成一個視窗：每個版型可「只換版型（保留題目）」或載入空白卷、範例，附各頁縮圖（可放大看）。',
@@ -908,6 +909,9 @@ const APP_LOG=[
 ];
 /* 存成考卷檔時附上版號 */
 function projectJson(indent){return JSON.stringify(Object.assign({},S,{app:APP_VER}),null,indent);}
+/* 存出去的檔案都是打開就看得到答案：檔案裡和存檔畫面都要提醒 */
+const SECRET_NOTE='本檔含答案與詳解，請勿提供給學生。';
+function projectFile(indent){const st=JSON.parse(projectJson());delete st['注意'];return JSON.stringify(Object.assign({'注意':SECRET_NOTE},st),null,indent);}
 /* 有沒有「瀏覽器內編譯」（需要同目錄的 wasm/ 資料夾）：只有 GitHub版有；轉成 Claude版、單機版時改 false */
 const CAN_COMPILE=true;
 const AI_FIG_URL='https://claude.ai/artifact/56eVkXvhqNSSEhcP3tvxmn#fig-convert';  // Claude版的手繪圖轉向量圖專用頁
@@ -3334,7 +3338,7 @@ function renderOut(){
   tools.replaceChildren(h('span',{class:'hint'},'畫面顯示版本：'),ver,shown!==verOf()?h('span',{class:'hint',id:'pvVerNote'},`只切換畫面；預設輸出仍是${verName(verOf())}`):'');
   if(outTab==='tex'){
     const t=withVer(shown,genTex);
-    tools.append(h('button',{class:'btn small primary',type:'button',onclick:()=>copyText(texWithData(t),' main.tex')},'複製'),h('button',{class:'btn small',type:'button',onclick:()=>saveFile('main.tex',texWithData(t))},'下載 main.tex'));
+    tools.append(h('button',{class:'btn small primary',type:'button',onclick:()=>copyText(texWithData(t),' main.tex')},'複製'),h('button',{class:'btn small',type:'button',onclick:()=>saveFile('main.tex',texWithData(t))},'下載 main.tex'),h('span',{class:'hint',id:'texSecret'},'⚠ 含答案，請勿傳給學生'));
     main.replaceChildren(h('pre',{class:'code'},t));
   }else if(outTab==='cls'){
     tools.append(h('button',{class:'btn small primary',type:'button',onclick:()=>copyText(EXAM_CLS,' examsheet.cls')},'複製'),h('button',{class:'btn small',type:'button',onclick:()=>saveFile('examsheet.cls',EXAM_CLS)},'下載 examsheet.cls'));
@@ -6054,7 +6058,8 @@ function buildOverleafZip(ver){
   files.push({name:'main.tex',data:enc.encode(texWithData(ver?withVer(ver,genTex):genTex()))},{name:'examsheet.cls',data:enc.encode(EXAM_CLS)});
   const seen=new Set();
   S.sections.forEach(s=>s.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image'&&f.file&&!seen.has(f.file)){seen.add(f.file);const b=dataUrlBytes(f.data);if(b)files.push({name:f.file,data:b});}});}));
-  files.push({name:'exam-project.json',data:enc.encode(projectJson())});
+  files.push({name:'exam-project.json',data:enc.encode(projectFile())});
+  files.push({name:'注意_含答案請勿提供給學生.txt',data:enc.encode('這個 zip 裡的 main.tex 和 exam-project.json 含答案與詳解（選學生版下載也一樣），請勿提供給學生。\r\n要給學生的檔案，請提供學生版的 PDF。\r\n')});
   return makeZip(files);
 }
 function openSave(){
@@ -6091,7 +6096,7 @@ function openSave(){
     }catch(e){say('瀏覽器不讓這個頁面暫存資料，無法開啟編譯。',true);return;}
     window.open('wasm/compile.html','_blank');say('已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。');
   });
-  b3.addEventListener('click',async()=>{await saveFile('exam-project.json',projectJson(1));});
+  b3.addEventListener('click',async()=>{await saveFile('exam-project.json',projectFile(1));});
   /* 輸出前再看一次尚未處理的提醒：只告知、不阻擋 */
   const wc=compute();
   const wbox=wc.warns.length?h('div',{id:'saveWarns',class:'warns',style:'margin-bottom:8px'},
@@ -6103,6 +6108,7 @@ function openSave(){
   const body=h('div',{id:'saveBody',style:'flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 20px'},
     h('div',{id:'saveVerNote',style:'padding:7px 12px;margin-bottom:8px;border-radius:8px;background:var(--soft);font-size:13.5px'},'預設輸出版本：',h('b',{},verName(verOf())),pvVerOf()!==verOf()?`（右邊預覽目前看的是${verName(pvVerOf())}，不影響這裡）`:'','。要改預設，到「⚙ 設定」的「輸出與字型」。'),
     wbox,
+    h('div',{id:'saveSecret',role:'note',style:'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 存出的檔案含答案，請勿傳給學生。'),'考卷檔（.json）、main.tex、zip 打開就看得到答案與詳解，選學生版下載也一樣。要給學生請提供學生版的 PDF。'),
     h('div',{class:'hint'},(CAN_COMPILE?'要印出正式考卷，請用「編譯成 PDF」（或下載 Overleaf 專案）':'要印出正式考卷，請用「下載 Overleaf 專案」')+'；要之後接著改，存成「考卷檔」就夠了。「列印 / 另存 PDF」是備用，由瀏覽器排版，結果和 LaTeX 編譯有差異。'),
     CAN_COMPILE?row(bw,'用 XeLaTeX 直接在這個瀏覽器編譯成 PDF，排版與 Overleaf 完全相同，不需要 Overleaf 帳號。第一次使用要下載約 110 MB（約 1 分鐘），之後只要幾秒。編譯頁上方可以切換學生版、簡答版、詳解版。'):'',
     row(b0,'用瀏覽器內建的列印功能，可選版本（學生版／簡答版／詳解版）並預覽。【備用】由瀏覽器排版輸出，不是用 LaTeX 編譯，字型、行距、數學式和分頁可能和 LaTeX 編譯的結果不同。建議只在其他輸出方式不能用時使用。'),
@@ -6117,7 +6123,7 @@ function openSave(){
 }
 
 /* ================= 專案：新增、匯出、匯入、重設 ================= */
-function exportProject(){saveFile('exam-project.json',projectJson(1));}
+function exportProject(){saveFile('exam-project.json',projectFile(1));}
 function importProject(file){
   const bad=()=>flashMsg('這不是有效的考卷檔。',true);
   const load=txt=>{try{const st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;S=migrate(st);settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');}catch(e){bad();}};
@@ -6467,7 +6473,8 @@ async function texReadFiles(list){
    第一行的檢查碼記的是資料以上的內容，用來發現下載之後有沒有被改過。 */
 const TEXDATA_HEAD='% ===== 考卷排版工作台資料（匯回工作台用，請勿修改以下各行）=====';
 const texBodySum=s=>crc32(new TextEncoder().encode(s.replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').replace(/\n+$/,''))).toString(16);
-function texWithData(tex){
+function texWithData(src){
+  const tex='% ※ 注意：'+SECRET_NOTE+'（選學生版下載也一樣；要給學生請提供學生版 PDF）\n'+src;
   const st=JSON.parse(projectJson());
   (st.figs||[]).forEach(f=>{if(f.kind==='image')f.data='';});
   const u=new TextEncoder().encode(JSON.stringify(st));
