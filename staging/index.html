@@ -621,7 +621,7 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
   <a class="btn small" id="lnkManual" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">使用手冊</a>
   <span class="themeseg" id="themeSeg" role="group" aria-label="外觀"><button type="button" data-th="light" title="淺色外觀" aria-label="淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button><button type="button" data-th="dark" title="深色外觀" aria-label="深色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6z"/></svg></button><button type="button" data-th="auto" title="跟隨系統：跟著電腦或瀏覽器的深淺色設定" aria-label="跟隨系統"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8.5 20.5h7M12 16.8v3.4"/></svg></button></span>
   <span id="saveStatus" aria-live="polite" style="font-size:12px;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--b-eaf0fa);color:var(--t-5b6577);white-space:nowrap"></span>
-  <input type="file" id="fileImport" accept=".json,.zip,application/json,application/zip" hidden>
+  <input type="file" id="fileImport" accept=".json,.zip,.tex,application/json,application/zip" hidden>
   <input type="file" id="fileTex" accept=".docx,.doc,.pdf,.tex,.txt,.zip" multiple hidden>
 </div>
 <div class="banner" id="saveWarn" hidden></div>
@@ -801,13 +801,15 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='1.9';
-const APP_BUILD='2026-11-29 12:00';
+const APP_BUILD='2026-11-29 13:23';
 const APP_LOG=[
   {v:'1.9',items:[
     '使用手冊：改寫「換版本、換瀏覽器或換電腦時，怎麼把考卷搬過去」的說明。',
     '編譯版答案卷：答案太長時會在格子裡自動分行，不再超出格子。',
     '填充題答案裡直接打中文或全形括號，編譯後不再變成問號方框。',
     '工作台和使用手冊加上聯絡信箱 mathepi@mathedu.tw，操作上有問題可以來信。',
+    '工作台下載的 main.tex 現在附有考卷資料，可以直接匯回來接著改（不含圖片；舊版下載的檔案沒有）。',
+    '匯入其他 LaTeX 檔改成請你的 AI 協助辨識，做法和匯入 PDF 相同。',
   ]},
   {v:'1.8',items:[
     '「版型／範例」合併成一個視窗：每個版型可「只換版型（保留題目）」或載入空白卷、範例，附各頁縮圖（可放大看）。',
@@ -3332,7 +3334,7 @@ function renderOut(){
   tools.replaceChildren(h('span',{class:'hint'},'畫面顯示版本：'),ver,shown!==verOf()?h('span',{class:'hint',id:'pvVerNote'},`只切換畫面；預設輸出仍是${verName(verOf())}`):'');
   if(outTab==='tex'){
     const t=withVer(shown,genTex);
-    tools.append(h('button',{class:'btn small primary',type:'button',onclick:()=>copyText(t,' main.tex')},'複製'),h('button',{class:'btn small',type:'button',onclick:()=>saveFile('main.tex',t)},'下載 main.tex'));
+    tools.append(h('button',{class:'btn small primary',type:'button',onclick:()=>copyText(texWithData(t),' main.tex')},'複製'),h('button',{class:'btn small',type:'button',onclick:()=>saveFile('main.tex',texWithData(t))},'下載 main.tex'));
     main.replaceChildren(h('pre',{class:'code'},t));
   }else if(outTab==='cls'){
     tools.append(h('button',{class:'btn small primary',type:'button',onclick:()=>copyText(EXAM_CLS,' examsheet.cls')},'複製'),h('button',{class:'btn small',type:'button',onclick:()=>saveFile('examsheet.cls',EXAM_CLS)},'下載 examsheet.cls'));
@@ -6049,7 +6051,7 @@ function withVer(v,f){const cur=verOf();setVer(v);try{return f();}finally{setVer
 function buildOverleafZip(ver){
   const enc=new TextEncoder(),files=[];
   const wasAns=S.cfg.showAnswers;
-  files.push({name:'main.tex',data:enc.encode(ver?withVer(ver,genTex):genTex())},{name:'examsheet.cls',data:enc.encode(EXAM_CLS)});
+  files.push({name:'main.tex',data:enc.encode(texWithData(ver?withVer(ver,genTex):genTex()))},{name:'examsheet.cls',data:enc.encode(EXAM_CLS)});
   const seen=new Set();
   S.sections.forEach(s=>s.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image'&&f.file&&!seen.has(f.file)){seen.add(f.file);const b=dataUrlBytes(f.data);if(b)files.push({name:f.file,data:b});}});}));
   files.push({name:'exam-project.json',data:enc.encode(projectJson())});
@@ -6079,7 +6081,7 @@ function openSave(){
     else say('這個環境不允許下載 zip。可以改到「main.tex」與「examsheet.cls」分頁按「複製」，貼進 Overleaf 的同名檔案。',true);
   });
   b0.addEventListener('click',()=>{close();openPrint();});
-  b2.addEventListener('click',()=>saveFile('main.tex',withVer(verSel.value,genTex)));
+  b2.addEventListener('click',()=>saveFile('main.tex',texWithData(withVer(verSel.value,genTex))));
   bw.addEventListener('click',async()=>{
     try{
       const cur=verOf(),texs={};try{VERS.forEach(([v])=>{setVer(v);texs[v]=genTex();});}finally{setVer(cur);}localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);
@@ -6107,7 +6109,7 @@ function openSave(){
     row(b3,'只存這個工具用的考卷檔，之後用「開啟舊檔」接著改。'),
     h('div',{style:'padding:10px 0 4px;border-top:1px solid var(--line)'},h('label',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'},h('b',{},'下載 zip、main.tex 的版本'),verSel)),
     row(b1,'內含 main.tex、examsheet.cls、附圖圖片，以及考卷檔。整包上傳到 Overleaf 用 XeLaTeX 編譯'+(CAN_COMPILE?'，成品與「編譯成 PDF」相同':'（建議的輸出方式）')+'。這個 zip 也能用「開啟舊檔」開回這個工具繼續改。'),
-    row(b2,'只要 main.tex 這一個檔（examsheet.cls 在「examsheet.cls」分頁另外取得）。'));
+    row(b2,'只要 main.tex 這一個檔（examsheet.cls 在「examsheet.cls」分頁另外取得）。檔尾附有考卷資料，可以匯回工作台，但不含圖片。'));
   msg.style.cssText='flex:1;min-width:0';
   const foot=h('div',{style:'flex:none;display:flex;align-items:center;gap:12px;padding:10px 20px;border-top:1px solid var(--line)'},msg,bk);
   const card=h('div',{style:'background:var(--b-ffffff);border-radius:12px;max-width:640px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)'},head,body,foot);
@@ -6119,13 +6121,21 @@ function exportProject(){saveFile('exam-project.json',projectJson(1));}
 function importProject(file){
   const bad=()=>flashMsg('這不是有效的考卷檔。',true);
   const load=txt=>{try{const st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;S=migrate(st);settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');}catch(e){bad();}};
+  if(/\.tex$/i.test(file.name)){
+    file.text().then(t=>{const d=texReadData(t);
+      if(d&&!d.bad)openTexRestore(d,file.name,[]);
+      else{const m='這個 .tex 沒有附工作台的考卷資料，請改用「匯入 Word／PDF／LaTeX」。';flashMsg(m,true);toast(m);}});
+    return;
+  }
   const rd=new FileReader();
   if(/\.zip$/i.test(file.name)){
-    rd.onload=()=>{try{const z=readZipStore(rd.result);if(!z['exam-project.json'])throw 0;load(new TextDecoder().decode(z['exam-project.json']));}catch(e){flashMsg('這個 zip 不是由本工具存出的檔案。',true);}};
+    rd.onload=()=>{try{const z=readZipStore(rd.result);if(!z['exam-project.json'])throw 0;load(new TextDecoder().decode(z['exam-project.json']));}catch(e){
+      if(e&&e.message==='zip-compressed')texOpen([file]).catch(()=>flashMsg('這個 zip 讀不出來。',true));
+      else flashMsg('這個 zip 不是由本工具存出的檔案。',true);}};
     rd.readAsArrayBuffer(file);
   }else{rd.onload=()=>load(rd.result);rd.readAsText(file);}
 }
-/* ================= 匯入 LaTeX（支援 choices/\choice1、\ansunderline、answer 環境的寫法）=================
+/* ================= 匯入題目的共用格式（choices/\choice1、\ansunderline、answer 環境；AI 回覆照這個格式）=================
    texParse(files) 只做解析，回傳純資料：{sections:[{type,name,pts,qs:[{kind,stem,opts,ans,pts}]}],warns:[]}
    files: [{name, text}] */
 const TEX_ENVS='enumerate|itemize|description|compactenum|compactitem|inparaenum';
@@ -6421,6 +6431,7 @@ function texParse(files){
   if(fallback.qs.length)sections.push(fallback);
   return {sections,warns};
 }
+/* 解開 zip（支援未壓縮與 deflate），只取 .tex、考卷資料與圖片 */
 async function texReadZip(buf){
   const dv=new DataView(buf),u8=new Uint8Array(buf);
   let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
@@ -6431,14 +6442,14 @@ async function texReadZip(buf){
     const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
     const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
     p+=46+nl+el+cl;
-    if(name.endsWith('/')||/__MACOSX|(^|\/)\./.test(name)||!/\.tex$/i.test(name))continue;
+    if(name.endsWith('/')||/__MACOSX|(^|\/)\./.test(name)||!/(\.(tex|png|jpe?g)|(^|\/)exam-project\.json)$/i.test(name))continue;
     const lnl=dv.getUint16(lo+26,true),lel=dv.getUint16(lo+28,true);
     const data=u8.subarray(lo+30+lnl+lel,lo+30+lnl+lel+csize);
     let raw;
     if(method===0)raw=data;
     else if(method===8)raw=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
     else continue;
-    out.push({name,text:new TextDecoder().decode(raw).replace(/^﻿/,'')});
+    out.push(/\.(tex|json)$/i.test(name)?{name,text:new TextDecoder().decode(raw).replace(/^﻿/,'')}:{name,bytes:raw});
   }
   return out;
 }
@@ -6449,6 +6460,94 @@ async function texReadFiles(list){
     else out.push({name:f.name,text:(await f.text()).replace(/^﻿/,'')});
   }
   return out;
+}
+
+/* ================= 工作台的 main.tex：附考卷資料，可直接匯回 =================
+   下載的 main.tex 在 \end{document} 之後用註解附上考卷資料（不含圖片檔）。LaTeX 不會讀它。
+   第一行的檢查碼記的是資料以上的內容，用來發現下載之後有沒有被改過。 */
+const TEXDATA_HEAD='% ===== 考卷排版工作台資料（匯回工作台用，請勿修改以下各行）=====';
+const texBodySum=s=>crc32(new TextEncoder().encode(s.replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').replace(/\n+$/,''))).toString(16);
+function texWithData(tex){
+  const st=JSON.parse(projectJson());
+  (st.figs||[]).forEach(f=>{if(f.kind==='image')f.data='';});
+  const u=new TextEncoder().encode(JSON.stringify(st));
+  let bin='';for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+  return tex.replace(/\n*$/,'\n')+'\n'+TEXDATA_HEAD+'\n%EXAMDATA-SUM '+texBodySum(tex)+'\n'+btoa(bin).match(/.{1,100}/g).map(x=>'%EXAMDATA '+x).join('\n')+'\n';
+}
+/* 回傳 null＝沒有附資料；{bad:true}＝資料壞了；否則 {st,changed,body} */
+function texReadData(text){
+  const s=text.replace(/\r\n?/g,'\n'),i=s.lastIndexOf('\n%EXAMDATA-SUM ');
+  if(i<0)return null;
+  const j=s.lastIndexOf(TEXDATA_HEAD,i),body=s.slice(0,j<0?i:j),tail=s.slice(i+1);
+  try{
+    const sum=/^%EXAMDATA-SUM ([0-9a-f]+)/.exec(tail)[1];
+    const b64=[...tail.matchAll(/^%EXAMDATA ([A-Za-z0-9+\/=]+)[ \t]*$/gm)].map(m=>m[1]).join('');
+    const bin=atob(b64),u=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    const st=JSON.parse(new TextDecoder().decode(u));
+    if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;
+    const after=tail.replace(/^%.*$/gm,'').trim();
+    return {st,changed:sum!==texBodySum(body)||!!after,body};
+  }catch(e){return {bad:true,body};}
+}
+/* 圖片：zip 裡有就放回去；沒有的先放「缺圖」佔位圖，回傳缺幾張 */
+function texRestoreImages(st,images){
+  let missing=0;
+  (st.figs||[]).forEach(f=>{
+    if(f.kind!=='image'||f.data)return;
+    const hit=images.find(x=>x.name.replace(/^.*\//,'')===f.file);
+    if(hit){
+      let bin='';for(let i=0;i<hit.bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,hit.bytes.subarray(i,i+0x8000));
+      f.data='data:image/'+(/\.png$/i.test(f.file)?'png':'jpeg')+';base64,'+btoa(bin);return;
+    }
+    missing++;
+    const c=document.createElement('canvas');c.width=Math.min(f.w||400,1600);c.height=Math.min(f.h||240,1600);
+    const g=c.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#999';g.lineWidth=2;g.strokeRect(1,1,c.width-2,c.height-2);
+    g.fillStyle='#a33';g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.max(14,Math.round(c.width/14))+'px sans-serif';g.fillText('缺圖，請重新插入',c.width/2,c.height/2);
+    f.data=c.toDataURL('image/png');f.file=String(f.file||'img-'+f.id).replace(/\.\w+$/,'')+'.png';
+  });
+  return missing;
+}
+function openTexRestore(d,name,images){
+  if(document.getElementById('restoreDlg'))return;
+  const st=JSON.parse(JSON.stringify(d.st)),missing=texRestoreImages(st,images);
+  const ov=h('div',{id:'restoreDlg',style:'position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px'});
+  const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
+  const onKey=e=>{if(e.key==='Escape')close();};document.addEventListener('keydown',onKey);
+  const note=t=>h('div',{style:'margin-top:10px;padding:8px 10px;background:var(--b-fff4e0);border-radius:8px;font-size:13.5px'},t);
+  const bOk=h('button',{class:'btn primary',type:'button',id:'restoreOk'},'開啟（取代目前考卷）'),bNo=h('button',{class:'btn',type:'button'},'取消');
+  bNo.addEventListener('click',close);
+  bOk.addEventListener('click',()=>{
+    try{S=migrate(st);}catch(e){close();toast('這份考卷資料讀不出來。');return;}
+    lastFocusQ=null;settingsBuilt=false;rerender();if(!missing&&!d.changed)markExported();close();flashMsg('已開啟考卷');
+  });
+  const bAi=d.changed?h('button',{class:'btn',type:'button',id:'restoreAi'},'改用 AI 辨識修改後的內容'):null;
+  if(bAi)bAi.addEventListener('click',()=>{close();openPdfImport(name,d.body);});
+  ov.append(h('div',{style:'background:var(--b-ffffff);border-radius:12px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:16px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)'},
+    h('div',{style:'font-weight:700;font-size:16px;margin-bottom:6px'},'開啟工作台的 LaTeX 檔'),
+    h('div',{},name+' 附有考卷資料。開啟後，目前的考卷（題目、版頭、設定、圖庫）會整份換成它的內容。'),
+    d.changed?note('這個檔案下載之後改過（例如在 Overleaf 修改）。直接開啟得到的是下載當時的內容，改過的部分不會帶回來。'):null,
+    missing?note('有 '+missing+' 張圖片不在檔案裡（main.tex 不含圖片），會先放「缺圖」的框，請到圖庫重新插入。下載的是 zip 或考卷檔時，圖片才會一起帶回來。'):null,
+    h('div',{style:'margin-top:14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap'},bNo,bAi,bOk)));
+  document.body.append(ov);
+}
+/* .tex／.zip：工作台產生的直接還原；其他 LaTeX 檔請 AI 辨識 */
+async function texOpen(list){
+  const files=await texReadFiles(list);
+  const images=files.filter(f=>f.bytes),texs=files.filter(f=>f.text!=null&&!/\.json$/i.test(f.name));
+  const base=n=>n.replace(/^.*[\\/]/,'');
+  for(const t of texs){
+    const d=texReadData(t.text);if(!d)continue;
+    if(d.bad){toast(base(t.name)+' 附的考卷資料不完整，改用 AI 辨識。');openPdfImport(base(t.name),d.body);return;}
+    openTexRestore(d,base(t.name),images);return;
+  }
+  const pj=files.find(f=>/exam-project\.json$/i.test(f.name));
+  if(pj){
+    let d=null;try{const st=JSON.parse(pj.text);if(st&&st.v===1&&st.cfg&&Array.isArray(st.sections))d={st,changed:false,body:''};}catch(e){}
+    if(d){openTexRestore(d,'zip 裡的考卷檔',images);return;}
+  }
+  if(!texs.length){flashMsg('沒有找到 .tex 檔。',true);toast('沒有找到 .tex 檔。');return;}
+  const src=texs.length===1?texs[0].text:texs.map(t=>'%%%%% 檔案：'+base(t.name)+' %%%%%\n'+t.text).join('\n\n');
+  openPdfImport(texs.map(t=>base(t.name)).join('、'),src);
 }
 function texBuildSections(parsed){
   return parsed.sections.map(ps=>{
@@ -6589,6 +6688,14 @@ $\dfrac{1}{2}$
 \end{enumerate}
 
 題目很多、一次寫不完時，請停在某一題完整結束的地方；我回覆「繼續」後，重新寫目前的大題標題與 \begin{enumerate}，接著下一題。`;
+const LATEX_PROMPT=(()=>{
+  const sw=(s,a,b)=>s.replace(a,()=>b);
+  let s=sw(PDF_PROMPT,'請把我附上的考卷或題庫 PDF 轉成下面指定的 LaTeX 格式。','請把本訊息最後附上的 LaTeX 考卷或題庫原始碼，轉成下面指定的 LaTeX 格式。');
+  s=sw(s,'【輸出格式】',`5. 原始碼裡自訂的指令與巨集，請改寫成一般 LaTeX 寫法；導言區與排版指令不用抄；被 % 註解掉的內容不要抄。
+
+【輸出格式】`);
+  return s;
+})();
 /* AI 回覆：有程式碼區塊就只取區塊內容（分多次回覆時全部接起來） */
 function pdfCleanReply(s){
   s=s.replace(/\r\n?/g,'\n');
@@ -6608,30 +6715,32 @@ function pdfParse(reply){
   /* 多個空格的答案「$1$；$2$」：解答欄用不加 $ 的寫法 */
   out.forEach(s=>s.qs.forEach(q=>{if(q.kind==='fill'&&q.ans.includes('$')&&q.ans.includes('；'))q.ans=q.ans.split('；').map(x=>x.trim().replace(/^\$+|\$+$/g,'')).join('；');}));
   const all=out.flatMap(s=>s.qs),has=re=>all.filter(q=>re.test([q.stem,q.sol||'',...(q.opts||[])].join('\n'))).length;
-  const warns=['AI 可能抄錯數字、符號或漏題，請對照原 PDF 逐題核對。'];
+  const warns=['AI 可能抄錯數字、符號或漏題，請對照原檔逐題核對。'];
   const nf=has(/【[圖表]】/),nc=has(/【請核對】/);
   if(nf)warns.push('有 '+nf+' 題標了【圖】或【表】，請自行插入圖片或表格。');
   if(nc)warns.push('有 '+nc+' 題標了【請核對】。');
   return {sections:out,warns:warns.concat(parsed.warns.map(w=>w.replace('（沒有 \\ansunderline）','')))};
 }
-let PDF_PASTE='';
-function openPdfImport(fileName){
+let PDF_PASTE={};
+/* texSrc 有給：其他 LaTeX 檔（指令連同原始碼一起複製）；沒給：PDF */
+function openPdfImport(fileName,texSrc){
+  const tex=texSrc!=null,prompt=tex?LATEX_PROMPT+'\n\n===== 以下是 LaTeX 原始碼 =====\n'+texSrc:PDF_PROMPT,key=tex?'tex:'+fileName:'pdf';
   if(document.getElementById('pdfDlg'))return;
   const ov=h('div',{id:'pdfDlg',style:'position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px'});
   const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
   const onKey=e=>{if(e.key==='Escape'&&!document.getElementById('texDlg'))close();};document.addEventListener('keydown',onKey);
-  const promptBox=h('textarea',{readonly:'',rows:7,spellcheck:'false','aria-label':'給 AI 的指令'});promptBox.value=PDF_PROMPT;
+  const promptBox=h('textarea',{readonly:'',rows:7,spellcheck:'false','aria-label':'給 AI 的指令'});promptBox.value=prompt;
   const copied=h('span',{class:'hint',role:'status',style:'margin-left:8px'});
-  const bCopy=h('button',{class:'btn primary',type:'button',id:'pdfCopy'},'複製指令');
+  const bCopy=h('button',{class:'btn primary',type:'button',id:'pdfCopy'},tex?'複製指令（含檔案內容）':'複製指令');
   bCopy.addEventListener('click',async()=>{
     let ok=false;
-    try{await navigator.clipboard.writeText(PDF_PROMPT);ok=true;}
+    try{await navigator.clipboard.writeText(prompt);ok=true;}
     catch(e){det.open=true;promptBox.select();try{ok=document.execCommand('copy');}catch(_){}}
     copied.textContent=ok?'已複製':'沒有複製成功，請在下面全選後自行複製。';
   });
-  const det=h('details',{style:'margin-top:6px'},h('summary',{class:'hint',style:'cursor:pointer'},'查看指令內容'),promptBox);
+  const det=h('details',{style:'margin-top:6px'},h('summary',{class:'hint',style:'cursor:pointer'},tex?'查看要複製的內容':'查看指令內容'),promptBox);
   const paste=h('textarea',{rows:6,id:'pdfPaste',spellcheck:'false',placeholder:'把 AI 回覆的內容貼在這裡（整段貼上即可；分好幾次回覆就依序貼在一起）','aria-label':'AI 的回覆'});
-  paste.value=PDF_PASTE;paste.addEventListener('input',()=>{PDF_PASTE=paste.value;err.textContent='';});
+  paste.value=PDF_PASTE[key]||'';paste.addEventListener('input',()=>{PDF_PASTE[key]=paste.value;err.textContent='';});
   const err=h('div',{role:'alert',style:'color:#b3261e;font-size:13px;margin-top:4px'});
   const bRead=h('button',{class:'btn primary',type:'button',id:'pdfRead'},'讀取題目'),bNo=h('button',{class:'btn',type:'button'},'關閉');
   bNo.addEventListener('click',close);
@@ -6639,20 +6748,20 @@ function openPdfImport(fileName){
     if(!paste.value.trim()){err.textContent='請先貼上 AI 的回覆。';return;}
     let parsed;try{parsed=pdfParse(paste.value);}catch(e){err.textContent='讀取失敗：'+(e&&e.message||e);return;}
     if(!parsed.sections.some(s=>s.qs.some(q=>q.kind!=='group'))){err.textContent='沒有讀到題目。請確認貼的是 AI 輸出的程式碼（要有大題標題和 \\item），或請 AI「照指定格式重新輸出」。';return;}
-    openTexImport(parsed,[fileName?fileName+' 的 AI 辨識結果':'AI 辨識結果'],'匯入 PDF',()=>{PDF_PASTE='';close();});
+    openTexImport(parsed,[fileName?fileName+' 的 AI 辨識結果':'AI 辨識結果'],tex?'匯入 LaTeX':'匯入 PDF',()=>{delete PDF_PASTE[key];close();});
   });
   const ai=(name,url)=>h('a',{href:url,target:'_blank',rel:'noopener noreferrer'},name);
   const step=t=>h('div',{style:'font-weight:700;margin:14px 0 6px'},t);
   const card=h('div',{style:'background:var(--b-ffffff);border-radius:12px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:16px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)'},
-    h('div',{style:'font-weight:700;font-size:16px;margin-bottom:4px'},'匯入 PDF（請 AI 協助辨識）'),
-    h('div',{class:'hint'},'工作台無法直接讀 PDF 的數學式，要請你用自己的 AI 轉成文字再貼回來。'+(fileName?'你選的檔案：'+fileName:'')),
+    h('div',{style:'font-weight:700;font-size:16px;margin-bottom:4px'},tex?'匯入其他 LaTeX 檔（請 AI 協助辨識）':'匯入 PDF（請 AI 協助辨識）'),
+    h('div',{class:'hint'},(tex?'這個檔案不是工作台產生的（或是沒有附考卷資料的舊版 main.tex），各家寫法不同，要請你用自己的 AI 轉換格式再貼回來。':'工作台無法直接讀 PDF 的數學式，要請你用自己的 AI 轉成文字再貼回來。')+(fileName?'你選的檔案：'+fileName:'')),
     h('div',{style:'margin-top:10px;padding:8px 10px;background:var(--b-fff4e0);border-radius:8px;font-size:13px'},h('b',{},'使用前請注意'),
       h('ul',{style:'margin:4px 0 0 18px;padding:0'},
         h('li',{},'需要自己的 AI 帳號，而且還有可用額度。免費帳號有用量或上傳次數限制，用完要等重置或升級方案。'),
-        h('li',{},'PDF 會上傳到你選的 AI 服務。尚未施測的試題、題庫授權、學生個資，請先確認可以上傳。'),
-        h('li',{},'有 Word 檔（.docx）時，建議直接匯入 Word，不必經過 AI。'))),
+        h('li',{},(tex?'檔案內容':'PDF ')+(tex?'':'')+'會傳到你選的 AI 服務。尚未施測的試題、題庫授權、學生個資，請先確認可以上傳。'),
+        tex?h('li',{},'圖片不會匯入，匯入後請自行插入。'):h('li',{},'有 Word 檔（.docx）時，建議直接匯入 Word，不必經過 AI。'))),
     step('1. 複製指令'),h('div',{},bCopy,copied),det,
-    step('2. 開啟 AI，上傳 PDF、貼上指令後送出'),
+    step(tex?'2. 開啟 AI，貼上後送出':'2. 開啟 AI，上傳 PDF、貼上指令後送出'),
     h('div',{},ai('Claude','https://claude.ai/'),'　',ai('ChatGPT','https://chatgpt.com/'),'　',ai('Gemini','https://gemini.google.com/'),h('span',{class:'hint',style:'margin-left:8px'},'擇一即可')),
     step('3. 把 AI 的回覆貼回來'),paste,err,
     h('div',{style:'display:flex;gap:8px;justify-content:flex-end;margin-top:12px'},bNo,bRead));
@@ -6669,10 +6778,7 @@ async function texImportFiles(fileList){
     }
     const pdf=list.find(f=>/\.pdf$/i.test(f.name));
     if(pdf){openPdfImport(pdf.name);return;}
-    const files=await texReadFiles(list);
-    if(!files.length){flashMsg('沒有找到 .tex 檔。',true);return;}
-    const parsed=texParse(files);
-    openTexImport(parsed,files.map(f=>f.name.replace(/^.*[\\/]/,'')));
+    await texOpen(list);
   }catch(e){const m='讀取失敗：'+(e&&e.message||e);flashMsg(m,true);toast(m);}
 }
 
