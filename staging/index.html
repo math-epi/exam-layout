@@ -801,7 +801,7 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='1.9';
-const APP_BUILD='2026-11-29 13:40';
+const APP_BUILD='2026-11-29 14:13';
 const APP_LOG=[
   {v:'1.9',items:[
     '使用手冊：改寫「換版本、換瀏覽器或換電腦時，怎麼把考卷搬過去」的說明。',
@@ -811,6 +811,8 @@ const APP_LOG=[
     '工作台下載的 main.tex 現在附有考卷資料，可以直接匯回來接著改（不含圖片；舊版下載的檔案沒有）。',
     '匯入其他 LaTeX 檔改成請你的 AI 協助辨識，做法和匯入 PDF 相同。',
     '存檔畫面和存出的考卷檔、main.tex、zip 都加上提醒：檔案含答案，請勿提供給學生。',
+    '標題旁的標籤改成只顯示版號。',
+    '使用手冊：拿掉返回工作台的連結和版本比較章節，補充「安裝到電腦」的說明。',
   ]},
   {v:'1.8',items:[
     '「版型／範例」合併成一個視窗：每個版型可「只換版型（保留題目）」或載入空白卷、範例，附各頁縮圖（可放大看）。',
@@ -9532,7 +9534,7 @@ async function figFromHash(){
 }
 function verLabel(){
   const [d,t]=APP_BUILD.split(' ');
-  return STAGING?`GitHub版・測試 v${APP_VER}（${d.slice(5).replace('-','/')} ${t}）`:`GitHub版 v${APP_VER}`;
+  return STAGING?`測試 v${APP_VER}（${d.slice(5).replace('-','/')} ${t}）`:`v${APP_VER}`;
 }
 /* ===== 版權宣告 ===== */
 const COPY_TERMS=[
