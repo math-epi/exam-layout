@@ -623,7 +623,8 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
   <button class="btn small" id="btnImport" type="button" title="開啟之前存的考卷檔">開啟舊檔</button>
   <button class="btn small" id="btnBackups" type="button" title="拿回被取代或清掉的考卷">找回考卷</button>
   <button class="btn small" id="btnImportTex" type="button" title="匯入 Word 考卷或題庫（.docx）、PDF（請 AI 協助辨識），或 LaTeX 題目（.tex、.zip），自動分到各題型">匯入 Word／PDF／LaTeX</button>
-  <button class="btn small" id="btnReset" type="button">版型／範例</button>
+  <button class="btn small" id="btnReset" type="button">版型</button>
+  <button class="btn small" id="btnDemo" type="button" title="在新分頁看完成的考卷範例，不會動到自己的考卷">看示範試卷</button>
   <button class="btn small" id="btnInstall" type="button" title="像一般軟體一樣點圖示開啟，不用記網址；連網開過後可離線編輯與列印" hidden>安裝到電腦</button>
   <a class="btn small" id="lnkManual" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">使用手冊</a>
   <span class="themeseg" id="themeSeg" role="group" aria-label="外觀"><button type="button" data-th="light" title="淺色外觀" aria-label="淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button><button type="button" data-th="dark" title="深色外觀" aria-label="深色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6z"/></svg></button><button type="button" data-th="auto" title="跟隨系統：跟著電腦或瀏覽器的深淺色設定" aria-label="跟隨系統"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8.5 20.5h7M12 16.8v3.4"/></svg></button></span>
@@ -634,7 +635,7 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
 <div class="banner" id="saveWarn" hidden></div>
 <div class="banner" id="guide">
   <b>用法：</b>題目和版型是分開的，可以先出題，也可以先選版型。<br>
-  左邊填題目，右邊看預覽；要換版型，按上方「<b>版型／範例</b>」，選「<b>只換版型（保留題目）</b>」，也可以再細部調整（作答方式是「附答案卷」時，答案卷會依題目自動產生）。<br>
+  左邊填題目，右邊看預覽；要換版型，按上方「<b>版型</b>」，選「<b>套用版型</b>」（題目不會不見），也可以再細部調整（作答方式是「附答案卷」時，答案卷會依題目自動產生）。<br>
   完成後按「<b>列印 / 存檔</b>」，選「<b>編譯成 PDF（建議）</b>」；想之後接著改，就選「存成考卷檔」。
   <div class="tip" id="blankTip"><b>填充題請注意</b>：要學生填答案的地方，請按題目欄位上的「<span class="fb">＋空格 \blank</span>」插入，<b>不要自己打底線或畫格子</b>。換版型或作答方式時，空格會自動換成對應的作答格式（例如答案卡格子、(A)(B) 底線、填空底線）。</div>
   <div class="tip" id="boxTipMain">想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。</div>
@@ -659,7 +660,8 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
     <div id="warns" class="warns" hidden></div>
     <div id="sections" style="display:flex;flex-direction:column;gap:12px"></div>
     <div class="addbar" id="addbar" hidden><b style="font-size:14px">還沒有任何題型</b>
-      <span class="hint">請按上方「本試卷題型」標籤，勾選要出的題型，勾選後這裡就會出現該題型的題目區。</span></div>
+      <span class="hint">請按上方「本試卷題型」標籤，勾選要出的題型，勾選後這裡就會出現該題型的題目區。</span>
+      <div style="margin-top:8px"><button type="button" class="btn small" id="addbarDemo">第一次使用？看示範試卷</button></div></div>
   </div>
   <div class="right">
     <div class="rzh" id="rzh" title="按住左右拖曳，調整左右兩邊的寬度（連按兩下還原）"></div>
@@ -809,11 +811,13 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 20:18';
+const APP_BUILD='2026-12-01 20:29';
 const APP_LOG=[
   {v:'2.0',items:[
-    '新增「上一步」「下一步」：改錯、刪錯、載入錯都可以退回（在輸入框以外按 Ctrl+Z／⌘Z 也可以）。',
-    '「版型／範例」的載入、「新考卷」「開啟舊檔」在蓋掉目前考卷之前會先詢問，可改選「只換版型」保留題目。',
+    '「版型」視窗只放空白版型：套用版型只換版頭與版面，打好的題目不會被蓋掉。考卷還沒有任何大題時，會順便放好該版型的空白大題。',
+    '範例改成「看示範試卷」：在新分頁開啟，可以隨意試改，不會動到自己的考卷。第一次使用工作台改為空白考卷。',
+    '新增「上一步」「下一步」：改錯、刪錯都可以退回（在輸入框以外按 Ctrl+Z／⌘Z 也可以）。',
+    '「新考卷」「開啟舊檔」在蓋掉目前考卷之前會先詢問。',
     '新增「找回考卷」：被取代或清掉的考卷會自動在這個瀏覽器留底（最多 15 份），關掉網頁後仍可拿回來。',
     '詳解裡以 (1)(2)、1. 2.、(A)、①、・ 開頭的條列，換行和後續幾行會自動縮排對齊；空一行就結束縮排。',
   ]},
@@ -986,6 +990,9 @@ const kn=k=>k==='fill'?(S.cfg.fillName||'選填題'):KIND_NAME[k];
 const TYPE_COLOR={single:{c:'#2A5A94',t:'var(--b-ecf2f9)',l:'#9CC3F5'},multi:{c:'#46407E',t:'var(--b-f0eff7)',l:'#BCB2FA'},fill:{c:'#1F625E',t:'var(--b-ebf4f3)',l:'#82DCD2'},mixed:{c:'#74582C',t:'var(--b-f6f2ea)',l:'#EAC583'},calc:{c:'#7C3648',t:'var(--b-f7eef0)',l:'#F4A3B7'},custom:{c:'#4B5568',t:'var(--b-eef0f4)',l:'#C0CAE0'}};
 const tcStyle=type=>`--tc:${TYPE_COLOR[type].c};--tt:${TYPE_COLOR[type].t};--tl:${TYPE_COLOR[type].l}`;
 let S;
+/* 示範試卷：網址帶 ?demo=代號 的分頁。只拿來看與試改，不讀也不寫老師的考卷、留底、暫存 */
+const DEMO_KEYS=['school','ex2','quiz','gsc115','gs115'];
+const DEMO=(k=>DEMO_KEYS.includes(k)?k:'')(new URLSearchParams(location.search).get('demo'));
 /* ===== 版頭：學年度／學期、大標題、版型 ===== */
 /* 學年度：每年 8/1～隔年 7/31 為一個學年度；第一學期 8/1～1/31，第二學期 2/1～7/31 */
 function autoYear(d){d=d||new Date();return d.getFullYear()-(d.getMonth()>=7?1911:1912);}
@@ -1545,11 +1552,12 @@ function migrate(st){
 /* ===== 存檔狀態：自動暫存、尚未下載存檔的提醒 ===== */
 const LS_EXP=STAGING?'exam-last-export-staging':'exam-last-export',LS_CHG=STAGING?'exam-last-change-staging':'exam-last-change';
 let lastChange=0,lastExport=0,lastAuto=0,autoOk=true,booted=false;
-try{lastExport=+localStorage.getItem(LS_EXP)||0;lastChange=+localStorage.getItem(LS_CHG)||0;}catch(e){}
+if(!DEMO)try{lastExport=+localStorage.getItem(LS_EXP)||0;lastChange=+localStorage.getItem(LS_CHG)||0;}catch(e){}
 function isDirty(){return lastChange>lastExport;}
 function relTime(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return '剛剛';if(m<60)return m+' 分鐘前';const h=Math.floor(m/60);if(h<24)return h+' 小時前';return Math.floor(h/24)+' 天前';}
 function updateSaveStatus(){
   const el=document.getElementById('saveStatus');if(!el)return;
+  if(DEMO){el.textContent='示範試卷 · 修改不會保存';el.style.background='var(--st-warnbg)';el.style.color='var(--st-warnfg)';return;}
   const auto=lastAuto&&autoOk?'已自動暫存':(autoOk?'':'無法自動暫存');
   let txt,bg,fg;
   if(isDirty()){txt='⚠ 有尚未下載存檔的修改'+(lastExport?'（上次下載：'+relTime(lastExport)+'）':'')+(auto?' · '+auto:'');bg='var(--st-warnbg)';fg='var(--st-warnfg)';}
@@ -1560,7 +1568,7 @@ function updateSaveStatus(){
 }
 function markExported(){
   lastExport=Date.now();lastChange=lastExport;
-  try{localStorage.setItem(LS_EXP,String(lastExport));localStorage.setItem(LS_CHG,String(lastChange));}catch(e){}
+  if(!DEMO)try{localStorage.setItem(LS_EXP,String(lastExport));localStorage.setItem(LS_CHG,String(lastChange));}catch(e){}
   updateSaveStatus();
 }
 window.addEventListener('beforeunload',e=>{if(isDirty()&&!window.__figHanded&&!window.__updating){e.preventDefault();e.returnValue='';return '';}});
@@ -1568,6 +1576,7 @@ let saveT=0;
 function save(){
   if(booted){lastChange=Date.now();updateSaveStatus();}
   if(HIST)HIST.note();
+  if(DEMO){updateSaveStatus();return;}
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
     try{localStorage.setItem(LS_KEY,JSON.stringify(S));localStorage.setItem(LS_CHG,String(lastChange));$('#saveWarn').hidden=true;autoOk=true;lastAuto=Date.now();}
@@ -1783,17 +1792,17 @@ function gsatState(full,classic){
   {const q=newQ('open');q.stem=R`試求平行六面體的體積，並求平行六面體上（含邊界）距點 $A$ 的最長距離。（非選擇題，8 分）`;q.pts='8';q.space='90';q.sol=R`三個外積所成的行列式值等於體積的平方，其值為 $100$，故體積為 $10$。
 再由 $(\overrightarrow{AP}\times \overrightarrow{AB})\times (\overrightarrow{AB}\times \overrightarrow{AD})$ 等三式可得 $\overrightarrow{AB}=\pm (-1,1,-2)$、$\overrightarrow{AD}=\pm (-2,-3,1)$、$\overrightarrow{AP}=\pm (-4,-4,2)$（三者同號）。比較各頂點與 $A$ 的距離，最長者為 $|\overrightarrow{AD}+\overrightarrow{AP}|=|(-6,-7,3)|=\sqrt{94}$。`;s4.qs.push(q);}
 }
-/* 載入範例的清單：之後加新版型，在這裡加一筆，縮圖放 thumbs/<key>-1.jpg、-2.jpg…（用網頁列印的版面截圖） */
+/* 版型與示範試卷的清單（代號以 blank 結尾的是空白版型，其餘是示範，代號要列進 DEMO_KEYS）：之後加新版型，在這裡加一筆，縮圖放 thumbs/<key>-1.jpg、-2.jpg…（用網頁列印的版面截圖） */
 const SAMPLE_GROUPS=[
   {name:'段考・三列版型（有框線）',hd:'three',tune:true,desc:'大標題、命題範圍與班級座號姓名、讀卡與備註。',items:[
-    {key:'school',name:'段考範例',desc:'三列版型，多選、填充、混合題。',pages:['第 1 頁','第 2 頁'],run:()=>sampleState()}]},
+    {key:'school',name:'段考示範卷（三列版型）',desc:'三列版型，多選、填充、混合題。',pages:['第 1 頁','第 2 頁'],run:()=>sampleState()}]},
   {name:'兩列版型（無框線）',hd:'title',tune:true,desc:'大標題，下一列是靠右的班級、座號、姓名。',mini:()=>[[sampleTitle()],['班級：　　座號：　　姓名：　　　']],items:[]},
   {name:'段考・兩列無框版型（附答案卷）',hd:'exam2',tune:true,desc:'B4。左上框起的科目與右上頁次放在頁首；填充題底線上印 (A)(B)…；後面接同版頭的答案卷。',items:[
     {key:'ex2blank',name:'空白版型',desc:'多重選擇、填充、混合題的架構與答案卷，題目自己填。',pages:['試題卷','答案卷'],run:()=>ex2State(false)},
-    {key:'ex2',name:'段考範例（附答案卷）',desc:'多重選擇 4 題、填充 8 題、混合題 1 組。',pages:['第 1 頁','第 2 頁','答案卷'],run:()=>ex2State(true)}]},
+    {key:'ex2',name:'段考示範卷（附答案卷）',desc:'多重選擇 4 題、填充 8 題、混合題 1 組。',pages:['第 1 頁','第 2 頁','答案卷'],run:()=>ex2State(true)}]},
   {name:'小考',hd:'quiz',desc:'兩行版頭，填空只印底線；預設 A4，可在設定改成 B4（直式／橫式、單欄／雙欄）。',items:[
     {key:'quizblank',name:'小考空白版型',desc:'5 題空白填充，題目自己填。',pages:['第 1 頁'],run:()=>quizState(false)},
-    {key:'quiz',name:'小考範例',desc:'8 題填充，示範短、中、長、整行四種底線寬度。',pages:['學生版','簡答版'],run:()=>quizState(true)}]},
+    {key:'quiz',name:'小考示範卷',desc:'8 題填充，示範短、中、長、整行四種底線寬度。',pages:['學生版','簡答版'],run:()=>quizState(true)}]},
   {name:'學測模擬考・傳統圈號（數學卡）',hd:'gsatc',desc:'一般學校的數學卡用這個：選填題用 A、B、C 編題，圓圈列號接在選擇題後面。',items:[
     {key:'gscblank',name:'空白版型（傳統圈號）',desc:'封面作答注意事項、各大題架構、卷末參考公式，題目自己填。',pages:['封面','參考公式'],run:()=>gsatState(false,true)},
     {key:'gsc115',name:'115 學測數學A 全卷（傳統圈號）',desc:'20 題完整示範，改用數學卡的編號。答案是整理範例時算出的，使用前請核對。',pages:['封面','單選題','選填題'],run:()=>gsatState(true,true)}]},
@@ -1805,6 +1814,37 @@ const SAMPLE_GROUPS=[
 const sampleTitle=()=>'○○高級中學　'+autoYear()+' 學年度第'+autoSem()+'學期 第一次段考　二年級 數學A 試題';
 const THUMB_VER=4;   // 縮圖換新時加 1
 const thumbSrc=(key,i)=>`thumbs/${key}-${i+1}.jpg?v=${THUMB_VER}`;
+const isBlankItem=it=>it.key.endsWith('blank');
+const demoList=()=>SAMPLE_GROUPS.flatMap(g=>g.items.filter(it=>!isBlankItem(it)));
+function openDemo(key){
+  const w=window.open(location.pathname+'?demo='+encodeURIComponent(key),'_blank');
+  if(!w)toast('瀏覽器擋住了新分頁，請允許這個網站開啟新分頁後再按一次。');
+}
+function initDemoBar(it){
+  ['btnNew','btnImport','btnImportTex','btnBackups','btnInstall','btnDemo'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
+  const g=document.getElementById('guide');if(g)g.hidden=true;
+  document.title='示範：'+it.name+'｜考卷排版工作台';
+  const tip=h('span',{class:'hint',id:'demoTip',role:'status'});
+  $('.top').append(h('div',{id:'demoBar',style:'flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-radius:8px;background:var(--b-fff4e0)'},
+    h('b',{},'示範試卷：'+it.name),h('span',{},'可以隨意試改，不會動到您自己的考卷；這裡的修改不會保存。'),tip,
+    h('button',{type:'button',class:'btn small primary',id:'demoClose',style:'margin-left:auto',onclick:()=>{window.close();setTimeout(()=>{tip.textContent='請直接關閉這個分頁。';},300);}},'關閉示範')));
+}
+/* 套用版型：只換版頭與版面。考卷還沒有任何大題時，順便放好這個版型的空白大題（只增加，不蓋掉東西） */
+function applyLayout(g){
+  const blank=g.items.find(isBlankItem),empty=!S.sections.length&&!S.figs.length;
+  HIST.commit();
+  pickHd(g.hd);
+  if(blank&&empty){
+    const mine=S;let t;
+    try{blank.run();t=S;}finally{S=mine;}
+    S.sections=t.sections;S.nextId=Math.max(S.nextId,t.nextId);
+    ['paper','card','optStyle','fillName','multiN','lineSpacing','fillSkip','multiP1','multiP2','multiP3'].forEach(k=>{if(t.cfg[k]!==undefined)S.cfg[k]=t.cfg[k];});
+    if(!(S.cfg.top||[]).length)S.cfg.top=t.cfg.top;
+    settingsBuilt=false;rerender();
+    toast('已套用版型，並放好空白大題。',()=>HIST.undo());
+  }
+  HIST.commit();
+}
 function openSampleDlg(at){
   if($('#sampleDlg'))return;
   hdTipDone();
@@ -1819,12 +1859,6 @@ function openSampleDlg(at){
   };
   document.addEventListener('keydown',onKey);
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
-  const load=it=>{
-    const g=SAMPLE_GROUPS.find(x=>x.items.includes(it));
-    replaceExam({title:'要用「'+it.name+'」取代目前的考卷嗎？',why:'載入「'+it.name+'」之前',ok:'取代目前的考卷',
-      keepHd:g&&S.cfg.hdStyle!==g.hd?()=>{close();pickHd(g.hd);}:null,
-      go:()=>{close();it.run();settingsBuilt=false;rerender();flashMsg('已載入'+it.name+'。');}});
-  };
   const noImg=img=>img.addEventListener('error',()=>{img.replaceWith(h('span',{class:'sm-noimg'},'縮圖載不到（需要連網）'));});
   function openZoom(it,at,from){
     closeZoom();
@@ -1834,32 +1868,38 @@ function openSampleDlg(at){
     const go=d=>{i=(i+d+it.pages.length)%it.pages.length;show();};
     const nav=(label,d,name)=>h('button',{type:'button',class:'btn','aria-label':name,onclick:()=>go(d)},label);
     const shut=h('button',{type:'button',class:'btn','data-zoomclose':'1',onclick:closeZoom},'關閉');
-    const el=h('div',{class:'sm-zoom'},h('div',{class:'bar'},cap,nav('‹ 上一頁',-1,'上一頁'),nav('下一頁 ›',1,'下一頁'),h('button',{type:'button',class:'btn primary',onclick:()=>load(it)},'用這份取代整份考卷'),shut),h('div',{class:'pic'},img));
+    const el=h('div',{class:'sm-zoom'},h('div',{class:'bar'},cap,nav('‹ 上一頁',-1,'上一頁'),nav('下一頁 ›',1,'下一頁'),shut),h('div',{class:'pic'},img));
     el.addEventListener('mousedown',e=>{if(e.target===el||e.target.className==='pic')closeZoom();});
     show();ov.append(el);zoom={el,go,from};shut.focus();
   }
-  const card=it=>h('div',{class:'sm-card'},
-    h('div',{class:'sm-thumbs'},...it.pages.map((p,i)=>{
-      const img=h('img',{src:thumbSrc(it.key,i),alt:'',loading:'lazy',width:520,height:736});noImg(img);
-      const b=h('button',{type:'button',class:'sm-th',title:'放大看：'+p,'aria-label':it.name+'：放大看'+p},img,h('span',{},p));
-      b.addEventListener('click',()=>openZoom(it,i,b));return b;
-    })),
-    h('b',{},it.name),h('div',{class:'hint'},it.desc),
-    h('button',{type:'button',class:'btn small','data-sample':it.key,onclick:()=>load(it)},'用這份取代整份考卷'));
-  const shut=h('button',{type:'button',class:'btn',onclick:close},'取消');
+  const thumbs=it=>h('div',{class:'sm-thumbs'},...it.pages.map((p,i)=>{
+    const img=h('img',{src:thumbSrc(it.key,i),alt:'',loading:'lazy',width:520,height:736});noImg(img);
+    const b=h('button',{type:'button',class:'sm-th',title:'放大看：'+p,'aria-label':it.name+'：放大看'+p},img,h('span',{},p));
+    b.addEventListener('click',()=>openZoom(it,i,b));return b;
+  }));
+  const shut=h('button',{type:'button',class:'btn',onclick:close},'關閉');
   const group=g=>{
-    const cur=S.cfg.hdStyle===g.hd;
+    const cur=S.cfg.hdStyle===g.hd,blank=g.items.find(isBlankItem);
     const act=(label,a,fn,cls)=>h('button',{type:'button',class:'btn small'+(cls||''),'data-act':a,'aria-label':g.name+'：'+label,onclick:()=>{close();fn();}},label);
-    const use=act('只換版型（保留題目）','use',()=>pickHd(g.hd));
     return h('section',{class:'sm-group'+(cur?' cur':''),'data-hd':g.hd},
-      h('div',{class:'sm-gh'},h('h3',{},g.name),cur?h('span',{class:'tpldef'},'目前使用'):'',h('span',{class:'sm-acts'},use,
-        g.tune?act('細部調整','tune',()=>{pickHd(g.hd);openCfg('head');$('#cfgWinB').scrollTop=0;}):'')),
+      h('div',{class:'sm-gh'},h('h3',{},g.name),cur?h('span',{class:'tpldef'},'目前使用'):'',h('span',{class:'sm-acts'},
+        act('套用版型','use',()=>applyLayout(g),' primary'),
+        g.tune?act('細部調整','tune',()=>{applyLayout(g);openCfg('head');$('#cfgWinB').scrollTop=0;}):'')),
       g.desc?h('div',{class:'hint'},g.desc):'',
-      g.items.length?h('div',{class:'sm-grid'},...g.items.map(card)):h('div',{class:'sm-mini'},hdMini(g.hd==='title'?' solo':'',g.mini())));
+      blank?h('div',{class:'sm-grid'},h('div',{class:'sm-card'},thumbs(blank)))
+        :g.mini?h('div',{class:'sm-mini'},hdMini(g.hd==='title'?' solo':'',g.mini())):h('div',{class:'sm-mini'},tplThumb({hdStyle:g.hd})));
   };
+  /* 示範試卷：只在新分頁開啟，不會放進目前的考卷 */
+  const demoCard=it=>h('div',{class:'sm-card'},thumbs(it),h('b',{},it.name),h('div',{class:'hint'},it.desc),
+    h('button',{type:'button',class:'btn primary small','data-demo':it.key,onclick:()=>openDemo(it.key)},'開啟示範（新分頁）'));
+  const demo=at==='demo';
+  ov.setAttribute('aria-label',demo?'示範試卷':'版型');
   ov.append(h('div',{class:'sm-box'},
-    h('div',{class:'sm-head'},h('div',{},h('div',{class:'sm-title'},'版型與範例'),h('div',{class:'hint'},'想保留已經打好的題目：按各版型右上角的「只換版型（保留題目）」。「用這份取代整份考卷」會連題目一起換掉（換之前會先詢問，並自動留底）。點縮圖可以放大看。'),h('button',{type:'button',class:'btn small',id:'smBackups',style:'margin-top:6px',onclick:()=>{close();openBackupDlg();}},'找回被取代的考卷')),shut),
-    h('div',{class:'sm-body'},...SAMPLE_GROUPS.map(group),myTplBox(close),
+    h('div',{class:'sm-head'},h('div',{},h('div',{class:'sm-title'},demo?'示範試卷':'版型'),h('div',{class:'hint'},demo
+      ?'看看完成的考卷長什麼樣子。示範會開在新分頁，可以隨意試改，不會動到您自己的考卷。點縮圖可以放大看。'
+      :'套用版型只換版頭與版面，打好的題目不會不見。點縮圖可以放大看。')),shut),
+    demo?h('div',{class:'sm-body'},h('div',{class:'sm-grid'},...demoList().map(demoCard)))
+    :h('div',{class:'sm-body'},...SAMPLE_GROUPS.map(group),myTplBox(close),
       h('div',{style:'text-align:right;margin-top:10px'},h('button',{type:'button',class:'btn small',id:'hdEditNow',onclick:()=>{close();openCfg('head');}},'修改目前版型的文字與欄位 →')))));
   document.body.append(ov);shut.focus();
   if(at==='mine')$('#smMine').scrollIntoView({block:'start'});
@@ -3650,7 +3690,7 @@ function hdBar(width){
   let seen=false;try{seen=localStorage.getItem(HDTIP_KEY)==='1';}catch(e){}
   return h('div',{class:'hdbar',style:`width:${width}px`},
     seen?null:h('span',{class:'hdtip'},'版頭可以更換，也可以自己設計 →',h('button',{type:'button',title:'不再顯示這句提示','aria-label':'關閉提示',onclick:hdTipDone},'×')),
-    h('button',{type:'button',class:'btn small primary',id:'pvHdBtn',onclick:openHdDlg},'版型／範例'));
+    h('button',{type:'button',class:'btn small primary',id:'pvHdBtn',onclick:openHdDlg},'版型'));
 }
 /* 只換版型（版頭樣式），題目保留 */
 function pickHd(k){
@@ -7883,6 +7923,8 @@ $('#btnNew').onclick=()=>replaceExam({title:'要開一份新考卷嗎？',why:'�
   settingsBuilt=false;rerender();
   if(used)toast(`新考卷已套用你的預設版型「${d.name}」。`);}});
 $('#btnReset').onclick=()=>openSampleDlg();
+$('#btnDemo').onclick=()=>openSampleDlg('demo');
+$('#addbarDemo').onclick=()=>openSampleDlg('demo');
 $('#btnPrint').onclick=openSave;
 /* ===== 安裝到電腦（PWA）：只給 GitHub版（http/https）；單機版、Claude版不啟用 ===== */
 (function initInstall(){
@@ -9662,6 +9704,7 @@ const qFilled=q=>!!(String(q.stem||'').trim()||(q.opts||[]).some(o=>String(o).tr
 const qCount=()=>S.sections.reduce((a,s)=>a+s.qs.filter(q=>q.kind!=='group'&&qFilled(q)).length,0);
 function hasContent(){return S.sections.some(s=>s.qs.some(qFilled))||S.figs.length>0;}
 async function keepBackup(why){
+  if(DEMO)return true;
   try{
     const data=projectJson(),first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim());
     const rec={t:Date.now(),why,n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data};
@@ -9683,7 +9726,7 @@ function modalBox(id,label,onClose,kids,width){
   return {ov,close};
 }
 /* 整份取代考卷的共同入口。目前考卷沒有內容就直接做；有內容先詢問、先留底 */
-function replaceExam({title,why,ok,go,keepHd}){
+function replaceExam({title,why,ok,go}){
   HIST.commit();
   const run=()=>{go();HIST.commit();};
   if(!hasContent()){run();return;}
@@ -9699,14 +9742,13 @@ function replaceExam({title,why,ok,go,keepHd}){
       close();run();
       if(!noKeep)toast('原本的考卷已留底。',()=>HIST.undo());
     }},ok);
-    const bKeep=keepHd?h('button',{type:'button',class:'btn primary',id:'repKeep',onclick:()=>{close();keepHd();HIST.commit();}},'只換版型，保留我的題目'):null;
-    setTimeout(()=>(bKeep||bNo).focus(),0);
+    setTimeout(()=>bNo.focus(),0);
     const n=qCount();
     return [h('div',{style:'font-weight:700;font-size:17px'},title),
       h('div',{style:'margin-top:8px'},'目前的考卷'+(n?'有 ':'已經有內容'),n?h('b',{},n+' 題'):'',n?'。':'。','繼續的話，',h('b',{style:'color:var(--danger)'},'題目、圖和版面設定會整份換掉'),'。'),
       h('div',{class:'hint'},'換掉之前會自動留底，之後可按「上一步」或「找回考卷」拿回來。'),
       warn,
-      h('div',{style:'margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end'},bNo,bSave,bOk,bKeep)];
+      h('div',{style:'margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end'},bNo,bSave,bOk)];
   },640);
 }
 async function openBackupDlg(){
@@ -9718,7 +9760,7 @@ async function openBackupDlg(){
     list,
     h('div',{style:'text-align:right;margin-top:10px'},h('button',{type:'button',class:'btn small',id:'bkClose',onclick:close},'關閉'))],640);
   let L;try{L=await bkList();}catch(e){list.replaceChildren(h('div',{},'這個瀏覽器無法讀取留底（可能是無痕視窗或儲存功能被停用）。'));return;}
-  if(!L.length){list.replaceChildren(h('div',{},'目前沒有留底。之後載入範例、開新考卷或開啟舊檔時，原本的考卷會自動出現在這裡。'));return;}
+  if(!L.length){list.replaceChildren(h('div',{},'目前沒有留底。之後開新考卷、開啟舊檔或匯入取代時，原本的考卷會自動出現在這裡。'));return;}
   list.replaceChildren(...L.map(x=>{
     const when=new Date(x.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
     return h('div',{class:'bkrow',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'},
@@ -9737,19 +9779,21 @@ async function openBackupDlg(){
 $('#btnBackups').onclick=()=>openBackupDlg();
 
 /* ================= 啟動 ================= */
-const firstVisit=!load();
-if(firstVisit)sampleState();
+const demoItem=DEMO?demoList().find(x=>x.key===DEMO):null;
+const firstVisit=demoItem?false:!load();
+if(demoItem)demoItem.run();else if(firstVisit)blankState();
 updateSaveStatus();setInterval(updateSaveStatus,30000);setTimeout(()=>{booted=true;},1000);
 buildSettings();settingsBuilt=true;buildFigLib();
 initAddBars();initPvClick();initPane();initMM();initCfgWin();
 setTimeout(()=>{try{mmLoadML().catch(()=>{});}catch(e){}},2500);
 renderTabs();renderSections();renderOut();
 HIST.start();
+if(demoItem)initDemoBar(demoItem);
 /* 網頁字型（Noto Serif TC）載入後字寬才確定，重排一次預覽 */
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{if(outTab==='preview')renderOut();}catch(e){}});
 /* 從 Claude版帶入內容：網址 # 後面是壓縮過的考卷，打開就自動載入 */
 async function importFromHash(){
-  const m=/^#import=(.+)$/.exec(location.hash);if(!m)return;
+  const m=/^#import=(.+)$/.exec(location.hash);if(!m||DEMO)return;
   try{
     const bin=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));
     const u8=Uint8Array.from(bin,c=>c.charCodeAt(0));
@@ -9781,7 +9825,7 @@ function figInbox(text){
   figToast('已從 Claude版加入圖「'+((S.figs.find(f=>f.id===ids[0])||{}).name||'')+'」，在「圖庫」視窗；到每題的「附圖」選用。');
   return ids.length;
 }
-if(FIG_CH)FIG_CH.addEventListener('message',e=>{
+if(FIG_CH&&!DEMO)FIG_CH.addEventListener('message',e=>{
   const d=e.data;if(!d||d.type!=='fig'||typeof d.text!=='string')return;
   if(figInbox(d.text))FIG_CH.postMessage({type:'fig-ack',id:d.id});
 });
