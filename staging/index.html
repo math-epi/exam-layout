@@ -47,6 +47,7 @@ button{cursor:pointer}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
 .btn.small{padding:3px 9px;font-size:12.5px}
 .btn.danger{color:var(--danger)}
+.btn:disabled.hist-undo,.btn:disabled.hist-redo{opacity:.45;cursor:default}
 .btn.primary:hover{background:#17335F}
 .btn.danger:hover{border-color:var(--danger);background:var(--b-fbf0ef)}
 #btnReset:not(.armed){color:var(--ink)}#btnReset:not(.armed):hover{border-color:var(--accent);background:var(--soft)}
@@ -310,6 +311,8 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .pvq .n{flex:none;width:1.6em;font-family:'Noto Sans TC','PingFang TC',sans-serif}
 .pvq .b{flex:1;min-width:0}
 .psol{margin:.35em 0 .1em;padding:.25em .6em;border-left:3px solid var(--l-e8a0a0);background:var(--b-fdf6f6);font-size:.96em}
+.psol .sli .slm{display:inline-block;text-indent:0;white-space:nowrap}
+.psol .sli mjx-container{text-indent:0}
 .psol .pslb{color:var(--t-dd0000);font-weight:700;font-family:'Noto Sans TC','PingFang TC',sans-serif}
 .pvq .fig{flex:none;width:26%;margin-left:1em;border:1px dashed #aaa;font-size:.7em;color:var(--t-888888);text-align:center;padding:1em .3em;align-self:flex-start}
 .pvq.fillq{margin-bottom:1.3em}
@@ -559,6 +562,7 @@ body.fx-open{overflow:hidden}
 .fx-h b{font-size:16px;letter-spacing:.08em;margin-right:6px}.fx-h .sp{flex:1}.fx-h .hint{color:#D5E0F5}
 .fx-h .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
 .fx-h .btn:hover{background:rgba(255,255,255,.14)}
+.fx-h .btn:disabled:hover{background:transparent}
 .fx-h .btn[aria-pressed="true"],.fx-h .btn.fx-x{background:#fff;color:#1E407C;border-color:#fff;font-weight:700}
 .fx-pv{flex:none;height:30%;min-height:90px;overflow:auto;position:relative;background:var(--b-e9ecf2);padding:10px 12px;display:flex;flex-direction:column}
 /* 題目短的時候放在上方區塊中間；比區塊高時照常從上面開始捲動 */
@@ -613,8 +617,11 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
   <h1>考卷排版工作台<small>輸出 XeLaTeX 考卷</small><span class="brk" aria-hidden="true"></span><button type="button" id="verBtn" title="看這一版改了什麼" style="margin-left:10px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.6;padding:2px 10px;border:0;border-radius:999px;background:#1E407C;color:#fff;vertical-align:middle;cursor:pointer">GitHub版</button><button type="button" id="copyTop" class="copytop" title="使用聲明">© math.epi</button><a class="contact" id="contactTop" href="mailto:mathepi@mathedu.tw?subject=%E8%80%83%E5%8D%B7%E6%8E%92%E7%89%88%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1" title="操作上有問題或想回報，請寫信給我">✉ mathepi@mathedu.tw</a></h1>
   <button class="btn small primary" id="btnPrint" type="button" title="列印、存成 PDF，或存成考卷檔／Overleaf 專案">列印 / 存檔</button>
   <button class="btn small" id="btnFocus" type="button" title="先專心打題目：上面看這一題的排版，下面用大畫面輸入">✎ 專注出題</button>
+  <button class="btn small hist-undo" id="btnUndo" type="button" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button>
+  <button class="btn small hist-redo" id="btnRedo" type="button" title="下一步：重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button>
   <button class="btn small" id="btnNew" type="button">新考卷</button>
   <button class="btn small" id="btnImport" type="button" title="開啟之前存的考卷檔">開啟舊檔</button>
+  <button class="btn small" id="btnBackups" type="button" title="拿回被取代或清掉的考卷">找回考卷</button>
   <button class="btn small" id="btnImportTex" type="button" title="匯入 Word 考卷或題庫（.docx）、PDF（請 AI 協助辨識），或 LaTeX 題目（.tex、.zip），自動分到各題型">匯入 Word／PDF／LaTeX</button>
   <button class="btn small" id="btnReset" type="button">版型／範例</button>
   <button class="btn small" id="btnInstall" type="button" title="像一般軟體一樣點圖示開啟，不用記網址；連網開過後可離線編輯與列印" hidden>安裝到電腦</button>
@@ -801,9 +808,15 @@ function hfEditor(C){
 const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
-const APP_VER='1.9';
-const APP_BUILD='2026-11-29 14:33';
+const APP_VER='2.0';
+const APP_BUILD='2026-12-01 20:18';
 const APP_LOG=[
+  {v:'2.0',items:[
+    '新增「上一步」「下一步」：改錯、刪錯、載入錯都可以退回（在輸入框以外按 Ctrl+Z／⌘Z 也可以）。',
+    '「版型／範例」的載入、「新考卷」「開啟舊檔」在蓋掉目前考卷之前會先詢問，可改選「只換版型」保留題目。',
+    '新增「找回考卷」：被取代或清掉的考卷會自動在這個瀏覽器留底（最多 15 份），關掉網頁後仍可拿回來。',
+    '詳解裡以 (1)(2)、1. 2.、(A)、①、・ 開頭的條列，換行和後續幾行會自動縮排對齊；空一行就結束縮排。',
+  ]},
   {v:'1.9',items:[
     '工作台下載的 main.tex 現在附有考卷資料，可以直接匯回來接著改（不含圖片；舊版下載的檔案沒有）。',
     '匯入其他 LaTeX 檔改成請你的 AI 協助辨識，做法和匯入 PDF 相同。',
@@ -1554,6 +1567,7 @@ window.addEventListener('beforeunload',e=>{if(isDirty()&&!window.__figHanded&&!w
 let saveT=0;
 function save(){
   if(booted){lastChange=Date.now();updateSaveStatus();}
+  if(HIST)HIST.note();
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
     try{localStorage.setItem(LS_KEY,JSON.stringify(S));localStorage.setItem(LS_CHG,String(lastChange));$('#saveWarn').hidden=true;autoOk=true;lastAuto=Date.now();}
@@ -1805,7 +1819,12 @@ function openSampleDlg(at){
   };
   document.addEventListener('keydown',onKey);
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
-  const load=it=>{close();it.run();settingsBuilt=false;rerender();flashMsg('已載入'+it.name+'。');};
+  const load=it=>{
+    const g=SAMPLE_GROUPS.find(x=>x.items.includes(it));
+    replaceExam({title:'要用「'+it.name+'」取代目前的考卷嗎？',why:'載入「'+it.name+'」之前',ok:'取代目前的考卷',
+      keepHd:g&&S.cfg.hdStyle!==g.hd?()=>{close();pickHd(g.hd);}:null,
+      go:()=>{close();it.run();settingsBuilt=false;rerender();flashMsg('已載入'+it.name+'。');}});
+  };
   const noImg=img=>img.addEventListener('error',()=>{img.replaceWith(h('span',{class:'sm-noimg'},'縮圖載不到（需要連網）'));});
   function openZoom(it,at,from){
     closeZoom();
@@ -1815,7 +1834,7 @@ function openSampleDlg(at){
     const go=d=>{i=(i+d+it.pages.length)%it.pages.length;show();};
     const nav=(label,d,name)=>h('button',{type:'button',class:'btn','aria-label':name,onclick:()=>go(d)},label);
     const shut=h('button',{type:'button',class:'btn','data-zoomclose':'1',onclick:closeZoom},'關閉');
-    const el=h('div',{class:'sm-zoom'},h('div',{class:'bar'},cap,nav('‹ 上一頁',-1,'上一頁'),nav('下一頁 ›',1,'下一頁'),h('button',{type:'button',class:'btn primary',onclick:()=>load(it)},'載入這份'),shut),h('div',{class:'pic'},img));
+    const el=h('div',{class:'sm-zoom'},h('div',{class:'bar'},cap,nav('‹ 上一頁',-1,'上一頁'),nav('下一頁 ›',1,'下一頁'),h('button',{type:'button',class:'btn primary',onclick:()=>load(it)},'用這份取代整份考卷'),shut),h('div',{class:'pic'},img));
     el.addEventListener('mousedown',e=>{if(e.target===el||e.target.className==='pic')closeZoom();});
     show();ov.append(el);zoom={el,go,from};shut.focus();
   }
@@ -1826,7 +1845,7 @@ function openSampleDlg(at){
       b.addEventListener('click',()=>openZoom(it,i,b));return b;
     })),
     h('b',{},it.name),h('div',{class:'hint'},it.desc),
-    h('button',{type:'button',class:'btn primary small','data-sample':it.key,onclick:()=>load(it)},'載入這份'));
+    h('button',{type:'button',class:'btn small','data-sample':it.key,onclick:()=>load(it)},'用這份取代整份考卷'));
   const shut=h('button',{type:'button',class:'btn',onclick:close},'取消');
   const group=g=>{
     const cur=S.cfg.hdStyle===g.hd;
@@ -1839,7 +1858,7 @@ function openSampleDlg(at){
       g.items.length?h('div',{class:'sm-grid'},...g.items.map(card)):h('div',{class:'sm-mini'},hdMini(g.hd==='title'?' solo':'',g.mini())));
   };
   ov.append(h('div',{class:'sm-box'},
-    h('div',{class:'sm-head'},h('div',{},h('div',{class:'sm-title'},'版型與範例'),h('div',{class:'hint'},'「只換版型」只改版頭樣式，題目不動；「載入這份」會用空白卷或範例取代目前考卷（需要保留請先存成考卷檔）。點縮圖可以放大看。')),shut),
+    h('div',{class:'sm-head'},h('div',{},h('div',{class:'sm-title'},'版型與範例'),h('div',{class:'hint'},'想保留已經打好的題目：按各版型右上角的「只換版型（保留題目）」。「用這份取代整份考卷」會連題目一起換掉（換之前會先詢問，並自動留底）。點縮圖可以放大看。'),h('button',{type:'button',class:'btn small',id:'smBackups',style:'margin-top:6px',onclick:()=>{close();openBackupDlg();}},'找回被取代的考卷')),shut),
     h('div',{class:'sm-body'},...SAMPLE_GROUPS.map(group),myTplBox(close),
       h('div',{style:'text-align:right;margin-top:10px'},h('button',{type:'button',class:'btn small',id:'hdEditNow',onclick:()=>{close();openCfg('head');}},'修改目前版型的文字與欄位 →')))));
   document.body.append(ov);shut.focus();
@@ -2269,16 +2288,90 @@ function solLines(s){
   }
   out.push(cur);return out.map(x=>x.replace(/\r/g,'').trim());
 }
+/* 條列項目：行首是 (1)、1.、(A)、(i)、①、・ 等。w＝符號佔的寬度（em），後面的文字對齊在這裡 */
+const SOL_MARKS=[
+  ['pn',/^([(（]\s*\d{1,2}\s*[)）])(?![\s]*[+\-−=＋＝<>≤≥×÷\/^_,，、(（])/],
+  ['pl',/^([(（]\s*[A-Za-z]\s*[)）])(?![\s]*[+\-−=＋＝<>≤≥×÷\/^_,，、(（])/],
+  ['pr',/^([(（]\s*(?:i{2,3}|iv|vi{1,3}|ix)\s*[)）])/],
+  ['pc',/^([(（]\s*[一二三四五六七八九十]{1,3}\s*[)）])/],
+  ['nd',/^(\d{1,2}(?:[.．](?![\d])|、(?!\s*\d)))/],
+  ['cn',/^([一二三四五六七八九十]{1,3}、)/],
+  ['ci',/^([①-⑳㈠-㈩❶-❿])(?![\s]*[+\-−=＋＝<>≤≥×÷\/^_,，、和與及①-⑳])/],
+  ['bu',/^([・•‧●○◎■□◆◇▲△▶►▸★☆※])/],
+  ['da',/^([-*])(?=\s+[^\d\s])/]];
+function solMark(line){
+  for(const [type,re] of SOL_MARKS){
+    const m=re.exec(line);if(!m)continue;
+    const mark=m[1].replace(/（\s*/,'(').replace(/\s*）/,')'),body=line.slice(m[1].length).replace(/^[\s　]+/,'');
+    let w=0;for(const c of mark)w+=/[ -~]/.test(c)?(/[()（）.]/.test(c)?.36:.55):1;
+    if(type==='bu'||type==='da')w=1;
+    return {type,mark,body,w:Math.round((w+.35)*20)/20};
+  }
+  return null;
+}
+/* 詳解切成區塊：{item:null 或 {mark,w,x(往內縮 em)}, lines:[…], gap:前面是否空一行}
+   項目後面接著的行都算同一項，直到下一個項目或空行；不同種類的符號出現在項目裡面就再縮一層 */
+function solBlocks(s,q){
+  const done=x=>cjkSpace(q&&autoMathOn(q)?autoMathTx(x).text:x);
+  const out=[];let stack=[],cur=null,gap=false;
+  /* 同一種符號用同一個寬度（例如 (9) 和 (10) 的文字要對齊） */
+  const lines=solLines(s),wide={};lines.forEach(l=>{const m=solMark(l);if(m)wide[m.type]=Math.max(wide[m.type]||0,m.w);});
+  lines.forEach(line=>{
+    if(line===''){gap=true;stack=[];cur=null;return;}
+    const m=solMark(line);
+    if(m){
+      m.w=wide[m.type];
+      const at=stack.findIndex(v=>v.type===m.type);
+      if(at>=0)stack.length=at;
+      const x=stack.reduce((a,v)=>a+v.w,0);
+      stack.push(m);
+      cur={item:{mark:m.mark,w:m.w,x},lines:m.body?[done(m.body)]:[],gap};out.push(cur);
+    }else{
+      if(!cur){cur={item:null,lines:[],gap};out.push(cur);}
+      cur.lines.push(done(line));
+    }
+    gap=false;
+  });
+  return out;
+}
 function solHtml(s,q){
-  const parts=solLines(s).map(x=>cjkSpace(q&&autoMathOn(q)?autoMathTx(x).text:x));let html='',gap=false;
-  parts.forEach(x=>{if(x===''){gap=true;return;}html+=(html?(gap?'<div style="height:.4em"></div>':'<br>'):'')+richHtml(x,()=>'');gap=false;});
+  let html='';
+  solBlocks(s,q).forEach((b,i)=>{
+    const body=b.lines.map(x=>richHtml(x,()=>'')).join('<br>');
+    if(i&&b.gap)html+='<div style="height:.4em"></div>';
+    if(!b.item){html+=i?'<div>'+body+'</div>':body;return;}
+    const it=b.item;
+    html+=`<div class="sli" style="padding-left:${+(it.x+it.w).toFixed(2)}em;text-indent:-${it.w}em"><span class="slm" style="min-width:${it.w}em">${esc(it.mark)}</span>${body||'&#8203;'}</div>`;
+  });
   return html;
 }
+const SOL_TEX_MARK={'・':'\\textbullet{}','•':'\\textbullet{}','‧':'\\textbullet{}','-':'--','*':'\\textbullet{}'};
+/* 中文字型沒有的符號，換成字型裡有的相近符號 */
+function solTexGlyph(m){
+  const c=m.charCodeAt(0);
+  if(c>=0x3220&&c<=0x3229)return '('+'一二三四五六七八九十'[c-0x3220]+')';
+  if(c>=0x2776&&c<=0x277F)return String.fromCharCode(0x2460+c-0x2776);
+  return m==='►'||m==='▸'?'▶':m;
+}
 function solTex(s,q){
-  const parts=solLines(s).map(x=>cjkSpace(q&&autoMathOn(q)?autoMathTx(x).text:x));let o='',gap=false;
-  parts.forEach(x=>{if(x===''){gap=true;return;}o+=(o?(gap?' \\par ':' \\\\ '):'')+rawEsc(x);gap=false;});
+  let o='',afterItem=false;
+  solBlocks(s,q).forEach((b,i)=>{
+    const body=b.lines.map(x=>rawEsc(x)).join(' \\\\ ');
+    if(!b.item){o+=(i?(b.gap||afterItem?' \\par ':' \\\\ '):'')+body;afterItem=false;return;}
+    const it=b.item,mk=SOL_TEX_MARK[it.mark]||rawEsc(solTexGlyph(it.mark));
+    o+=(i&&b.gap?' \\par\\vskip 3pt ':(i?' ':''))+`\\ExamSolItem{${+it.x.toFixed(2)}em}{${it.w}em}{${mk}}{${body}}`;afterItem=true;
+  });
   return o;
 }
+/* 寫進 main.tex 開頭，資料夾裡是舊版 examsheet.cls 也能編譯 */
+const SOL_ITEM_TEX=String.raw`% 詳解的條列縮排：{往內縮}{符號寬度}{符號}{內容}
+% 圈號與幾何符號用中文字型印
+\ifdefined\xeCJKDeclareCharClass\xeCJKDeclareCharClass{CJK}{"203B, "2460 -> "2473, "25A0 -> "25FF, "2605 -> "2606}\fi
+\providecommand{\ExamSolItem}[4]{\par\begingroup
+  \advance\leftskip by \dimexpr#1+#2\relax
+  \noindent\hskip-\dimexpr#2\relax
+  \setbox0\hbox{#3}\ifdim\wd0<\dimexpr#2\relax \hbox to \dimexpr#2\relax{\unhbox0\hss}\else\box0\hskip.3em\fi
+  \ignorespaces#4\par\endgroup}`;
 const solOn=q=>!!(S.cfg.showAnswers&&S.cfg.showSolutions&&q.sol&&q.sol.trim());
 function circTex(n){if(n>cardSlots())return '';if(S.cfg.circStyle==='teacher')return String.raw`\enclose{circle}{\mathmakebox[.85em][c]{\mathrm{\rule[-.2em]{0pt}{.85em}{\small ${n}}}}}`;return String.raw`\enclose{circle}{\mathmakebox[.95em][c]{\mathbf{\mathsf{\rule[-.22em]{0pt}{.95em}${n}}}}}`;}
 function slotsTex(str,ctx){
@@ -3134,7 +3227,7 @@ function genTex(){
   }
   if(nc){const w=qzBlankDef();st.push(`  blank-width = {${w==='line'?'line':w+'cm'}},`);}
   L.push('%!TEX program = xelatex','% 由「考卷排版工作台」產生。請與 examsheet.cls 放在同一個資料夾（Overleaf 同一個專案），用 XeLaTeX 編譯兩次。',
-    '\\documentclass{examsheet}',...(S.sections.some(x=>x.qs.some(q=>q.kind==='fill'&&normAns(q.ans,minusOf(q)).includes('\\snplus')))?['\\providecommand{\\snplus}{+} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),'',...(sheet?['\\providecommand{\\AsAns}[2]{\\underline{\\makebox[#1][c]{#2}}} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),...(sheet?['\\ExamHasAnswerSheet']:[]),...(nc?['\\ExamFillLine',sheet?'\\ExamFillLetters':'\\ExamChoiceParen']:[]),'\\ExamSetup{',...st,'}',...(gs?[gsSetupTex()]:[]),'','\\begin{document}',...(gs?(getGs().cover?gsCoverTex():[]):['\\examheader']),'');
+    '\\documentclass{examsheet}',...(S.sections.some(x=>x.qs.some(q=>q.inc!==false&&solOn(q)&&solBlocks(q.sol,q).some(b=>b.item)))?[SOL_ITEM_TEX]:[]),...(S.sections.some(x=>x.qs.some(q=>q.kind==='fill'&&normAns(q.ans,minusOf(q)).includes('\\snplus')))?['\\providecommand{\\snplus}{+} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),'',...(sheet?['\\providecommand{\\AsAns}[2]{\\underline{\\makebox[#1][c]{#2}}} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),...(sheet?['\\ExamHasAnswerSheet']:[]),...(nc?['\\ExamFillLine',sheet?'\\ExamFillLetters':'\\ExamChoiceParen']:[]),'\\ExamSetup{',...st,'}',...(gs?[gsSetupTex()]:[]),'','\\begin{document}',...(gs?(getGs().cover?gsCoverTex():[]):['\\examheader']),'');
   {const tn=noteList('top');if(tn.length)L.push('\\ExamTopNote{%',...noteTex(tn).map(x=>x+'%'),'}','');}
   const gsFirst=s=>{const mm=gsMinOf(s);return mm&&s.qs.some(q=>q.inc!==false)?mm:0;};
   let pend=false,inCalc=false;const flushPb=()=>{if(pend){if(inCalc)L.push('\\calcflush');L.push(...(quiz&&qzTwo()?['\\ExamNoteFlush']:[]),'\\newpage','');pend=false;}};
@@ -4316,7 +4409,7 @@ function qCard(s,q){
   if(q.kind!=='group'){
     const sumTxt=()=>'詳解（選填）'+(q.sol&&q.sol.trim()?'　✓ 已填':'');
     const dsum=h('summary',{class:'hint',style:'cursor:pointer'},sumTxt());
-    const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.textContent=sumTxt();changed();},placeholder:'寫這題的詳解；數學式用 $…$，或按右下角「∑ 數學式編輯器」（Alt+M）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
+    const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.textContent=sumTxt();changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（Alt+M）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
     const det=h('details',{class:'solbox'},dsum,h('div',{class:'card-b',style:'padding:8px 0 0'},field('詳解（輸出「詳解版」時，印在這題下方）',solTa)));
     if(q.sol&&q.sol.trim())det.open=true;
     b.append(det);
@@ -6129,7 +6222,8 @@ function openSave(){
 function exportProject(){saveFile('exam-project.json',projectFile(1));}
 function importProject(file){
   const bad=()=>flashMsg('這不是有效的考卷檔。',true);
-  const load=txt=>{try{const st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;S=migrate(st);settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');}catch(e){bad();}};
+  const load=txt=>{let st;try{st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;st=migrate(st);}catch(e){bad();return;}
+    replaceExam({title:'要開啟「'+file.name+'」嗎？',why:'開啟「'+file.name+'」之前',ok:'開啟（取代目前考卷）',go:()=>{S=st;lastFocusQ=null;settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');}});};
   if(/\.tex$/i.test(file.name)){
     file.text().then(t=>{const d=texReadData(t);
       if(d&&!d.bad)openTexRestore(d,file.name,[]);
@@ -6526,9 +6620,12 @@ function openTexRestore(d,name,images){
   const note=t=>h('div',{style:'margin-top:10px;padding:8px 10px;background:var(--b-fff4e0);border-radius:8px;font-size:13.5px'},t);
   const bOk=h('button',{class:'btn primary',type:'button',id:'restoreOk'},'開啟（取代目前考卷）'),bNo=h('button',{class:'btn',type:'button'},'取消');
   bNo.addEventListener('click',close);
-  bOk.addEventListener('click',()=>{
-    try{S=migrate(st);}catch(e){close();toast('這份考卷資料讀不出來。');return;}
-    lastFocusQ=null;settingsBuilt=false;rerender();if(!missing&&!d.changed)markExported();close();flashMsg('已開啟考卷');
+  bOk.addEventListener('click',async()=>{
+    bOk.disabled=true;
+    let next;try{next=migrate(st);}catch(e){close();toast('這份考卷資料讀不出來。');return;}
+    HIST.commit();
+    if(hasContent()&&!await keepBackup('開啟「'+name+'」之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
+    S=next;lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();if(!missing&&!d.changed)markExported();close();flashMsg('已開啟考卷');
   });
   const bAi=d.changed?h('button',{class:'btn',type:'button',id:'restoreAi'},'改用 AI 辨識修改後的內容'):null;
   if(bAi)bAi.addEventListener('click',()=>{close();openPdfImport(name,d.body);});
@@ -6618,6 +6715,8 @@ function openTexImport(parsed,fileNames,title,onDone){
   bNo.addEventListener('click',close);
   bOk.addEventListener('click',async()=>{
     bOk.disabled=true;
+    HIST.commit();
+    if(rep.checked&&hasContent()&&!await keepBackup('匯入取代之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
     if(rep.checked&&cbFig.checked){S.figs=[];S.sections=secs;}
     if(!cbSol.checked)secs.forEach(s=>s.qs.forEach(q=>{if(q._imp)q._imp.more=[];}));
     await importFigs(secs,parsed.images);
@@ -6629,7 +6728,7 @@ function openTexImport(parsed,fileNames,title,onDone){
       for(let i=0;i<S.sections.length;i++){if(TYPE_ORDER.indexOf(S.sections[i].type)>rank){at=i;break;}}
       S.sections.splice(at,0,ns);
     });
-    lastFocusQ=null;settingsBuilt=false;rerender();close();
+    lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();close();
     flashMsg('已匯入 '+total+' 題，請逐題檢查數學式與答案。');
     if(onDone)onDone();
   });
@@ -7778,10 +7877,11 @@ async function docxImport(file){
   openTexImport(parsed,[file.name],'匯入 Word');
 }
 
-twoClick($('#btnNew'),()=>{blankState();
+$('#btnNew').onclick=()=>replaceExam({title:'要開一份新考卷嗎？',why:'開新考卷之前',ok:'清掉題目，開新考卷',go:()=>{
+  blankState();
   const T=readTpls(),d=T.list.find(x=>x.id===T.def),used=d&&putTpl(d.data);
   settingsBuilt=false;rerender();
-  if(used)toast(`新考卷已套用你的預設版型「${d.name}」。`);},'清空？再按一次');
+  if(used)toast(`新考卷已套用你的預設版型「${d.name}」。`);}});
 $('#btnReset').onclick=()=>openSampleDlg();
 $('#btnPrint').onclick=openSave;
 /* ===== 安裝到電腦（PWA）：只給 GitHub版（http/https）；單機版、Claude版不啟用 ===== */
@@ -9393,7 +9493,7 @@ var FX=(()=>{
     split.addEventListener('dblclick',()=>{setH(innerHeight<700?.26:.3);try{localStorage.removeItem('exam-fx-h2');}catch(e){}});
     ov=h('div',{class:'fx-ov',id:'fx'},h('div',{class:'fx',role:'dialog','aria-label':'專注出題'},
       h('div',{class:'fx-h'},h('b',{},'專注出題'),h('span',{class:'hint'},'畫面顯示版本：'),...vers,h('span',{class:'hint',style:'margin-left:8px'},'縮放：'),z('－','縮小',-.1),zl,z('＋','放大',.1),h('span',{class:'sp'}),
-        h('button',{class:'btn small fx-x',type:'button',id:'fxClose',onclick:()=>X.close()},'回到排版工作台 ✕')),
+        h('button',{class:'btn small hist-undo',type:'button',title:'回到上一步',disabled:!HIST.canUndo(),onclick:()=>HIST.undo()},'↶ 上一步'),h('button',{class:'btn small hist-redo',type:'button',title:'下一步',disabled:!HIST.canRedo(),onclick:()=>HIST.redo()},'↷ 下一步'),h('button',{class:'btn small fx-x',type:'button',id:'fxClose',onclick:()=>X.close()},'回到排版工作台 ✕')),
       pv,split,low));
     let v=innerHeight<700?.26:.3;try{v=parseFloat(localStorage.getItem('exam-fx-h2'))||v;}catch(e){}setH(v);
   }
@@ -9456,6 +9556,186 @@ var FX=(()=>{
 })();
 $('#btnFocus').onclick=()=>FX.open();
 
+/* ================= 上一步／下一步 =================
+   每次 save() 之後稍等一下，把整份考卷記成一步（只有展開／收合不算）。圖片資料只存一份，步驟裡放代號。
+   只留在這次開啟的網頁裡；被整份取代的考卷另外存在瀏覽器（見下方「找回考卷」）。 */
+var HIST=(function(){
+  const MAX=100,MAX_CHARS=30e6,blobs=[],ids=new Map();
+  let past=[],future=[],cur=null,timer=0,busy=false;
+  const snap=()=>JSON.stringify(S,(k,v)=>{
+    if(typeof v!=='string'||v.length<2000||!v.startsWith('data:'))return v;
+    let i=ids.get(v);if(i===undefined){i=blobs.push(v)-1;ids.set(v,i);}return '\u0001blob:'+i;});
+  const parse=t=>JSON.parse(t,(k,v)=>typeof v==='string'&&v.startsWith('\u0001blob:')?blobs[+v.slice(6)]:v);
+  const core=t=>t.replace(/"collapsed":(?:true|false)/g,'');
+  const draw=()=>{
+    const u=past.length>0||timer!==0,r=future.length>0&&timer===0;
+    document.querySelectorAll('.hist-undo').forEach(b=>b.disabled=!u);
+    document.querySelectorAll('.hist-redo').forEach(b=>b.disabled=!r);
+  };
+  function commit(){
+    clearTimeout(timer);timer=0;
+    if(cur===null||busy)return;
+    const t=snap();
+    if(core(t)!==core(cur)){
+      past.push(cur);future=[];
+      let n=past.reduce((a,x)=>a+x.length,0);
+      while(past.length>1&&(past.length>MAX||n>MAX_CHARS))n-=past.shift().length;
+    }
+    cur=t;draw();
+  }
+  function note(){
+    if(cur===null||busy)return;
+    clearTimeout(timer);timer=setTimeout(commit,600);
+    if(core(snap())!==core(cur))draw();else{clearTimeout(timer);timer=0;commit();}
+  }
+  function apply(t){
+    const fold=new Map();
+    S.sections.forEach(s=>{fold.set('s'+s.id,s.collapsed);s.qs.forEach(q=>fold.set(q.id,q.collapsed));});
+    const pv=pvVerOf();
+    busy=true;
+    const win=cfgOpen;
+    try{
+      if(win)closeCfg();
+      if(mmBox&&!mmBox.hidden)closeMM();
+      closeOcr();document.querySelectorAll('.toast').forEach(n=>n.remove());
+      S=parse(t);
+      S.sections.forEach(s=>{if(fold.has('s'+s.id))s.collapsed=fold.get('s'+s.id);s.qs.forEach(q=>{if(fold.has(q.id))q.collapsed=fold.get(q.id);});});
+      pvVerFor=S;pvVer=pv;lastFocusQ=null;settingsBuilt=false;
+      rerender();drawHdEdit();
+      if(win)openCfg(win);
+    }finally{busy=false;}
+    cur=snap();draw();
+  }
+  function move(from,to,msg,none){
+    const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();
+    commit();
+    if(!from().length){flashMsg(none);return;}
+    to().push(cur);apply(from().pop());flashMsg(msg);
+  }
+  return {
+    start(){cur=snap();draw();},
+    note,commit,
+    undo(){move(()=>past,()=>future,'已回到上一步。','沒有上一步了。');},
+    redo(){move(()=>future,()=>past,'已重做下一步。','沒有下一步了。');},
+    canUndo:()=>past.length>0||timer!==0,
+    canRedo:()=>future.length>0&&timer===0
+  };
+})();
+$('#btnUndo').onclick=()=>HIST.undo();
+$('#btnRedo').onclick=()=>HIST.redo();
+/* 按任何按鈕之前先把打到一半的內容記成一步，刪題、換版型才不會和剛打的字併在一起 */
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button')&&!e.target.closest('.hist-undo,.hist-redo'))HIST.commit();},true);
+/* 游標在輸入框裡時，Ctrl+Z 維持瀏覽器原本的「復原打字」 */
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.altKey||!(e.ctrlKey||e.metaKey))return;
+  const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;
+  const t=e.target;
+  if(t&&t.closest&&t.closest('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]),[contenteditable]:not([contenteditable="false"]),math-field'))return;
+  if(document.querySelector('#sampleDlg,.ocr-modal,#texDlg,#pdfDlg,#saveDlg,#restoreDlg,#repDlg,#bkDlg,[aria-modal="true"]')||prState)return;
+  e.preventDefault();
+  if(k==='y'||e.shiftKey)HIST.redo();else HIST.undo();
+});
+
+/* ================= 找回考卷：整份取代前自動留底（存在這個瀏覽器的 IndexedDB） ================= */
+const BK_DB=STAGING?'exam-backups-staging':'exam-backups',BK_MAX=15;
+function bkRun(mode,fn){
+  return new Promise((res,rej)=>{
+    const t=setTimeout(()=>rej(new Error('timeout')),4000);
+    const fail=e=>{clearTimeout(t);rej(e);};
+    try{
+      const o=indexedDB.open(BK_DB,1);
+      o.onupgradeneeded=()=>o.result.createObjectStore('b',{keyPath:'id',autoIncrement:true});
+      o.onerror=()=>fail(o.error);
+      o.onsuccess=()=>{
+        const db=o.result;
+        try{
+          const tx=db.transaction('b',mode),out=fn(tx.objectStore('b'));
+          tx.oncomplete=()=>{clearTimeout(t);db.close();res(out&&out.result);};
+          tx.onerror=tx.onabort=()=>{db.close();fail(tx.error);};
+        }catch(e){db.close();fail(e);}
+      };
+    }catch(e){fail(e);}
+  });
+}
+const bkList=async()=>(await bkRun('readonly',st=>st.getAll())).sort((a,b)=>b.id-a.id);
+const qFilled=q=>!!(String(q.stem||'').trim()||(q.opts||[]).some(o=>String(o).trim())||String(q.ans||'').trim()||String(q.sol||'').trim()||q.figId!=null);
+const qCount=()=>S.sections.reduce((a,s)=>a+s.qs.filter(q=>q.kind!=='group'&&qFilled(q)).length,0);
+function hasContent(){return S.sections.some(s=>s.qs.some(qFilled))||S.figs.length>0;}
+async function keepBackup(why){
+  try{
+    const data=projectJson(),first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim());
+    const rec={t:Date.now(),why,n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data};
+    const L=await bkList();
+    if(L[0]&&L[0].data===data)return true;
+    await bkRun('readwrite',st=>st.add(rec));
+    const extra=(await bkList()).slice(BK_MAX);
+    if(extra.length)await bkRun('readwrite',st=>{extra.forEach(x=>st.delete(x.id));});
+    return true;
+  }catch(e){return false;}
+}
+function modalBox(id,label,onClose,kids,width){
+  const from=document.activeElement;
+  const close=()=>{ov.remove();document.removeEventListener('keydown',key,true);if(from&&from.isConnected)from.focus({preventScroll:true});if(onClose)onClose();};
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
+  const ov=h('div',{id,role:'dialog','aria-modal':'true','aria-label':label,style:'position:fixed;inset:0;background:rgba(24,30,46,.75);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px 16px calc(var(--stagebar,0px) + 16px)'},
+    h('div',{style:`background:var(--b-ffffff);color:var(--t-1f2430);border-radius:12px;max-width:${width||560}px;width:100%;max-height:100%;overflow:auto;padding:18px 22px;line-height:1.7;box-shadow:0 10px 40px rgba(0,0,0,.35)`},...kids(()=>close())));
+  document.body.append(ov);document.addEventListener('keydown',key,true);
+  return {ov,close};
+}
+/* 整份取代考卷的共同入口。目前考卷沒有內容就直接做；有內容先詢問、先留底 */
+function replaceExam({title,why,ok,go,keepHd}){
+  HIST.commit();
+  const run=()=>{go();HIST.commit();};
+  if(!hasContent()){run();return;}
+  if(document.getElementById('repDlg'))return;
+  let noKeep=false;
+  modalBox('repDlg',title,null,close=>{
+    const warn=h('div',{id:'repWarn',role:'alert',hidden:true,style:'margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--b-fbf0ef);color:var(--danger);font-weight:700'},'這個瀏覽器無法自動留底。建議先按「先存成考卷檔」；確定不需要保留，再按一次取代。');
+    const bNo=h('button',{type:'button',class:'btn',id:'repNo',onclick:close},'取消');
+    const bSave=h('button',{type:'button',class:'btn',id:'repSave',onclick:()=>exportProject()},'先存成考卷檔');
+    const bOk=h('button',{type:'button',class:'btn danger',id:'repOk',onclick:async()=>{
+      bOk.disabled=true;
+      if(!noKeep&&!await keepBackup(why)){noKeep=true;warn.hidden=false;bOk.disabled=false;return;}
+      close();run();
+      if(!noKeep)toast('原本的考卷已留底。',()=>HIST.undo());
+    }},ok);
+    const bKeep=keepHd?h('button',{type:'button',class:'btn primary',id:'repKeep',onclick:()=>{close();keepHd();HIST.commit();}},'只換版型，保留我的題目'):null;
+    setTimeout(()=>(bKeep||bNo).focus(),0);
+    const n=qCount();
+    return [h('div',{style:'font-weight:700;font-size:17px'},title),
+      h('div',{style:'margin-top:8px'},'目前的考卷'+(n?'有 ':'已經有內容'),n?h('b',{},n+' 題'):'',n?'。':'。','繼續的話，',h('b',{style:'color:var(--danger)'},'題目、圖和版面設定會整份換掉'),'。'),
+      h('div',{class:'hint'},'換掉之前會自動留底，之後可按「上一步」或「找回考卷」拿回來。'),
+      warn,
+      h('div',{style:'margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end'},bNo,bSave,bOk,bKeep)];
+  },640);
+}
+async function openBackupDlg(){
+  if(document.getElementById('bkDlg'))return;
+  const list=h('div',{id:'bkList'},h('div',{class:'hint'},'讀取中…'));
+  const box=modalBox('bkDlg','找回考卷',null,close=>[
+    h('div',{style:'font-weight:700;font-size:17px'},'找回考卷'),
+    h('div',{class:'hint',style:'margin-bottom:8px'},`考卷被整份取代或清掉之前的樣子，留在這個瀏覽器，最多 ${BK_MAX} 份。清除瀏覽器資料會一起消失，重要的考卷請另外存成考卷檔。`),
+    list,
+    h('div',{style:'text-align:right;margin-top:10px'},h('button',{type:'button',class:'btn small',id:'bkClose',onclick:close},'關閉'))],640);
+  let L;try{L=await bkList();}catch(e){list.replaceChildren(h('div',{},'這個瀏覽器無法讀取留底（可能是無痕視窗或儲存功能被停用）。'));return;}
+  if(!L.length){list.replaceChildren(h('div',{},'目前沒有留底。之後載入範例、開新考卷或開啟舊檔時，原本的考卷會自動出現在這裡。'));return;}
+  list.replaceChildren(...L.map(x=>{
+    const when=new Date(x.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+    return h('div',{class:'bkrow',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'},
+      h('div',{style:'flex:1;min-width:220px'},h('b',{},when),' ・ '+x.why+' ・ '+x.n+' 題',x.peek?h('div',{class:'hint',style:'overflow-wrap:anywhere'},x.peek):null),
+      h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>saveFile('exam-project.json',x.data)},'下載考卷檔'),
+      h('button',{type:'button',class:'btn small primary','data-act':'bkopen',onclick:async e=>{
+        e.target.disabled=true;
+        let next;try{next=migrate(JSON.parse(x.data));}catch(er){flashMsg('這份留底讀不出來。',true);return;}
+        HIST.commit();
+        if(hasContent()&&!await keepBackup('找回舊考卷之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」。');
+        box.close();S=next;lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();
+        toast('已拿回這份考卷。',()=>HIST.undo());
+      }},'拿回這份'));
+  }));
+}
+$('#btnBackups').onclick=()=>openBackupDlg();
+
 /* ================= 啟動 ================= */
 const firstVisit=!load();
 if(firstVisit)sampleState();
@@ -9464,6 +9744,7 @@ buildSettings();settingsBuilt=true;buildFigLib();
 initAddBars();initPvClick();initPane();initMM();initCfgWin();
 setTimeout(()=>{try{mmLoadML().catch(()=>{});}catch(e){}},2500);
 renderTabs();renderSections();renderOut();
+HIST.start();
 /* 網頁字型（Noto Serif TC）載入後字寬才確定，重排一次預覽 */
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{if(outTab==='preview')renderOut();}catch(e){}});
 /* 從 Claude版帶入內容：網址 # 後面是壓縮過的考卷，打開就自動載入 */
@@ -9475,7 +9756,9 @@ async function importFromHash(){
     const txt=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
     const st=JSON.parse(txt);
     if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;
-    S=migrate(st);settingsBuilt=false;rerender();
+    const next=migrate(st);HIST.commit();
+    if(!firstVisit&&hasContent())await keepBackup('從 Claude版帶入之前');
+    S=next;settingsBuilt=false;rerender();HIST.commit();
     flashMsg('已從 Claude版帶入你的考卷內容');
   }catch(e){flashMsg('帶入考卷內容失敗，請回到原本的頁面再按一次。',true);}
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
