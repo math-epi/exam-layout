@@ -404,12 +404,11 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .pvcalc .cspace{flex:none}
 .pv-sec+.pv-calc{margin-top:0}
 /* 設定浮動視窗 */
-.cfgtabs{flex:none;position:relative;display:flex;gap:6px;align-items:center}
-.cfgmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:200px;background:var(--b-ffffff);border:1px solid var(--l-cbd2dd);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:5px;box-shadow:0 10px 26px rgba(27,34,48,.22)}
-.cfgmenu[hidden]{display:none}
-.cfgmenu .cfgtab{padding:7px 12px}
-.contentbar.menuopen{z-index:35}
-.cfgtabs .cl{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+.cfgtabs{flex:1 1 100%;position:relative;display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;align-items:stretch;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.cfgtabs .cl{grid-row:span 2;align-self:center;padding-right:4px}
+.cfgtabs .cfgtab{justify-content:center;padding-left:4px;padding-right:4px;white-space:nowrap}
+@media(max-width:600px){.cfgtabs{grid-template-columns:repeat(4,minmax(0,1fr))}.cfgtabs .cl{grid-column:1/-1;grid-row:auto}.cfgtabs .cfgtab{font-size:12px;padding-left:2px;padding-right:2px}}
+.cfgtabs .cl{font-size:13px;color:var(--ink);font-weight:700;margin:0 2px}
 .cfgtab{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--l-cbd2dd);background:var(--b-ffffff);color:var(--ink);padding:4px 12px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit}
 .cfgtab.nodot::before{display:none}
 .cfgtab:hover{border-color:var(--accent);background:var(--b-f5f7fb)}
@@ -504,6 +503,10 @@ input.sw:checked+.swstate::after{content:'開'}
 .cfgwin .sg .typepick .typerow:has(>label input:checked){border-color:var(--tc);background:var(--tt)}
 .cfgwin .sg .typepick{gap:8px}
 .cfgwin [data-pane=type] .card-b{column-width:auto;column-count:1}
+.cfgwin #setAns{column-width:auto;column-count:1}
+.cfgwin #setAns .sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));column-gap:10px;align-content:start}
+.cfgwin #setAns .sg>*{min-width:0}
+.cfgwin #setAns .sg>:not(.amopt){grid-column:1/-1}
 .cfgwin .figcard{display:flex;gap:10px;padding:10px}
 .cfgwin .figcard .fignum{background:var(--bc);color:#fff;border-radius:5px;padding:2px 9px;font-size:12.5px;align-self:center}
 @media print{.cfgwin,.cfgtabs{display:none!important}}
@@ -535,7 +538,17 @@ input.sw:checked+.swstate::after{content:'開'}
 .themeseg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .themeseg button+button{border-left:1px solid var(--line)}
 .themeseg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
-@media print{.themeseg,.copytop{display:none!important}}
+.themeseg button{width:auto;gap:6px;padding:0 14px;height:32px}
+#sysDlg{position:fixed;inset:0;z-index:9000;background:rgba(24,30,46,.6);display:flex;align-items:center;justify-content:center;padding:16px 16px calc(var(--stagebar,0px) + 16px)}
+#sysDlg[hidden]{display:none}
+.sys-box{background:var(--b-ffffff);border-radius:12px;border-top:4px solid var(--accent);width:100%;max-width:580px;max-height:100%;overflow:auto;padding:16px 22px;line-height:1.7;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.sys-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.sys-h b{font-size:17px}.sys-h .btn{flex:none;white-space:nowrap}
+.sys-box section{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}.sys-box h4{margin:4px 0 8px;font-size:14px}
+.sys-box .swrow{display:flex;margin-bottom:10px;align-items:flex-start;flex-wrap:wrap}.sys-box #edMode{max-width:100%}
+.sys-box #btnInstall{margin-top:6px}
+#sysInstall:has(#btnInstall[hidden]){display:none}
+.sys-foot{margin-top:14px}
+@media print{.themeseg,.copytop,#sysDlg{display:none!important}}
 .top h1 small{white-space:nowrap}
 @media(max-width:1599px){.top h1{display:flex;flex-wrap:wrap;align-items:center;line-height:1.35;min-width:250px}.top h1 small{display:none}.top h1 .brk{flex-basis:100%;height:0;order:2}.top h1 #verBtn{margin-left:0!important;order:3}.top h1 #copyTop{order:4}.top h1 .contact{order:1;margin-left:8px}}
 @media(min-width:1600px){.top h1{display:flex;flex-wrap:wrap;align-items:center;line-height:1.35}.top h1 .brk{flex-basis:100%;height:0;order:2}.top h1 #verBtn{margin-left:0!important;order:3}.top h1 #copyTop{order:4}.top h1 .contact{order:1;margin-left:8px}}
@@ -625,9 +638,8 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
   <button class="btn small" id="btnImportTex" type="button" title="匯入 Word 考卷或題庫（.docx）、PDF（請 AI 協助辨識），或 LaTeX 題目（.tex、.zip），自動分到各題型">匯入 Word／PDF／LaTeX</button>
   <button class="btn small" id="btnReset" type="button">版型</button>
   <button class="btn small" id="btnDemo" type="button" title="在新分頁看完成的考卷範例，不會動到自己的考卷">看示範試卷</button>
-  <button class="btn small" id="btnInstall" type="button" title="像一般軟體一樣點圖示開啟，不用記網址；連網開過後可離線編輯與列印" hidden>安裝到電腦</button>
   <a class="btn small" id="lnkManual" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">使用手冊</a>
-  <span class="themeseg" id="themeSeg" role="group" aria-label="外觀"><button type="button" data-th="light" title="淺色外觀" aria-label="淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button><button type="button" data-th="dark" title="深色外觀" aria-label="深色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6z"/></svg></button><button type="button" data-th="auto" title="跟隨系統：跟著電腦或瀏覽器的深淺色設定" aria-label="跟隨系統"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8.5 20.5h7M12 16.8v3.4"/></svg></button></span>
+  <button class="btn small" id="btnSys" type="button" aria-haspopup="dialog" title="外觀、打字畫面、安裝到電腦；不會改變考卷印出來的樣子">⚙ 系統設定</button>
   <span id="saveStatus" aria-live="polite" style="font-size:12px;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--b-eaf0fa);color:var(--t-5b6577);white-space:nowrap"></span>
   <input type="file" id="fileImport" accept=".json,.zip,.tex,application/json,application/zip" hidden>
   <input type="file" id="fileTex" accept=".docx,.doc,.pdf,.tex,.txt,.zip" multiple hidden>
@@ -643,9 +655,9 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
   <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：上面看目前這一題的排版，下面選題型、用大畫面輸入；打完再回到工作台調整版面。</div>
   <div style="margin-top:6px">按「列印 / 存檔」再選「存成考卷檔」，可存成考卷檔（下次用「開啟舊檔」接著改）；熟悉 LaTeX 的老師可以下載 <b>Overleaf 專案 zip</b>（含 main.tex 與 examsheet.cls，上傳後用 <b>XeLaTeX</b> 編譯兩次）。
   選填題的解答直接輸入答案（如 <code>-56/7</code>、<code>\sqrt{27}</code>），數字與正負號會自動變成答案卡的圈圈格子。圖形請先放進「圖庫」，再到每題「附圖」選用。<br>
-  版頭、版面、提醒文字、題型與配分、輸出、字型與圖庫等設定，請按題目區上方的「⚙ 設定」按鈕，從下拉選單選一項，會浮出設定視窗（按「關閉」或 Esc 關掉）。要勾選這份考卷的題型，請按「本試卷題型」標籤。<br>
-  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="rtToggle" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示排版後的數學式</b>：左邊欄位沒在編輯時，以排版後的樣子顯示（點公式可用數學式編輯器修改，點文字回到輸入）；關閉則顯示原始文字。</span></label>
-  <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>編輯方式</b>：打題目、選項、詳解和考卷提醒時，數學式和文字格式怎麼顯示。</span><select id="edMode" style="width:auto;flex:none"><option value="rich">直接顯示排版後的數學式與文字格式（建議）</option><option value="tok">收成〔數學式1〕，下方即時預覽</option><option value="raw">顯示 LaTeX 原始碼</option></select></div></div>
+  <b>考卷設定</b>（版頭、版面、提醒文字、作答與配分、解答樣式、字型、圖庫）在題目區上方，按一下就浮出設定視窗（按「關閉」或 Esc 關掉），內容跟著考卷儲存。要勾選這份考卷的題型，請按「本試卷題型」。<br>
+  <b>系統設定</b>（外觀、打字畫面、安裝到電腦）在右上角「⚙ 系統設定」，只影響這台電腦的瀏覽器。
+  </div>
   </details>
 </div>
 <div class="layout">
@@ -675,10 +687,21 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
   <div class="cfgpane" data-pane="head"><div class="card-b" id="setHead"></div></div>
   <div class="cfgpane" data-pane="page"><div class="card-b" id="setPage"></div></div>
   <div class="cfgpane" data-pane="note"><div class="card-b" id="setNote"></div></div>
-  <div class="cfgpane" data-pane="opt"><div class="card-b" id="typeDetail"></div><div class="card-b" id="setOpt"></div></div>
+  <div class="cfgpane" data-pane="opt"><div class="card-b" id="setAns"></div><div class="card-b" id="typeDetail"></div><div class="card-b" id="setOpt"></div></div>
   <div class="cfgpane" data-pane="fig"><div class="card-b" id="setFig"></div></div>
   <div class="cfgpane" data-pane="out"><div class="card-b" id="setOut"></div></div>
+  <div class="cfgpane" data-pane="text"><div class="card-b" id="setText"></div></div>
 </div>
+<div id="sysDlg" hidden role="dialog" aria-label="系統設定"><div class="sys-box">
+  <div class="sys-h"><div><b>系統設定</b><div class="hint">只影響這台電腦的這個瀏覽器，不會改變考卷印出來的樣子。</div></div><button type="button" class="btn small" id="sysClose">關閉</button></div>
+  <section><h4>外觀</h4><span class="themeseg" id="themeSeg" role="group" aria-label="外觀"><button type="button" data-th="light" title="淺色外觀" aria-label="淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span>淺色</span></button><button type="button" data-th="dark" title="深色外觀" aria-label="深色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6z"/></svg><span>深色</span></button><button type="button" data-th="auto" title="跟隨系統：跟著電腦或瀏覽器的深淺色設定" aria-label="跟隨系統"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8.5 20.5h7M12 16.8v3.4"/></svg><span>跟隨系統</span></button></span></section>
+  <section><h4>打字畫面</h4>
+  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="rtToggle" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示排版後的數學式</b>：左邊欄位沒在編輯時，以排版後的樣子顯示（點公式可用數學式編輯器修改，點文字回到輸入）；關閉則顯示原始文字。</span></label>
+  <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>編輯方式</b>：打題目、選項、詳解和考卷提醒時，數學式和文字格式怎麼顯示。</span><select id="edMode" style="width:auto;flex:none"><option value="rich">直接顯示排版後的數學式與文字格式（建議）</option><option value="tok">收成〔數學式1〕，下方即時預覽</option><option value="raw">顯示 LaTeX 原始碼</option></select></div>
+  </section>
+  <section id="sysInstall"><h4>安裝到電腦</h4><div class="hint">像一般軟體一樣點圖示開啟，不用記網址；連網開過後可離線編輯與列印。</div><button class="btn small" id="btnInstall" type="button" title="像一般軟體一樣點圖示開啟，不用記網址；連網開過後可離線編輯與列印" hidden>安裝到電腦</button></section>
+  <div class="hint sys-foot">版頭、版面、配分、字型等會印在考卷上的設定，請到左側的「考卷設定」。</div>
+</div></div>
 <div class="cfgwin" id="cfgWin" hidden role="dialog" aria-label="設定視窗"><div class="cfgwin-h"><b id="cfgWinT"></b><button class="cfgwin-x" id="cfgWinX" type="button" title="關閉（Esc）">關閉 ✕</button><div class="cfgwin-tabs" id="cfgWinTabs"></div></div><div class="cfgwin-b" id="cfgWinB"></div></div>
 <footer class="copyfoot"><button type="button" class="copybtn" id="copyBtn">© 2026 math.epi　版權所有・使用聲明</button><span class="contactline">問題回報：<a class="contact" href="mailto:mathepi@mathedu.tw?subject=%E8%80%83%E5%8D%B7%E6%8E%92%E7%89%88%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1">mathepi@mathedu.tw</a></span></footer>
 <div class="floatadd" id="floatAdd" hidden></div>
@@ -811,9 +834,11 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 20:29';
+const APP_BUILD='2026-12-01 20:47';
 const APP_LOG=[
   {v:'2.0',items:[
+    '設定分成兩區：左側「考卷設定」直接列出各分頁（跟著考卷儲存）；右上角「⚙ 系統設定」放外觀、打字畫面和安裝（只影響這台電腦的瀏覽器）。',
+    '「作答方式」、小考底線寬度、數學卡格數、學測每題作答空間移到「作答與配分」；小考紙張版面移到「版面與間距」；原「輸出與字型」分成「解答與樣式」「文字與字型」。',
     '「版型」視窗只放空白版型：套用版型只換版頭與版面，打好的題目不會被蓋掉。考卷還沒有任何大題時，會順便放好該版型的空白大題。',
     '範例改成「看示範試卷」：在新分頁開啟，可以隨意試改，不會動到自己的考卷。第一次使用工作台改為空白考卷。',
     '新增「上一步」「下一步」：改錯、刪錯都可以退回（在輸入框以外按 Ctrl+Z／⌘Z 也可以）。',
@@ -1047,11 +1072,11 @@ function snapX(U,r,j,x){
   let best=x,d=0.012;marks.forEach(m=>{if(Math.abs(m-x)<d){d=Math.abs(m-x);best=m;}});
   return best;
 }
-/* ---- 版頭只放文字；讀卡方式在版頭設定選，文字裡的【讀卡方式】會印出全部選項並塗黑選到的那一個 ---- */
+/* ---- 版頭只放文字；讀卡方式在「作答與配分」選，文字裡的【讀卡方式】會印出全部選項並塗黑選到的那一個 ---- */
 const CARD_TOKEN='【讀卡方式】';
 const CARD_OPTS=[['math','數學卡'],['general','一般卡'],['none','不讀卡']];
-const CARD_TIP='塗黑哪一個，請到「⚙ 設定」→「版頭」的「作答方式」選擇';
-const REC_TIP='勾哪一個，請到「⚙ 設定」→「版頭」的「是否回收題目卷」選擇';
+const CARD_TIP='塗黑哪一個，請到考卷設定「作答與配分」的「作答方式」選擇';
+const REC_TIP='勾哪一個，請到考卷設定「版頭」的「是否回收題目卷」選擇';
 const recycleText=()=>'是否回收題目卷：'+(S.cfg.recycle?'■是 □否':'□是 ■否');
 /* 較早測試版存的讀卡／回收元件，改成文字 */
 function textCells(U){
@@ -1096,7 +1121,7 @@ function cardTextWarn(){
     const hit=[['math',/數學卡/],['general',/一般卡/],['none',/不讀卡/]].filter(x=>x[1].test(t));
     if(hit.length===1&&hit[0][0]!==C.card){
       const n=k=>CARD_OPTS.find(x=>x[0]===k)[1];
-      return `版頭文字寫了「${n(hit[0][0])}」，但「版頭」設定的讀卡方式是「${n(C.card)}」，請確認哪一個正確。`;
+      return `版頭文字寫了「${n(hit[0][0])}」，但「作答與配分」設定的讀卡方式是「${n(C.card)}」，請確認哪一個正確。`;
     }
   }
   return '';
@@ -1821,7 +1846,7 @@ function openDemo(key){
   if(!w)toast('瀏覽器擋住了新分頁，請允許這個網站開啟新分頁後再按一次。');
 }
 function initDemoBar(it){
-  ['btnNew','btnImport','btnImportTex','btnBackups','btnInstall','btnDemo'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
+  ['btnNew','btnImport','btnImportTex','btnBackups','sysInstall','btnDemo'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
   const g=document.getElementById('guide');if(g)g.hidden=true;
   document.title='示範：'+it.name+'｜考卷排版工作台';
   const tip=h('span',{class:'hint',id:'demoTip',role:'status'});
@@ -2289,18 +2314,18 @@ function compute(){
     {const on=s.qs.filter(q=>q.inc!==false&&q.kind!=='group'),has=v=>String(v==null?'':v).trim()!=='';
      const none=on.filter(q=>!has(q.pts)&&!has(s.pts)),diff=has(s.pts)?on.filter(q=>has(q.pts)&&num(q.pts)!==num(s.pts)):[];
      /* 小考常常不配分：整個大題都沒填就不提醒 */
-     if(none.length&&!(quiz&&none.length===on.length))warn(`大題「${noBox(s.name)}」有 ${none.length} 題還沒有配分。整個大題同分就到「題型與配分」填「每題配分」；各題分數不同就到各題填「這題配分」。`,{q:none[0].id,f:'pts'});
+     if(none.length&&!(quiz&&none.length===on.length))warn(`大題「${noBox(s.name)}」有 ${none.length} 題還沒有配分。整個大題同分就到「作答與配分」填「每題配分」；各題分數不同就到各題填「這題配分」。`,{q:none[0].id,f:'pts'});
      if(diff.length)warn(`大題「${noBox(s.name)}」的標題會印「每題 ${s.pts} 分」，但有 ${diff.length} 題的「這題配分」不同。各題分數不同時，請把「每題配分」留空。`,{cfg:'cfg_secpts_'+s.id,pane:'opt'});}
     if(!gs&&s.qs.every(q=>q.inc===false))warn(`大題「${noBox(s.name)}」沒有排進考卷的題目。`,{s:s.id});
   });
   const imgs=new Set();
   S.sections.forEach(s=>s.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(!f)warn('有題目指定的附圖（圖 '+id+'）已不在圖庫。',{q:q.id,f:'fig'});else if(f.kind==='image')imgs.add(f.file);});}));
   if(imgs.size)warn('圖片檔 '+[...imgs].join('、')+'：用「列印 / 存檔」下載 Overleaf zip 會自動包含；若只複製 main.tex，要把圖片上傳到 Overleaf 專案（與 main.tex 同一層），檔名要完全一致。');
-  if(!gnew&&math&&qn>cardSlots())warn(`數學卡的答案只有 ${cardSlots()} 格（可在「版頭」設定修改數學卡格數），目前選擇題與選填格子共 ${qn} 格，超過 ${qn-cardSlots()} 格。第 ${cardSlots()+1} 格起不會畫圈圈編號，請減少題數或選填的格子數。`,{cfg:'cfg_cardSlots'});
+  if(!gnew&&math&&qn>cardSlots())warn(`數學卡的答案只有 ${cardSlots()} 格（可在「作答與配分」設定修改數學卡格數），目前選擇題與選填格子共 ${qn} 格，超過 ${qn-cardSlots()} 格。第 ${cardSlots()+1} 格起不會畫圈圈編號，請減少題數或選填的格子數。`,{cfg:'cfg_cardSlots'});
   if(!S.sections.some(x=>x.qs.some(q=>q.inc!==false)))warn('目前沒有題目，編譯或列印只會得到版頭。');
   const ex=S.cfg.expectedTotal.trim();
   if(ex!==''&&num(ex)!==total)warn(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${ex} 分不符。`,{cfg:'cfg_expectedTotal'});
-  if(!gs&&!S.cfg.schoolHide&&!cval(S.cfg.school)&&(S.cfg.titleMode!=='free'||String(S.cfg.titleText).includes('【學校】')))warn('還沒有填學校名稱，目前會印「○○高級中學」（「⚙ 設定」→「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
+  if(!gs&&!S.cfg.schoolHide&&!cval(S.cfg.school)&&(S.cfg.titleMode!=='free'||String(S.cfg.titleText).includes('【學校】')))warn('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
   if(nc&&noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))warn('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請到「提醒文字」修改。',{cfg:'',pane:'note',sel:'#noteTop'});
   const cw=gs||quiz||ex2?'':cardTextWarn();if(cw)warn(cw,{cfg:'',pane:'head',sel:'.hdedit'});
   return {info,secs,warns,gos,total,qn};
@@ -2466,7 +2491,7 @@ function richHtml(s,blankFn){
   while(stk.length)out+=stk.pop()[1];
   return out;
 }
-/* 計算證明題的書寫空間列數：這題留空＝用「③ 題型與配分」的列數（預設 6 列） */
+/* 計算證明題的書寫空間列數：這題留空＝用「作答與配分」的列數（預設 6 列） */
 function calcRows(q){
   const v=String(q.rows==null?'':q.rows).trim();
   if(v==='')return Math.max(0,parseInt(S.cfg.calcRows,10)||6);
@@ -2696,7 +2721,7 @@ function buildPreview(){
   const pgc=root.querySelector('.pgc');if(pgc)pgc.firstChild.textContent='共 '+pages+' 頁';
   const en=noteList('end');if(en.length)root.append(h('div',{class:'pv-notice pv-end','data-pn':'end'},...noteEls(en)));
   qzWrapCols(root,bodyFrom);
-  if(sheetOn())root.append(h('div',{class:'pv-pb as-start'},'換頁（答案卷・依題目自動產生）',h('button',{type:'button',class:'btn small as-tune',onclick:e=>{e.stopPropagation();openCfg('head');setTimeout(()=>{const x=document.getElementById('cfg_asCh');if(x){x.scrollIntoView({block:'center'});x.focus({preventScroll:true});}},80);}},'調整答案卷版面')),sheetHeadEl(hdUse),...sheetEls(comp));
+  if(sheetOn())root.append(h('div',{class:'pv-pb as-start'},'換頁（答案卷・依題目自動產生）',h('button',{type:'button',class:'btn small as-tune',onclick:e=>{e.stopPropagation();openCfg('opt');setTimeout(()=>{const x=document.getElementById('cfg_asCh');if(x){x.scrollIntoView({block:'center'});x.focus({preventScroll:true});}},80);}},'調整答案卷版面')),sheetHeadEl(hdUse),...sheetEls(comp));
   return root;
 }
 
@@ -3773,7 +3798,7 @@ function myTplBox(close){
     h('div',{class:'hint'},'版型存在這台電腦的這個瀏覽器；換電腦或清除瀏覽資料就看不到，請用匯出／匯入帶過去（也可以分享給同事）。'));
 }
 function openHdDlg(){openSampleDlg();}
-const SG_COLOR={'版型':'blue','作答方式':'amber','題目卷回收':'amber','標題文字':'teal','讀卡與回收':'amber','版頭其他':'green','紙張與邊線':'blue','行距與間距':'teal','選項與題型':'blue','全卷滿分檢查':'green','輸出版本與樣式':'blue','題目文字自動處理':'teal','字型':'amber','加入圖形':'blue'};
+const SG_COLOR={'小考版頭':'violet','紙張版面':'violet','作答空間':'amber','數學卡':'teal','解答版本與樣式':'blue','版型':'blue','作答方式':'amber','題目卷回收':'amber','標題文字':'teal','讀卡與回收':'amber','版頭其他':'green','紙張與邊線':'blue','行距與間距':'teal','選項與題型':'blue','全卷滿分檢查':'green','輸出版本與樣式':'blue','題目文字自動處理':'teal','字型':'amber','加入圖形':'blue'};
 function sgroup(title,...kids){return h('section',{class:'sg','data-bc':SG_COLOR[title]||'blue'},h('h4',{},title),...kids.filter(Boolean));}
 /* 「作答方式」：出卷時最先決定的事 */
 function ansGroup(C){
@@ -3815,6 +3840,7 @@ function ansGroup(C){
 function buildSettings(){
   const C=S.cfg,F=C.fonts;
   const head=$('#setHead'),solo=C.hdStyle==='title',cust=C.hdStyle==='custom';
+  const ans=[];let qzPage=null,qzBlank=[];
   head.replaceChildren(
     sgroup('版型',
       field('版型',bindInput(C,'hdStyle',{id:'cfg_hdStyle',type:'select',options:HD_STYLES,after:()=>{rerender();rebuildHead();}}),C.hdStyle==='exam2'?'沒有框線的兩列版頭：第一行標題、（共 n 頁），靠右班級、座號、姓名。左上框起的科目與右上頁次在「版面與間距」的頁首頁尾修改。':C.hdStyle==='quiz'?'兩行版頭：第一行標題，第二行靠右的班級、座號、姓名。填空只印底線。':solo?'大標題下面是靠右的班級、座號、姓名，沒有框線。':cust?'列數、欄數、內容與框線都自己決定（在下面的「自訂版頭」）。':'版頭固定三列、有框線。'),
@@ -3847,15 +3873,17 @@ function buildSettings(){
     sel.addEventListener('change',()=>{Q.blank=sel.value==='custom'?(qzWidth(cm.value)||'4'):sel.value;changed();rerender();rebuildHead();});
     cm.addEventListener('change',()=>{Q.blank=qzWidth(cm.value)||'4';changed();rerender();rebuildHead();});
     head.replaceChildren(keep,title,
-      sgroup('小考版頭與底線',
+      sgroup('小考版頭',
         field('卷名（標題最後面）',bindInput(Q,'name',{id:'cfg_qzName',after:changed}),'標題依序是：校名、學年度與上下學期、年級科目、命題範圍、卷名。空白的欄位不印。'),
-        field('底線預設寬度',sel,'整份考卷用這個寬度；個別題目可以在題目欄的「底線寬度」另外選。'),
-        ...(custom?[field('寬度（公分，1～16）',cm)]:[])),
+        ),
       sgroup('紙張版面',qzPagePicker(),
         ...(qzTwo()?[h('label',{class:'chk',style:'padding:4px 0'},bindInput(Q,'rule',{id:'cfg_qzRule',type:'check',after:changed}),'兩欄中間畫分隔線'),
           ...(qzLand()?[h('label',{class:'chk',style:'padding:4px 0'},bindInput(Q,'span',{id:'cfg_qzSpan',type:'check',after:()=>{changed();settingsBuilt=false;rerender();buildSettings();
               const e=document.getElementById('cfg_qzSpan');if(e)e.focus({preventScroll:true});}}),'版頭橫跨整頁（沒勾就放在第一頁左欄）')]:[]),
           h('div',{class:'hint'},(qzLand()?'':'版頭橫跨整頁。')+'題目先排左欄再排右欄。雙欄時勾「此題後換頁」會換到下一欄。')]:[])));
+    /* 紙張版面放到「版面與間距」，底線寬度放到「作答與配分」 */
+    qzPage=head.lastElementChild;qzPage.remove();
+    qzBlank=[field('底線預設寬度',sel,'整份考卷用這個寬度；個別題目可以在題目欄的「底線寬度」另外選。'),...(custom?[field('寬度（公分，1～16）',cm)]:[])];
     ['cfg_examType','cfg_titleSuffix'].forEach(id=>{const el=head.querySelector('#'+id),f=el&&el.closest('.f');if(f)f.style.display='none';});
   }
   if(GS_ST(C.hdStyle)){
@@ -3867,18 +3895,22 @@ function buildSettings(){
       sgroup('封面',chk('cover','印封面'),txt('title','考試名稱'),txt('subject','科目'),txt('sign','簽名提醒（灰底大字）'),txt('noticeTitle','注意事項標題'),
         area('notice','考試時間與作答注意事項','一行一段。「・」開頭是條列；$…$ 是數學式；\\gsc{18} 或 \\gsc{18-1} 是圓圈列號；整行寫【卡:18:3】會畫出第 18 列塗 3 的畫卡示意。',14),
         h('button',{type:'button',class:'btn small',onclick:()=>{G.notice=gsDefaults().notice;changed();rebuildHead();}},'還原預設注意事項')),
-      sgroup('作答空間',field('每題基本作答空間（mm）',bindInput(G,'qmin',{id:'cfg_gs_qmin',type:'number',int:true,min:0,max:200,after:changed}),'題目很短也會留到這個高度，讓學生有地方計算；頁面剩下的高度不夠時，整題移到下一頁。0＝不保留。混合題的子題照各題的作答留白。')),
+      /* 作答空間、數學卡放到「作答與配分」 */
+      '');
+    ans.push(sgroup('作答空間',field('每題基本作答空間（mm）',bindInput(G,'qmin',{id:'cfg_gs_qmin',type:'number',int:true,min:0,max:200,after:changed}),'題目很短也會留到這個高度，讓學生有地方計算；頁面剩下的高度不夠時，整題移到下一頁。0＝不保留。混合題的子題照各題的作答留白。')));
+    if(C.hdStyle==='gsatc')ans.push(sgroup('數學卡',field('數學卡格數（題號上限）',bindInput(C,'cardSlots',{id:'cfg_cardSlots',type:'number',int:true,min:1,max:999,after:changed}),'預設 50；有些學校的數學卡是 40 格或更多。')));
+    head.append(
       sgroup('第 2 頁起的頁首',txt('headA','考試年度（第一行）'),txt('headB','科目（第二行）'),txt('remind','中間提醒（灰底）')),
       sgroup('卷末參考公式',chk('refOn','印參考公式頁'),txt('refTitle','標題'),area('ref','內容','一行一段，「1.」開頭是編號項目，$…$ 是數學式。',12),
         h('button',{type:'button',class:'btn small',onclick:()=>{G.ref=GS_REF;changed();rebuildHead();}},'還原預設參考公式')),
-      C.hdStyle==='gsatc'?sgroup('數學卡',field('數學卡格數（題號上限）',bindInput(C,'cardSlots',{id:'cfg_cardSlots',type:'number',int:true,min:1,max:999,after:changed}),'預設 50；有些學校的數學卡是 40 格或更多。')):'',
       h('div',{class:'hint'},'這個版型固定用 A4。大題的「部分標題」到「本試卷題型」視窗填。'));
   }
   if(!GS_ST(C.hdStyle)){
-    const g=ansGroup(C),first=head.firstElementChild;
-    if(first)first.after(g);else head.append(g);
+    const g=ansGroup(C);g.append(...qzBlank);ans.push(g);
   }
+  $('#setAns').replaceChildren(...ans);
   $('#setPage').replaceChildren(
+    ...(qzPage?[qzPage]:[]),
     sgroup('紙張與邊線',
       field('紙張大小',bindInput(C,'paper',{id:'cfg_paper',type:'select',options:[['b4','B4（預設，257×364mm）'],['a4','A4'],['b5','B5'],['8k','8K']]})),
       field('試卷邊線（整張紙四周的框）',bindInput(C,'frameOn',{id:'cfg_frameOn',type:'select',options:[['false','關閉（預設）'],['true','開啟']],after:()=>{C.frameOn=($('#cfg_frameOn').value==='true');rebuildHead();}}),'三列版型、兩列版型、自訂版型都適用；開啟後每一頁都會印。'),
@@ -3912,7 +3944,7 @@ function buildSettings(){
     sgroup('全卷滿分檢查',
       field('全卷滿分（選填）',(()=>{const i=bindInput(C,'expectedTotal',{id:'cfg_expectedTotal',placeholder:'例如 100'});i.dataset.ascii='math';return i;})(),'配分合計不等於這個數字時，上方會提醒。')));
   $('#setOut').replaceChildren(
-    sgroup('輸出版本與樣式',
+    sgroup('解答版本與樣式',
       field('預設輸出的版本',(()=>{const sel=h('select',{id:'cfg_showAnswers'},VERS.map(([v,n])=>h('option',{value:v},n)));sel.value=verOf();sel.addEventListener('change',()=>{setVer(sel.value);pvVer=null;renderOut();save();});return sel;})(),'列印／存檔時預設用這一版（那裡還可以另選）。右邊預覽上方的版本鈕只切換畫面，不會改這一項。學生版：只有題目；簡答版：加紅字答案（選擇題選項、Ans:）；詳解版：簡答版再加上每題的詳解。'),
       field('解答的顏色（解答版的答案）',(()=>{
       const wrap=h('div',{style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap'});
@@ -3925,6 +3957,8 @@ function buildSettings(){
       return wrap;})(),'只影響解答版（含預覽的「解答版」）；學生版不會出現這個顏色。'),
       field('向量箭頭（輸出 LaTeX 時）',bindInput(C,'vecStyle',{id:'cfg_vecStyle',type:'select',options:[['harpoon','老師版（harpoon 套件，箭頭較長）'],['classic','原本']]}),'預覽看不出差別，請編譯 PDF 後比較；不喜歡就換回「原本」。'),
       field('圈圈數字（答案卡格子）',bindInput(C,'circStyle',{id:'cfg_circStyle',type:'select',options:[['teacher','老師版（細線襯線小圈）'],['classic','原本（粗體大圈）']]}))),
+    );
+  $('#setText').replaceChildren(
     sgroup('題目文字自動處理',
       field('題目文字：離開欄位或貼上時，直接修正輸入的文字',bindInput(C,'autoFixCjk',{id:'cfg_autoFixCjk',type:'select',options:[['true','開（預設）'],['false','關']],after:()=>{C.autoFixCjk=($('#cfg_autoFixCjk').value==='true');changed();rerender();}}),'例如 $x 的最大值為M$ 會改成 $x$ 的最大值為 $M$，$x＝２$ 會改成 $x=2$，「設 x,y 為實數」會改成「設 $x,y$ 為實數」（與預覽相同規則，只處理題幹與選項，「題目文字：自動把數字…」關閉的題目不改）；也會處理貼上、手寫辨識、LaTeX 匯入的文字。每一題也可以單獨取消；改完可按「復原」。'),
       field('題目文字：中文和數學式之間自動補空白',bindInput(C,'autoSpace',{id:'cfg_autoSpace',type:'select',options:[['true','開（預設）'],['false','關']],after:()=>{C.autoSpace=($('#cfg_autoSpace').value==='true');changed();rerender();}}),'中文緊貼著數學式時，預覽與輸出的考卷會空一格（題目、選項、詳解）；您打的原文不會被改動。標點旁邊不補。'),
@@ -4285,7 +4319,7 @@ function qCard(s,q){
         ...q.opts.map((o,i)=>{
           const ip=h('input',{type:'text',class:'mm-target mono',spellcheck:false,placeholder:'選項內容（數學式用 $…$；選取文字後 Ctrl/⌘+B 粗體、Ctrl/⌘+U 底線）'});ip.value=o;fmtKeys(ip);
           ip.addEventListener('input',()=>{q.opts[i]=ip.value;changed();});
-          const fs=h('select',{class:'optfig',title:S.figs.some(f=>f.kind!=='table')?'這個選項要附的圖（來自圖庫）':'圖庫還沒有圖：先到上方「⚙ 設定」→「圖庫」加入圖片或向量圖'},
+          const fs=h('select',{class:'optfig',title:S.figs.some(f=>f.kind!=='table')?'這個選項要附的圖（來自圖庫）':'圖庫還沒有圖：先到左側考卷設定「圖庫」加入圖片或向量圖'},
             h('option',{value:''},'🖼 無圖'),...S.figs.filter(f=>f.kind!=='table').map(f=>h('option',{value:String(f.id)},'圖 '+f.id+'｜'+(f.name||''))));
           fs.value=optFigsGet(q,i);
           /* 平常只露出小圖示（或「圖 N」），下拉清單疊在上面，點下去看得到完整名稱 */
@@ -4467,7 +4501,7 @@ function secCard(s,si){
     twoClick(h('button',{class:'btn small danger',type:'button'},'刪除大題'),()=>{S.sections.splice(S.sections.indexOf(s),1);rerender();}));
   card.append(hd);makeDrag(card,grip,S.sections,s);
   const b=h('div',{class:'sec-b'});
-  b.append(h('div',{class:'hint',style:'margin:0 0 6px'},'題型名稱、每題配分、說明，請到「題型與配分」視窗設定。',h('button',{class:'btn small',type:'button',style:'margin-left:6px',onclick:()=>openCfg('opt')},'開啟題型與配分')));
+  b.append(h('div',{class:'hint',style:'margin:0 0 6px'},'題型名稱、每題配分、說明，請到「作答與配分」視窗設定。',h('button',{class:'btn small',type:'button',style:'margin-left:6px',onclick:()=>openCfg('opt')},'開啟作答與配分')));
   if(s.type==='calc')b.append(h('div',{class:'slotinfo','data-calcinfo':s.id}));
   const spbCb=h('input',{type:'checkbox'});spbCb.checked=!!s.pbAfter;
   spbCb.addEventListener('change',()=>{s.pbAfter=spbCb.checked;changed();});
@@ -4793,12 +4827,13 @@ function goQ(id){
 
 /* ===== 設定浮動視窗：標籤在題目導覽列上，一次只開一個，用關閉鈕或 Esc 關閉 ===== */
 const CFG_WINS={
-  type:{tab:'本試卷題型',title:'本試卷題型（勾選要出的題型）',main:true},
+  type:{tab:'本試卷題型',title:'本試卷題型（勾選要出的題型）'},
   head:{tab:'版頭',title:'版頭設定'},
   page:{tab:'版面與間距',title:'版面與間距（紙張、邊線、行距、頁首頁尾）'},
   note:{tab:'提醒文字',title:'試卷提醒與卷尾提醒'},
-  opt:{tab:'題型與配分',title:'題型與配分（題型名稱、配分、選項、滿分檢查）'},
-  out:{tab:'輸出與字型',title:'輸出版本、樣式與字型'},
+  opt:{tab:'作答與配分',title:'作答與配分（作答方式、題型名稱、配分、選項、滿分檢查）'},
+  out:{tab:'解答與樣式',title:'解答版本與樣式（預設版本、解答顏色、箭頭與圈號）'},
+  text:{tab:'文字與字型',title:'題目文字自動處理與字型'},
   fig:{tab:'圖庫',title:'圖庫（手繪圖轉向量圖、圖片）'}
 };
 let cfgOpen=null;
@@ -4828,12 +4863,12 @@ function openCfg(key){
   w.hidden=false;cfgOpen=key;cfgPlace();body.scrollTop=0;renderCfgTabs();
 }
 function toggleCfg(key){if(cfgOpen===key)closeCfg();else openCfg(key);}
-let cfgMenuOpen=false,navLock=0;
+let navLock=0;
 /* 往下捲時導覽列自動收起，往上捲（或回到頂端、開著設定時）才出現 */
 function initNavAutoHide(){
   const bar=$('#contentBar');if(!bar)return;
   let lastY=scrollY,acc=0;
-  const hold=()=>!!cfgOpen||cfgMenuOpen||Date.now()<navLock||bar.contains(document.activeElement);
+  const hold=()=>!!cfgOpen||Date.now()<navLock||bar.contains(document.activeElement);
   const tag=()=>{if(typeof updateTag==='function')updateTag();};
   const show=()=>{if(bar.classList.contains('navhide')){bar.classList.remove('navhide');tag();}};
   addEventListener('scroll',()=>{
@@ -4848,25 +4883,20 @@ function initNavAutoHide(){
 function renderCfgTabs(){
   const box=$('#cfgTabs');if(!box)return;
   const wt=$('#cfgWinTabs');
-  const keys=Object.keys(CFG_WINS),mk=(k,menu)=>{
+  const mk=k=>{
     const d=CFG_WINS[k];
-    return h('button',{type:'button',class:'cfgtab'+(cfgOpen===k?' on':''),title:d.title,'aria-pressed':cfgOpen===k?'true':'false',onclick:()=>{if(menu)cfgMenuOpen=false;toggleCfg(k);}},d.tab);
+    return h('button',{type:'button',class:'cfgtab'+(cfgOpen===k?' on':''),'data-cfg':k,title:d.title,'aria-pressed':cfgOpen===k?'true':'false',onclick:()=>toggleCfg(k)},d.tab);
   };
-  const others=keys.filter(k=>!CFG_WINS[k].main),anyOn=others.includes(cfgOpen);
-  const mb=h('button',{type:'button',class:'cfgtab nodot'+(anyOn?' on':''),style:'','aria-haspopup':'true','aria-expanded':cfgMenuOpen?'true':'false',title:'版頭、版面與間距、提醒文字、題型與配分、輸出與字型、圖庫',onclick:()=>{cfgMenuOpen=!cfgMenuOpen;renderCfgTabs();}},'⚙ 設定 ▾');
-  const cb=$('#contentBar');if(cb)cb.classList.toggle('menuopen',!!cfgMenuOpen);
-  const menu=h('div',{class:'cfgmenu',role:'menu'},...others.map(k=>mk(k,true)));menu.hidden=!cfgMenuOpen;
-  box.replaceChildren(...keys.filter(k=>CFG_WINS[k].main).map(k=>mk(k)),mb,menu);
-  if(wt)wt.replaceChildren(...keys.filter(k=>CFG_WINS[k].main).map(k=>mk(k)),h('span',{class:'sep'}),...others.map(k=>mk(k)));
+  const keys=Object.keys(CFG_WINS);
+  box.replaceChildren(h('span',{class:'cl',title:'這份考卷的設定，跟著考卷儲存'},'考卷設定'),...keys.map(mk));
+  if(wt)wt.replaceChildren(...keys.map(mk));
   const bar=$('#contentBar');if(bar)document.documentElement.style.setProperty('--navh',bar.offsetHeight+'px');
   cfgPlace();
 }
 function initCfgWin(){
   const w=$('#cfgWin');if(!w)return;
   $('#cfgWinX').addEventListener('click',closeCfg);
-  document.addEventListener('click',e=>{if(cfgMenuOpen&&e.target.isConnected&&!e.target.closest('#cfgTabs')){cfgMenuOpen=false;renderCfgTabs();}});
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&cfgMenuOpen){cfgMenuOpen=false;renderCfgTabs();return;}
     if(e.key!=='Escape'||e.defaultPrevented||!cfgOpen)return;
     if(document.querySelector('.ocr-modal,#texDlg,#pdfDlg,#saveDlg')||(typeof prState!=='undefined'&&prState))return;
     closeCfg();
@@ -5553,7 +5583,7 @@ function figPicker(q,card){
   sel.addEventListener('change',()=>{q.figId=sel.value===''?null:parseInt(sel.value,10);const d=sel.closest('details');rerender(true);});
   const det=h('details',{open:q.figId!=null?true:null},h('summary',{class:'hint',style:'cursor:pointer'},'附圖／表格'+(q.figId!=null?'（圖 '+q.figId+'）':'')),
     h('div',{class:'card-b',style:'padding:8px 0 0'},
-      field('從圖庫選一張圖',sel,S.figs.length?'圖庫在上方「⚙ 設定」→「圖庫」，可貼上手繪圖轉向量圖的資料。':'圖庫目前是空的：可以直接在下面上傳圖片，或到上方「⚙ 設定」→「圖庫」加入向量圖。'),
+      field('從圖庫選一張圖',sel,S.figs.length?'圖庫在左側考卷設定「圖庫」，可貼上手繪圖轉向量圖的資料。':'圖庫目前是空的：可以直接在下面上傳圖片，或到左側考卷設定「圖庫」加入向量圖。'),
       h('div',{class:'addrow'},h('button',{class:'btn small primary',type:'button',onclick:()=>{const f=newTable();q.figId=f.id;rerender(true);}},'＋ 新增表格')),
       (()=>{const cf=q.figId!=null?findFig(q.figId):null;return cf&&cf.kind==='table'?h('div',{},h('div',{class:'hint',style:'margin:4px 0'},'表格內容（圖 '+cf.id+'）：'),tableEditor(cf,()=>{save();scheduleOutput();})):null;})(),
       imgUploader(q),
@@ -9477,7 +9507,7 @@ var FX=(()=>{
       const wrap=h('div',{style:tcStyle(f.s.type)},card);
       const pb=h('input',{type:'checkbox'});pb.checked=!!f.s.pbAfter;pb.addEventListener('change',()=>{f.s.pbAfter=pb.checked;changed();});
       inner.append(wrap,h('div',{class:'fx-sec'},h('label',{class:'chk'},pb,'這個大題結束後，下一個大題從新的一頁開始'),
-        h('button',{class:'btn small',type:'button',onclick:()=>openCfg('opt')},'開啟題型與配分')));
+        h('button',{class:'btn small',type:'button',onclick:()=>openCfg('opt')},'開啟作答與配分')));
     }else{
       inner.append(h('div',{class:'fx-start'},...(S.sections.length?
         [h('b',{},'按上方的題型按鈕，開始輸入下一題'),h('span',{},flat().length?'要修改打過的題目，按上方的題號。':'')]:
@@ -9589,7 +9619,7 @@ var FX=(()=>{
   let rt=0;addEventListener('resize',()=>{if(!X.on)return;clearTimeout(rt);rt=setTimeout(X.preview,250);});
   /* 擷取階段判斷：沒有其他視窗開著、游標也不在欄位裡，Esc 才關掉專注出題 */
   document.addEventListener('keydown',e=>{
-    if(!X.on||e.key!=='Escape'||cfgOpen||cfgMenuOpen||WD.open||(mmBox&&!mmBox.hidden))return;
+    if(!X.on||e.key!=='Escape'||cfgOpen||WD.open||(mmBox&&!mmBox.hidden))return;
     if(document.activeElement&&document.activeElement!==document.body)return;
     if(document.querySelector('.ocr-modal,#texDlg,#pdfDlg,#saveDlg,#sampleDlg'))return;
     X.close();
@@ -9778,6 +9808,18 @@ async function openBackupDlg(){
 }
 $('#btnBackups').onclick=()=>openBackupDlg();
 
+/* ================= 系統設定：只存在這個瀏覽器的偏好 ================= */
+(function initSys(){
+  const d=$('#sysDlg'),btn=$('#btnSys');
+  const close=()=>{if(d.hidden)return;d.hidden=true;d.removeAttribute('aria-modal');btn.focus({preventScroll:true});};
+  btn.addEventListener('click',()=>{closeCfg();d.hidden=false;d.setAttribute('aria-modal','true');$('#sysClose').focus();});
+  $('#sysClose').addEventListener('click',close);
+  d.addEventListener('mousedown',e=>{if(e.target===d)close();});
+  /* 安裝說明是另一個視窗，先收掉系統設定 */
+  $('#btnInstall').addEventListener('click',close);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden){e.preventDefault();e.stopPropagation();close();}},true);
+})();
+
 /* ================= 啟動 ================= */
 const demoItem=DEMO?demoList().find(x=>x.key===DEMO):null;
 const firstVisit=demoItem?false:!load();
@@ -9835,7 +9877,7 @@ function figHandedOver(){
   ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(24,30,46,.88);display:flex;align-items:center;justify-content:center;padding:16px';
   const card=document.createElement('div');
   card.style.cssText='background:var(--b-ffffff);border-radius:12px;max-width:460px;padding:20px 24px;font:15px/1.7 "Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--t-1b2230)';
-  card.innerHTML='<div style="font-weight:700;font-size:17px;margin-bottom:6px">✓ 圖已加進原本的考卷分頁</div><div>請回到原本的「考卷排版工作台」分頁，在上方「⚙ 設定」→「圖庫」就能看到。這個分頁可以直接關閉。</div>';
+  card.innerHTML='<div style="font-weight:700;font-size:17px;margin-bottom:6px">✓ 圖已加進原本的考卷分頁</div><div>請回到原本的「考卷排版工作台」分頁，在左側考卷設定「圖庫」就能看到。這個分頁可以直接關閉。</div>';
   const b=document.createElement('button');b.type='button';b.className='btn';b.style.marginTop='12px';b.textContent='改在這個分頁繼續';
   b.onclick=()=>{location.reload();};
   card.append(b);ov.append(card);document.body.append(ov);
