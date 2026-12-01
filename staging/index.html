@@ -836,10 +836,11 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 22:45';
+const APP_BUILD='2026-12-01 22:55';
 const APP_LOG=[
   {v:'2.0',items:[
-    '數學式編輯器的搜尋與分類區改成深色分類控制台（圖示＋短名稱，排列整齊）。',
+    '數學式編輯器的分類改成深藍分類控制台（圖示＋短名稱）；「我的面板」與「最近使用」用琥珀金獨立放在搜尋列上方。',
+    '視覺輸入時，在公式最外層或括號裡按空白鍵會加一個空白；在上下標、分數等裡面按空白鍵仍是跳出來。',
     '新增「我的面板1」「我的面板2」：在任一符號上按右鍵即可加入或移除，方便快速取用；快速鍵設定也在同一個右鍵選單。',
     '不畫卡（附答案卷或寫在題目卷上）時，題號預設各大題從 1 開始；「作答與配分」的「題號」可改成全卷連續。',
     '新增讀卡方式「單選、多選讀卡，其餘寫答案卷」：選擇題用答案卡，填充、非選擇與計算證明題寫在自動產生的答案卷。',
@@ -8500,6 +8501,17 @@ function mmApplyMode(){
   if(w)w.hidden=!vis;if(d)d.hidden=vis;if(pv)pv.hidden=vis;
   mmBox.querySelectorAll('.mm-modes button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.m==='visual')===vis)));
 }
+/* 空白鍵：在公式最外層或括號裡按一下就加一個「空白」（同常用分類的空白鈕）。
+   在上標、下標、分數、根號、矩陣裡仍是跳出來；打中文、\text{} 裡、輸入 \ 指令時照原本方式。 */
+function mmSpaceAdds(mf,e){
+  if(e.code!=='Space'||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||e.keyCode===229)return false;
+  if(mf.mode!=='math'||!mf.selectionIsCollapsed)return false;
+  const at=mf.getElementInfo(mf.position),d=at&&at.depth;
+  if(!(d>0))return true;
+  /* 最靠近的外層是括號時也加空白（例如座標 (x, y)） */
+  for(let i=mf.position+1;i<=mf.lastOffset;i++){const up=mf.getElementInfo(i);if(up&&up.depth<d)return /^\\(left|[lr](paren|brack|brace)|[({\[|])/.test(up.latex||'');}
+  return false;
+}
 const mmSupAuto=()=>{try{return localStorage.getItem('exam-mm-supauto')==='on';}catch(e){return false;}};
 function mmBuildML(){
   if(mlEl||!mmBox||mlState!=='ready')return;
@@ -8513,6 +8525,7 @@ function mmBuildML(){
       else if(e.altKey){e.preventDefault();e.stopPropagation();mmCommit(false);}
       else{e.preventDefault();e.stopPropagation();if(/\\begin\{/.test(mf.getValue('latex'))){mf.executeCommand('addRowAfter');mmPrev();}}
     }else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMM();if(lastTa&&document.contains(lastTa))lastTa.focus();}
+    else if(mmSpaceAdds(mf,e)){e.preventDefault();e.stopPropagation();mf.insert('\\quad',{format:'latex',selectionMode:'after'});mmPrev();}
   },true);
   wrap.prepend(mf);mlEl=mf;
   /* 上下標打完按 → 或空白鍵才跳出（上標、下標同一個規則）；開關打開才用「次方打一個數字就自動跳出」 */
@@ -8789,14 +8802,15 @@ function mmRender(){
   const tabs=mmBox.querySelector('.mm-tabs'),grid=mmBox.querySelector('.mm-grid');
   mmMenuClose();
   const tab=(c,...kids)=>h('button',{type:'button',role:'tab','data-cat':c.id,'aria-selected':String(!mmQuery&&mmCat===c.id),'aria-label':c.name,title:/^c/.test(c.id)?c.name:null,onmousedown:e=>e.preventDefault(),onclick:()=>{mmCat=c.id;mmQuery='';mmBox.querySelector('#mmSearch').value='';mmRender();}},...kids);
+  mmBox.querySelector('.mm-quick').replaceChildren(
+    ...MM_PANELS.map((p,i)=>tab(p,h('i',{'aria-hidden':'true'},'★'),p.name,h('small',{'aria-hidden':'true'},String(mmPanelItems(i).length)))),
+    tab({id:'recent',name:'最近使用'},h('i',{'aria-hidden':'true'},'↺'),'最近使用'));
   tabs.replaceChildren(
-    h('div',{class:'mm-quick',role:'presentation'},
-      ...MM_PANELS.map((p,i)=>tab(p,h('i',{'aria-hidden':'true'},'◆'),p.name,h('small',{'aria-hidden':'true'},String(mmPanelItems(i).length)))),
-      tab({id:'recent',name:'最近使用'},h('i',{'aria-hidden':'true'},'↺'),'最近使用')),
     h('div',{class:'mm-cats',role:'presentation'},...MM.map(c=>{const [g,n]=MM_TAB[c.name]||['∗',c.name.slice(0,3)];return tab(c,h('b',{'aria-hidden':'true'},g),h('span',{},n));})));
   const items=mmItems();
+  grid.classList.toggle('mine',!mmQuery&&MM_PANELS.some(p=>p.id===mmCat));
   const mine=MM_PANELS.find(p=>p.id===mmCat);
-  if(!items.length){grid.replaceChildren(h('span',{class:'hint',style:'grid-column:1/-1'},mmQuery?'找不到符合的符號':mine?'「'+mine.name+'」還是空的。到下面任一分類，在符號上按右鍵，選「加到「'+mine.name+'」」。':'還沒有最近使用的符號，從其他分類點選後會出現在這裡。'));return;}
+  if(!items.length){grid.replaceChildren(h('span',{class:'hint',style:'grid-column:1/-1'},mmQuery?'找不到符合的符號':mine?'「'+mine.name+'」還是空的。點上方任一分類，在符號上按右鍵，選「加到「'+mine.name+'」」。':'還沒有最近使用的符號，從其他分類點選後會出現在這裡。'));return;}
   const tileX=it=>mmReady?h('span',{class:'mm-x'},'\\('+mmShow(it)+'\\)'):h('span',{class:'mm-t'},it.n);
   grid.replaceChildren(...items.map(it=>it.d?h('div',{class:'mm-b mm-b2'+(mmKeys[it.k]?' has-sk':''),'data-k':it.k,title:it.n+'\n'+it.t.replace(/§/g,'').replace(/\n/g,' ')+(mmKeys[it.k]?'\n快速鍵：'+mkLabel(mmKeys[it.k]):'\n按右鍵：加到我的面板、設定快速鍵')},
       mmKeys[it.k]?h('span',{class:'mm-sk'},mkShort(mmKeys[it.k])):null,tileX(it),mmReady?h('span',{class:'mm-n'},it.n):null,
@@ -8931,21 +8945,17 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
 .mm-find::after{content:'';position:absolute;left:18px;top:17px;width:5px;height:1.5px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
 .mm .mm-c .mm-find input{width:100%;padding-left:30px}
 .mm .mm-c select{width:104px}
-.mm-tabs{margin:7px 10px 8px;padding:4px;border-radius:9px;border:1px solid #2B4A80;background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/100% 9px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/9px 100%,linear-gradient(160deg,#0B1630,#132850);display:flex;flex-direction:column;gap:4px}
+.mm-tabs{margin:7px 10px 8px;padding:4px;border-radius:9px;border:1px solid #2B4A80;background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/100% 9px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/9px 100%,linear-gradient(160deg,#0B1630,#132850);display:flex;flex-direction:column}
 .mm.mm-dark .mm-tabs{background-color:#070D1A;border-color:#24406E}
-.mm-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.mm-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:rgba(94,200,242,.16);border-top:1px solid rgba(94,200,242,.16);padding-top:1px}
+.mm-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:rgba(94,200,242,.16)}
 .mm .mm-tabs button{position:relative;font:inherit;cursor:pointer;border:0;color:#B9CBEA;white-space:nowrap;min-width:0;overflow:hidden;transition:background-color .12s,color .12s,box-shadow .12s}
-.mm .mm-quick button{display:flex;align-items:center;justify-content:center;gap:5px;height:27px;padding:0 4px;font-size:11.5px;border-radius:6px;background:rgba(94,200,242,.07);box-shadow:inset 0 0 0 1px rgba(94,200,242,.34)}
-.mm-quick i{font-style:normal;font-size:10px;color:#22D3EE}
-.mm-quick small{font:600 9.5px/1.4 ui-monospace,Menlo,monospace;color:#7FA3D6;background:rgba(0,0,0,.28);border-radius:3px;padding:0 3px}
 .mm .mm-cats button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:36px;padding:0;background:#0F1F40;line-height:1}
 .mm.mm-dark .mm-cats button{background:#0A1429}
 .mm-cats b{font:400 14px/16px 'STIX Two Text','Cambria Math','Times New Roman',serif;color:#7DD3FC;letter-spacing:0}
 .mm-cats span{font-size:10px;letter-spacing:.06em}
 .mm .mm-tabs button:hover,.mm .mm-tabs button:focus-visible{background:#1D3A6E;color:#fff}
 .mm .mm-tabs button[aria-selected="true"]{background:linear-gradient(180deg,#2563C9,#1A448F);color:#fff;box-shadow:inset 0 0 0 1px #5FD8F5,0 0 10px rgba(34,211,238,.45)}
-.mm-tabs button[aria-selected="true"] b,.mm-tabs button[aria-selected="true"] i{color:#fff}
+.mm-tabs button[aria-selected="true"] b{color:#fff}
 .mm .mm-cats button[aria-selected="true"]::after{content:'';position:absolute;left:22%;right:22%;bottom:1px;height:2px;border-radius:2px;background:#67E8F9;box-shadow:0 0 6px #22D3EE}
 .mm-menu{position:fixed;z-index:100001;min-width:196px;padding:4px;border-radius:9px;border:1px solid #2F5FA8;background:linear-gradient(160deg,#0B1630,#132850);color:#E4ECFA;box-shadow:0 12px 34px rgba(0,0,0,.4),0 0 14px rgba(34,211,238,.18);font-size:12.5px}
 .mm-menu .mm-menu-h{padding:3px 10px 5px;margin-bottom:3px;font-size:11px;color:#8FB4E8;border-bottom:1px solid rgba(94,200,242,.22);max-width:240px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -8954,7 +8964,20 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
 .mm-menu button:hover,.mm-menu button:focus-visible{background:#2158B3;outline:0}
 .mm-menu button:hover i,.mm-menu button:focus-visible i{color:#fff}
 .mm-menu hr{border:0;border-top:1px solid rgba(94,200,242,.22);margin:3px 4px}
-@media (prefers-reduced-motion:reduce){.mm .mm-tabs button{transition:none}}
+/* 快速取用（我的面板、最近使用）：放在搜尋列上方、用琥珀金，和深藍的十個分類分開 */
+.mm{--gold-bg:#FFF6E0;--gold-line:#EDB549;--gold-ink:#6B4300;--gold-on:#FFC53D;--gold-grid:#FFF9EB}
+.mm.mm-dark{--gold-bg:#2A2110;--gold-line:#8A6A24;--gold-ink:#FFD980;--gold-on:#F5B82E;--gold-grid:#211C12}
+.mm-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1.25fr)) minmax(0,1fr);gap:6px;margin-top:8px;padding:8px 10px 0;border-top:1px solid var(--line)}
+.mm .mm-quick button{display:flex;align-items:center;justify-content:center;gap:5px;height:30px;min-width:0;padding:0 4px;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border-radius:15px;border:1px solid var(--gold-line);background:var(--gold-bg);color:var(--gold-ink);transition:box-shadow .12s,background-color .12s}
+.mm-quick i{font-style:normal;font-size:12px}
+.mm-quick small{font:700 9.5px/1.5 ui-monospace,Menlo,monospace;min-width:15px;border-radius:8px;padding:0 3px;background:rgba(237,181,73,.32)}
+.mm .mm-quick button[data-cat="recent"]{border-color:var(--line);background:var(--panel);color:var(--muted);font-weight:400}
+.mm .mm-quick button:hover,.mm .mm-quick button:focus-visible{box-shadow:0 0 0 2px rgba(245,184,46,.45)}
+.mm .mm-quick button[aria-selected="true"]{background:var(--gold-on);border-color:var(--gold-on);color:#2A1A00;font-weight:700;box-shadow:0 2px 10px rgba(245,170,30,.5)}
+.mm-quick button[aria-selected="true"] small{background:rgba(255,255,255,.6)}
+.mm .mm-quick+.mm-c{margin-top:6px;padding-top:0;border-top:0}
+.mm .mm-grid.mine{background:var(--gold-grid);box-shadow:inset 0 2px 0 var(--gold-on)}
+@media (prefers-reduced-motion:reduce){.mm .mm-tabs button,.mm .mm-quick button{transition:none}}
 .mk-ov{position:fixed;inset:0;z-index:100000;background:rgba(10,18,36,.5);display:flex;align-items:center;justify-content:center;padding:10px}
 .mk{width:min(560px,100%);max-height:calc(100dvh - 20px);display:flex;flex-direction:column;background:var(--b-ffffff);color:var(--t-1a2233);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
 .mk-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:linear-gradient(100deg,#0D1B38,#1C3C76);color:#fff;border-bottom:2px solid #22D3EE}
@@ -8996,10 +9019,10 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const supBox=h('label',{title:'打開後：次方的第一個字是數字時，打完那一個數字就自動回到原位置（例如打 x^2+1 不用按 →）。要打多位數或 2a+1 時，按 ← 回到上標。'},supChk,'數字次方自動跳出');
   const visWrap=h('div',{id:'mmVisWrap',hidden:true},
     h('div',{class:'mm-vc'},h('span',{class:'hint',title:'矩陣、聯立方程式增減列與欄'},'矩陣'),ctl('＋列','addRowAfter','在目前這一列下面加一列'),ctl('＋欄','addColumnAfter','在目前這一欄右邊加一欄'),ctl('−列','removeRow','刪除目前這一列'),ctl('−欄','removeColumn','刪除目前這一欄')),
-    h('div',{class:'mm-sup'},h('span',{},'上標、下標打完，按 → 或空白鍵回到原位置'),supBox),
+    h('div',{class:'mm-sup'},h('span',{},'空白鍵：加空白／跳出上下標'),supBox),
     h('div',{id:'mmLx',class:'mm-lx'}));
   const ed=h('div',{class:'mm-ed'},h('div',{class:'mm-edl'},'公式輸入框（不用打 $）'),modes,visWrap,draft,pv,er,h('div',{class:'mm-act'},ins,ins2,clr));
-  mmBox=h('div',{id:'mm',class:'mm',hidden:true,role:'dialog','aria-label':'數學式編輯器'},hd,ed,h('div',{class:'mm-c'},h('span',{class:'mm-find'},search),mode),h('div',{class:'mm-tabs',role:'tablist'}),h('div',{class:'mm-grid'}),
+  mmBox=h('div',{id:'mm',class:'mm',hidden:true,role:'dialog','aria-label':'數學式編輯器'},hd,ed,h('div',{class:'mm-quick',role:'tablist','aria-label':'快速取用'}),h('div',{class:'mm-c'},h('span',{class:'mm-find'},search),mode),h('div',{class:'mm-tabs',role:'tablist'}),h('div',{class:'mm-grid'}),
     h('div',{class:'mm-f',title:'視覺輸入時，打 x^2、1/3、sqrt 也會自動排好。'+KEY_ALT+'+M 開啟；'+(IS_MAC?'⌘':'Ctrl')+'+Enter 插入並關閉；'+KEY_ALT+'+Enter 連續插入；Esc 關閉。'},'點考卷欄位 → 選符號或輸入 → 插入　·　右鍵：我的面板、快速鍵'),
     h('div',{class:'mm-copy'},h('button',{type:'button',class:'copybtn',id:'mmCopyBtn',onclick:openCopyDlg},COPY_LINE+'・使用聲明')));
   hd.addEventListener('pointerdown',e=>{
