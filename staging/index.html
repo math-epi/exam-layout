@@ -836,9 +836,11 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 22:18';
+const APP_BUILD='2026-12-01 22:45';
 const APP_LOG=[
   {v:'2.0',items:[
+    '數學式編輯器的搜尋與分類區改成深色分類控制台（圖示＋短名稱，排列整齊）。',
+    '新增「我的面板1」「我的面板2」：在任一符號上按右鍵即可加入或移除，方便快速取用；快速鍵設定也在同一個右鍵選單。',
     '不畫卡（附答案卷或寫在題目卷上）時，題號預設各大題從 1 開始；「作答與配分」的「題號」可改成全卷連續。',
     '新增讀卡方式「單選、多選讀卡，其餘寫答案卷」：選擇題用答案卡，填充、非選擇與計算證明題寫在自動產生的答案卷。',
     '寫在題目卷上時：單選題的作答括號比多選題小，括號與題目的距離縮短，題目換行與選項對齊括號後的第一個字。',
@@ -8373,6 +8375,8 @@ const MM=(()=>{
   return cats;
 })();
 const MM_ALL=MM.flatMap(c=>c.items);
+/* 分類按鈕上的圖示與短名稱；新增分類沒列在這裡時用前三個字 */
+const MM_TAB={'常用':['√x','常用'],'關係':['≤','關係'],'希臘字母':['αβ','希臘'],'函數與極限':['lim','函數'],'求和與微積分':['∫','微積分'],'幾何':['△','幾何'],'集合與邏輯':['∈','集合'],'機率與組合':['n!','機率'],'矩陣與多行':['[ ]','矩陣'],'高中常用公式':['ƒ','公式']};
 const IS_MAC=/Mac|iPhone|iPad/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
 const KEY_ALT=IS_MAC?'Option':'Alt';
 const ML_URL=window.__ML_URL||'https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.mjs';
@@ -8596,8 +8600,56 @@ function mmItems(){
   const q=mmQuery.trim().toLowerCase();
   if(q)return MM_ALL.filter(it=>(it.n+' '+it.t).toLowerCase().includes(q));
   if(mmCat==='recent')return mmRecent.map(k=>MM_ALL.find(it=>it.k===k)).filter(Boolean);
+  const pi=MM_PANELS.findIndex(p=>p.id===mmCat);if(pi>=0)return mmPanelItems(pi);
   return (MM.find(c=>c.id===mmCat)||MM[0]).items;
 }
+/* ====== 我的面板：老師自己挑常用的數學式；只存在這台電腦的瀏覽器 ======
+   用「名稱＋內容」記錄，之後符號清單增減也不會跑掉。 */
+const MM_PANELS=[{id:'p1',name:'我的面板1'},{id:'p2',name:'我的面板2'}];
+let mmPanels=[[],[]];
+function mmPanelLoad(){try{const v=JSON.parse(localStorage.getItem('exam-mm-panels')||'null');if(Array.isArray(v))mmPanels=MM_PANELS.map((p,i)=>Array.isArray(v[i])?v[i].filter(x=>x&&typeof x.t==='string'):[]);}catch(e){}}
+mmPanelLoad();
+const mmPanelFind=x=>MM_ALL.find(it=>it.n===x.n&&it.t===x.t)||MM_ALL.find(it=>it.t===x.t);
+const mmPanelItems=i=>[...new Set(mmPanels[i].map(mmPanelFind).filter(Boolean))];
+function mmPanelToggle(i,it){
+  mmPanelLoad();
+  const has=mmPanelItems(i).includes(it);
+  if(has)mmPanels[i]=mmPanels[i].filter(x=>mmPanelFind(x)!==it);else mmPanels[i].push({n:it.n,t:it.t});
+  let saved=true;try{localStorage.setItem('exam-mm-panels',JSON.stringify(mmPanels));}catch(e){saved=false;}
+  mmRender();
+  mmMsg((has?'已從「'+MM_PANELS[i].name+'」移除：':'已加到「'+MM_PANELS[i].name+'」：')+it.n+(saved?'':'（瀏覽器不允許儲存，關閉網頁後會消失）'),!saved);
+}
+window.addEventListener('storage',e=>{if(e.key==='exam-mm-panels'){mmPanelLoad();mmRender();}});
+/* 符號格的右鍵選單 */
+let mmMenuOff=null;
+function mmMenuClose(){if(mmMenuOff)mmMenuOff();}
+function mmMenu(tile,x,y){
+  mmMenuClose();
+  const it=MM_ALL.find(v=>v.k===tile.dataset.k);if(!it)return;
+  const back=document.activeElement;
+  const item=(icon,label,fn)=>h('button',{type:'button',role:'menuitem',onmousedown:e=>e.preventDefault(),onclick:()=>{mmMenuClose();fn();}},h('i',{'aria-hidden':'true'},icon),label);
+  const m=h('div',{class:'mm-menu',role:'menu','aria-label':it.n},h('div',{class:'mm-menu-h'},it.n),
+    ...MM_PANELS.map((p,i)=>{const has=mmPanelItems(i).includes(it);return item(has?'−':'＋',has?'從「'+p.name+'」移除':'加到「'+p.name+'」',()=>mmPanelToggle(i,it));}),
+    h('hr'),item('⌘',mmKeys[it.k]?'更改快速鍵（'+mkLabel(mmKeys[it.k])+'）':'設定快速鍵…',()=>openKeyDlg(it.k)));
+  if(!IS_MAC)m.querySelector('hr+button i').textContent='⌨';
+  document.body.append(m);
+  const r=tile.getBoundingClientRect();if(!x&&!y){x=r.left+r.width/2;y=r.top+r.height/2;}
+  m.style.left=Math.max(6,Math.min(x,innerWidth-m.offsetWidth-6))+'px';
+  m.style.top=Math.max(6,y+m.offsetHeight>innerHeight-6?y-m.offsetHeight:y)+'px';
+  const btns=[...m.querySelectorAll('button')];
+  const out=e=>{if(!m.contains(e.target))mmMenuClose();};
+  const key=e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();mmMenuClose();if(back&&document.contains(back)&&back.focus)back.focus();return;}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopImmediatePropagation();const at=btns.indexOf(document.activeElement),d=e.key==='ArrowDown'?1:-1;btns[at<0?(d>0?0:btns.length-1):(at+d+btns.length)%btns.length].focus();return;}
+    if(!['Enter',' ','Shift'].includes(e.key))mmMenuClose();
+  };
+  const gone=()=>mmMenuClose();
+  window.addEventListener('pointerdown',out,true);window.addEventListener('keydown',key,true);window.addEventListener('resize',gone);window.addEventListener('blur',gone);window.addEventListener('wheel',gone,{capture:true,passive:true});
+  mmMenuOff=()=>{mmMenuOff=null;m.remove();window.removeEventListener('pointerdown',out,true);window.removeEventListener('keydown',key,true);window.removeEventListener('resize',gone);window.removeEventListener('blur',gone);window.removeEventListener('wheel',gone,{capture:true});};
+  /* 用鍵盤叫出選單時，焦點移到第一項；滑鼠右鍵不搶打字游標 */
+  if(back===tile)btns[0].focus();
+}
+
 /* ====== 自訂快速鍵：常用符號指定按鍵；只存在這台電腦的瀏覽器 ====== */
 let mmKeys={};   // 符號 k → 'ctrl+alt+shift+meta|KeyF'
 try{const v=JSON.parse(localStorage.getItem('exam-mm-keys')||'{}');if(v&&typeof v==='object')mmKeys=v;}catch(e){}
@@ -8721,29 +8773,37 @@ window.addEventListener('keydown',e=>{
   if(mmBox.hidden)openMM(field?a:null);else mmFocus();
   mkInsert(it);
 },true);
-/* 右鍵：面板和快速鍵視窗裡一律不跳 MathJax 的英文選單；在符號格上（含符號圖案）按右鍵就是設定快速鍵。
+/* 右鍵：面板和快速鍵視窗裡一律不跳 MathJax 的英文選單；在符號格上（含符號圖案）按右鍵會開選單（我的面板、快速鍵）。
    要在擷取階段攔，否則 MathJax 掛在公式上的選單會先接走。 */
 window.addEventListener('contextmenu',e=>{
   const t=e.target&&e.target.closest?e.target:e.target&&e.target.parentElement;if(!t)return;
   const tile=t.closest('#mm .mm-grid [data-k], #mmKeyDlg .mk-pick [data-k]');
+  if(t.closest('.mm-menu')){e.preventDefault();e.stopImmediatePropagation();return;}
   if(!tile&&!(t.closest('#mm, #mmKeyDlg')&&t.closest('mjx-container')))return;
   e.preventDefault();e.stopImmediatePropagation();
   if(!tile)return;
-  if(mkDlg)tile.click();else openKeyDlg(tile.dataset.k);
+  if(mkDlg)tile.click();else mmMenu(tile,e.clientX,e.clientY);
 },true);
 function mmRender(){
   if(!mmBox)return;
   const tabs=mmBox.querySelector('.mm-tabs'),grid=mmBox.querySelector('.mm-grid');
-  tabs.replaceChildren(...[{id:'recent',name:'最近使用'}].concat(MM).map(c=>h('button',{type:'button',role:'tab','aria-selected':!mmQuery&&mmCat===c.id,onmousedown:e=>e.preventDefault(),onclick:()=>{mmCat=c.id;mmQuery='';mmBox.querySelector('#mmSearch').value='';mmRender();}},c.name)));
+  mmMenuClose();
+  const tab=(c,...kids)=>h('button',{type:'button',role:'tab','data-cat':c.id,'aria-selected':String(!mmQuery&&mmCat===c.id),'aria-label':c.name,title:/^c/.test(c.id)?c.name:null,onmousedown:e=>e.preventDefault(),onclick:()=>{mmCat=c.id;mmQuery='';mmBox.querySelector('#mmSearch').value='';mmRender();}},...kids);
+  tabs.replaceChildren(
+    h('div',{class:'mm-quick',role:'presentation'},
+      ...MM_PANELS.map((p,i)=>tab(p,h('i',{'aria-hidden':'true'},'◆'),p.name,h('small',{'aria-hidden':'true'},String(mmPanelItems(i).length)))),
+      tab({id:'recent',name:'最近使用'},h('i',{'aria-hidden':'true'},'↺'),'最近使用')),
+    h('div',{class:'mm-cats',role:'presentation'},...MM.map(c=>{const [g,n]=MM_TAB[c.name]||['∗',c.name.slice(0,3)];return tab(c,h('b',{'aria-hidden':'true'},g),h('span',{},n));})));
   const items=mmItems();
-  if(!items.length){grid.replaceChildren(h('span',{class:'hint',style:'grid-column:1/-1'},mmQuery?'找不到符合的符號':'還沒有最近使用的符號，從其他分類點選後會出現在這裡。'));return;}
+  const mine=MM_PANELS.find(p=>p.id===mmCat);
+  if(!items.length){grid.replaceChildren(h('span',{class:'hint',style:'grid-column:1/-1'},mmQuery?'找不到符合的符號':mine?'「'+mine.name+'」還是空的。到下面任一分類，在符號上按右鍵，選「加到「'+mine.name+'」」。':'還沒有最近使用的符號，從其他分類點選後會出現在這裡。'));return;}
   const tileX=it=>mmReady?h('span',{class:'mm-x'},'\\('+mmShow(it)+'\\)'):h('span',{class:'mm-t'},it.n);
-  grid.replaceChildren(...items.map(it=>it.d?h('div',{class:'mm-b mm-b2'+(mmKeys[it.k]?' has-sk':''),'data-k':it.k,title:it.n+'\n'+it.t.replace(/§/g,'').replace(/\n/g,' ')+(mmKeys[it.k]?'\n快速鍵：'+mkLabel(mmKeys[it.k]):'\n按右鍵可設定快速鍵')},
+  grid.replaceChildren(...items.map(it=>it.d?h('div',{class:'mm-b mm-b2'+(mmKeys[it.k]?' has-sk':''),'data-k':it.k,title:it.n+'\n'+it.t.replace(/§/g,'').replace(/\n/g,' ')+(mmKeys[it.k]?'\n快速鍵：'+mkLabel(mmKeys[it.k]):'\n按右鍵：加到我的面板、設定快速鍵')},
       mmKeys[it.k]?h('span',{class:'mm-sk'},mkShort(mmKeys[it.k])):null,tileX(it),mmReady?h('span',{class:'mm-n'},it.n):null,
       h('div',{class:'mm-2'},
         h('button',{type:'button',title:'放在句子中間，不換行（$…$）',onmousedown:e=>e.preventDefault(),onclick:()=>mmInsert(it,false)},'行內'),
         h('button',{type:'button',title:'獨立一行、置中（$$…$$）',onmousedown:e=>e.preventDefault(),onclick:()=>mmInsert(it,true)},'置中換行'))):
-    h('button',{type:'button',class:'mm-b'+(mmKeys[it.k]?' has-sk':''),'data-k':it.k,title:it.n+'\n'+it.t.replace(/§/g,'').replace(/\n/g,' ')+(mmKeys[it.k]?'\n快速鍵：'+mkLabel(mmKeys[it.k]):'\n按右鍵可設定快速鍵'),onmousedown:e=>e.preventDefault(),onclick:()=>mmInsert(it)},
+    h('button',{type:'button',class:'mm-b'+(mmKeys[it.k]?' has-sk':''),'data-k':it.k,title:it.n+'\n'+it.t.replace(/§/g,'').replace(/\n/g,' ')+(mmKeys[it.k]?'\n快速鍵：'+mkLabel(mmKeys[it.k]):'\n按右鍵：加到我的面板、設定快速鍵'),onmousedown:e=>e.preventDefault(),onclick:()=>mmInsert(it)},
     mmKeys[it.k]?h('span',{class:'mm-sk'},mkShort(mmKeys[it.k])):null,mmReady?h('span',{class:'mm-x'},'\\('+mmShow(it)+'\\)'):h('span',{class:'mm-t'},it.n),mmReady?h('span',{class:'mm-n'},it.n):null)));
   if(mmReady)typeset(grid);
 }
@@ -8761,7 +8821,7 @@ function openMM(ta){
   mmPrev();mmFocus();
   if(!mlEl&&mlState!=='loading'){let pref='visual';try{pref=localStorage.getItem('exam-mm-mode')||'visual';}catch(e){}if(pref==='visual')mmSetMode('visual',true);}
 }
-function closeMM(){mmBox.hidden=true;$('#mmLaunch').hidden=false;wdPlace();}
+function closeMM(){mmMenuClose();mmBox.hidden=true;$('#mmLaunch').hidden=false;wdPlace();}
 function initMM(){
   const style=document.createElement('style');
   style.textContent=`.mm{position:fixed;right:16px;bottom:16px;z-index:40;width:min(400px,calc(100vw - 32px));max-height:min(88dvh,720px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
@@ -8776,9 +8836,6 @@ function initMM(){
 .mm-grid .mm-b2{grid-column:span 2;cursor:default;min-height:112px}.mm-b2 .mm-x{overflow:visible;line-height:1.1;font-size:13px;min-height:78px;display:flex;align-items:center;justify-content:center}.mm-b2:hover{background:var(--panel)}.mm-2{display:flex;gap:4px;margin-top:3px}.mm-2 button{font-size:12px;padding:2px 8px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer}.mm-2 button:hover{border-color:var(--accent);background:var(--soft)}
 .mm-key{margin-left:6px;font-size:11px;opacity:.75;font-weight:400}.mm-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .mm-c{display:flex;gap:6px;padding:8px 12px 0}.mm-c select{width:auto;flex:none}
-.mm-tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:thin}
-.mm-tabs button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:2px 11px;font-size:13px;white-space:nowrap}
-.mm-tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;padding:8px 12px;overflow:auto;flex:1;min-height:120px}
 .mm-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:4px;border:1px solid var(--line);background:var(--panel);border-radius:8px;min-width:0}
 .mm-b:hover{border-color:var(--accent);background:var(--soft)}.mm-x{font-size:15px;line-height:1.3;max-width:100%;overflow:hidden}.mm-t{font-size:13px;text-align:center}.mm-n{font-size:10.5px;color:var(--muted);line-height:1.2;text-align:center}
@@ -8812,9 +8869,6 @@ function initMM(){
 .mm .mm-act .mm-clr{background:transparent;border-color:transparent;color:var(--muted)}
 .mm-act .mm-key{font:10.5px ui-monospace,'JetBrains Mono',Menlo,monospace;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.7}
 .mm-c{margin-top:12px;padding:12px 16px 0;border-top:1px solid var(--line);gap:8px}.mm-c input{flex:1;min-width:0}
-.mm-tabs{gap:2px;padding:6px 12px 0;border-bottom:1px solid var(--line)}
-.mm .mm-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);padding:6px 9px 7px;cursor:pointer}
-.mm .mm-tabs button[aria-selected]:not([aria-selected="false"]){background:transparent;color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
 .mm-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(66px,max-content);gap:8px;padding:12px 16px;min-height:160px;flex:1 1 160px}
 .mm-b{color:var(--ink);border-radius:10px;cursor:pointer}.mm-x{font-size:16px}
 .mm .mm-2 button{color:var(--ink)}
@@ -8849,10 +8903,6 @@ function initMM(){
 .mm-act .mm-key{font-size:9.5px;margin-left:5px}
 .mm-c{margin-top:8px;padding:7px 12px 0;gap:6px}.mm .mm-c input,.mm .mm-c select{font-size:12px;padding:3px 8px;height:28px;border-radius:7px}
 .mm .mm-c input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
-.mm-tabs{flex-wrap:wrap;overflow:visible;gap:3px;padding:7px 12px}
-.mm .mm-tabs button{font-size:11.5px;line-height:1.5;padding:1px 7px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
-.mm .mm-tabs button:hover{border-color:var(--accent);color:var(--accent)}
-.mm .mm-tabs button[aria-selected]:not([aria-selected="false"]){background:var(--mm-btn);border-color:var(--mm-btn);color:#fff;box-shadow:0 0 8px var(--glow)}
 .mm-grid{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:5px;padding:8px 12px;min-height:116px;flex:1 1 0;background:var(--soft)}
 .mm-b{position:relative;gap:0;min-height:50px;padding:3px 2px;border-radius:7px;transition:border-color .12s,box-shadow .12s,transform .12s}
 .mm-b::before{content:'';position:absolute;left:-1px;top:-1px;width:8px;height:8px;border:solid transparent;border-width:2px 0 0 2px;border-radius:7px 0 0 0}
@@ -8866,16 +8916,45 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
 @media (max-width:460px){.mm-ed .mm-vc{position:static;margin-top:5px}.mm-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.mm-grid .mm-b2{grid-column:span 5}.mm .mm-act .btn.primary{flex:1 1 auto}.mm .mm-act{flex-wrap:nowrap}.mm-h .mm-kbd{display:none}}
 /* 窄版（376px）與自訂快速鍵 */
 .mm-h{gap:6px}.mm-h b{letter-spacing:.1em;white-space:nowrap}.mm-h button{white-space:nowrap;padding:1px 6px}
-.mm-ed,.mm-c,.mm-tabs,.mm-grid,.mm-f{padding-left:10px;padding-right:10px}.mm-vc{right:10px}
+.mm-ed,.mm-c,.mm-grid,.mm-f{padding-left:10px;padding-right:10px}.mm-vc{right:10px}
 .mm .mm-modes .btn{padding:2px 8px;white-space:nowrap}
 .mm .mm-c select{width:136px}
 .mm .mm-act .btn{padding:2px 7px}.mm-act{gap:5px}
-.mm .mm-tabs button{padding:1px 6px}.mm-tabs{gap:3px}
 .mm-grid{gap:4px}
 .mm-sk{position:absolute;right:2px;top:1px;max-width:calc(100% - 4px);overflow:hidden;white-space:nowrap;font:600 7.5px/1.3 ui-monospace,Menlo,monospace;color:var(--accent);background:var(--soft);border-radius:3px;padding:0 2px}
 .mm-b.has-sk{padding-top:10px}
-@media (max-width:420px){.mm .mm-act .mm-key,.mm-vc .hint{display:none}.mm .mm-c select{width:120px}}
+@media (max-width:420px){.mm .mm-act .mm-key,.mm-vc .hint{display:none}}
 .mm-launch{bottom:calc(var(--stagebar,0px) + 16px)}
+/* 搜尋列與分類控制台：深藍底、細格線、青色光點；淺色與深色外觀共用 */
+.mm .mm-c .mm-find{position:relative;flex:1;min-width:0;display:flex}
+.mm-find::before{content:'';position:absolute;left:10px;top:8px;width:8px;height:8px;border:1.5px solid var(--muted);border-radius:50%;pointer-events:none}
+.mm-find::after{content:'';position:absolute;left:18px;top:17px;width:5px;height:1.5px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
+.mm .mm-c .mm-find input{width:100%;padding-left:30px}
+.mm .mm-c select{width:104px}
+.mm-tabs{margin:7px 10px 8px;padding:4px;border-radius:9px;border:1px solid #2B4A80;background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/100% 9px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/9px 100%,linear-gradient(160deg,#0B1630,#132850);display:flex;flex-direction:column;gap:4px}
+.mm.mm-dark .mm-tabs{background-color:#070D1A;border-color:#24406E}
+.mm-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.mm-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:rgba(94,200,242,.16);border-top:1px solid rgba(94,200,242,.16);padding-top:1px}
+.mm .mm-tabs button{position:relative;font:inherit;cursor:pointer;border:0;color:#B9CBEA;white-space:nowrap;min-width:0;overflow:hidden;transition:background-color .12s,color .12s,box-shadow .12s}
+.mm .mm-quick button{display:flex;align-items:center;justify-content:center;gap:5px;height:27px;padding:0 4px;font-size:11.5px;border-radius:6px;background:rgba(94,200,242,.07);box-shadow:inset 0 0 0 1px rgba(94,200,242,.34)}
+.mm-quick i{font-style:normal;font-size:10px;color:#22D3EE}
+.mm-quick small{font:600 9.5px/1.4 ui-monospace,Menlo,monospace;color:#7FA3D6;background:rgba(0,0,0,.28);border-radius:3px;padding:0 3px}
+.mm .mm-cats button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:36px;padding:0;background:#0F1F40;line-height:1}
+.mm.mm-dark .mm-cats button{background:#0A1429}
+.mm-cats b{font:400 14px/16px 'STIX Two Text','Cambria Math','Times New Roman',serif;color:#7DD3FC;letter-spacing:0}
+.mm-cats span{font-size:10px;letter-spacing:.06em}
+.mm .mm-tabs button:hover,.mm .mm-tabs button:focus-visible{background:#1D3A6E;color:#fff}
+.mm .mm-tabs button[aria-selected="true"]{background:linear-gradient(180deg,#2563C9,#1A448F);color:#fff;box-shadow:inset 0 0 0 1px #5FD8F5,0 0 10px rgba(34,211,238,.45)}
+.mm-tabs button[aria-selected="true"] b,.mm-tabs button[aria-selected="true"] i{color:#fff}
+.mm .mm-cats button[aria-selected="true"]::after{content:'';position:absolute;left:22%;right:22%;bottom:1px;height:2px;border-radius:2px;background:#67E8F9;box-shadow:0 0 6px #22D3EE}
+.mm-menu{position:fixed;z-index:100001;min-width:196px;padding:4px;border-radius:9px;border:1px solid #2F5FA8;background:linear-gradient(160deg,#0B1630,#132850);color:#E4ECFA;box-shadow:0 12px 34px rgba(0,0,0,.4),0 0 14px rgba(34,211,238,.18);font-size:12.5px}
+.mm-menu .mm-menu-h{padding:3px 10px 5px;margin-bottom:3px;font-size:11px;color:#8FB4E8;border-bottom:1px solid rgba(94,200,242,.22);max-width:240px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mm-menu button{display:flex;align-items:center;gap:8px;width:100%;font:inherit;text-align:left;color:inherit;background:none;border:0;border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.mm-menu button i{font-style:normal;width:12px;text-align:center;color:#22D3EE}
+.mm-menu button:hover,.mm-menu button:focus-visible{background:#2158B3;outline:0}
+.mm-menu button:hover i,.mm-menu button:focus-visible i{color:#fff}
+.mm-menu hr{border:0;border-top:1px solid rgba(94,200,242,.22);margin:3px 4px}
+@media (prefers-reduced-motion:reduce){.mm .mm-tabs button{transition:none}}
 .mk-ov{position:fixed;inset:0;z-index:100000;background:rgba(10,18,36,.5);display:flex;align-items:center;justify-content:center;padding:10px}
 .mk{width:min(560px,100%);max-height:calc(100dvh - 20px);display:flex;flex-direction:column;background:var(--b-ffffff);color:var(--t-1a2233);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
 .mk-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:linear-gradient(100deg,#0D1B38,#1C3C76);color:#fff;border-bottom:2px solid #22D3EE}
@@ -8898,9 +8977,10 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const setTheme=(dark,save)=>{mmBox.classList.toggle('mm-dark',dark);themeBtn.textContent=dark?'淺色':'深色';themeBtn.title='切換成'+(dark?'淺色':'深色')+'外觀';themeBtn.setAttribute('aria-label',themeBtn.title);if(save){try{localStorage.setItem('exam-mm-theme',dark?'dark':'light');}catch(e){}}};
   themeBtn.addEventListener('click',()=>setTheme(!mmBox.classList.contains('mm-dark'),true));
   const hd=h('div',{class:'mm-h',title:'按住這一列可以拖曳移動'},h('span',{class:'mm-logo','aria-hidden':'true'},'Σ'),h('b',{},'數學式編輯器'),h('span',{class:'mm-sp'}),h('span',{class:'mm-kbd'},KEY_ALT+'+M'),h('button',{type:'button',id:'mmKeysBtn',title:'替常用符號設定快速鍵',onmousedown:e=>e.preventDefault(),onclick:()=>openKeyDlg()},'快速鍵'),themeBtn,close);
-  const search=h('input',{type:'text',id:'mmSearch',placeholder:'搜尋，例如：分數、根號、alpha','aria-label':'搜尋符號'});
+  const search=h('input',{type:'text',id:'mmSearch',placeholder:'搜尋：分數、根號、alpha','aria-label':'搜尋符號'});
   search.oninput=()=>{mmQuery=search.value;mmRender();};
-  const mode=h('select',{id:'mmMode','aria-label':'公式符號'},h('option',{value:'auto'},'插入時自動加 $…$'),h('option',{value:'inline'},'一律行內 $…$'),h('option',{value:'display'},'一律獨立 $$…$$'),h('option',{value:'raw'},'不加 $（已在公式內）'));
+  const mode=h('select',{id:'mmMode','aria-label':'公式符號'},h('option',{value:'auto'},'自動加 $'),h('option',{value:'inline'},'行內 $…$'),h('option',{value:'display'},'獨立 $$…$$'),h('option',{value:'raw'},'不加 $'));
+  mode.title='插入時要不要加 $：\n自動加 $＝依游標位置判斷\n行內＝放在句子中間\n獨立＝單獨一行置中\n不加 $＝游標已在公式內';
   const draft=h('textarea',{id:'mmDraft',rows:2,spellcheck:false,placeholder:'在這裡輸入公式，例如 2x^2+y=1；也可以按下方符號。',oninput:mmDraftChanged});
   const pv=h('div',{id:'mmPrev',class:'mm-pv empty'},'（公式預覽會顯示在這裡）');
   const er=h('div',{id:'mmErr',class:'mm-err',hidden:true});
@@ -8919,8 +8999,8 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
     h('div',{class:'mm-sup'},h('span',{},'上標、下標打完，按 → 或空白鍵回到原位置'),supBox),
     h('div',{id:'mmLx',class:'mm-lx'}));
   const ed=h('div',{class:'mm-ed'},h('div',{class:'mm-edl'},'公式輸入框（不用打 $）'),modes,visWrap,draft,pv,er,h('div',{class:'mm-act'},ins,ins2,clr));
-  mmBox=h('div',{id:'mm',class:'mm',hidden:true,role:'dialog','aria-label':'數學式編輯器'},hd,ed,h('div',{class:'mm-c'},search,mode),h('div',{class:'mm-tabs',role:'tablist'}),h('div',{class:'mm-grid'}),
-    h('div',{class:'mm-f',title:'視覺輸入時，打 x^2、1/3、sqrt 也會自動排好。'+KEY_ALT+'+M 開啟；'+(IS_MAC?'⌘':'Ctrl')+'+Enter 插入並關閉；'+KEY_ALT+'+Enter 連續插入；Esc 關閉。'},'點考卷欄位 → 選符號或輸入 → 插入　·　右鍵設快速鍵'),
+  mmBox=h('div',{id:'mm',class:'mm',hidden:true,role:'dialog','aria-label':'數學式編輯器'},hd,ed,h('div',{class:'mm-c'},h('span',{class:'mm-find'},search),mode),h('div',{class:'mm-tabs',role:'tablist'}),h('div',{class:'mm-grid'}),
+    h('div',{class:'mm-f',title:'視覺輸入時，打 x^2、1/3、sqrt 也會自動排好。'+KEY_ALT+'+M 開啟；'+(IS_MAC?'⌘':'Ctrl')+'+Enter 插入並關閉；'+KEY_ALT+'+Enter 連續插入；Esc 關閉。'},'點考卷欄位 → 選符號或輸入 → 插入　·　右鍵：我的面板、快速鍵'),
     h('div',{class:'mm-copy'},h('button',{type:'button',class:'copybtn',id:'mmCopyBtn',onclick:openCopyDlg},COPY_LINE+'・使用聲明')));
   hd.addEventListener('pointerdown',e=>{
     if(e.target.closest('button'))return;
@@ -8937,7 +9017,7 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const ownTheme=()=>{try{return localStorage.getItem('exam-mm-theme')||th;}catch(e){return th;}};
   const syncTheme=()=>{const v=ownTheme();setTheme(v?v==='dark':document.documentElement.classList.contains('dark'),false);};
   window.addEventListener('apptheme',syncTheme);syncTheme();
-  mmCat=mmRecent.length?'recent':'c0';
+  mmCat=mmPanelItems(0).length?'p1':mmRecent.length?'recent':'c0';
 }
 window.__mjReady=()=>{try{MathJax.startup.promise.then(()=>{mmReady=true;mmRender();mmPrev();rtAll();if(outTab==='preview')renderOut();});}catch(e){}};
 (function(){let n=0;const t=setInterval(()=>{n++;if(window.MathJax&&MathJax.tex2svg){clearInterval(t);if(!mmReady)window.__mjReady();}else if(n>200)clearInterval(t);},250);})();
