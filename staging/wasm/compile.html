@@ -100,7 +100,7 @@ async function ensureEngine(){
   }
 }
 async function go(){
-  if(busy)return;busy=true;$('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
+  if(busy)return;busy=true;const ver=cur;$('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   try{
     await ensureEngine();
     const src=patchTex($('tex').value);
@@ -114,7 +114,7 @@ async function go(){
       if(pdfUrl)URL.revokeObjectURL(pdfUrl);
       pdfUrl=URL.createObjectURL(new Blob([r.pdf],{type:'application/pdf'}));
       $('pdf').src=pdfUrl;$('pdf').hidden=false;
-      const dl=$('btnDl');dl.href=pdfUrl;dl.download='考卷.pdf';dl.style.display='';
+      const dl=$('btnDl');dl.href=pdfUrl;dl.download=(examName||'考卷')+(ver==='student'?'':'_'+((VN.find(x=>x[0]===ver)||[])[1]||ver))+'.pdf';dl.style.display='';
       bar(100);stat('完成 ✓（編譯 '+sec+' 秒）');sub('PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB。這是 XeLaTeX 編譯出來的，和 Overleaf 同一套排版引擎。'+(lastLog.includes('ExamEndNote: moved to next page')?'卷尾提醒放不下原本的最後一頁，已移到下一頁。':''));
     }else{
       bar(0);stat('編譯失敗');sub('展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。');
@@ -133,6 +133,8 @@ try{const raw=localStorage.getItem('exam_wasm_tex');if(raw){try{const o=JSON.par
 has=!!texs[cur]||Object.keys(texs).length>0;
 if(has&&!texs[cur])cur=Object.keys(texs)[0];
 const edited={};
+/* 下載檔名：工作台帶來的考卷大標題；開頁時讀一次，之後別的分頁改了也不影響 */
+let examName='';try{examName=(has&&localStorage.getItem('exam_wasm_name'))||'';}catch(e){}
 function showVer(v){
   if(texs[cur]!==undefined)texs[cur]=$('tex').value;
   cur=v;$('tex').value=texs[v]||'';

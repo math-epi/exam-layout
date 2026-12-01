@@ -836,9 +836,10 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 23:14';
+const APP_BUILD='2026-12-01 23:20';
 const APP_LOG=[
   {v:'2.0',items:[
+    '下載的 PDF（編譯版與瀏覽器列印）檔名也用考卷的大標題；簡答版、詳解版在檔名後面註明。',
     '存成考卷檔時，檔名自動用考卷的大標題；存檔視窗註明題目和圖片都在考卷檔裡。',
     '數學式編輯器的分類改成深藍分類控制台（圖示＋短名稱）；「我的面板」與「最近使用」用琥珀金獨立放在搜尋列上方。',
     '視覺輸入時，在公式最外層或括號裡按空白鍵會加一個小空白；在上下標、分數等裡面按空白鍵仍是跳出來。',
@@ -6164,7 +6165,9 @@ function mjStyleText(){
 function buildPrintHtml(r){
   return '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>考卷（列印檔）</title><style>'+printCss(r.mm)+'</style><style>'+mjStyleText()+'</style></head><body><div class="pbar"><button onclick="window.print()">列印</button><span>列印時：紙張選 '+S.cfg.paper.toUpperCase()+'、縮放選「實際大小 / 100%」、邊界選「無」。要存成 PDF 就在印表機選「另存為 PDF」。</span></div>'+r.pages.map(p=>p.outerHTML).join('').replace(/<mjx-assistive-mml[\s\S]*?<\/mjx-assistive-mml>/g,'')+'</body></html>';
 }
-function nativePrint(res,after){
+function nativePrint(res,after,name){
+  /* 瀏覽器「另存為 PDF」的預設檔名取自網頁標題：列印期間暫時換成考卷名稱 */
+  const oldTitle=document.title;
   const st=document.createElement('style');
   st.textContent=`@page{size:${res.mm[0]}mm ${res.mm[1]}mm;margin:0}
 @media print{html,body{height:auto!important;background:#fff!important;overflow:visible!important}
@@ -6174,8 +6177,8 @@ body.prn>*:not(.prn-host){display:none!important}
 .prn-host{position:static!important;width:auto!important;z-index:auto!important;left:auto!important;top:auto!important}
 .prn-host .pg{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
 .prn-host .pg:last-child{break-after:auto;page-break-after:auto}}`;
-  document.head.append(st);res.host.classList.add('prn-host');document.body.classList.add('prn');
-  const undo=()=>{document.body.classList.remove('prn');res.host.classList.remove('prn-host');st.remove();window.removeEventListener('afterprint',done);};
+  document.head.append(st);res.host.classList.add('prn-host');document.body.classList.add('prn');if(name)document.title=name;
+  const undo=()=>{if(name)document.title=oldTitle;document.body.classList.remove('prn');res.host.classList.remove('prn-host');st.remove();window.removeEventListener('afterprint',done);};
   /* 列印視窗結束（印出或取消）→ 還原畫面；after 用來關掉本頁的列印版面 */
   const done=()=>{undo();if(after)setTimeout(after,0);};
   window.addEventListener('afterprint',done);
@@ -6222,7 +6225,7 @@ function openPrint(){
   };
   bPdf.addEventListener('click',async()=>{
     if(!res||busy)return;
-    if(OFFLINE){try{nativePrint(res,()=>{if(prState&&prState.ov===ov)close();});}catch(e){status.style.color='var(--danger)';status.textContent='無法開啟列印視窗：'+(e&&e.message||e);}return;}
+    if(OFFLINE){try{nativePrint(res,()=>{if(prState&&prState.ov===ov)close();},examPdfBase(ans));}catch(e){status.style.color='var(--danger)';status.textContent='無法開啟列印視窗：'+(e&&e.message||e);}return;}
     setBusy(true);status.style.color='';
     try{
       status.textContent='載入 PDF 工具…';
@@ -6244,14 +6247,14 @@ function openPrint(){
         pdf.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',0,0,W,H,undefined,'FAST');
       }
       }finally{fr.remove();}
-      const nm=`${S.cfg.grade||''}${S.cfg.subject||''}${S.cfg.examType||'考卷'}_${verName(ans)}.pdf`.replace(/[\\/:*?"<>|\s]/g,'');
+      const nm=examPdfBase(ans)+'.pdf';
       done(await saveBinary(nm,pdf.output('blob')));
     }catch(e){status.style.color='var(--danger)';status.textContent='產生 PDF 失敗：'+(e&&e.message||e)+'。可改用「下載列印網頁檔」。';}
     setBusy(false);
   });
   bHtml.addEventListener('click',async()=>{
     if(!res||busy)return;
-    const nm=`${S.cfg.grade||''}${S.cfg.subject||''}${S.cfg.examType||'考卷'}_${verName(ans)}_列印檔.html`.replace(/[\\/:*?"<>|\s]/g,'');
+    const nm=examPdfBase(ans)+'_列印檔.html';
     const html=buildPrintHtml(res);
     const r=await saveBinary(nm,new Blob([html],{type:'text/html'}));
     done(r);
@@ -6314,6 +6317,8 @@ function examFileBase(state){
   return Array.from(t).slice(0,80).join('').replace(/^[. \-]+|[. \-]+$/g,'')||'考卷';
 }
 const examJsonName=state=>examFileBase(state)+'.json';
+/* PDF 檔名（不含副檔名）：大標題；含答案的版本在後面註明 */
+const examPdfBase=v=>examFileBase()+(v==='student'?'':'_'+verName(v));
 function withVer(v,f){const cur=verOf();setVer(v);try{return f();}finally{setVer(cur);}}
 function buildOverleafZip(ver){
   const enc=new TextEncoder(),files=[];
@@ -6352,7 +6357,7 @@ function openSave(){
   b2.addEventListener('click',()=>saveFile('main.tex',texWithData(withVer(verSel.value,genTex))));
   bw.addEventListener('click',async()=>{
     try{
-      const cur=verOf(),texs={};try{VERS.forEach(([v])=>{setVer(v);texs[v]=genTex();});}finally{setVer(cur);}localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);
+      const cur=verOf(),texs={};try{VERS.forEach(([v])=>{setVer(v);texs[v]=genTex();});}finally{setVer(cur);}localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);localStorage.setItem('exam_wasm_name',examFileBase());
       const imgs=[],seen=new Set();
       S.sections.forEach(sc=>sc.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image'&&f.file&&!seen.has(f.file)){seen.add(f.file);const b=dataUrlBytes(f.data);if(b)imgs.push({path:f.file,bytes:b});}});}));
       await new Promise((ok,no)=>{const rq=indexedDB.open('exam_wasm',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>no(rq.error);rq.onsuccess=()=>{const tx=rq.result.transaction('kv','readwrite');tx.objectStore('kv').put(imgs,'imgs');tx.oncomplete=()=>{rq.result.close();ok();};tx.onerror=()=>no(tx.error);};});
