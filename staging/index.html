@@ -836,9 +836,10 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 22:56';
+const APP_BUILD='2026-12-01 23:14';
 const APP_LOG=[
   {v:'2.0',items:[
+    '存成考卷檔時，檔名自動用考卷的大標題；存檔視窗註明題目和圖片都在考卷檔裡。',
     '數學式編輯器的分類改成深藍分類控制台（圖示＋短名稱）；「我的面板」與「最近使用」用琥珀金獨立放在搜尋列上方。',
     '視覺輸入時，在公式最外層或括號裡按空白鍵會加一個小空白；在上下標、分數等裡面按空白鍵仍是跳出來。',
     '新增「我的面板1」「我的面板2」：在任一符號上按右鍵即可加入或移除，方便快速取用；快速鍵設定也在同一個右鍵選單。',
@@ -6292,7 +6293,27 @@ function readZipStore(buf){
   return out;
 }
 function dataUrlBytes(du){const m=/^data:[^;,]*;base64,(.*)$/.exec(du||'');if(!m)return null;const b=atob(m[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
-function examFileBase(){return noBox(`${S.cfg.grade||''}${S.cfg.subject||''}${S.cfg.examType||'考卷'}`).replace(/[\\/:*?"<>|\s]/g,'')||'考卷';}
+/* 版頭大標題的文字（各版型來源不同）；沒填校名時不把範例的「○○高級中學」放進檔名 */
+function examTitleText(){
+  const C=S.cfg;
+  if(isGsat()){const g=getGs();return g.title+' '+g.subject;}
+  if(C.hdStyle==='custom'){
+    const cells=getCust().rows.flatMap(r=>r.cells);
+    if(!cells.some(c=>c.type==='title')){const f=cells.find(c=>c.type==='free'&&c.size==='L'&&cval(c.text));if(f)return f.text.trim().split('\n')[0];}
+  }
+  const D=Object.assign({},C,{schoolHide:C.schoolHide||!cval(C.school)});
+  if(C.titleMode==='free')return freeTitle(D);
+  if(isQuiz())return quizTitleGroups(D).join(' ');
+  return titleGroups(D).map(g=>g.join(' ')).join(' ');
+}
+/* 下載檔名：用大標題；去掉格式指令與檔名不能用的符號。state 給「找回考卷」下載舊版本用 */
+function examFileBase(state){
+  const keep=S;let t='';
+  try{if(state)S=state;t=examTitleText();}catch(e){}finally{S=keep;}
+  t=noBox(t).replace(/【[^】]*】/g,' ').replace(/\\%/g,'%').replace(/\\[A-Za-z]+\*?|\\.|[{}$~^]/g,' ').replace(/[\/\\]/g,'-').replace(/[:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
+  return Array.from(t).slice(0,80).join('').replace(/^[. \-]+|[. \-]+$/g,'')||'考卷';
+}
+const examJsonName=state=>examFileBase(state)+'.json';
 function withVer(v,f){const cur=verOf();setVer(v);try{return f();}finally{setVer(cur);}}
 function buildOverleafZip(ver){
   const enc=new TextEncoder(),files=[];
@@ -6338,7 +6359,7 @@ function openSave(){
     }catch(e){say('瀏覽器不讓這個頁面暫存資料，無法開啟編譯。',true);return;}
     window.open('wasm/compile.html','_blank');say('已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。');
   });
-  b3.addEventListener('click',async()=>{await saveFile('exam-project.json',projectFile(1));});
+  b3.addEventListener('click',async()=>{await saveFile(examJsonName(),projectFile(1));});
   /* 輸出前再看一次尚未處理的提醒：只告知、不阻擋 */
   const wc=compute();
   const wbox=wc.warns.length?h('div',{id:'saveWarns',class:'warns',style:'margin-bottom:8px'},
@@ -6354,7 +6375,7 @@ function openSave(){
     h('div',{class:'hint'},(CAN_COMPILE?'要印出正式考卷，請用「編譯成 PDF」（或下載 Overleaf 專案）':'要印出正式考卷，請用「下載 Overleaf 專案」')+'；要之後接著改，存成「考卷檔」就夠了。「列印 / 另存 PDF」是備用，由瀏覽器排版，結果和 LaTeX 編譯有差異。'),
     CAN_COMPILE?row(bw,'用 XeLaTeX 直接在這個瀏覽器編譯成 PDF，排版與 Overleaf 完全相同，不需要 Overleaf 帳號。第一次使用要下載約 110 MB（約 1 分鐘），之後只要幾秒。編譯頁上方可以切換學生版、簡答版、詳解版。'):'',
     row(b0,'用瀏覽器內建的列印功能，可選版本（學生版／簡答版／詳解版）並預覽。【備用】由瀏覽器排版輸出，不是用 LaTeX 編譯，字型、行距、數學式和分頁可能和 LaTeX 編譯的結果不同。建議只在其他輸出方式不能用時使用。'),
-    row(b3,'只存這個工具用的考卷檔，之後用「開啟舊檔」接著改。'),
+    row(b3,h('span',{},h('b',{},'題目和圖片都存在這一個檔案裡'),'，之後用「開啟舊檔」接著改。檔名會用考卷的大標題。')),
     h('div',{style:'padding:10px 0 4px;border-top:1px solid var(--line)'},h('label',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'},h('b',{},'下載 zip、main.tex 的版本'),verSel)),
     row(b1,'內含 main.tex、examsheet.cls、附圖圖片，以及考卷檔。整包上傳到 Overleaf 用 XeLaTeX 編譯'+(CAN_COMPILE?'，成品與「編譯成 PDF」相同':'（建議的輸出方式）')+'。這個 zip 也能用「開啟舊檔」開回這個工具繼續改。'),
     row(b2,'只要 main.tex 這一個檔（examsheet.cls 在「examsheet.cls」分頁另外取得）。檔尾附有考卷資料，可以匯回工作台，但不含圖片。'));
@@ -6365,7 +6386,7 @@ function openSave(){
 }
 
 /* ================= 專案：新增、匯出、匯入、重設 ================= */
-function exportProject(){saveFile('exam-project.json',projectFile(1));}
+function exportProject(){saveFile(examJsonName(),projectFile(1));}
 function importProject(file){
   const bad=()=>flashMsg('這不是有效的考卷檔。',true);
   const load=txt=>{let st;try{st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;st=migrate(st);}catch(e){bad();return;}
@@ -6691,7 +6712,7 @@ async function texReadZip(buf){
     const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
     const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
     p+=46+nl+el+cl;
-    if(name.endsWith('/')||/__MACOSX|(^|\/)\./.test(name)||!/(\.(tex|png|jpe?g)|(^|\/)exam-project\.json)$/i.test(name))continue;
+    if(name.endsWith('/')||/__MACOSX|(^|\/)\./.test(name)||!/\.(tex|png|jpe?g|json)$/i.test(name))continue;
     const lnl=dv.getUint16(lo+26,true),lel=dv.getUint16(lo+28,true);
     const data=u8.subarray(lo+30+lnl+lel,lo+30+lnl+lel+csize);
     let raw;
@@ -6793,10 +6814,11 @@ async function texOpen(list){
     if(d.bad){toast(base(t.name)+' 附的考卷資料不完整，改用 AI 辨識。');openPdfImport(base(t.name),d.body);return;}
     openTexRestore(d,base(t.name),images);return;
   }
-  const pj=files.find(f=>/exam-project\.json$/i.test(f.name));
-  if(pj){
+  /* 考卷檔的檔名會跟著大標題，所以看內容認；zip 裡原本的 exam-project.json 優先 */
+  const pjs=files.filter(f=>/\.json$/i.test(f.name)).sort((a,b)=>/exam-project\.json$/i.test(b.name)-/exam-project\.json$/i.test(a.name));
+  for(const pj of pjs){
     let d=null;try{const st=JSON.parse(pj.text);if(st&&st.v===1&&st.cfg&&Array.isArray(st.sections))d={st,changed:false,body:''};}catch(e){}
-    if(d){openTexRestore(d,'zip 裡的考卷檔',images);return;}
+    if(d){openTexRestore(d,/exam-project\.json$/i.test(pj.name)?'zip 裡的考卷檔':pj.name,images);return;}
   }
   if(!texs.length){flashMsg('沒有找到 .tex 檔。',true);toast('沒有找到 .tex 檔。');return;}
   const src=texs.length===1?texs[0].text:texs.map(t=>'%%%%% 檔案：'+base(t.name)+' %%%%%\n'+t.text).join('\n\n');
@@ -9971,7 +9993,7 @@ async function openBackupDlg(){
     const when=new Date(x.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
     return h('div',{class:'bkrow',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'},
       h('div',{style:'flex:1;min-width:220px'},h('b',{},when),' ・ '+x.why+' ・ '+x.n+' 題',x.peek?h('div',{class:'hint',style:'overflow-wrap:anywhere'},x.peek):null),
-      h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>saveFile('exam-project.json',x.data)},'下載考卷檔'),
+      h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>{let st=null;try{st=JSON.parse(x.data);}catch(e){}saveFile(examJsonName(st),x.data);}},'下載考卷檔'),
       h('button',{type:'button',class:'btn small primary','data-act':'bkopen',onclick:async e=>{
         e.target.disabled=true;
         let next;try{next=migrate(JSON.parse(x.data));}catch(er){flashMsg('這份留底讀不出來。',true);return;}
