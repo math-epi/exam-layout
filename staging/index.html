@@ -836,14 +836,14 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 22:12';
+const APP_BUILD='2026-12-01 22:18';
 const APP_LOG=[
   {v:'2.0',items:[
     '不畫卡（附答案卷或寫在題目卷上）時，題號預設各大題從 1 開始；「作答與配分」的「題號」可改成全卷連續。',
     '新增讀卡方式「單選、多選讀卡，其餘寫答案卷」：選擇題用答案卡，填充、非選擇與計算證明題寫在自動產生的答案卷。',
     '寫在題目卷上時：單選題的作答括號比多選題小，括號與題目的距離縮短，題目換行與選項對齊括號後的第一個字。',
     '編譯版與 Overleaf：單選、多選題的題目和選項不再分在兩頁；選項編號後面一定接著選項文字，不會單獨留在上一行。',
-    '填充題直接作答（不是完全畫卡）時，大題的配分改為「每格幾分」；一題兩格就算兩格的分數。',
+    '填充題直接作答（不是完全畫卡）時，如果大題裡有一題設計兩格以上，配分改為「每格幾分」，兩格就算兩格的分數；都是一題一格時仍是「每題幾分」。',
     '圈圈數字改成看圖挑選（細線小圈、粗體大圈）。',
     '向量箭頭有三種真正不同的樣式（隨字母長度、固定長度、harpoon 套件），每種附 a 向量與 AB 向量的實際圖樣供挑選。之前的兩個選項印出來其實相同。',
     '設定分成兩區：左側「考卷設定」直接列出各分頁（跟著考卷儲存）；右上角「⚙ 系統設定」放外觀、打字畫面和安裝（只影響這台電腦的瀏覽器）。',
@@ -2014,8 +2014,8 @@ const lineFill=()=>noCard()||mixOn();
 const sheetOn=()=>(noCard()&&getSheet().on)||mixOn();
 const ansMode=()=>mixOn()?'mix':!noCard()?'card':getSheet().on?'sheet':'paper';
 const isChoiceQ=q=>q.kind==='single'||q.kind==='multi';
-/* 填充題大題在直接作答時按「格」配分 */
-const perBlankSec=s=>s.type==='fill'&&lineFill();
+/* 填充題通常一題一格（每題幾分）；直接作答且大題裡有一題兩格以上時，才按「格」配分 */
+const perBlankSec=s=>s.type==='fill'&&lineFill()&&s.qs.some(q=>q.inc!==false&&q.kind==='fill'&&blankCount(q.stem||'')>1);
 const ptsUnit=s=>perBlankSec(s)?'格':'題';
 const blanksOf=q=>Math.max(1,blankCount(q.stem||''));
 function setAnsMode(m){
@@ -3516,7 +3516,17 @@ function renderTabs(){
   tabs.replaceChildren(...OUT_TABS.map(([k,n])=>h('button',{type:'button',role:'tab','aria-selected':outTab===k,onclick:()=>{outTab=k;renderTabs();renderOut();}},n)));
 }
 let pvSeq=0;
+/* 配分欄位的「每題／每格」跟著題目的空格數即時更新 */
+function refreshUnitLabels(){
+  document.querySelectorAll('[data-unitlbl]').forEach(e=>{
+    const s=S.sections.find(x=>String(x.id)===e.dataset.unitlbl);if(!s)return;
+    const t=e.dataset.unitq?(perBlankSec(s)?'這題每格配分（留空＝用大題的）':'這題配分（留空＝用大題的）'):`每${ptsUnit(s)}配分`;
+    const n=[...e.childNodes].find(x=>x.nodeType===3)||e.querySelector('label,span,b');
+    if(n&&n.textContent!==t)n.textContent=t;
+  });
+}
 function renderOut(){
+  refreshUnitLabels();
   /* 專注出題開著時只排目前這一題（背後整份預覽關掉視窗時再重排），打字才跟得上 */
   if(FX.on){pvSeq++;refreshChips();FX.preview();return;}
   pvSeq++;
@@ -4443,7 +4453,9 @@ function qCard(s,q){
     b.append(field('解答',ans,'直接輸入答案，也可用右下角「∑ 數學式編輯器」插入根號、分數。'+(lineFill()?'例如 -56/7、\\sqrt{27}、(3,2)。':'數字和負號會自動變成答案卡格子，例如 -56/7、\\sqrt{27}、(3,2)。')+'題目有兩個空格時，兩個答案用分號 ； 隔開。'),dtip,bar,info,conv);
     const mSel=bindInput(q,'minus',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.minusSlot?'佔一格':'不佔格')+'）'],['no','不佔格'],['yes','佔一格']],after:()=>{updateSlotInfo();changed();}});
     const sec0=S.sections.find(x=>x.qs.includes(q));
-    b.append(h('div',{class:'grid2'},field(sec0&&perBlankSec(sec0)?'這題每格配分（留空＝用大題的）':'這題配分（留空＝用大題的）',ptsInput(q)),
+    const pf=field(sec0&&perBlankSec(sec0)?'這題每格配分（留空＝用大題的）':'這題配分（留空＝用大題的）',ptsInput(q));
+    if(sec0){pf.dataset.unitlbl=sec0.id;pf.dataset.unitq='1';}
+    b.append(h('div',{class:'grid2'},pf,
       lineFill()?'':field('算式中間的減號（如 2x−4 的 −）要不要佔答案卡一格',mSel,'只管算式「中間」的減號；佔格時會自動在前面補一個 +（2x−4 印成 2x＋□□）。數字前面的負號（如 −56/7、(−3,2)）一律佔格。')));
     setTimeout(updateSlotInfo,0);
   }
@@ -4772,7 +4784,7 @@ function renderTypePicker(){
         isGsat()?field('部分標題（印在這個大題上方，沒有就留空）',bindInput(sec,'part',{id:'cfg_secpart_'+sec.id,type:'text',after:changed,placeholder:'例如：第壹部分、選擇（填）題'}),'「占幾分」會自動加在後面。'):null,
         h('div',{class:'grid3'},
           field('題型名稱',bindInput(sec,'name',{type:'text',after:changed})),
-          field(`每${ptsUnit(sec)}配分`,(()=>{const i=bindInput(sec,'pts',{id:'cfg_secpts_'+sec.id,type:'text',placeholder:'各題不同可留空',after:()=>{changed();updPartialUI();}});i.dataset.ascii='math';return i;})()),
+          (()=>{const f=field(`每${ptsUnit(sec)}配分`,(()=>{const i=bindInput(sec,'pts',{id:'cfg_secpts_'+sec.id,type:'text',placeholder:'各題不同可留空',after:()=>{changed();updPartialUI();}});i.dataset.ascii='math';return i;})());f.dataset.unitlbl=sec.id;return f;})(),
           field('說明（標題括號內）',desc))));
     });
     if(list.length){wrap.style.cssText=tcStyle(t);wrap.prepend(h('div',{class:'cfgdetail-t'},typeLabel(t)));}
