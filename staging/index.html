@@ -624,6 +624,29 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
 @media (min-width:1100px){body.fx-open:has(.mm:not([hidden])) .fx-low{padding-right:392px}}
 @media (max-width:600px){.fx-ov{padding:0;padding-bottom:var(--stagebar,0px)}.fx{border-radius:0}.fx-h .hint{display:none}.fx-types,.fx-nums,.fx-h{padding-left:8px;padding-right:8px}.fx-edit{padding-left:8px;padding-right:8px}}
 @media (max-height:700px){.fx-ov{padding-top:4px}.fx-h{padding-top:3px;padding-bottom:3px}.fx-types,.fx-nums{padding-top:3px;padding-bottom:3px}.fx-type{padding:2px 13px;font-size:13.5px}.fx-edit{padding-top:6px}.fx-edit .q-b{padding-top:8px;gap:8px}.fx-edit .q-b>.f textarea,.fx-edit .q-b>.f textarea+.rtv{min-height:96px}.fx-split{height:8px}}
+/* --- 專注出題「浮動預覽」版（FX_MODE='float'）：整個畫面打字，預覽是浮在空位的半透明小窗 --- */
+.fx-ov.float{padding:0;padding-bottom:var(--stagebar,0px)}
+.fx-ov.float .fx{border-radius:0}
+.fx-ov.float .fx-split{display:none}
+.fx-ov.float .fx-in{max-width:1500px}
+/* 下面多留捲動空間，最後面的欄位也能往上捲，旁邊永遠找得到空位放預覽 */
+.fx-ov.float .fx-edit{padding-bottom:max(240px,52vh)}
+.fx-float{position:fixed;left:0;top:0;z-index:2;display:flex;flex-direction:column;pointer-events:none;border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(12,22,44,.22)}
+.fx-float[hidden]{display:none}
+.fx-float.moving{transition:left .22s,top .22s}
+.fx-fh{pointer-events:auto;display:flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;background:rgba(30,64,124,.9);color:#fff;font-size:12.5px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap}
+.fx-fh b{letter-spacing:.06em}.fx-fh .sp{flex:1;min-width:6px}
+.fx-fh button{font:inherit;font-size:12px;cursor:pointer;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:0 8px;line-height:1.7}
+.fx-fh button:hover{background:rgba(255,255,255,.16)}.fx-fh button[hidden]{display:none}
+.fx-float .fx-pv{flex:none;height:auto;min-height:0;display:block;padding:0;overflow:auto;background:color-mix(in srgb,#fff var(--fxa,80%),transparent);color:#1A2233;-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px)}
+.fx-float .fx-pv.scroll{pointer-events:auto}
+.fx-float .fx-pv>div:not(.fx-stage){margin:0}
+.fx-float .fx-pv .paper{margin:0;min-height:0;background:transparent!important;box-shadow:none;--t-000000:#000}
+.fx-float .fx-pv>.fx-empty{color:#53607A}
+.fx-float .fx-pv .paper>:nth-last-child(2){margin-bottom:0!important}
+.fx-float .fx-pv .fx-stage{left:0;right:0;top:0}
+.fx-float .fx-pv>.fx-empty{height:auto;padding:10px 14px;font-size:13px}
+.fx-float.mini .fx-pv{display:none}
 @media print{.fx-ov{display:none}}
 </style>
 </head>
@@ -631,7 +654,7 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
 <div class="top">
   <h1>考卷排版工作台<small>輸出 XeLaTeX 考卷</small><span class="brk" aria-hidden="true"></span><button type="button" id="verBtn" title="看這一版改了什麼" style="margin-left:10px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.6;padding:2px 10px;border:0;border-radius:999px;background:#1E407C;color:#fff;vertical-align:middle;cursor:pointer">GitHub版</button><button type="button" id="copyTop" class="copytop" title="使用聲明">© math.epi</button><a class="contact" id="contactTop" href="mailto:mathepi@mathedu.tw?subject=%E8%80%83%E5%8D%B7%E6%8E%92%E7%89%88%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1" title="操作上有問題或想回報，請寫信給我">✉ mathepi@mathedu.tw</a></h1>
   <button class="btn small primary" id="btnPrint" type="button" title="列印、存成 PDF，或存成考卷檔／Overleaf 專案">列印 / 存檔</button>
-  <button class="btn small" id="btnFocus" type="button" title="先專心打題目：上面看這一題的排版，下面用大畫面輸入">✎ 專注出題</button>
+  <button class="btn small" id="btnFocus" type="button" title="先專心打題目：用大畫面輸入，同時看這一題的排版">✎ 專注出題</button>
   <button class="btn small hist-undo" id="btnUndo" type="button" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button>
   <button class="btn small hist-redo" id="btnRedo" type="button" title="下一步：重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button>
   <button class="btn small" id="btnNew" type="button">新考卷</button>
@@ -654,7 +677,7 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
   <div class="tip" id="blankTip"><b>填充題請注意</b>：要學生填答案的地方，請按題目欄位上的「<span class="fb">＋空格 \blank</span>」插入，<b>不要自己打底線或畫格子</b>。換版型或作答方式時，空格會自動換成對應的作答格式（例如答案卡格子、(A)(B) 底線、填空底線）。</div>
   <div class="tip" id="boxTipMain">想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。</div>
   <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--t-1e407c);font-weight:600">更多說明</summary>
-  <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：上面看目前這一題的排版，下面選題型、用大畫面輸入；打完再回到工作台調整版面。</div>
+  <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：選題型、用大畫面輸入，這一題的排版會顯示在畫面上的預覽窗；打完再回到工作台調整版面。</div>
   <div style="margin-top:6px">按「列印 / 存檔」再選「存成考卷檔」，可存成考卷檔（下次用「開啟舊檔」接著改）；熟悉 LaTeX 的老師可以下載 <b>Overleaf 專案 zip</b>（含 main.tex 與 examsheet.cls，上傳後用 <b>XeLaTeX</b> 編譯兩次）。
   選填題的解答直接輸入答案（如 <code>-56/7</code>、<code>\sqrt{27}</code>），數字與正負號會自動變成答案卡的圈圈格子。圖形請先放進「圖庫」，再到每題「附圖」選用。<br>
   <b>考卷設定</b>（版頭、版面、提醒文字、作答與配分、解答樣式、字型、圖庫）在題目區上方，按一下就浮出設定視窗（按「關閉」或 Esc 關掉），內容跟著考卷儲存。要勾選這份考卷的題型，請按「本試卷題型」。<br>
@@ -836,9 +859,10 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 23:20';
+const APP_BUILD='2026-12-01 23:36';
 const APP_LOG=[
   {v:'2.0',items:[
+    '「專注出題」改成整個畫面都是出題區；這一題的排版改用半透明的浮動預覽窗，會自己移到畫面的空位，也可以拖曳、調整透明度或收起。',
     '下載的 PDF（編譯版與瀏覽器列印）檔名也用考卷的大標題；簡答版、詳解版在檔名後面註明。',
     '存成考卷檔時，檔名自動用考卷的大標題；存檔視窗註明題目和圖片都在考卷檔裡。',
     '數學式編輯器的分類改成深藍分類控制台（圖示＋短名稱）；「我的面板」與「最近使用」用琥珀金獨立放在搜尋列上方。',
@@ -9630,8 +9654,13 @@ function rtToggle(on){
 
 /* ================= 專注出題 =================
    題目卡沿用左側的 qCard（功能完全相同），預覽沿用 buildPreview，只取目前這一題。 */
+/* 專注出題的畫面版型：'float'＝整個畫面打字＋浮動透明預覽（目前使用）；
+   'split'＝原本的上下分割（上面預覽、下面輸入），保留著，改這一個字就能切回去。 */
+const FX_MODE='float';
 var FX=(()=>{
   const X={on:false};
+  const FLOAT=FX_MODE==='float';
+  let FL=null;
   let ov=null,pv,types,nums,pills=null,edit,low,cur=null,at=null,shown=null,seq=0,zoom=1,fresh=new Map(),lastY=0;
   const find=id=>{for(const s of S.sections){const i=s.qs.findIndex(q=>q.id===id);if(i>=0)return {s,q:s.qs[i],i};}return null;};
   const flat=()=>S.sections.flatMap(s=>s.qs.map(q=>({s,q})));
@@ -9725,14 +9754,16 @@ var FX=(()=>{
     drawNums();
     ov.querySelectorAll('[data-fxver]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fxver===pvVerOf()));
     ov.querySelector('#fxZoom').textContent=Math.round(zoom*100)+'%';
-    const msg=t=>{pv.replaceChildren(h('div',{class:'fx-empty'},t));};
+    const msg=t=>{pv.replaceChildren(h('div',{class:'fx-empty'},t));if(FL)FL.text();};
+    if(FL)FL.show(!!f);
     if(!f){msg('這裡會顯示正在輸入的那一題排版後的樣子。');return;}
     const full=withVer(pvVerOf(),buildPreview);
     const els=[...full.querySelectorAll(`[data-pq="${cur}"]`)];
     if(!els.length){msg('這一題沒有勾「排進考卷」，所以不顯示。');return;}
     const w=Math.round(Math.max(320,Math.min(960,pv.clientWidth-24))*zoom);
     const paper=h('div',{class:'paper'});paper.style.cssText=full.style.cssText;
-    paper.style.width=w+'px';paper.style.padding='.7em 3.07em';paper.style.setProperty('--pf',(w/60.7)+'px');
+    if(FL)FL.size(paper,13.5*zoom);
+    else{paper.style.width=w+'px';paper.style.padding='.7em 3.07em';paper.style.setProperty('--pf',(w/60.7)+'px');}
     els.forEach(e=>{if(e.classList.contains('pvcalc')){const g=h('div',{class:e.parentNode.className});g.append(e);paper.append(g);}else paper.append(e);});
     paper.append(h('div',{style:'clear:both'}));
     const wrap=h('div',{},paper),old=pv.querySelector(':scope>div:not(.fx-empty):not(.fx-stage)');
@@ -9746,11 +9777,226 @@ var FX=(()=>{
       const y=same?pv.scrollTop:0;
       if(same){wrap.removeAttribute('class');pv.replaceChildren(wrap);}
       pv.scrollTop=y;
+      if(FL)FL.fit(paper);
       /* 正在打詳解時，預覽跟到下面 */
       const a=document.activeElement;if(a&&a.closest&&a.closest('.solbox'))pv.scrollTop=pv.scrollHeight;
     });
   };
   const setH=r=>{const v=Math.max(.15,Math.min(.65,r));pv.style.height=(v*100)+'%';return v;};
+  /* ---------- 浮動預覽窗：大小跟著題目內容，位置自動找空位（不蓋住正在打字的地方） ---------- */
+  function makeFloat(){
+    const ALPHA=[['淡',62],['中',80],['實',96]],FULL=56.6;  /* FULL：版面寬（em），左右只留 1em */
+    let ai=1;try{const v=+localStorage.getItem('exam-fx-alpha');if(v>=0&&v<3&&localStorage.getItem('exam-fx-alpha')!==null)ai=v;}catch(e){}
+    let paper=null,base=13.5,used=0,pos=null,manual=false,mini=false,has=false,field=null,scrolledFor=null,timer=0,down=false;
+    const btn=(t,title,fn)=>{const b=h('button',{type:'button',title,onclick:fn},t);b.addEventListener('mousedown',e=>e.preventDefault());return b;};
+    const alphaB=btn('','預覽窗的透明程度',()=>{ai=(ai+1)%3;try{localStorage.setItem('exam-fx-alpha',String(ai));}catch(e){}paint();});
+    const autoB=btn('自動找位置','讓預覽窗自己找畫面上的空位',()=>{manual=false;pos=null;paint();place();});
+    const miniB=btn('','',()=>{mini=!mini;paint();if(paper)fit(paper);else place();});
+    const head=h('div',{class:'fx-fh',title:'按住可以把預覽窗拖到別的地方'},h('b',{},'排版預覽'),h('span',{class:'sp'}),autoB,alphaB,miniB);
+    const el=h('div',{class:'fx-float'},head,pv);
+    function paint(){
+      el.style.setProperty('--fxa',ALPHA[ai][1]+'%');alphaB.textContent='透明：'+ALPHA[ai][0];
+      el.classList.toggle('mini',mini);miniB.textContent=mini?'展開':'收起';miniB.title=mini?'展開預覽':'先收起預覽，只留這一條';
+      alphaB.hidden=mini;autoB.hidden=!manual;
+    }
+    const bounds=()=>{const r=edit.getBoundingClientRect();return {l:r.left+8,t:r.top+8,r:Math.min(r.right,innerWidth)-18,b:Math.min(r.bottom,innerHeight)-8};};
+    const setPf=(p,pf)=>{p.style.width=(FULL*pf)+'px';p.style.padding='.5em 1em';p.style.setProperty('--pf',pf+'px');p.style.fontSize=pf+'px';};
+    /* 題目實際用到的右緣（文字、數學式、圖、表格），短題目的窗就窄 */
+    function usedRight(p){
+      const x0=p.getBoundingClientRect().left;let m=0;
+      const add=r=>{if(r.width>0&&r.height>0)m=Math.max(m,r.right-x0);};
+      const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),rg=document.createRange();
+      for(let n=w.nextNode();n;n=w.nextNode()){
+        if(!n.nodeValue.trim()||n.parentElement.closest('mjx-container,svg,style,script'))continue;
+        rg.selectNodeContents(n);for(const r of rg.getClientRects())add(r);
+      }
+      p.querySelectorAll('mjx-container svg,img,canvas,table,.figbox>svg,.pvcalc').forEach(e=>add(e.getBoundingClientRect()));
+      p.querySelectorAll('span:empty,i:empty,u:empty').forEach(e=>add(e.getBoundingClientRect()));
+      return m;
+    }
+    /* 依 scale 算出這次要用的字級與窗寬高 */
+    function measure(scale){
+      const B=bounds(),maxW=Math.max(280,Math.min(960,(B.r-B.l)*(zoom>1?.9:.66)));
+      let pf=base*scale;setPf(paper,pf);used=usedRight(paper)||FULL*pf*.5;
+      if(used+pf>maxW){pf=Math.max(Math.min(10.5,base),pf*maxW/(used+pf));setPf(paper,pf);used=usedRight(paper);}
+      const w=Math.round(Math.max(290,Math.min(maxW,used+pf*1.2)));
+      el.style.width=w+'px';
+      const hh=head.offsetHeight||26,body=mini?0:Math.ceil(paper.offsetHeight);
+      const maxH=Math.max(110,(B.b-B.t)*(zoom>1?.8:.6));
+      pv.style.height=mini?'':Math.min(body,maxH)+'px';
+      return {w:mini?Math.min(w,300):w,h:(mini?0:Math.min(body,maxH))+hh+3};
+    }
+    const over=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
+    const box=r=>({l:r.left,t:r.top,r:r.right,b:r.bottom});
+    /* 輸入欄裡「已經打字的範圍」：右邊、下面還沒用到的部分就算空位 */
+    let mirror=null;
+    function textExtent(e){
+      const r=e.getBoundingClientRect(),cs=getComputedStyle(e),lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.6;
+      let right=r.left,bottom=r.top+parseFloat(cs.paddingTop||0)+lh;
+      if(e.matches('input,textarea')){
+        if(!mirror){mirror=h('div',{'aria-hidden':'true'});mirror.style.cssText='position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none';}
+        if(!mirror.isConnected)ov.append(mirror);
+        const one=e.tagName==='INPUT';
+        ['fontFamily','fontSize','fontWeight','letterSpacing','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing','wordBreak','overflowWrap','tabSize'].forEach(k=>mirror.style[k]=cs[k]);
+        mirror.style.borderStyle='solid';mirror.style.width=r.width+'px';mirror.style.whiteSpace=one?'pre':'pre-wrap';
+        const sp=h('span',{},(e.value||e.placeholder||'')+'​');mirror.replaceChildren(sp);
+        for(const c of sp.getClientRects()){const m=mirror.getBoundingClientRect();right=Math.max(right,r.left+c.right-m.left);bottom=Math.max(bottom,r.top+c.bottom-m.top-e.scrollTop);}
+      }else{
+        const rg=document.createRange();rg.selectNodeContents(e);
+        for(const c of rg.getClientRects()){if(!c.width&&!c.height)continue;right=Math.max(right,c.right);bottom=Math.max(bottom,c.bottom);}
+      }
+      return {l:r.left,t:r.top,r:Math.min(r.right,right),b:Math.min(r.bottom,bottom),box:box(r),lh};
+    }
+    const isText=e=>!!e&&(e.matches('textarea,input[type="text"],input:not([type]),input[type="number"]')||e.isContentEditable||e.tagName==='MATH-FIELD');
+    const visible=e=>e&&e.isConnected&&e.getClientRects().length>0;
+    function obstacles(){
+      const list=[],B=bounds(),a=document.activeElement;
+      if(a&&edit.contains(a)&&isText(a))field=a;
+      /* 數學式編輯器開著時，要避開的是它正在插入的那個欄位 */
+      else if(mmBox&&!mmBox.hidden&&lastTa&&edit.contains(lastTa))field=visible(lastTa)?lastTa:lastTa._rtv;
+      if(field&&!(edit.contains(field)&&visible(field)))field=null;
+      let act=null;
+      if(field){
+        const x=textExtent(field),w=x.box.r-x.box.l,lb=field.closest('.f');
+        act={l:x.l,t:Math.min(x.t,lb?lb.getBoundingClientRect().top:x.t),r:Math.min(x.box.r,Math.max(x.r+170,x.l+Math.min(w,Math.max(260,w*.34)))),b:Math.min(x.box.b,x.b+x.lh*1.3)};
+        if(field.tagName==='INPUT')act.b=x.box.b;
+      }
+      edit.querySelectorAll('textarea,input,select,button,label,summary,.hint,.lb,.rtv,.slotinfo,img,svg').forEach(e=>{
+        if(e===field||!visible(e))return;
+        const r=box(e.getBoundingClientRect());if(r.b<B.t||r.t>B.b||r.r-r.l<2)return;
+        if(e.matches('textarea,input[type="text"],.rtv')){
+          const x=textExtent(e),filled=!!(e.value||(e.isContentEditable&&e.textContent.trim()));
+          list.push({...x,w:filled?22:5});list.push({...x.box,w:1});
+        }else if(e.matches('.hint,.slotinfo')){
+          const rg=document.createRange();rg.selectNodeContents(e);for(const c of rg.getClientRects())list.push({...box(c),w:2});
+        }else list.push({...r,w:e.matches('button,select,input,summary')?7:3});
+      });
+      const hard=[];
+      document.querySelectorAll('.mm:not([hidden]),.wd-btn,.mm-launch:not([hidden]),.toast').forEach(e=>{if(visible(e))hard.push(box(e.getBoundingClientRect()));});
+      return {list,act,hard};
+    }
+    function search(sz,ob){
+      const B=bounds(),xm=Math.max(B.l,B.r-sz.w),ym=Math.max(B.t,B.b-sz.h);
+      const cost=(x,y)=>{
+        const r={l:x,t:y,r:x+sz.w,b:y+sz.h};let c=0,a=0,hd=0;
+        if(ob.act)a=over(r,ob.act);
+        for(const q of ob.hard)hd+=over(r,q);
+        for(const o of ob.list)c+=o.w*over(r,o);
+        /* 條件相同時偏好靠右、靠下 */
+        c+=((xm-x)*1+(ym-y)*.6)*60;
+        return {x,y,a:a+hd,c:c+a*400+hd*600};
+      };
+      let best=null;
+      for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){const k=cost(B.l+(xm-B.l)*i/20,B.t+(ym-B.t)*j/20);if(!best||k.c<best.c)best=k;}
+      /* 目前的位置還不錯就不要跳來跳去 */
+      if(pos){
+        const x=Math.max(B.l,Math.min(xm,pos.right?pos.x+pos.w-sz.w:pos.x)),cur=cost(x,Math.max(B.t,Math.min(ym,pos.y)));
+        if(!cur.a&&cur.c<best.c*1.25+15000)best=cur;
+      }
+      return best;
+    }
+    function apply(x,y,sz,anim){
+      const B=bounds();
+      el.classList.toggle('moving',anim);
+      el.style.width=sz.w+'px';el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
+      pos={x,y,w:sz.w,right:x+sz.w/2>(B.l+B.r)/2};
+      pv.classList.toggle('scroll',pv.scrollHeight>pv.clientHeight+2||pv.scrollWidth>pv.clientWidth+2);
+    }
+    function place(){
+      clearTimeout(timer);timer=0;
+      if(!has||!el.isConnected)return;
+      if(down){schedule(200);return;}
+      const anim=!!pos,st=pv.scrollTop;
+      const sizeAt=k=>{
+        if(paper&&paper.isConnected)return measure(k);
+        el.style.width='320px';pv.style.height='';return {w:320,h:mini?(head.offsetHeight+3):el.offsetHeight||70};
+      };
+      if(manual&&pos){
+        const sz=sizeAt(1),B=bounds();
+        apply(Math.max(B.l,Math.min(B.r-sz.w,pos.right?pos.x+pos.w-sz.w:pos.x)),Math.max(B.t,Math.min(B.b-head.offsetHeight,pos.y)),sz,false);
+        pv.scrollTop=st;return;
+      }
+      let ob=obstacles(),pick=null;
+      const tryAll=()=>{
+        let p=null;
+        for(const k of [1,.86,.74]){
+          const sz=sizeAt(k),r=search(sz,ob);
+          if(!p||r.a<p.r.a)p={r,sz,k};
+          if(!r.a)break;
+        }
+        return p;
+      };
+      pick=tryAll();
+      /* 畫面小、怎麼放都會蓋到：把正在打字的欄位捲到上面，下面就有空位（同一欄位只捲一次） */
+      if(pick.r.a&&ob.act&&field!==scrolledFor){
+        scrolledFor=field;
+        const d=ob.act.t-bounds().t-6;
+        if(d>24){edit.scrollTop+=d;ob=obstacles();pick=tryAll();}
+      }
+      /* 還是蓋到就把高度縮矮（內容可捲動） */
+      if(pick.r.a&&!mini&&ob.act){
+        const B=bounds(),room=Math.max(B.b-ob.act.b-6,ob.act.t-B.t-6),hh=head.offsetHeight+3;
+        if(room>hh+50&&room<pick.sz.h){const sz={w:sizeAt(pick.k).w,h:room};pv.style.height=(room-hh)+'px';pick={r:search(sz,ob),sz,k:pick.k};}
+        else{sizeAt(pick.k);}
+      }else if(paper&&paper.isConnected){measure(pick.k);}
+      apply(pick.r.x,pick.r.y,pick.sz,anim);
+      pv.scrollTop=st;
+    }
+    function schedule(ms){clearTimeout(timer);timer=setTimeout(place,ms);}
+    function fit(p){
+      paper=p;place();
+      p.querySelectorAll('img').forEach(i=>{if(!i.complete)i.addEventListener('load',()=>schedule(30),{once:true});});
+      const a=document.activeElement;if(a&&a.closest&&a.closest('.solbox'))pv.scrollTop=pv.scrollHeight;
+    }
+    /* 預覽內容可捲動時會接住滑鼠；點它時把這一下交給底下的欄位或按鈕，預覽窗再自己讓開 */
+    pv.addEventListener('mousedown',ev=>{
+      const r=pv.getBoundingClientRect();
+      if(ev.button!==0||ev.clientX>r.left+pv.clientWidth||ev.clientY>r.top+pv.clientHeight)return;  /* 按捲軸：照常捲動 */
+      ev.preventDefault();
+      el.style.visibility='hidden';const t=document.elementFromPoint(ev.clientX,ev.clientY);
+      const rg=document.caretRangeFromPoint?document.caretRangeFromPoint(ev.clientX,ev.clientY):null;
+      el.style.visibility='';
+      const hit=t&&edit.contains(t)?t.closest('textarea,input,select,button,summary,label,[contenteditable="true"]'):null;
+      if(!hit)return;
+      setTimeout(()=>{
+        hit.focus({preventScroll:true});
+        if(hit.isContentEditable){if(rg&&hit.contains(rg.startContainer)){const g=getSelection();g.removeAllRanges();g.addRange(rg);}if(t!==hit)t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:ev.clientX,clientY:ev.clientY}));}
+        else if(!hit.matches('textarea,input[type="text"],select'))hit.click();
+        schedule(60);
+      },0);
+    });
+    head.addEventListener('pointerdown',ev=>{
+      if(ev.target.closest('button'))return;
+      ev.preventDefault();head.setPointerCapture(ev.pointerId);el.classList.remove('moving');
+      const r=el.getBoundingClientRect(),dx=ev.clientX-r.left,dy=ev.clientY-r.top;
+      const mv=e=>{
+        const x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dx)),y=Math.max(0,Math.min(innerHeight-head.offsetHeight,e.clientY-dy));
+        if(!manual&&Math.abs(e.clientX-ev.clientX)+Math.abs(e.clientY-ev.clientY)<4)return;
+        manual=true;autoB.hidden=false;el.style.left=x+'px';el.style.top=y+'px';pos={x,y,w:r.width,right:false};
+      };
+      const up=()=>{head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
+      head.addEventListener('pointermove',mv);head.addEventListener('pointerup',up);head.addEventListener('pointercancel',up);
+    });
+    /* 打字、換欄位、捲動、開關其他視窗之後重新找位置；滑鼠按著時先不動，免得按不到 */
+    const later=(ms)=>()=>{if(X.on)schedule(ms);};
+    ov.addEventListener('input',later(260));
+    ov.addEventListener('focusin',later(180));
+    ov.addEventListener('keyup',later(320));
+    edit.addEventListener('scroll',later(220),{passive:true});
+    const pd=()=>{down=true;},pu=()=>{if(down){down=false;schedule(200);}};
+    document.addEventListener('pointerdown',pd,true);document.addEventListener('pointerup',pu,true);document.addEventListener('pointercancel',pu,true);
+    const mo=new MutationObserver(later(240));
+    mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','open']});
+    ov.append(el);paint();el.hidden=true;
+    return {
+      show(v){has=v;el.hidden=!v;},
+      size(p,pf){base=pf;setPf(p,pf);},
+      fit,
+      text(){paper=null;if(has)requestAnimationFrame(place);},
+      resize(){pos=manual?pos:null;scrolledFor=null;schedule(60);},
+      end(){clearTimeout(timer);has=false;mo.disconnect();document.removeEventListener('pointerdown',pd,true);document.removeEventListener('pointerup',pu,true);document.removeEventListener('pointercancel',pu,true);}
+    };
+  }
   function build(){
     const vers=VERS.map(([v,n])=>h('button',{class:'btn small',type:'button','data-fxver':v,onclick:()=>{pvVerOf();pvVer=v;renderOut();}},n));
     const z=(t,title,d)=>h('button',{class:'btn small',type:'button',title,onclick:()=>{zoom=d?Math.max(.6,Math.min(2,Math.round((zoom+d)*10)/10)):1;X.preview();}},t);
@@ -9770,7 +10016,8 @@ var FX=(()=>{
       h('div',{class:'fx-h'},h('b',{},'專注出題'),h('span',{class:'hint'},'畫面顯示版本：'),...vers,h('span',{class:'hint',style:'margin-left:8px'},'縮放：'),z('－','縮小',-.1),zl,z('＋','放大',.1),h('span',{class:'sp'}),
         h('button',{class:'btn small hist-undo',type:'button',title:'回到上一步',disabled:!HIST.canUndo(),onclick:()=>HIST.undo()},'↶ 上一步'),h('button',{class:'btn small hist-redo',type:'button',title:'下一步',disabled:!HIST.canRedo(),onclick:()=>HIST.redo()},'↷ 下一步'),h('button',{class:'btn small fx-x',type:'button',id:'fxClose',onclick:()=>X.close()},'回到排版工作台 ✕')),
       pv,split,low));
-    let v=innerHeight<700?.26:.3;try{v=parseFloat(localStorage.getItem('exam-fx-h2'))||v;}catch(e){}setH(v);
+    if(FLOAT){ov.classList.add('float');FL=makeFloat();}
+    else{let v=innerHeight<700?.26:.3;try{v=parseFloat(localStorage.getItem('exam-fx-h2'))||v;}catch(e){}setH(v);}
   }
   X.open=()=>{
     if(X.on)return;
@@ -9782,7 +10029,7 @@ var FX=(()=>{
   X.close=()=>{
     if(!X.on)return;
     const removed=drop(),back=cur!=null&&find(cur)?cur:null;
-    X.on=false;seq++;ov.remove();ov=null;document.body.classList.remove('fx-open');
+    X.on=false;seq++;if(FL){FL.end();FL=null;}ov.remove();ov=null;document.body.classList.remove('fx-open');
     closeCfg();rerender();if(removed)changed();
     window.scrollTo(0,lastY);
     if(back!=null)reveal(back);else{lastFocusQ=null;updateFloat();}
@@ -9819,7 +10066,7 @@ var FX=(()=>{
     };
     tick();
   }
-  let rt=0;addEventListener('resize',()=>{if(!X.on)return;clearTimeout(rt);rt=setTimeout(X.preview,250);});
+  let rt=0;addEventListener('resize',()=>{if(!X.on)return;clearTimeout(rt);rt=setTimeout(()=>{if(FL)FL.resize();X.preview();},250);});
   /* 擷取階段判斷：沒有其他視窗開著、游標也不在欄位裡，Esc 才關掉專注出題 */
   document.addEventListener('keydown',e=>{
     if(!X.on||e.key!=='Escape'||cfgOpen||WD.open||(mmBox&&!mmBox.hidden))return;
