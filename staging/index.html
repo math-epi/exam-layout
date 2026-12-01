@@ -836,11 +836,11 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-01 22:55';
+const APP_BUILD='2026-12-01 22:56';
 const APP_LOG=[
   {v:'2.0',items:[
     '數學式編輯器的分類改成深藍分類控制台（圖示＋短名稱）；「我的面板」與「最近使用」用琥珀金獨立放在搜尋列上方。',
-    '視覺輸入時，在公式最外層或括號裡按空白鍵會加一個空白；在上下標、分數等裡面按空白鍵仍是跳出來。',
+    '視覺輸入時，在公式最外層或括號裡按空白鍵會加一個小空白；在上下標、分數等裡面按空白鍵仍是跳出來。',
     '新增「我的面板1」「我的面板2」：在任一符號上按右鍵即可加入或移除，方便快速取用；快速鍵設定也在同一個右鍵選單。',
     '不畫卡（附答案卷或寫在題目卷上）時，題號預設各大題從 1 開始；「作答與配分」的「題號」可改成全卷連續。',
     '新增讀卡方式「單選、多選讀卡，其餘寫答案卷」：選擇題用答案卡，填充、非選擇與計算證明題寫在自動產生的答案卷。',
@@ -8501,7 +8501,7 @@ function mmApplyMode(){
   if(w)w.hidden=!vis;if(d)d.hidden=vis;if(pv)pv.hidden=vis;
   mmBox.querySelectorAll('.mm-modes button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.m==='visual')===vis)));
 }
-/* 空白鍵：在公式最外層或括號裡按一下就加一個「空白」（同常用分類的空白鈕）。
+/* 空白鍵：在公式最外層或括號裡按一下就加一個小空白（\;，約中英文之間的間距；常用分類的「空白」鈕仍是較寬的 \quad）。
    在上標、下標、分數、根號、矩陣裡仍是跳出來；打中文、\text{} 裡、輸入 \ 指令時照原本方式。 */
 function mmSpaceAdds(mf,e){
   if(e.code!=='Space'||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||e.keyCode===229)return false;
@@ -8525,7 +8525,7 @@ function mmBuildML(){
       else if(e.altKey){e.preventDefault();e.stopPropagation();mmCommit(false);}
       else{e.preventDefault();e.stopPropagation();if(/\\begin\{/.test(mf.getValue('latex'))){mf.executeCommand('addRowAfter');mmPrev();}}
     }else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMM();if(lastTa&&document.contains(lastTa))lastTa.focus();}
-    else if(mmSpaceAdds(mf,e)){e.preventDefault();e.stopPropagation();mf.insert('\\quad',{format:'latex',selectionMode:'after'});mmPrev();}
+    else if(mmSpaceAdds(mf,e)){e.preventDefault();e.stopPropagation();mf.insert('\\;',{format:'latex',selectionMode:'after'});mmPrev();}
   },true);
   wrap.prepend(mf);mlEl=mf;
   /* 上下標打完按 → 或空白鍵才跳出（上標、下標同一個規則）；開關打開才用「次方打一個數字就自動跳出」 */
