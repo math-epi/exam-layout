@@ -660,6 +660,13 @@ body.fx-open .cfgwin,body.fx-open .wd-btn{z-index:38}
 .fx-float.tech .fx-pv .paper *{border-color:currentColor}
 .fx-float.tech .fx-pv .paper mjx-container{filter:drop-shadow(0 0 2px rgba(255,255,255,.9))}
 .fx-float.tech .fx-pv .paper .pvq:hover{background:transparent}
+html.dark .fx-float.tech{border-color:rgba(90,220,255,.6);box-shadow:0 0 0 1px rgba(90,220,255,.15),0 0 28px rgba(40,190,255,.32),0 10px 34px rgba(0,0,0,.6)}
+html.dark .fx-float.tech .fx-fh{background:linear-gradient(90deg,rgba(4,30,60,.92),rgba(6,52,84,.8));color:#9BEBFF}
+html.dark .fx-float.tech .fx-pv{background-color:transparent;background-image:repeating-linear-gradient(0deg,rgba(120,230,255,.05) 0 1px,transparent 1px 4px),linear-gradient(180deg,rgba(2,10,24,calc(var(--fxa-n,.8) + .1)),rgba(3,20,42,calc(var(--fxa-n,.8) + .04)));color:#E4F8FF}
+html.dark .fx-float.tech .fx-pv .paper{color:#E4F8FF;--t-000000:#E4F8FF;text-shadow:0 0 7px rgba(90,220,255,.55)}
+html.dark .fx-float.tech .fx-pv .paper mjx-container{filter:drop-shadow(0 0 3px rgba(90,220,255,.55))}
+html.dark .fx-float.tech .fx-pv>.fx-empty{color:#8FDCF2}
+
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
 @media print{.fx-ov{display:none}}
@@ -874,9 +881,10 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-02 06:31';
+const APP_BUILD='2026-12-02 06:41';
 const APP_LOG=[
   {v:'2.0',items:[
+    '專注出題上方新增「版面」鈕：可在「浮動預覽」（整個畫面出題）與原本的「上下兩欄」（上面預覽、下面出題）之間切換；科技樣式在深色模式改用深色玻璃底。',
     '專注出題的預覽窗新增「樣式：科技」：淺藍半透明玻璃底，排版文字浮在上面，像提詞機；標題列的「樣式」鈕可切回「標準」。',
     '「專注出題」改成整個畫面都是出題區；這一題的排版改用半透明的浮動預覽窗，會自己移到畫面的空位，也可以拖曳、調整透明度或收起。',
     '下載的 PDF（編譯版與瀏覽器列印）檔名也用考卷的大標題；簡答版、詳解版在檔名後面註明。',
@@ -9672,10 +9680,10 @@ function rtToggle(on){
    題目卡沿用左側的 qCard（功能完全相同），預覽沿用 buildPreview，只取目前這一題。 */
 /* 專注出題的畫面版型：'float'＝整個畫面打字＋浮動透明預覽（目前使用）；
    'split'＝原本的上下分割（上面預覽、下面輸入），保留著，改這一個字就能切回去。 */
-const FX_MODE='float';
+let FX_MODE='float';try{if(localStorage.getItem('exam-fx-layout')==='split')FX_MODE='split';}catch(e){}
 var FX=(()=>{
   const X={on:false};
-  const FLOAT=FX_MODE==='float';
+  let FLOAT=FX_MODE==='float';
   let FL=null;
   let ov=null,pv,types,nums,pills=null,edit,low,cur=null,at=null,shown=null,seq=0,zoom=1,fresh=new Map(),lastY=0;
   const find=id=>{for(const s of S.sections){const i=s.qs.findIndex(q=>q.id===id);if(i>=0)return {s,q:s.qs[i],i};}return null;};
@@ -10032,13 +10040,25 @@ var FX=(()=>{
     split.addEventListener('dblclick',()=>{setH(innerHeight<700?.26:.3);try{localStorage.removeItem('exam-fx-h2');}catch(e){}});
     ov=h('div',{class:'fx-ov',id:'fx'},h('div',{class:'fx',role:'dialog','aria-label':'專注出題'},
       h('div',{class:'fx-h'},h('b',{},'專注出題'),h('span',{class:'hint'},'畫面顯示版本：'),...vers,h('span',{class:'hint',style:'margin-left:8px'},'縮放：'),z('－','縮小',-.1),zl,z('＋','放大',.1),h('span',{class:'sp'}),
+        h('button',{class:'btn small',type:'button',id:'fxLayout',title:FLOAT?'改成上下兩欄：上面欄是排版預覽、下面欄是出題區':'改成整個畫面出題，預覽用浮動透明視窗',onclick:()=>X.layout()},FLOAT?'版面：浮動預覽':'版面：上下兩欄'),
         h('button',{class:'btn small hist-undo',type:'button',title:'回到上一步',disabled:!HIST.canUndo(),onclick:()=>HIST.undo()},'↶ 上一步'),h('button',{class:'btn small hist-redo',type:'button',title:'下一步',disabled:!HIST.canRedo(),onclick:()=>HIST.redo()},'↷ 下一步'),h('button',{class:'btn small fx-x',type:'button',id:'fxClose',onclick:()=>X.close()},'回到排版工作台 ✕')),
       pv,split,low));
     if(FLOAT){ov.classList.add('float');FL=makeFloat();}
     else{let v=innerHeight<700?.26:.3;try{v=parseFloat(localStorage.getItem('exam-fx-h2'))||v;}catch(e){}setH(v);}
   }
+  /* 不關閉專注出題，直接換版面（浮動預覽／上下兩欄），停在同一題 */
+  X.layout=()=>{
+    if(!X.on)return;
+    FLOAT=!FLOAT;FX_MODE=FLOAT?'float':'split';try{localStorage.setItem('exam-fx-layout',FX_MODE);}catch(e){}
+    if(FL){FL.end();FL=null;}
+    ov.remove();pills=null;shown=null;
+    build();document.body.append(ov);
+    X.render();refreshChips();X.preview();
+    ov.querySelector('#fxLayout').focus({preventScroll:true});
+  };
   X.open=()=>{
     if(X.on)return;
+    FLOAT=FX_MODE==='float';
     closeCfg();
     lastY=scrollY;cur=lastFocusQ!=null&&find(lastFocusQ)?lastFocusQ:null;at=null;shown=null;fresh=new Map();
     build();document.body.append(ov);document.body.classList.add('fx-open');X.on=true;
