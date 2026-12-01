@@ -730,7 +730,7 @@ html.dark .fx-float.tech .fx-pv>.fx-empty{color:#8FDCF2}
   </div>
 </div>
 <div id="cfgHold" hidden>
-  <div class="cfgpane" data-pane="type"><div class="card-b"><section class="sg" data-bc="blue"><h4>勾選題型</h4><div class="hint" style="margin:0 0 6px">勾選這份考卷要出的題型；勾選後題目區會出現該題型。名稱、配分、說明請到「題型與配分」設定。<button class="btn small" type="button" style="margin-left:6px" onclick="openCfg('opt')">開啟題型與配分</button></div><div class="typepick" id="typePick"></div></section></div></div>
+  <div class="cfgpane" data-pane="type"><div class="card-b"><section class="sg" data-bc="blue"><h4>勾選題型</h4><div class="hint" style="margin:0 0 6px">勾選這份考卷要出的題型；勾選後題目區會出現該題型。名稱、配分、說明請到「作答與配分」設定。<button class="btn small" type="button" style="margin-left:6px" onclick="openCfg('opt')">開啟題型與配分</button></div><div class="typepick" id="typePick"></div></section></div></div>
   <div class="cfgpane" data-pane="head"><div class="card-b" id="setHead"></div></div>
   <div class="cfgpane" data-pane="page"><div class="card-b" id="setPage"></div></div>
   <div class="cfgpane" data-pane="note"><div class="card-b" id="setNote"></div></div>
@@ -881,7 +881,7 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-02 06:41';
+const APP_BUILD='2026-12-02 07:18';
 const APP_LOG=[
   {v:'2.0',items:[
     '專注出題上方新增「版面」鈕：可在「浮動預覽」（整個畫面出題）與原本的「上下兩欄」（上面預覽、下面出題）之間切換；科技樣式在深色模式改用深色玻璃底。',
@@ -6422,7 +6422,7 @@ function openSave(){
   const head=h('div',{style:'flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line)'},
     h('div',{style:'font-weight:700;font-size:16px'},'列印 / 存檔'),bc);
   const body=h('div',{id:'saveBody',style:'flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 20px'},
-    h('div',{id:'saveVerNote',style:'padding:7px 12px;margin-bottom:8px;border-radius:8px;background:var(--soft);font-size:13.5px'},'預設輸出版本：',h('b',{},verName(verOf())),pvVerOf()!==verOf()?`（右邊預覽目前看的是${verName(pvVerOf())}，不影響這裡）`:'','。要改預設，到「⚙ 設定」的「輸出與字型」。'),
+    h('div',{id:'saveVerNote',style:'padding:7px 12px;margin-bottom:8px;border-radius:8px;background:var(--soft);font-size:13.5px'},'預設輸出版本：',h('b',{},verName(verOf())),pvVerOf()!==verOf()?`（右邊預覽目前看的是${verName(pvVerOf())}，不影響這裡）`:'','。要改預設，到左邊「考卷設定」的「解答與樣式」。'),
     wbox,
     h('div',{id:'saveSecret',role:'note',style:'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 存出的檔案含答案，請勿傳給學生。'),'考卷檔（.json）、main.tex、zip 打開就看得到答案與詳解，選學生版下載也一樣。要給學生請提供學生版的 PDF。'),
     h('div',{class:'hint'},(CAN_COMPILE?'要印出正式考卷，請用「編譯成 PDF」（或下載 Overleaf 專案）':'要印出正式考卷，請用「下載 Overleaf 專案」')+'；要之後接著改，存成「考卷檔」就夠了。「列印 / 另存 PDF」是備用，由瀏覽器排版，結果和 LaTeX 編譯有差異。'),
