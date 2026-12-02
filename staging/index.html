@@ -899,10 +899,10 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-02 10:40';
+const APP_BUILD='2026-12-02 10:58';
 const APP_LOG=[
   {v:'2.0',items:[
-    '專注出題的預覽窗新增第三種「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；按「樣式」鈕可在標準、科技、懸浮間切換。',
+    '專注出題的預覽窗新增第三種「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；按「樣式」鈕可在標準、科技、懸浮間切換。收合時只剩一顆「展開預覽」鈕（按一下展開，按住可拖曳）。',
     '專注出題上方新增「版面」鈕：可在「浮動預覽」（整個畫面出題）與原本的「上下兩欄」（上面預覽、下面出題）之間切換；科技樣式在深色模式改用深色玻璃底。',
     '專注出題的預覽窗新增「樣式：科技」：淺藍半透明玻璃底，排版文字浮在上面，像提詞機；標題列的「樣式」鈕可切回「標準」。',
     '「專注出題」改成整個畫面都是出題區；這一題的排版改用半透明的浮動預覽窗，會自己移到畫面的空位，也可以拖曳、調整透明度或收起。',
@@ -9837,10 +9837,13 @@ var FX=(()=>{
     const styB=btn('','切換預覽窗的樣式：標準／科技提詞機／懸浮玻璃（按鈕浮在玻璃上緣）',()=>{sty=(sty+1)%3;try{localStorage.setItem('exam-fx-style',['std','tech','hud'][sty]);}catch(e){}paint();schedule(30);});
     const autoB=btn('自動找位置','讓預覽窗自己找畫面上的空位',()=>{manual=false;pos=null;paint();place();});
     const miniB=btn('','',()=>{mini=!mini;paint();if(paper)fit(paper);else place();});
-    const head=h('div',{class:'fx-fh',title:'按住可以把預覽窗拖到別的地方'},h('b',{},'排版預覽'),h('span',{class:'sp'}),autoB,styB,alphaB,miniB);
+    let dragMoved=false;
+    const titleB=h('b',{},'排版預覽');
+    const head=h('div',{class:'fx-fh',title:'按住可以把預覽窗拖到別的地方'},titleB,h('span',{class:'sp'}),autoB,styB,alphaB,miniB);
     const el=h('div',{class:'fx-float'},head,pv);
     function paint(){
       el.style.setProperty('--fxa',ALPHA[ai][1]+'%');el.style.setProperty('--fxa-n',String(ALPHA[ai][1]/100*(sty?.9:1)));el.classList.toggle('tech',sty>0);el.classList.toggle('hud',sty===2);styB.textContent='樣式：'+['標準','科技','懸浮'][sty];alphaB.textContent='透明：'+ALPHA[ai][0];
+      titleB.textContent=mini&&sty===2?'展開預覽':'排版預覽';titleB.style.cursor=mini&&sty===2?'pointer':'';miniB.hidden=mini&&sty===2;
       el.classList.toggle('mini',mini);miniB.textContent=mini?'展開':'收起';miniB.title=mini?'展開預覽':'先收起預覽，只留這一條';
       alphaB.hidden=mini;styB.hidden=mini;autoB.hidden=!manual;
     }
@@ -10012,14 +10015,14 @@ var FX=(()=>{
     });
     head.addEventListener('pointerdown',ev=>{
       if(ev.target.closest('button'))return;
-      ev.preventDefault();head.setPointerCapture(ev.pointerId);el.classList.remove('moving');
+      ev.preventDefault();dragMoved=false;head.setPointerCapture(ev.pointerId);el.classList.remove('moving');
       const r=el.getBoundingClientRect(),dx=ev.clientX-r.left,dy=ev.clientY-r.top;
       const mv=e=>{
         const x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dx)),y=Math.max(0,Math.min(innerHeight-head.offsetHeight,e.clientY-dy));
         if(!manual&&Math.abs(e.clientX-ev.clientX)+Math.abs(e.clientY-ev.clientY)<4)return;
-        manual=true;autoB.hidden=false;el.style.left=x+'px';el.style.top=y+'px';pos={x,y,w:r.width,right:false};
+        dragMoved=true;manual=true;autoB.hidden=false;el.style.left=x+'px';el.style.top=y+'px';pos={x,y,w:r.width,right:false};
       };
-      const up=()=>{head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
+      const up=e2=>{if(e2&&e2.type==='pointerup'&&!dragMoved&&mini&&sty===2&&ev.target.closest('b')){mini=false;paint();if(paper)fit(paper);else place();}head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
       head.addEventListener('pointermove',mv);head.addEventListener('pointerup',up);head.addEventListener('pointercancel',up);
     });
     /* 打字、換欄位、捲動、開關其他視窗之後重新找位置；滑鼠按著時先不動，免得按不到 */
