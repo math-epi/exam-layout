@@ -666,6 +666,24 @@ html.dark .fx-float.tech .fx-pv{background-color:transparent;background-image:re
 html.dark .fx-float.tech .fx-pv .paper{color:#E4F8FF;--t-000000:#E4F8FF;text-shadow:0 0 7px rgba(90,220,255,.55)}
 html.dark .fx-float.tech .fx-pv .paper mjx-container{filter:drop-shadow(0 0 3px rgba(90,220,255,.55))}
 html.dark .fx-float.tech .fx-pv>.fx-empty{color:#8FDCF2}
+/* 懸浮樣式：標題列也浮動——立體按鈕懸在玻璃預覽窗的上緣，玻璃本身維持透明的科技質感 */
+.fx-float.hud{border:0;border-radius:0;overflow:visible;box-shadow:none;background:transparent}
+.fx-float.hud::before,.fx-float.hud::after{display:none}
+.fx-float.hud .fx-fh{background:transparent;border:0;pointer-events:none;padding:0 2px;gap:6px;margin-bottom:5px;font-family:inherit;cursor:default}
+.fx-float.hud .fx-fh>*{pointer-events:auto}
+.fx-float.hud .fx-fh b{cursor:move;padding:3px 12px;border-radius:9px;color:#EAFBFF;letter-spacing:.1em;background:linear-gradient(180deg,#2F8FC2,#14577F);border:1px solid rgba(140,235,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,40,70,.35),0 3px 0 #0B3A58,0 6px 12px rgba(0,25,55,.4);text-shadow:0 1px 1px rgba(0,30,60,.6)}
+.fx-float.hud .fx-fh .sp{pointer-events:auto;cursor:move}
+.fx-float.hud .fx-fh button{color:#06324F;font-size:12px;padding:2px 11px;border-radius:9px;border:1px solid rgba(110,200,235,.95);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(190,230,248,.9));box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(30,110,160,.22),0 3px 0 #5BA9CB,0 6px 10px rgba(0,40,80,.28);transition:transform .08s,box-shadow .08s}
+.fx-float.hud .fx-fh button:hover{background:linear-gradient(180deg,#fff,#D5F1FF)}
+.fx-float.hud .fx-fh button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 0 0 #5BA9CB,0 2px 4px rgba(0,40,80,.3)}
+.fx-float.hud .fx-pv{border:1px solid rgba(90,220,255,.7);border-radius:8px;-webkit-mask-image:none;mask-image:none;box-shadow:0 0 0 1px rgba(90,220,255,.14),0 0 24px rgba(40,190,255,.3),0 10px 30px rgba(0,8,24,.28)}
+html.dark .fx-float.hud{border:0;box-shadow:none}
+html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
+html.dark .fx-float.hud .fx-fh b{background:linear-gradient(180deg,#1E6F9B,#0B3552);color:#C6F4FF;border-color:rgba(90,220,255,.7);box-shadow:inset 0 1px 0 rgba(160,240,255,.4),inset 0 -2px 0 rgba(0,20,40,.5),0 3px 0 #04202F,0 6px 12px rgba(0,0,0,.55)}
+html.dark .fx-float.hud .fx-fh button{color:#BFF3FF;border-color:rgba(90,220,255,.55);background:linear-gradient(180deg,rgba(30,84,122,.96),rgba(10,44,72,.96));box-shadow:inset 0 1px 0 rgba(160,240,255,.35),inset 0 -2px 0 rgba(0,15,30,.5),0 3px 0 #04202F,0 6px 10px rgba(0,0,0,.55)}
+html.dark .fx-float.hud .fx-fh button:hover{background:linear-gradient(180deg,rgba(40,108,150,.98),rgba(14,58,92,.98))}
+html.dark .fx-float.hud .fx-fh button:active{box-shadow:inset 0 1px 0 rgba(160,240,255,.3),0 0 0 #04202F,0 2px 4px rgba(0,0,0,.5)}
+.fx-float.hud.mini .fx-fh{margin-bottom:6px}
 
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
@@ -881,9 +899,10 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-02 07:18';
+const APP_BUILD='2026-12-02 10:40';
 const APP_LOG=[
   {v:'2.0',items:[
+    '專注出題的預覽窗新增第三種「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；按「樣式」鈕可在標準、科技、懸浮間切換。',
     '專注出題上方新增「版面」鈕：可在「浮動預覽」（整個畫面出題）與原本的「上下兩欄」（上面預覽、下面出題）之間切換；科技樣式在深色模式改用深色玻璃底。',
     '專注出題的預覽窗新增「樣式：科技」：淺藍半透明玻璃底，排版文字浮在上面，像提詞機；標題列的「樣式」鈕可切回「標準」。',
     '「專注出題」改成整個畫面都是出題區；這一題的排版改用半透明的浮動預覽窗，會自己移到畫面的空位，也可以拖曳、調整透明度或收起。',
@@ -9810,18 +9829,18 @@ var FX=(()=>{
   /* ---------- 浮動預覽窗：大小跟著題目內容，位置自動找空位（不蓋住正在打字的地方） ---------- */
   function makeFloat(){
     const ALPHA=[['淡',62],['中',80],['實',96]],FULL=56.6;  /* FULL：版面寬（em），左右只留 1em */
-    let sty=0;try{sty=localStorage.getItem('exam-fx-style')==='tech'?1:0;}catch(e){}
+    let sty=0;try{const v=localStorage.getItem('exam-fx-style');sty=v==='hud'?2:v==='tech'?1:0;}catch(e){}
     let ai=1;try{const v=+localStorage.getItem('exam-fx-alpha');if(v>=0&&v<3&&localStorage.getItem('exam-fx-alpha')!==null)ai=v;}catch(e){}
     let paper=null,base=13.5,used=0,pos=null,manual=false,mini=false,has=false,field=null,scrolledFor=null,timer=0,down=false;
     const btn=(t,title,fn)=>{const b=h('button',{type:'button',title,onclick:fn},t);b.addEventListener('mousedown',e=>e.preventDefault());return b;};
     const alphaB=btn('','預覽窗的透明程度',()=>{ai=(ai+1)%3;try{localStorage.setItem('exam-fx-alpha',String(ai));}catch(e){}paint();});
-    const styB=btn('','切換預覽窗的樣式：標準／科技提詞機',()=>{sty=1-sty;try{localStorage.setItem('exam-fx-style',sty?'tech':'std');}catch(e){}paint();schedule(30);});
+    const styB=btn('','切換預覽窗的樣式：標準／科技提詞機／懸浮玻璃（按鈕浮在玻璃上緣）',()=>{sty=(sty+1)%3;try{localStorage.setItem('exam-fx-style',['std','tech','hud'][sty]);}catch(e){}paint();schedule(30);});
     const autoB=btn('自動找位置','讓預覽窗自己找畫面上的空位',()=>{manual=false;pos=null;paint();place();});
     const miniB=btn('','',()=>{mini=!mini;paint();if(paper)fit(paper);else place();});
     const head=h('div',{class:'fx-fh',title:'按住可以把預覽窗拖到別的地方'},h('b',{},'排版預覽'),h('span',{class:'sp'}),autoB,styB,alphaB,miniB);
     const el=h('div',{class:'fx-float'},head,pv);
     function paint(){
-      el.style.setProperty('--fxa',ALPHA[ai][1]+'%');el.style.setProperty('--fxa-n',String(ALPHA[ai][1]/100*(sty?.9:1)));el.classList.toggle('tech',!!sty);styB.textContent='樣式：'+(sty?'科技':'標準');alphaB.textContent='透明：'+ALPHA[ai][0];
+      el.style.setProperty('--fxa',ALPHA[ai][1]+'%');el.style.setProperty('--fxa-n',String(ALPHA[ai][1]/100*(sty?.9:1)));el.classList.toggle('tech',sty>0);el.classList.toggle('hud',sty===2);styB.textContent='樣式：'+['標準','科技','懸浮'][sty];alphaB.textContent='透明：'+ALPHA[ai][0];
       el.classList.toggle('mini',mini);miniB.textContent=mini?'展開':'收起';miniB.title=mini?'展開預覽':'先收起預覽，只留這一條';
       alphaB.hidden=mini;styB.hidden=mini;autoB.hidden=!manual;
     }
