@@ -683,7 +683,11 @@ html.dark .fx-float.hud .fx-fh b{background:linear-gradient(180deg,#1E6F9B,#0B35
 html.dark .fx-float.hud .fx-fh button{color:#BFF3FF;border-color:rgba(90,220,255,.55);background:linear-gradient(180deg,rgba(30,84,122,.96),rgba(10,44,72,.96));box-shadow:inset 0 1px 0 rgba(160,240,255,.35),inset 0 -2px 0 rgba(0,15,30,.5),0 3px 0 #04202F,0 6px 10px rgba(0,0,0,.55)}
 html.dark .fx-float.hud .fx-fh button:hover{background:linear-gradient(180deg,rgba(40,108,150,.98),rgba(14,58,92,.98))}
 html.dark .fx-float.hud .fx-fh button:active{box-shadow:inset 0 1px 0 rgba(160,240,255,.3),0 0 0 #04202F,0 2px 4px rgba(0,0,0,.5)}
-.fx-float.hud.mini .fx-fh{margin-bottom:6px}
+.fx-float.hud.mini,.fx-float.hud.mini .fx-fh{background:none!important;box-shadow:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.fx-float.hud.mini .fx-fh{margin-bottom:6px;justify-content:flex-end}
+.fx-float.hud.mini .fx-fh b,.fx-float.hud.mini .fx-fh .sp{display:none}
+.fx-float.hud.mini .fx-fh button.fx-expand{cursor:pointer;padding:3px 12px;color:#EAFBFF;font-size:12.5px;letter-spacing:.08em;background:linear-gradient(180deg,#2F8FC2,#14577F);border-color:rgba(140,235,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,40,70,.35),0 3px 0 #0B3A58,0 6px 12px rgba(0,25,55,.4);text-shadow:0 1px 1px rgba(0,30,60,.6)}
+html.dark .fx-float.hud.mini .fx-fh button.fx-expand{color:#C6F4FF;background:linear-gradient(180deg,#1E6F9B,#0B3552);border-color:rgba(90,220,255,.7);box-shadow:inset 0 1px 0 rgba(160,240,255,.4),inset 0 -2px 0 rgba(0,20,40,.5),0 3px 0 #04202F,0 6px 12px rgba(0,0,0,.55)}
 
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
@@ -899,10 +903,10 @@ const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
 const APP_VER='2.0';
-const APP_BUILD='2026-12-02 10:58';
+const APP_BUILD='2026-12-02 11:12';
 const APP_LOG=[
   {v:'2.0',items:[
-    '專注出題的預覽窗新增第三種「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；按「樣式」鈕可在標準、科技、懸浮間切換。收合時只剩一顆「展開預覽」鈕（按一下展開，按住可拖曳）。',
+    '專注出題的預覽窗新增第三種「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；按「樣式」鈕可在標準、科技、懸浮間切換。收合時只剩右上角一顆「展開預覽」鈕（取代原本「收起」的位置，按一下展開，按住可拖曳），背景完全透明。',
     '專注出題上方新增「版面」鈕：可在「浮動預覽」（整個畫面出題）與原本的「上下兩欄」（上面預覽、下面出題）之間切換；科技樣式在深色模式改用深色玻璃底。',
     '專注出題的預覽窗新增「樣式：科技」：淺藍半透明玻璃底，排版文字浮在上面，像提詞機；標題列的「樣式」鈕可切回「標準」。',
     '「專注出題」改成整個畫面都是出題區；這一題的排版改用半透明的浮動預覽窗，會自己移到畫面的空位，也可以拖曳、調整透明度或收起。',
@@ -9836,15 +9840,14 @@ var FX=(()=>{
     const alphaB=btn('','預覽窗的透明程度',()=>{ai=(ai+1)%3;try{localStorage.setItem('exam-fx-alpha',String(ai));}catch(e){}paint();});
     const styB=btn('','切換預覽窗的樣式：標準／科技提詞機／懸浮玻璃（按鈕浮在玻璃上緣）',()=>{sty=(sty+1)%3;try{localStorage.setItem('exam-fx-style',['std','tech','hud'][sty]);}catch(e){}paint();schedule(30);});
     const autoB=btn('自動找位置','讓預覽窗自己找畫面上的空位',()=>{manual=false;pos=null;paint();place();});
-    const miniB=btn('','',()=>{mini=!mini;paint();if(paper)fit(paper);else place();});
+    const miniB=btn('','',ev=>{if(mini&&sty===2&&ev&&ev.detail>0)return;mini=!mini;paint();if(paper)fit(paper);else place();});
     let dragMoved=false;
     const titleB=h('b',{},'排版預覽');
     const head=h('div',{class:'fx-fh',title:'按住可以把預覽窗拖到別的地方'},titleB,h('span',{class:'sp'}),autoB,styB,alphaB,miniB);
     const el=h('div',{class:'fx-float'},head,pv);
     function paint(){
       el.style.setProperty('--fxa',ALPHA[ai][1]+'%');el.style.setProperty('--fxa-n',String(ALPHA[ai][1]/100*(sty?.9:1)));el.classList.toggle('tech',sty>0);el.classList.toggle('hud',sty===2);styB.textContent='樣式：'+['標準','科技','懸浮'][sty];alphaB.textContent='透明：'+ALPHA[ai][0];
-      titleB.textContent=mini&&sty===2?'展開預覽':'排版預覽';titleB.style.cursor=mini&&sty===2?'pointer':'';miniB.hidden=mini&&sty===2;
-      el.classList.toggle('mini',mini);miniB.textContent=mini?'展開':'收起';miniB.title=mini?'展開預覽':'先收起預覽，只留這一條';
+            el.classList.toggle('mini',mini);miniB.textContent=mini?(sty===2?'展開預覽':'展開'):'收起';miniB.classList.toggle('fx-expand',mini&&sty===2);miniB.title=mini?'展開預覽':'先收起預覽，只留這一條';
       alphaB.hidden=mini;styB.hidden=mini;autoB.hidden=!manual;
     }
     const bounds=()=>{const r=edit.getBoundingClientRect();return {l:r.left+8,t:r.top+8,r:Math.min(r.right,innerWidth)-18,b:Math.min(r.bottom,innerHeight)-8};};
@@ -10014,7 +10017,8 @@ var FX=(()=>{
       },0);
     });
     head.addEventListener('pointerdown',ev=>{
-      if(ev.target.closest('button'))return;
+      const exp=mini&&sty===2&&ev.target.closest('.fx-expand');
+      if(ev.target.closest('button')&&!exp)return;
       ev.preventDefault();dragMoved=false;head.setPointerCapture(ev.pointerId);el.classList.remove('moving');
       const r=el.getBoundingClientRect(),dx=ev.clientX-r.left,dy=ev.clientY-r.top;
       const mv=e=>{
@@ -10022,7 +10026,7 @@ var FX=(()=>{
         if(!manual&&Math.abs(e.clientX-ev.clientX)+Math.abs(e.clientY-ev.clientY)<4)return;
         dragMoved=true;manual=true;autoB.hidden=false;el.style.left=x+'px';el.style.top=y+'px';pos={x,y,w:r.width,right:false};
       };
-      const up=e2=>{if(e2&&e2.type==='pointerup'&&!dragMoved&&mini&&sty===2&&ev.target.closest('b')){mini=false;paint();if(paper)fit(paper);else place();}head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
+      const up=e2=>{if(e2&&e2.type==='pointerup'&&!dragMoved&&mini&&sty===2&&exp){mini=false;paint();if(paper)fit(paper);else place();}head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
       head.addEventListener('pointermove',mv);head.addEventListener('pointerup',up);head.addEventListener('pointercancel',up);
     });
     /* 打字、換欄位、捲動、開關其他視窗之後重新找位置；滑鼠按著時先不動，免得按不到 */
