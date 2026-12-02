@@ -902,9 +902,12 @@ function hfEditor(C){
 const OFFLINE=true;
 /* ===== 版號：每次推上測試站都要改 APP_BUILD（只有測試版顯示時間）。
    每發布一次正式版，版號加 0.1：發布後第一次改功能時改 APP_VER，並在 APP_LOG 最前面加一筆 ===== */
-const APP_VER='2.0';
-const APP_BUILD='2026-12-02 11:30';
+const APP_VER='2.1';
+const APP_BUILD='2026-12-02 11:45';
 const APP_LOG=[
+  {v:'2.1',items:[
+    '存檔新增 Word 檔（.docx）：可選學生版、簡答版、詳解版，或三個版本打包成 zip。數學式轉成 Word 的原生公式，可以直接修改；題目、選項、附圖、表格、答案卷與頁首頁尾都會帶進去。版面是近似版，精準版面請用 PDF。',
+  ]},
   {v:'2.0',items:[
     '專注出題的預覽窗新增「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；標題列的「樣式」鈕可在標準、懸浮間切換。收合時只剩右上角一顆「展開預覽」鈕（取代原本「收起」的位置，按一下展開，按住可拖曳），背景完全透明。',
     '專注出題上方新增「版面」鈕：可在「浮動預覽」（整個畫面出題）與原本的「上下兩欄」（上面預覽、下面出題）之間切換。',
@@ -6400,6 +6403,718 @@ function buildOverleafZip(ver){
   files.push({name:'注意_含答案請勿提供給學生.txt',data:enc.encode('這個 zip 裡的 main.tex 和 exam-project.json 含答案與詳解（選學生版下載也一樣），請勿提供給學生。\r\n要給學生的檔案，請提供學生版的 PDF。\r\n')});
   return makeZip(files);
 }
+/* ===== Word 匯出（.docx）BEGIN ===== */
+/* ===== Word 匯出（.docx）：數學式 TeX → MathML（MathJax）→ OMML ===== */
+const WX_MML_NS='http://www.w3.org/1998/Math/MathML';
+function wxEsc(s){return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+/* 空格圈圈數字：\enclose{circle}{…N} → ⑤（Word 公式沒有圓圈外框） */
+function wxCircled(n){n=parseInt(n,10);if(n>=1&&n<=20)return String.fromCharCode(0x2460+n-1);if(n>=21&&n<=35)return String.fromCharCode(0x3251+n-21);if(n>=36&&n<=50)return String.fromCharCode(0x32B1+n-36);return '('+n+')';}
+function wxCircleFix(tex){
+  const key='\\enclose{circle}{';let out='',i=0;
+  while(i<tex.length){
+    const j=tex.indexOf(key,i);
+    if(j<0){out+=tex.slice(i);break;}
+    out+=tex.slice(i,j);
+    let d=1,k=j+key.length;
+    for(;k<tex.length&&d>0;k++){const c=tex[k];if(c==='\\'){k++;continue;}if(c==='{')d++;else if(c==='}')d--;}
+    const inner=tex.slice(j+key.length,k-1);
+    const m=/(?:\\small\s*|\}|\s)(\d{1,3})(?:\}|\s)*$/.exec(inner);
+    out+=m?'\\text{'+wxCircled(m[1])+'}':'\\text{○}';
+    i=k;
+  }
+  return out;
+}
+const wxMmlCache=new Map();
+async function wxTexToMml(tex,disp){
+  const key=(disp?'D':'I')+tex;if(wxMmlCache.has(key))return wxMmlCache.get(key);
+  let doc=null;
+  try{
+    await MathJax.startup.promise;
+    const src=wxCircleFix(tex);
+    let s;
+    if(MathJax.tex2mmlPromise)s=await MathJax.tex2mmlPromise(src,{display:!!disp});
+    else if(MathJax.tex2mml)s=MathJax.tex2mml(src,{display:!!disp});
+    else{const node=MathJax.startup.document.convert(src,{display:!!disp,end:MathJax._.core.MathItem.STATE.CONVERT});s=MathJax.startup.toMML(node);}
+    doc=new DOMParser().parseFromString(s,'application/xml');
+    if(doc.getElementsByTagName('parsererror').length||doc.getElementsByTagName('merror').length)doc=null;
+  }catch(e){doc=null;}
+  wxMmlCache.set(key,doc);return doc;
+}
+const WX_NARY=new Set('∑∏∐⋂⋃⨁⨂⨀∫∬∭∮'.split(''));
+const WX_REL=new Set('=<>≤≥≠≈≡≅∼∝∈∉⊂⊃⊆⊇→←⇒⇔⟹⟺+-−±∓,;'.split(''));
+const WX_OVERBAR=new Set(['‾','¯','―','—','_','ˉ','−','-','─']);
+const WX_ACC={'^':'̂','ˆ':'̂','~':'̃','˜':'̃','→':'⃗','⃗':'⃗','⇀':'⃑','↼':'⃐','˙':'̇','·':'̇','.':'̇','¨':'̈','ˇ':'̌','`':'̀','´':'́','˘':'̆','↔':'⃡','⃡':'⃡'};
+const WX_VARIANT={'double-struck':{scr:'double-struck'},script:{scr:'script'},'bold-script':{scr:'script',sty:'b'},fraktur:{scr:'fraktur'},'bold-fraktur':{scr:'fraktur',sty:'b'},'sans-serif':{scr:'sans-serif'},monospace:{scr:'monospace'},bold:{sty:'b'},italic:{sty:'i'},'bold-italic':{sty:'bi'},normal:{sty:'p'}};
+function wxKids(n){return [...n.childNodes].filter(x=>x.nodeType===1);}
+function wxName(n){return n&&n.localName;}
+function wxNodeText(n){return (n.textContent||'').replace(/[⁡⁢⁣⁤]/g,'');}
+function wxColorOf(v){
+  if(!v)return null;v=String(v).trim();
+  if(/^#[0-9a-fA-F]{6}$/.test(v))return v.slice(1).toUpperCase();
+  if(/^#[0-9a-fA-F]{3}$/.test(v))return v.slice(1).split('').map(c=>c+c).join('').toUpperCase();
+  const N={red:'FF0000',blue:'0000FF',black:'000000',green:'008000',gray:'808080',grey:'808080'};return N[v.toLowerCase()]||null;
+}
+function wxMR(t,o,ctx){
+  if(t==='')return '';
+  o=o||{};const rp=[];
+  if(o.nor)rp.push('<m:nor/>');
+  if(o.scr)rp.push(`<m:scr m:val="${o.scr}"/>`);
+  if(o.sty)rp.push(`<m:sty m:val="${o.sty}"/>`);
+  const wp=[];
+  wp.push(`<w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:eastAsia="${WX_FONT_EA}" w:cs="Cambria Math"/>`);
+  if(ctx&&ctx.color)wp.push(`<w:color w:val="${ctx.color}"/>`);
+  if(ctx&&ctx.sz)wp.push(`<w:sz w:val="${ctx.sz}"/><w:szCs w:val="${ctx.sz}"/>`);
+  return `<m:r>${rp.length?'<m:rPr>'+rp.join('')+'</m:rPr>':''}<w:rPr>${wp.join('')}</w:rPr><m:t xml:space="preserve">${wxEsc(t)}</m:t></m:r>`;
+}
+const WX_CJK=/[⺀-鿿豈-﫿＀-￯　-〿㄀-ㄯ]/;
+function wxE(inner){return `<m:e>${inner}</m:e>`;}
+function wxNaryOf(n){
+  const nm=wxName(n);
+  if(nm==='mo'){const t=wxNodeText(n);return WX_NARY.has(t)?{chr:t,sub:null,sup:null,und:t!=='∫'&&!/[∬∭∮]/.test(t)}:null;}
+  if(['msub','msup','msubsup','munder','mover','munderover'].includes(nm)){
+    const k=wxKids(n);if(!k.length||wxName(k[0])!=='mo')return null;const t=wxNodeText(k[0]);if(!WX_NARY.has(t))return null;
+    const sub=(nm==='msub'||nm==='msubsup'||nm==='munder'||nm==='munderover')?k[1]:null;
+    const sup=(nm==='msup')?k[1]:(nm==='msubsup'||nm==='munderover')?k[2]:(nm==='mover')?k[1]:null;
+    return {chr:t,sub,sup,und:nm.startsWith('munder')||nm==='mover'};
+  }
+  return null;
+}
+function wxIsRel(n){
+  if(wxName(n)!=='mo')return false;const t=wxNodeText(n).trim();return t.length>0&&WX_REL.has(t);
+}
+function wxSeq(list,ctx){
+  let out='';
+  for(let i=0;i<list.length;i++){
+    const n=list[i],ny=wxNaryOf(n);
+    if(ny){
+      const body=[];let j=i+1;
+      while(j<list.length&&!wxIsRel(list[j])){body.push(list[j]);j++;}
+      const hide=(v)=>v?'':'<m:subHide m:val="1"/>';
+      out+=`<m:nary><m:naryPr><m:chr m:val="${wxEsc(ny.chr)}"/><m:limLoc m:val="${ny.und?'undOvr':'subSup'}"/>${ny.sub?'':'<m:subHide m:val="1"/>'}${ny.sup?'':'<m:supHide m:val="1"/>'}</m:naryPr><m:sub>${ny.sub?wxConv(ny.sub,ctx):''}</m:sub><m:sup>${ny.sup?wxConv(ny.sup,ctx):''}</m:sup>${wxE(wxSeq(body,ctx))}</m:nary>`;
+      i=j-1;continue;
+    }
+    out+=wxConv(n,ctx);
+  }
+  return out;
+}
+function wxSpace(w){
+  const v=parseFloat(w);if(!(v>0))return '';
+  const c=v>=0.9?' ':v>=0.45?' ':v>=0.3?' ':v>=0.2?' ':v>=0.1?' ':'';
+  return c;
+}
+function wxFence(k,ctx){
+  const f=k[0],l=k[k.length-1];
+  const b=wxNodeText(f).trim(),e=wxNodeText(l).trim();
+  const inner=k.slice(1,-1);
+  return `<m:d><m:dPr><m:begChr m:val="${wxEsc(b)}"/><m:endChr m:val="${wxEsc(e)}"/><m:grow m:val="1"/></m:dPr>${wxE(wxSeq(inner,ctx))}</m:d>`;
+}
+function wxMtable(n,ctx){
+  const rows=wxKids(n).filter(r=>/^(mtr|mlabeledtr)$/.test(wxName(r)));
+  const al=(n.getAttribute('columnalign')||'').trim();
+  const sidey=/\b(left|right)\b/.test(al);
+  const cellsOf=r=>wxKids(r).filter(c=>wxName(c)==='mtd');
+  if(sidey){
+    const alt=/^right/.test(al);
+    return '<m:eqArr><m:eqArrPr><m:maxDist m:val="1"/></m:eqArrPr>'+rows.map(r=>{
+      const cs=cellsOf(r);let s='';
+      cs.forEach((c,i)=>{
+        if(i>0)s+=alt?(i%2?'<m:r><m:rPr><m:aln/></m:rPr><w:rPr/><m:t></m:t></m:r>':''):wxMR(' ',{nor:1},ctx);
+        s+=wxSeq(wxKids(c),ctx);
+      });
+      return wxE(s);
+    }).join('')+'</m:eqArr>';
+  }
+  const nc=Math.max(1,...rows.map(r=>cellsOf(r).length));
+  return `<m:m><m:mPr><m:mcs><m:mc><m:mcPr><m:count m:val="${nc}"/><m:mcJc m:val="center"/></m:mcPr></m:mc></m:mcs></m:mPr>`+rows.map(r=>'<m:mr>'+cellsOf(r).map(c=>wxE(wxSeq(wxKids(c),ctx))).join('')+'</m:mr>').join('')+'</m:m>';
+}
+function wxConv(n,ctx){
+  const nm=wxName(n),k=wxKids(n);
+  switch(nm){
+    case 'math':case 'semantics':case 'mpadded':return wxSeq(k.length?k:[],ctx);
+    case 'mstyle':{
+      const c=wxColorOf(n.getAttribute('mathcolor')||n.getAttribute('color'));
+      return wxSeq(k,c?Object.assign({},ctx,{color:c}):ctx);
+    }
+    case 'mrow':{
+      if(n.getAttribute('data-mjx-texclass')==='INNER'&&k.length>=2&&wxName(k[0])==='mo'&&wxName(k[k.length-1])==='mo')return wxFence(k,ctx);
+      return wxSeq(k,ctx);
+    }
+    case 'mi':{
+      const t=wxNodeText(n);if(!t)return '';
+      if(WX_CJK.test(t))return wxMR(t,{nor:1},ctx);
+      const mv=n.getAttribute('mathvariant');
+      let o=mv&&WX_VARIANT[mv]?Object.assign({},WX_VARIANT[mv]):{};
+      if(!mv&&t.length>1)o={sty:'p'};
+      return wxMR(t,o,ctx);
+    }
+    case 'mn':return wxMR(wxNodeText(n),{sty:'p'},ctx);
+    case 'mo':{
+      let t=wxNodeText(n);if(!t)return '';
+      if(t==="'")t='′';
+      return wxMR(t,{sty:'p'},ctx);
+    }
+    case 'mtext':{
+      const t=wxNodeText(n);if(!t)return '';
+      return wxMR(t,{nor:1},ctx);
+    }
+    case 'mspace':{const c=wxSpace(n.getAttribute('width')||'0');return c?wxMR(c,{nor:1},ctx):'';}
+    case 'msup':return `<m:sSup>${wxE(wxConv(k[0],ctx))}<m:sup>${wxConv(k[1],ctx)}</m:sup></m:sSup>`;
+    case 'msub':return `<m:sSub>${wxE(wxConv(k[0],ctx))}<m:sub>${wxConv(k[1],ctx)}</m:sub></m:sSub>`;
+    case 'msubsup':return `<m:sSubSup>${wxE(wxConv(k[0],ctx))}<m:sub>${wxConv(k[1],ctx)}</m:sub><m:sup>${wxConv(k[2],ctx)}</m:sup></m:sSubSup>`;
+    case 'mfrac':{
+      const nb=n.getAttribute('linethickness')==='0';
+      return `<m:f><m:fPr><m:type m:val="${nb?'noBar':'bar'}"/></m:fPr><m:num>${wxConv(k[0],ctx)}</m:num><m:den>${wxConv(k[1],ctx)}</m:den></m:f>`;
+    }
+    case 'msqrt':return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>${wxE(wxSeq(k,ctx))}</m:rad>`;
+    case 'mroot':return `<m:rad><m:radPr/><m:deg>${wxConv(k[1],ctx)}</m:deg>${wxE(wxConv(k[0],ctx))}</m:rad>`;
+    case 'mover':case 'munder':{
+      const over=nm==='mover',base=k[0],lim=k[1];
+      let lm=lim;while(lm&&wxName(lm)==='mrow'&&wxKids(lm).length===1)lm=wxKids(lm)[0];
+      if(lm&&wxName(lm)==='mo'){
+        const c=wxNodeText(lm).trim();
+        if(WX_OVERBAR.has(c))return `<m:bar><m:barPr><m:pos m:val="${over?'top':'bot'}"/></m:barPr>${wxE(wxConv(base,ctx))}</m:bar>`;
+        if(over&&'→⇀↔←↼⟶⟵'.includes(c)&&wxNodeText(base).replace(/\s/g,'').length>1)return `<m:groupChr><m:groupChrPr><m:chr m:val="${wxEsc(c)}"/><m:pos m:val="top"/><m:vertJc m:val="bot"/></m:groupChrPr>${wxE(wxConv(base,ctx))}</m:groupChr>`;
+        if(over)return `<m:acc><m:accPr><m:chr m:val="${wxEsc(WX_ACC[c]||c)}"/></m:accPr>${wxE(wxConv(base,ctx))}</m:acc>`;
+      }
+      return over?`<m:limUpp>${wxE(wxConv(base,ctx))}<m:lim>${wxConv(lim,ctx)}</m:lim></m:limUpp>`:`<m:limLow>${wxE(wxConv(base,ctx))}<m:lim>${wxConv(lim,ctx)}</m:lim></m:limLow>`;
+    }
+    case 'munderover':return `<m:limUpp>${wxE(`<m:limLow>${wxE(wxConv(k[0],ctx))}<m:lim>${wxConv(k[1],ctx)}</m:lim></m:limLow>`)}<m:lim>${wxConv(k[2],ctx)}</m:lim></m:limUpp>`;
+    case 'mtable':return wxMtable(n,ctx);
+    case 'mphantom':return `<m:phant><m:phantPr><m:show m:val="0"/></m:phantPr>${wxE(wxSeq(k,ctx))}</m:phant>`;
+    case 'menclose':{
+      const nt=(n.getAttribute('notation')||'box').split(/\s+/);
+      const strike=nt.some(x=>/strike/.test(x));
+      const pr=strike?`<m:hideTop m:val="1"/><m:hideBot m:val="1"/><m:hideLeft m:val="1"/><m:hideRight m:val="1"/>${nt.includes('updiagonalstrike')?'<m:strikeBLTR m:val="1"/>':''}${nt.includes('downdiagonalstrike')?'<m:strikeTLBR m:val="1"/>':''}${nt.includes('horizontalstrike')?'<m:strikeH m:val="1"/>':''}${nt.includes('verticalstrike')?'<m:strikeV m:val="1"/>':''}`:'';
+      return `<m:borderBox><m:borderBoxPr>${pr}</m:borderBoxPr>${wxE(wxSeq(k,ctx))}</m:borderBox>`;
+    }
+    default:return k.length?wxSeq(k,ctx):wxMR(wxNodeText(n),{},ctx);
+  }
+}
+/* 一段 MathML 文件 → OMML 內容（<m:oMath> 裡面的東西） */
+function wxMmlToOmml(doc,ctx){
+  const root=doc.documentElement;
+  return wxConv(root,ctx||{});
+}
+
+/* ===== Word 匯出（.docx）：把「預覽」的畫面結構轉成 Word ===== */
+const WX_FONT_EA='Microsoft JhengHei';
+const WX_SZ=22;            // 內文 11pt（半點）
+const WX_EM=220;           // 1em ≈ 11pt ≈ 220 twips
+const WX_LINE='3A5896';
+function wxNum(v,d){const x=parseFloat(v);return isFinite(x)?x:(d==null?0:d);}
+function wxStyleAttr(el,prop){const m=new RegExp('(?:^|;)\\s*'+prop+'\\s*:\\s*([^;]+)','i').exec(el.getAttribute&&el.getAttribute('style')||'');return m?m[1].trim():'';}
+/* 段落 */
+function wxPPr(o){
+  o=o||{};let x='';
+  if(o.keepNext)x+='<w:keepNext/>';
+  if(o.keepLines)x+='<w:keepLines/>';
+  if(o.pb)x+='<w:pageBreakBefore/>';
+  if(o.border)x+=`<w:pBdr>${o.border}</w:pBdr>`;
+  if(o.shd)x+=`<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>`;
+  if(o.tabs)x+=`<w:tabs>${o.tabs}</w:tabs>`;
+  const sp=[];
+  if(o.before!=null)sp.push(`w:before="${Math.round(o.before)}"`);
+  if(o.after!=null)sp.push(`w:after="${Math.round(o.after)}"`);
+  if(o.line!=null)sp.push(`w:line="${Math.round(o.line)}" w:lineRule="${o.rule||'auto'}"`);
+  if(sp.length)x+=`<w:spacing ${sp.join(' ')}/>`;
+  if(o.left!=null||o.hanging!=null||o.first!=null||o.right!=null){
+    x+=`<w:ind w:left="${Math.round(o.left||0)}"${o.right?` w:right="${Math.round(o.right)}"`:''}${o.hanging?` w:hanging="${Math.round(o.hanging)}"`:''}${o.first?` w:firstLine="${Math.round(o.first)}"`:''}/>`;
+  }
+  if(o.jc)x+=`<w:jc w:val="${o.jc}"/>`;
+  return x;
+}
+function wxP(runs,o,ctx){
+  o=Object.assign({},o||{});
+  if(ctx&&ctx.pbNext){o.pb=true;ctx.pbNext=false;}
+  let r=runs||'';
+  if(ctx&&ctx.pendingFig&&!o.noFig){r=ctx.pendingFig+r;ctx.pendingFig=null;}
+  return `<w:p><w:pPr>${wxPPr(o)}</w:pPr>${r}</w:p>`;
+}
+/* 文字 */
+function wxRPr(st){
+  let x='';
+  if(st.b)x+='<w:b/><w:bCs/>';
+  if(st.i)x+='<w:i/><w:iCs/>';
+  if(st.strike)x+='<w:strike/>';
+  if(st.color)x+=`<w:color w:val="${st.color}"/>`;
+  if(st.sz)x+=`<w:sz w:val="${st.sz}"/><w:szCs w:val="${st.sz}"/>`;
+  if(st.u)x+=`<w:u w:val="${st.u}"/>`;
+  if(st.em)x+='<w:em w:val="dot"/>';
+  return x;
+}
+function wxRun(t,st){
+  if(t==='')return '';
+  const rp=wxRPr(st||{});
+  return `<w:r>${rp?'<w:rPr>'+rp+'</w:rPr>':''}<w:t xml:space="preserve">${wxEsc(t)}</w:t></w:r>`;
+}
+const WX_TAB='<w:r><w:tab/></w:r>';
+function wxStyleFor(el,st){
+  const s=Object.assign({},st),tag=el.tagName.toLowerCase(),c=el.classList;
+  if(tag==='b'||tag==='strong')s.b=true;
+  if(tag==='i'||tag==='em')s.i=true;
+  if(tag==='u')s.u='single';
+  if(c.contains('fu'))s.u='single';
+  if(c.contains('fd'))s.u='double';
+  if(c.contains('fw'))s.u='wave';
+  if(c.contains('fe'))s.em=true;
+  const col=wxColorOf(wxStyleAttr(el,'color'));if(col)s.color=col;
+  const fw=wxStyleAttr(el,'font-weight');if(/^(bold|[6-9]00)$/.test(fw))s.b=true;
+  if(/italic/.test(wxStyleAttr(el,'font-style')))s.i=true;
+  if(/underline/.test(wxStyleAttr(el,'text-decoration')))s.u='single';
+  const fs=wxStyleAttr(el,'font-size');if(/em$/.test(fs))s.sz=Math.max(12,Math.round((s.sz||WX_SZ)*wxNum(fs)));
+  return s;
+}
+const WX_BLOCK_TAGS=new Set(['div','table','p','ul','ol','li','h1','h2','h3','h4','h5','h6','tr','tbody','thead']);
+function wxIsBlock(el){
+  const t=el.tagName.toLowerCase(),c=el.classList;
+  if(c.contains('cardsw')||c.contains('ol')||c.contains('ot')||c.contains('slm')||c.contains('n')||c.contains('pslb')||c.contains('qz-bl')||c.contains('qz-let')||c.contains('as-u')||c.contains('ofig')||c.contains('opfx'))return false;
+  if(t==='span'&&/display\s*:\s*(flex|block|grid)/.test(wxStyleAttr(el,'display'))&&!c.contains('qz-par'))return false;
+  return WX_BLOCK_TAGS.has(t);
+}
+/* 把一段含 \(…\)、\[…\] 的文字轉成 runs */
+const WX_MATH_RE=/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
+function wxText(s,st,P,ctx){
+  s=String(s);let last=0,m;WX_MATH_RE.lastIndex=0;
+  const plain=t=>{if(!t)return;t=t.replace(/​/g,'').replace(/ /g,' ');if(t)P.runs+=wxRun(t,st);};
+  while((m=WX_MATH_RE.exec(s))){
+    plain(s.slice(last,m.index));
+    const disp=m[1]==null,tex=disp?m[2]:m[1];
+    const doc=ctx.mml.get((disp?'D':'I')+tex);
+    if(doc){
+      const om=wxMmlToOmml(doc,{color:st.color,sz:st.sz});
+      if(disp){wxFlush(P,ctx);P.out.push(wxP(`<m:oMathPara><m:oMath>${om}</m:oMath></m:oMathPara>`,{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
+      else P.runs+=`<m:oMath>${om}</m:oMath>`;
+    }else plain(tex);
+    last=m.index+m[0].length;
+  }
+  plain(s.slice(last));
+}
+/* 先把全部數學式轉好（MathJax 是非同步的） */
+function wxCollectMath(root){
+  const set=new Map();const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const s=n.nodeValue;WX_MATH_RE.lastIndex=0;let m;while((m=WX_MATH_RE.exec(s))){const disp=m[1]==null,tex=disp?m[2]:m[1];set.set((disp?'D':'I')+tex,[tex,disp]);}}
+  return set;
+}
+/* 圖片 */
+function wxEmu(tw){return Math.round(tw*635);}
+async function wxLoadImg(url){return await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=url;});}
+async function wxCanvasPng(im,w,h){
+  const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w));cv.height=Math.max(1,Math.round(h));
+  const c=cv.getContext('2d');c.drawImage(im,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+async function wxPrepImage(img,ctx){
+  let bytes=null,ext='png',nw=0,nh=0;
+  try{
+    const id=img.getAttribute('data-figsvg');
+    let svgText=null;
+    if(id){const f=findFig(id);const sv=f?figSvg(f):'';if(sv){const el=await mathSvgReady(sv);svgText=el?new XMLSerializer().serializeToString(el):sv;}}
+    const src=img.getAttribute('src')||'';
+    if(!svgText&&/^data:image\/svg\+xml/.test(src))svgText=decodeURIComponent(src.replace(/^data:image\/svg\+xml[^,]*,/,''));
+    if(svgText){
+      const vb=/viewBox="[\d.\-]+[\s,]+[\d.\-]+[\s,]+([\d.]+)[\s,]+([\d.]+)"/.exec(svgText);
+      nw=vb?parseFloat(vb[1]):300;nh=vb?parseFloat(vb[2]):150;
+      const scale=Math.min(4,2400/Math.max(nw,1));
+      let t=svgText.replace(/<svg\b([^>]*)>/,(m,a)=>'<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+` width="${nw*scale}" height="${nh*scale}"`+(/xmlns=/.test(a)?'':' xmlns="http://www.w3.org/2000/svg"')+'>');
+      const im=await wxLoadImg(URL.createObjectURL(new Blob([t],{type:'image/svg+xml'})));
+      bytes=await wxCanvasPng(im,nw*scale,nh*scale);
+    }else if(/^data:image\/(png|jpe?g)/i.test(src)){
+      bytes=dataUrlBytes(src);ext=/jpe?g/i.test(src.slice(0,20))?'jpeg':'png';
+      const im=await wxLoadImg(src);nw=im.naturalWidth;nh=im.naturalHeight;
+    }
+  }catch(e){bytes=null;}
+  if(!bytes||!nw||!nh)return;
+  const n=ctx.media.length+1;
+  ctx.media.push({name:`image${n}.${ext}`,data:bytes,ext});
+  ctx.imgs.set(img,{rid:'rIdImg'+n,nw,nh});
+}
+function wxImgSize(img,info,ctx,boxW){
+  let wtw;const st=wxStyleAttr(img,'width');
+  if(/em$/.test(st))wtw=wxNum(st)*WX_EM;
+  else if(/%$/.test(st))wtw=wxNum(st)/100*(boxW||ctx.W);
+  else wtw=info.nw*15*0.75;           // 96dpi 像素 → twips（1px = 15 twips × 0.75 縮到頁面）
+  const cap=boxW||ctx.W;if(wtw>cap)wtw=cap;
+  const cx=wxEmu(wtw),cy=Math.round(cx*info.nh/info.nw);
+  return [cx,cy];
+}
+function wxDrawing(info,cx,cy,anchor,ctx){
+  const id=ctx.nextId++;
+  const gr=`<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="圖${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${info.rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`;
+  if(anchor)return `<w:r><w:drawing><wp:anchor distT="0" distB="45720" distL="144000" distR="0" simplePos="0" relativeHeight="${251650000+id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapSquare wrapText="left"/><wp:docPr id="${id}" name="圖${id}"/><wp:cNvGraphicFramePr/>${gr}</wp:anchor></w:drawing></w:r>`;
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="圖${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>${gr}</wp:inline></w:drawing></w:r>`;
+}
+function wxImgRun(img,ctx,anchor,boxW){
+  const info=ctx.imgs.get(img);if(!info)return '';
+  const [cx,cy]=wxImgSize(img,info,ctx,boxW);
+  return wxDrawing(info,cx,cy,anchor,ctx);
+}
+/* 行內走訪 */
+function wxInline(node,st,P,ctx){
+  if(node.nodeType===3){wxText(node.nodeValue,st,P,ctx);return;}
+  if(node.nodeType!==1)return;
+  const tag=node.tagName.toLowerCase(),c=node.classList;
+  if(tag==='script'||tag==='style'||c.contains('lastm')||c.contains('figres')||c.contains('pv-pb'))return;
+  if(tag==='br'){P.runs+='<w:r><w:br/></w:r>';return;}
+  if(tag==='img'){P.runs+=wxImgRun(node,ctx,false,P.imgW);return;}
+  if(c.contains('cb')){P.runs+=wxRun(c.contains('on')?'■':'□',st);return;}
+  if(tag==='span'&&!node.firstChild&&(c.contains('qz-u')||/(^|;)\s*(width|margin-left)\s*:/.test(node.getAttribute('style')||''))){
+    const w=wxNum(wxStyleAttr(node,'width'))||wxNum(wxStyleAttr(node,'margin-left'));
+    if(c.contains('qz-u'))P.runs+=wxRun('\u00a0'.repeat(Math.max(2,Math.round(w*4))),Object.assign({},st,{u:'single'}));
+    else if(w>0)P.runs+=wxRun('\u2003'.repeat(Math.max(1,Math.round(w))),st);
+    return;
+  }
+  if(c.contains('sp-pt')){P.space=(P.space||0)+wxNum(wxStyleAttr(node,'height'))*WX_EM;return;}
+  if(wxIsBlock(node)){wxFlush(P,ctx);P.out.push(...wxBlock(node,st,ctx,{left:P.left,width:P.width}));return;}
+  const s2=wxStyleFor(node,st);
+  if(c.contains('qz-bl')){
+    const mw=wxNum(wxStyleAttr(node,'min-width'),c.contains('line')?14:6);
+    const inner=new DocumentFragment();const tmp={runs:'',out:[],imgW:P.imgW};
+    [...node.childNodes].forEach(ch=>wxInline(ch,Object.assign({},s2,{u:'single'}),tmp,ctx));
+    const hasTxt=(node.textContent||'').replace(/[​\s]/g,'').length>0;
+    P.runs+=tmp.runs;
+    if(!hasTxt)P.runs+=wxRun(' '.repeat(Math.round(mw*4)),Object.assign({},s2,{u:'single'}));
+    return;
+  }
+  if(c.contains('as-u')){const s3=Object.assign({},s2,{u:'single'});P.runs+=wxRun('  ',s3);[...node.childNodes].forEach(ch=>wxInline(ch,s3,P,ctx));P.runs+=wxRun('  ',s3);return;}
+  [...node.childNodes].forEach(ch=>wxInline(ch,s2,P,ctx));
+}
+function wxNewP(ppr,ppr2,left,width){return {runs:'',out:[],ppr:ppr||{},ppr2:ppr2||ppr||{},first:true,left:left||0,width:width,imgW:null};}
+function wxFlush(P,ctx,force){
+  if(!P.runs&&!P.space&&!force)return;
+  const o=Object.assign({},P.first?P.ppr:P.ppr2);
+  if(P.space){o.line=Math.max(P.space,20);o.rule='exact';}
+  P.out.push(wxP(P.runs,o,ctx));P.runs='';P.space=0;P.first=false;
+}
+function wxFlow(el,st,ctx,opt,ppr,ppr2){
+  const P=wxNewP(ppr,ppr2,opt&&opt.left,opt&&opt.width);P.imgW=opt&&opt.width;
+  [...el.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  wxFlush(P,ctx);return P.out;
+}
+/* ===== 表格 ===== */
+function wxBorders(sz,color,sides){
+  const all=['top','left','bottom','right'];sides=sides||all;
+  return all.map(k=>sides.includes(k)?`<w:${k} w:val="single" w:sz="${sz}" w:space="0" w:color="${color}"/>`:`<w:${k} w:val="nil"/>`).join('');
+}
+/* rows：[{cells:[{x0,x1(0~1 比例),paras,vAlign,borders,shd}],h}]；欄位格線取所有列的邊界聯集 */
+function wxTable(rows,opt){
+  const W=opt.width,left=opt.left||0;
+  const cuts=new Set([0,1]);rows.forEach(r=>r.cells.forEach(c=>{cuts.add(Math.round(c.x0*1000)/1000);cuts.add(Math.round(c.x1*1000)/1000);}));
+  const g=[...cuts].sort((a,b)=>a-b);
+  const grid=g.slice(1).map((v,i)=>Math.max(60,Math.round((v-g[i])*W)));
+  const idx=v=>g.findIndex(x=>Math.abs(x-v)<0.0015);
+  const col=opt.color||WX_LINE,bz=opt.sz||8;
+  const tbb=opt.borders===false?['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="nil"/>`).join(''):['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="${bz}" w:space="0" w:color="${col}"/>`).join('');
+  let x=`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblInd w:w="${left}" w:type="dxa"/><w:tblBorders>${tbb}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${opt.padV==null?40:opt.padV}" w:type="dxa"/><w:left w:w="${opt.padH==null?80:opt.padH}" w:type="dxa"/><w:bottom w:w="${opt.padV==null?40:opt.padV}" w:type="dxa"/><w:right w:w="${opt.padH==null?80:opt.padH}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
+  rows.forEach(r=>{
+    x+=`<w:tr><w:trPr><w:cantSplit/>${r.h?`<w:trHeight w:val="${Math.round(r.h)}" w:hRule="atLeast"/>`:''}</w:trPr>`;
+    r.cells.forEach(c=>{
+      const a=idx(Math.round(c.x0*1000)/1000),b=idx(Math.round(c.x1*1000)/1000);
+      const span=Math.max(1,b-a);let w=0;for(let i=a;i<a+span;i++)w+=grid[i]||0;
+      x+=`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${span>1?`<w:gridSpan w:val="${span}"/>`:''}${c.borders?`<w:tcBorders>${c.borders}</w:tcBorders>`:''}${c.shd?`<w:shd w:val="clear" w:color="auto" w:fill="${c.shd}"/>`:''}${c.vAlign?`<w:vAlign w:val="${c.vAlign}"/>`:''}</w:tcPr>${c.paras.length?c.paras.join(''):'<w:p/>'}</w:tc>`;
+    });
+    x+='</w:tr>';
+  });
+  return x+'</w:tbl>';
+}
+function wxHtmlTable(el,st,ctx,opt){
+  const rows=[...el.querySelectorAll('tr')];if(!rows.length)return [];
+  const nc=Math.max(1,...rows.map(r=>r.children.length));
+  const noB=el.classList.contains('nb'),leftAl=el.classList.contains('l');
+  const cw=Array.from({length:nc},(_,j)=>Math.max(2.2,...rows.map(r=>r.children[j]?wxEstW(r.children[j])*1.1+1.4:0)));
+  let tot=cw.reduce((a,v)=>a+v,0)*WX_EM;const cap=Math.min(opt.width||ctx.W,ctx.W);
+  const k=tot>cap?cap/tot:1;tot=Math.round(tot*k);
+  const sp={before:0,after:0,line:260,jc:leftAl?'left':'center'};
+  let x=0;
+  const trs=rows.map(r=>{x=0;return {cells:[...r.children].map((td,j)=>{const w=cw[j]*WX_EM*k/tot;const c={x0:x,x1:x+w,vAlign:'center',paras:wxFlow(td,td.tagName==='TH'?Object.assign({},st,{b:true}):st,ctx,{left:0,width:cw[j]*WX_EM*k},sp)};x+=w;return c;})};});
+  trs.forEach(r=>{const l=r.cells[r.cells.length-1];if(l)l.x1=1;});
+  const tb=wxTable(trs,{width:tot,left:opt.left||0,borders:!noB,sz:6,color:'000000'});
+  return [tb,wxP('',{before:0,after:60,line:120,rule:'exact'},ctx)];
+}
+/* ===== 區塊 ===== */
+function wxPageBreak(ctx){ctx.pbNext=true;return [];}
+function wxBlock(el,st,ctx,opt){
+  opt=opt||{left:0,width:ctx.W};
+  const c=el.classList,tag=el.tagName.toLowerCase();
+  if(tag==='script'||tag==='style')return [];
+  if(c.contains('pv-pb'))return wxPageBreak(ctx);
+  if(tag==='table')return wxHtmlTable(el,st,ctx,opt);
+  if(c.contains('hd'))return wxHeader(el,st,ctx,opt);
+  if(c.contains('pv-sec'))return wxSec(el,st,ctx,opt);
+  if(c.contains('pvq'))return wxQuestion(el,st,ctx,opt);
+  if(c.contains('opts'))return wxOpts(el,st,ctx,opt);
+  if(c.contains('psol'))return wxSol(el,st,ctx,opt);
+  if(c.contains('sli'))return wxSli(el,st,ctx,opt);
+  if(c.contains('pv-calc'))return wxCalc(el,st,ctx,opt);
+  if(c.contains('as-row'))return wxAsRow(el,st,ctx,opt);
+  if(c.contains('as-box')||c.contains('as-pair'))return wxAsBox(el,st,ctx,opt);
+  if(c.contains('figbox'))return wxFig(el,st,ctx,opt);
+  if(c.contains('cspace')){const h=wxNum(wxStyleAttr(el,'height'));return [wxP('',{before:0,after:0,line:Math.max(60,ctx.calcH||1800),rule:'exact'},ctx)];}
+  if(c.contains('pv-notice')||c.contains('pvn')||c.contains('pvn-in'))return wxNotice(el,st,ctx,opt);
+  const al=wxStyleAttr(el,'text-align');
+  const jc=al==='center'?'center':al==='right'?'right':null;
+  const s2=wxStyleFor(el,st);
+  const pp={left:opt.left,jc,before:0,after:0,line:ctx.line};
+  return wxFlow(el,s2,ctx,opt,pp,pp);
+}
+function wxBlocks(el,st,ctx,opt){
+  const out=[];
+  [...el.childNodes].forEach(ch=>{
+    if(ch.nodeType===1){
+      if(ch.classList.contains('figbox')&&ch.classList.contains('figwrap')){
+        const im=ch.querySelector('img');
+        if(im&&ctx.imgs.get(im)){const bw=wxNum(wxStyleAttr(ch,'width'),26)/100*ctx.W;ctx.pendingFig=wxImgRun(im,ctx,true,bw);return;}
+      }
+      out.push(...wxBlock(ch,st,ctx,{left:0,width:ctx.W}));
+    }
+  });
+  return out;
+}
+function wxNotice(el,st,ctx,opt){
+  const out=[];
+  const kids=[...el.querySelectorAll('.pvn-in')];
+  const src=kids.length?kids:[el];
+  src.forEach(k=>{
+    const al=wxStyleAttr(k,'text-align')||wxStyleAttr(k.parentElement,'text-align');
+    const s2=wxStyleFor(k,st);
+    out.push(...wxFlow(k,s2,ctx,{left:opt.left,width:opt.width},{jc:al==='center'?'center':al==='right'?'right':null,before:40,after:40,line:ctx.line},null));
+  });
+  return out;
+}
+function wxHeader(el,st,ctx,opt){
+  const W=opt.width,c=el.classList;
+  const rowsEl=[...el.children].filter(x=>x.classList.contains('r')||x.classList.contains('cr'));
+  const tight={before:20,after:20,line:260};
+  if(rowsEl.length){
+    const rows=rowsEl.map(r=>{
+      const cells=[...r.children].filter(x=>x.nodeType===1);
+      const fixed=cells.map(cl=>{const m=/flex\s*:\s*0\s+0\s+([\d.]+)%/.exec(cl.getAttribute('style')||'');const w=/width\s*:\s*([\d.]+)%/.exec(cl.getAttribute('style')||'');return m?parseFloat(m[1])/100:w?parseFloat(w[1])/100:null;});
+      const used=fixed.reduce((a,v)=>a+(v||0),0),free=fixed.filter(v=>v==null).length;
+      let x=0;
+      return {cells:cells.map((cl,i)=>{
+        const w=fixed[i]!=null?fixed[i]:Math.max(0.05,(1-used)/Math.max(1,free));
+        const x0=x;x=Math.min(1,x+w);if(i===cells.length-1)x=1;
+        const isT=cl.classList.contains('t');
+        const s2=isT?Object.assign({},st,{b:true,sz:Math.round(WX_SZ*1.41)}):Object.assign({},st,{sz:Math.round(WX_SZ*1.04)});
+        const pp=Object.assign({},tight,{jc:isT?'center':(cl.classList.contains('pgc')?'center':null)});
+        return {x0,x1:x,vAlign:'center',paras:wxFlow(cl,s2,ctx,{left:0,width:w*W},pp,pp)};
+      })};
+    });
+    const solo=c.contains('cust');
+    return [wxTable(rows,{width:W,left:opt.left||0,borders:!solo,sz:8,color:WX_LINE,padV:40,padH:100}),wxP('',{before:0,after:60,line:100,rule:'exact'},ctx)];
+  }
+  /* 沒有框線表格的版頭（標題／小考／兩列／學測）：標題置中，其餘靠右或原樣 */
+  const out=[];
+  [...el.childNodes].forEach(ch=>{
+    if(ch.nodeType===3){if(ch.nodeValue.trim())out.push(...wxFlow({childNodes:[ch]},st,ctx,opt,{before:0,after:0,line:ctx.line},null));return;}
+    if(ch.nodeType!==1)return;
+    const cc=ch.classList;
+    if(cc.contains('t')||cc.contains('qz-t')||cc.contains('ex2-t')){out.push(...wxFlow(ch,Object.assign({},st,{b:true,sz:Math.round(WX_SZ*(cc.contains('t')?1.41:1.3))}),ctx,opt,{jc:'center',before:60,after:60,line:ctx.line},null));return;}
+    if(cc.contains('nm')||cc.contains('qz-n')){out.push(...wxFlow(ch,st,ctx,opt,{jc:'right',before:60,after:60,line:ctx.line},null));return;}
+    out.push(...wxBlock(ch,st,ctx,opt));
+  });
+  if(!out.length)out.push(...wxFlow(el,st,ctx,opt,{before:0,after:0,line:ctx.line},null));
+  return out;
+}
+function wxSec(el,st,ctx,opt){
+  const mt=wxNum(wxStyleAttr(el,'margin-top'),0.75)*WX_EM,mb=wxNum(wxStyleAttr(el,'margin-bottom'),0.55)*WX_EM;
+  const P=wxNewP({before:mt,after:mb,line:ctx.line,keepNext:true,left:(opt.left||0)+420,hanging:420,tabs:`<w:tab w:val="left" w:pos="${(opt.left||0)+420}"/>`},{left:(opt.left||0)+420,line:ctx.line},(opt.left||0)+420,opt.width);
+  const kids=[...el.childNodes],n=el.querySelector(':scope>.n');
+  if(n){wxInline(n,st,P,ctx);P.runs+=WX_TAB;}
+  kids.forEach(ch=>{if(ch!==n)wxInline(ch,st,P,ctx);});
+  wxFlush(P,ctx,true);return P.out;
+}
+function wxQuestion(el,st,ctx,opt){
+  const n=el.querySelector(':scope>.n'),a=el.querySelector(':scope>.a'),par=el.querySelector(':scope>.qz-par'),b=el.querySelector(':scope>.b');
+  const g=el.classList.contains('g');
+  const ans=a?a.textContent.trim():'';
+  const hang=g?0:(a?ctx.hangA:560);
+  const left=(opt.left||0)+hang;
+  const mb=wxNum(wxStyleAttr(el,'margin-bottom'),0.35)*WX_EM;
+  const tabs=`<w:tab w:val="left" w:pos="${left}"/>`;
+  const first={before:0,after:0,line:ctx.line,left,hanging:hang,tabs};
+  const rest={before:0,after:0,line:ctx.line,left};
+  const P=wxNewP(first,rest,left,opt.width-hang);
+  P.imgW=opt.width-hang;
+  if(a)P.runs+=wxRun(ans+' ',Object.assign({},st,{color:wxColorOf(wxStyleAttr(a,'color'))||'B01E2E'}));
+  if(n){wxInline(n,st,P,ctx);P.runs+=WX_TAB;}
+  if(par)wxInline(par,st,P,ctx);
+  if(b)[...b.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  else[...el.childNodes].forEach(ch=>{if(ch!==n&&ch!==a&&ch!==par&&!(ch.nodeType===1&&ch.classList.contains('figbox')))wxInline(ch,st,P,ctx);});
+  wxFlush(P,ctx,true);
+  /* 題目下面的圖（不是浮動的） */
+  [...el.children].forEach(ch=>{if(ch.classList.contains('figbox'))P.out.push(...wxFig(ch,st,ctx,{left,width:opt.width-hang}));});
+  /* 題與題之間的間距：加在最後一段；最後是表格就補一個空段 */
+  if(P.out.length){const li=P.out.length-1,last=P.out[li];
+    if(/^<w:p>/.test(last)&&last.includes('w:after="0"'))P.out[li]=last.replace('w:after="0"',`w:after="${Math.round(mb)}"`);
+    else P.out.push(wxP('',{before:0,after:0,line:Math.max(20,Math.round(mb)),rule:'exact'},ctx));}
+  return P.out;
+}
+function wxEstW(el){
+  const t=(el.textContent||'').replace(/[​]/g,'');let w=0;
+  for(const ch of t)w+=/[⺀-鿿＀-￯　-〿]/.test(ch)?1:0.5;
+  return w;
+}
+function wxOpts(el,st,ctx,opt){
+  const os=[...el.children].filter(x=>x.classList.contains('o')),pf=el.querySelector(':scope>.opfx');
+  const out=[];
+  const left=opt.left||0,W=opt.width;
+  if(!os.length)return out;
+  const gm=/repeat\((\d+)/.exec(el.getAttribute('style')||'');
+  const availEm=W/WX_EM;
+  const maxw=Math.max(...os.map(o=>wxEstW(o)))+0.5;
+  let k;
+  if(gm)k=Math.max(1,parseInt(gm[1],10));
+  else{k=1;for(const t of [5,4,3,2]){if(t<=os.length&&maxw*t<=availEm){k=t;break;}}}
+  k=Math.min(k,os.length);
+  const optPara=(o,lw)=>{
+    const lab=o.querySelector(':scope>.ol'),tx=o.querySelector(':scope>.ot');
+    const P=wxNewP({before:0,after:0,line:ctx.line,left:lw,hanging:lw,tabs:`<w:tab w:val="left" w:pos="${lw}"/>`},{before:0,after:0,line:ctx.line,left:lw},lw,W/k);
+    P.imgW=W/k;
+    if(lab){P.runs+=wxRun(lab.textContent,st);P.runs+=WX_TAB;}
+    if(tx)[...tx.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+    [...o.children].forEach(ch=>{if(ch.classList.contains('ofig'))wxInline(ch,st,P,ctx);});
+    wxFlush(P,ctx,true);return P.out;
+  };
+  if(pf){const P=wxNewP({before:0,after:0,line:ctx.line,left},null,left,W);[...pf.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));wxFlush(P,ctx);out.push(...P.out);}
+  if(k===1){os.forEach(o=>{const ps=optPara(o,560);ps.forEach(p=>out.push(p.replace('<w:pPr>',`<w:pPr>`)));});
+    /* 單欄：加上縮排 */
+    return out.map(p=>/^<w:p>/.test(p)?p.replace(/<w:ind w:left="(\d+)"/,(m,l)=>`<w:ind w:left="${parseInt(l,10)+left}"`):p);}
+  const rows=[];
+  for(let i=0;i<os.length;i+=k){
+    const cells=[];
+    for(let j=0;j<k;j++){const o=os[i+j];cells.push({x0:j/k,x1:(j+1)/k,paras:o?optPara(o,k>=4?480:560):[wxP('',{before:0,after:0},ctx)]});}
+    rows.push({cells});
+  }
+  out.push(wxTable(rows,{width:W,left,borders:false,padV:0,padH:0}));
+  out.push(wxP('',{before:0,after:0,line:20,rule:'exact'},ctx));
+  return out;
+}
+function wxSli(el,st,ctx,opt){
+  const pl=wxNum(wxStyleAttr(el,'padding-left'))*WX_EM,hang=Math.abs(wxNum(wxStyleAttr(el,'text-indent')))*WX_EM;
+  const mark=el.querySelector(':scope>.slm');
+  const left=(opt.left||0)+pl;
+  const P=wxNewP({before:0,after:0,line:ctx.line,left,hanging:hang,tabs:`<w:tab w:val="left" w:pos="${left}"/>`},{before:0,after:0,line:ctx.line,left},left,opt.width-pl);
+  P.imgW=opt.width-pl;
+  if(mark){P.runs+=wxRun(mark.textContent,st);P.runs+=WX_TAB;}
+  [...el.childNodes].forEach(ch=>{if(ch!==mark)wxInline(ch,st,P,ctx);});
+  wxFlush(P,ctx,true);return P.out;
+}
+function wxSol(el,st,ctx,opt){
+  const left=(opt.left||0);
+  const P=wxNewP({before:60,after:0,line:ctx.line,left},{before:0,after:0,line:ctx.line,left},left,opt.width);P.imgW=opt.width;
+  [...el.childNodes].forEach(ch=>{
+    if(ch.nodeType===1&&ch.classList.contains('pslb')){P.runs+=wxRun(ch.textContent,Object.assign({},st,{b:true}));return;}
+    if(ch.nodeType===1&&ch.tagName==='DIV'&&!ch.classList.contains('sli')&&/height/.test(ch.getAttribute('style')||'')&&!(ch.textContent||'').trim()){wxFlush(P,ctx);P.out.push(wxP('',{before:0,after:0,line:100,rule:'exact'},ctx));return;}
+    wxInline(ch,st,P,ctx);
+  });
+  wxFlush(P,ctx);
+  return P.out;
+}
+function wxFig(el,st,ctx,opt){
+  const tb=el.querySelector('table');
+  if(tb)return wxHtmlTable(tb,st,ctx,{left:opt.left,width:Math.min(opt.width||ctx.W,Math.round(wxNum(wxStyleAttr(el,'width'),50)/100*ctx.W))});
+  const im=el.querySelector('img');if(!im||!ctx.imgs.get(im))return [];
+  const bw=wxNum(wxStyleAttr(el,'width'),26)/100*ctx.W;
+  return [wxP(wxImgRun(im,ctx,false,bw),{before:60,after:60,jc:'center',left:opt.left||0},ctx)];
+}
+function wxCalc(el,st,ctx,opt){
+  const cc=el.classList.contains('c2')?2:1,W=opt.width;
+  const boxes=[...el.children].filter(x=>x.classList.contains('pvcalc'));
+  const rows=[];
+  for(let i=0;i<boxes.length;i+=cc){
+    const cells=[];
+    for(let j=0;j<cc;j++){
+      const b=boxes[i+j];
+      let paras=[];
+      if(b){
+        const top=b.querySelector(':scope>.ct');
+        if(top){
+          const n=top.querySelector(':scope>.n'),bb=top.querySelector(':scope>.b');
+          const P=wxNewP({before:0,after:0,line:ctx.line,left:480,hanging:480,tabs:'<w:tab w:val="left" w:pos="480"/>'},{before:0,after:0,line:ctx.line,left:480},480,W/cc-160);P.imgW=W/cc-640;
+          if(n){P.runs+=wxRun(n.textContent,st);P.runs+=WX_TAB;}
+          if(bb)[...bb.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+          wxFlush(P,ctx,true);paras.push(...P.out);
+          const f=top.querySelector(':scope>.figbox');if(f)paras.push(...wxFig(f,st,ctx,{left:480,width:W/cc-640}));
+        }
+        const rest=[...b.children].filter(x=>x!==top);
+        rest.forEach(r=>{
+          if(r.classList.contains('cspace')){const h=/calc\(\s*(\d+)/.exec(wxStyleAttr(r,'height'));const rowsN=h?parseInt(h[1],10):6;paras.push(wxP('',{before:0,after:0,line:rowsN*ctx.line*0.9*WX_EM/1.2,rule:'exact'},ctx));}
+          else paras.push(...wxBlock(r,st,ctx,{left:480,width:W/cc-640}));
+        });
+      }else paras=[wxP('',{},ctx)];
+      cells.push({x0:j/cc,x1:(j+1)/cc,paras});
+    }
+    rows.push({cells});
+  }
+  return [wxTable(rows,{width:W,left:opt.left||0,sz:8,color:'000000',padV:60,padH:100}),wxP('',{before:0,after:80,line:100,rule:'exact'},ctx)];
+}
+function wxAsRow(el,st,ctx,opt){
+  const cs=[...el.children],nc=cs.length;
+  const cells=cs.map((c,j)=>{
+    const l=c.querySelector('.as-l'),a=c.querySelector('.as-a');
+    const paras=[];
+    if(l)paras.push(...wxFlow(l,Object.assign({},st,{}),ctx,{left:0,width:opt.width/nc},{before:0,after:0,line:240},null));
+    const mh=wxNum(wxStyleAttr(a,'min-height'))*WX_EM;
+    if(a)paras.push(...wxFlow(a,st,ctx,{left:0,width:opt.width/nc},{before:0,after:0,line:ctx.line,jc:'center'},null));
+    return {x0:j/nc,x1:(j+1)/nc,paras,vAlign:'center',h:Math.max(500,mh+360)};
+  });
+  const gh=Math.max(...cells.map(c=>c.h));
+  return [wxTable([{cells,h:gh}],{width:opt.width,left:opt.left||0,sz:6,color:'000000'})];
+}
+function wxAsBox(el,st,ctx,opt){
+  const boxes=el.classList.contains('as-pair')?[...el.children]:[el];
+  const nb=boxes.length;
+  const cells=boxes.map((b,j)=>{
+    const mh=wxNum(wxStyleAttr(b,'min-height'))*WX_EM;
+    return {x0:j/nb,x1:(j+1)/nb,paras:wxFlow(b,st,ctx,{left:0,width:opt.width/nb},{before:0,after:0,line:ctx.line},null),h:mh?mh+160:700};
+  });
+  return [wxTable([{cells,h:Math.max(...cells.map(c=>c.h))}],{width:opt.width,left:opt.left||0,sz:6,color:'000000'}),wxP('',{before:0,after:60,line:100,rule:'exact'},ctx)];
+}
+/* ===== 封裝成 .docx ===== */
+const WX_STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="${WX_FONT_EA}" w:cs="Times New Roman"/><w:sz w:val="${WX_SZ}"/><w:szCs w:val="${WX_SZ}"/><w:lang w:val="en-US" w:eastAsia="zh-TW" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
+const WX_SETTINGS=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:zoom w:percent="100"/><w:defaultTabStop w:val="480"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><m:mathPr><m:mathFont m:val="Cambria Math"/><m:brkBin m:val="before"/><m:brkBinSub m:val="--"/><m:smallFrac m:val="0"/><m:dispDef/><m:lMargin m:val="0"/><m:rMargin m:val="0"/><m:defJc m:val="centerGroup"/><m:wrapIndent m:val="1440"/><m:intLim m:val="subSup"/><m:naryLim m:val="undOvr"/></m:mathPr></w:settings>`;
+const WX_NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+/* 頁首、頁尾：左／中／右三格，【頁碼】【總頁數】換成 Word 的欄位 */
+function wxHF(F,keys,W){
+  const slot=k=>String(F[k]||'').trim()?noBox(F[k]):'';
+  const t=keys.map(slot);if(!t.some(Boolean))return null;
+  const fld=c=>`<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+  const runs=x=>x.split(/(【頁碼】|【總頁數】)/).map(p=>p==='【頁碼】'?fld('PAGE'):p==='【總頁數】'?fld('NUMPAGES'):wxRun(p,{sz:18})).join('');
+  const body=runs(t[0])+WX_TAB+runs(t[1])+WX_TAB+runs(t[2]);
+  return wxP(body,{tabs:`<w:tab w:val="center" w:pos="${Math.round(W/2)}"/><w:tab w:val="right" w:pos="${W}"/>`,line:240},null);
+}
+async function wxBuildDocx(ver){
+  const cur=verOf();setVer(ver);
+  let root;try{root=buildPreview();}finally{setVer(cur);}
+  const C=S.cfg;
+  const mm=(typeof PAPER_MM!=='undefined'&&PAPER_MM[C.paper])||[210,297];
+  const pgW=Math.round(mm[0]*56.693),pgH=Math.round(mm[1]*56.693);
+  const mL=Math.round(13*56.693),mT=Math.round(12*56.693);
+  const ctx={W:pgW-2*mL,mml:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
+  ctx.line=Math.min(ctx.line,420);
+  /* 1. 數學式 */
+  const maths=wxCollectMath(root);
+  await Promise.all([...maths.entries()].map(async([k,[tex,disp]])=>{ctx.mml.set(k,await wxTexToMml(tex,disp));}));
+  /* 2. 圖片 */
+  for(const im of [...root.querySelectorAll('img')])await wxPrepImage(im,ctx);
+  ctx.hangA=Math.max(560,Math.max(0,...[...root.querySelectorAll('.pvq>.a')].map(a=>a.textContent.trim().length))*150+560);
+  /* 3. 版面 */
+  const body=wxBlocks(root,{},ctx).join('');
+  const F=getHF(C),hdrP=wxHF(F,['hl','hc','hr'],ctx.W),ftrP=wxHF(F,['fl','fc','fr'],ctx.W);
+  const sect=`<w:sectPr>${hdrP?'<w:headerReference w:type="default" r:id="rIdHd"/>':''}${ftrP?'<w:footerReference w:type="default" r:id="rIdFt"/>':''}<w:pgSz w:w="${pgW}" w:h="${pgH}"/><w:pgMar w:top="${mT}" w:right="${mL}" w:bottom="${mT}" w:left="${mL}" w:header="480" w:footer="480" w:gutter="0"/></w:sectPr>`;
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${WX_NS}><w:body>${body}${sect}</w:body></w:document>`;
+  const imgExts=[...new Set(ctx.media.map(x=>x.ext))];
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${imgExts.map(e=>`<Default Extension="${e}" ContentType="image/${e}"/>`).join('')}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>${hdrP?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':''}${ftrP?'<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>':''}</Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const drels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdSt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSe" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>${hdrP?'<Relationship Id="rIdHd" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':''}${ftrP?'<Relationship Id="rIdFt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>':''}${ctx.media.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join('')}</Relationships>`;
+  const enc=new TextEncoder();
+  const files=[{name:'[Content_Types].xml',data:enc.encode(ct)},{name:'_rels/.rels',data:enc.encode(rels)},{name:'word/document.xml',data:enc.encode(doc)},{name:'word/_rels/document.xml.rels',data:enc.encode(drels)},{name:'word/styles.xml',data:enc.encode(WX_STYLES)},{name:'word/settings.xml',data:enc.encode(WX_SETTINGS)},...(hdrP?[{name:'word/header1.xml',data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${WX_NS}>${hdrP}</w:hdr>`)}]:[]),...(ftrP?[{name:'word/footer1.xml',data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${WX_NS}>${ftrP}</w:ftr>`)}]:[]),...ctx.media.map(m=>({name:'word/media/'+m.name,data:m.data}))];
+  const blob=makeZip(files);
+  return new Blob([blob],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
+/* ===== Word 匯出（.docx）END ===== */
 function openSave(){
   if(document.getElementById('saveDlg'))return;
   const ov=h('div',{id:'saveDlg',style:'position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px 12px calc(var(--stagebar,0px) + 12px)'});
@@ -6435,6 +7150,27 @@ function openSave(){
     window.open('wasm/compile.html','_blank');say('已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。');
   });
   b3.addEventListener('click',async()=>{await saveFile(examJsonName(),projectFile(1));});
+  /* Word 檔：學生版、簡答版、詳解版，或三個版本打包 */
+  const wbtn=(label)=>h('button',{class:'btn',type:'button',style:'width:100%;margin-bottom:6px'},label);
+  const wS=wbtn('Word：學生版'),wA=wbtn('Word：簡答版（含答案）'),wD=wbtn('Word：詳解版（含詳解）'),wAll=wbtn('Word：三個版本（zip）');
+  const wAllBtns=[wS,wA,wD,wAll];
+  const doWord=async vers=>{
+    const old=wAllBtns.map(b=>b.textContent);wAllBtns.forEach(b=>{b.disabled=true;});say('正在轉成 Word 檔…（有圖或數學式多的考卷要幾秒）');
+    try{
+      if(vers.length===1){
+        const v=vers[0],blob=await wxBuildDocx(v);
+        const r=await saveBinary(examFileBase()+(v==='student'?'':'_'+verName(v))+'.docx',blob);
+        if(r.ok){if(v!=='student')markExported();say('已送出下載：'+verName(v)+'的 Word 檔。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
+      }else{
+        const files=[];
+        for(const v of vers){const blob=await wxBuildDocx(v);files.push({name:examFileBase()+(v==='student'?'':'_'+verName(v))+'.docx',data:new Uint8Array(await blob.arrayBuffer())});}
+        const r=await saveBinary(examFileBase()+'_Word.zip',makeZip(files));
+        if(r.ok){markExported();say('已送出下載：三個版本的 Word 檔（打包成 zip）。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
+      }
+    }catch(e){console.error(e);say('Word 檔產生失敗：'+((e&&e.message)||e)+'。其他存檔方式不受影響。',true);}
+    finally{wAllBtns.forEach((b,i)=>{b.disabled=false;b.textContent=old[i];});}
+  };
+  wS.addEventListener('click',()=>doWord(['student']));wA.addEventListener('click',()=>doWord(['answer']));wD.addEventListener('click',()=>doWord(['solution']));wAll.addEventListener('click',()=>doWord(['student','answer','solution']));
   /* 輸出前再看一次尚未處理的提醒：只告知、不阻擋 */
   const wc=compute();
   const wbox=wc.warns.length?h('div',{id:'saveWarns',class:'warns',style:'margin-bottom:8px'},
@@ -6451,6 +7187,7 @@ function openSave(){
     CAN_COMPILE?row(bw,'用 XeLaTeX 直接在這個瀏覽器編譯成 PDF，排版與 Overleaf 完全相同，不需要 Overleaf 帳號。第一次使用要下載約 110 MB（約 1 分鐘），之後只要幾秒。編譯頁上方可以切換學生版、簡答版、詳解版。'):'',
     row(b0,'用瀏覽器內建的列印功能，可選版本（學生版／簡答版／詳解版）並預覽。【備用】由瀏覽器排版輸出，不是用 LaTeX 編譯，字型、行距、數學式和分頁可能和 LaTeX 編譯的結果不同。建議只在其他輸出方式不能用時使用。'),
     row(b3,h('span',{},h('b',{},'題目和圖片都存在這一個檔案裡'),'，之後用「開啟舊檔」接著改。檔名會用考卷的大標題。')),
+    row(h('div',{},wS,wA,wD,wAll),h('span',{},h('b',{},'Word 檔（.docx）'),'：數學式會轉成 Word 的原生公式，可以直接點開修改；題目、選項、附圖、答案卷都會帶進去，簡答版與詳解版有紅字答案。','版面是依預覽排成的近似版（排版、字型和 LaTeX 編譯版會有差異，分頁位置請在 Word 裡再調整），需要精準版面請用 PDF。Word 檔不能再匯回這個工具，要接著改請存考卷檔。')),
     h('div',{style:'padding:10px 0 4px;border-top:1px solid var(--line)'},h('label',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'},h('b',{},'下載 zip、main.tex 的版本'),verSel)),
     row(b1,'內含 main.tex、examsheet.cls、附圖圖片，以及考卷檔。整包上傳到 Overleaf 用 XeLaTeX 編譯'+(CAN_COMPILE?'，成品與「編譯成 PDF」相同':'（建議的輸出方式）')+'。這個 zip 也能用「開啟舊檔」開回這個工具繼續改。'),
     row(b2,'只要 main.tex 這一個檔（examsheet.cls 在「examsheet.cls」分頁另外取得）。檔尾附有考卷資料，可以匯回工作台，但不含圖片。'));
@@ -8195,7 +8932,7 @@ const UPD=(function(){
     try{
       const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
       const t=await r.text();
-      const b=/\nconst APP_BUILD='([\d: -]+)';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
+      const b=/\nconst APP_BUILD='2026-12-02 11:45';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
       if(b&&v&&b[1]>APP_BUILD&&b[1]!==later)show(v[1],b[1]);
     }catch(e){}
   };
