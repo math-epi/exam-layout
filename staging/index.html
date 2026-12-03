@@ -3,6 +3,7 @@
 <!-- © math.epi 考卷排版工作台 -->
 <head>
 <meta charset="utf-8">
+<meta name="description" content="考卷排版工作台：老師在瀏覽器裡打題目、預覽版面，輸出 XeLaTeX 數學考卷（PDF、Word），考卷檔可存到自己的電腦或 Google 雲端硬碟。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>考卷排版工作台</title>
 <meta name="theme-color" content="#1E407C"><link rel="apple-touch-icon" href="icon-192.png?v=2">
@@ -844,7 +845,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <div class="hint sys-foot">版頭、版面、配分、字型等會印在考卷上的設定，請到左側的「考卷設定」。</div>
 </div></div>
 <div class="cfgwin" id="cfgWin" hidden role="dialog" aria-label="設定視窗"><div class="cfgwin-h"><b id="cfgWinT"></b><button class="cfgwin-x" id="cfgWinX" type="button" title="關閉（Esc）">關閉 ✕</button><div class="cfgwin-tabs" id="cfgWinTabs"></div></div><div class="cfgwin-b" id="cfgWinB"></div></div>
-<footer class="copyfoot"><button type="button" class="copybtn" id="copyBtn">© 2026 math.epi　版權所有・使用聲明</button><span class="contactline">問題回報：<a class="contact" href="mailto:mathepi@mathedu.tw?subject=%E8%80%83%E5%8D%B7%E6%8E%92%E7%89%88%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1">mathepi@mathedu.tw</a></span></footer>
+<footer class="copyfoot"><button type="button" class="copybtn" id="copyBtn">© 2026 math.epi　版權所有・使用聲明</button><a class="contact" id="privacyLink" href="privacy.html" target="_blank" rel="noopener" style="margin-right:12px">隱私權說明</a><span class="contactline">問題回報：<a class="contact" href="mailto:mathepi@mathedu.tw?subject=%E8%80%83%E5%8D%B7%E6%8E%92%E7%89%88%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1">mathepi@mathedu.tw</a></span></footer>
 <div class="floatadd" id="floatAdd" hidden></div>
 <div class="wtag" id="wTag" hidden></div>
 
@@ -989,7 +990,7 @@ const APP_VER='2.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-03 23:34';
+const APP_BUILD='2026-12-04 06:23';
 const APP_LOG=[
   {v:'2.2',items:[
     '可以用 Google 雲端硬碟開啟和儲存考卷檔：上方「開啟舊檔」選「Google 雲端硬碟」，儲存用「列印 / 存檔」裡的「存到 Google 雲端硬碟」；開過或存過的檔可以直接更新原檔。只授權本工具存的檔和你自己點選的檔。',
