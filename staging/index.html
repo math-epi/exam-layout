@@ -712,10 +712,10 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 @keyframes tourBlink{0%,100%{background:#FFD9A8;color:#5A2A00;box-shadow:0 0 22px 7px rgba(255,150,40,.95)}50%{background:var(--panel);color:var(--ink);box-shadow:0 0 4px 1px rgba(255,150,40,.4)}}
 .tour-tag{position:fixed;background:#E8700A;color:#fff;font-size:13px;font-weight:700;line-height:1.5;padding:1px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3);transition:left .35s,top .35s}
 .tour-arrow{position:fixed;left:0;top:0;width:100%;height:100%;overflow:visible}
-.tour-arrow path.ln{fill:none;stroke:#FF8A1F;stroke-width:4;stroke-linecap:round;stroke-dasharray:10 9;animation:tourDash .8s linear infinite}
-.tour-arrow path.bg{fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;opacity:.9}
-.tour-arrow polygon{fill:#FF8A1F;stroke:#fff;stroke-width:2;stroke-linejoin:round}
-@keyframes tourDash{to{stroke-dashoffset:-19}}
+
+.tour-arrow g{filter:drop-shadow(0 4px 5px rgba(150,70,0,.35));animation:tourBob 1.4s ease-in-out infinite}
+.tour-arrow polygon.head{fill:#F26A00;stroke:#F26A00;stroke-width:3;stroke-linejoin:round}
+@keyframes tourBob{0%,100%{transform:translate(0,0)}50%{transform:translate(var(--dx,0px),var(--dy,0px))}}
 .tour-card{position:fixed;pointer-events:auto;width:min(340px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:var(--panel);color:var(--ink);border:2px solid #FF8A1F;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.38);padding:12px 16px;line-height:1.7;font-size:14px;transition:left .35s,top .35s}
 .tour-card b.n{display:block;color:#C25C00;font-size:12.5px;letter-spacing:.06em}
 :root.dark .tour-card b.n{color:#FFB266}
@@ -950,7 +950,7 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 14:16';
+const APP_BUILD='2026-12-03 15:03';
 const APP_LOG=[
   {v:'2.2',items:[
     '新增「操作導覽」：第一次使用工作台時，用框線、步驟標籤和箭頭一步步指引出考卷的流程；可以隨時略過，之後按上方「操作導覽」重看。',
@@ -11815,15 +11815,18 @@ const TOUR=(function(){
     const root=h('div',{class:'tour',id:'tour'});
     const ring=h('div',{class:'tour-ring'}),also=h('div',{class:'tour-also','aria-hidden':'true',hidden:true}),tag=h('div',{class:'tour-tag'});
     const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','tour-arrow');svg.setAttribute('aria-hidden','true');
-    const bg=document.createElementNS(NS,'path'),ln=document.createElementNS(NS,'path'),head=document.createElementNS(NS,'polygon');
-    bg.setAttribute('class','bg');ln.setAttribute('class','ln');svg.append(bg,ln,head);
+    const defs=document.createElementNS(NS,'defs'),grad=document.createElementNS(NS,'linearGradient'),g=document.createElementNS(NS,'g');
+    const tail=document.createElementNS(NS,'polygon'),head=document.createElementNS(NS,'polygon');
+    grad.id='tourGrad';grad.setAttribute('gradientUnits','userSpaceOnUse');
+    [['0','#FFC56B','.25'],['.55','#FF9A2E','1'],['1','#F26A00','1']].forEach(([o,c,a])=>{const st=document.createElementNS(NS,'stop');st.setAttribute('offset',o);st.setAttribute('stop-color',c);st.setAttribute('stop-opacity',a);grad.append(st);});
+    tail.setAttribute('fill','url(#tourGrad)');head.setAttribute('class','head');defs.append(grad);g.append(tail,head);svg.append(defs,g);
     const num=h('b',{class:'n'}),title=h('h3',{}),text=h('p',{'aria-live':'polite'});
     const skip=h('button',{type:'button',class:'btn small',id:'tourSkip',onclick:()=>end()},'略過導覽');
     const prev=h('button',{type:'button',class:'btn small',id:'tourPrev',onclick:()=>go(i-1)},'上一步');
     const next=h('button',{type:'button',class:'btn small primary',id:'tourNext',onclick:()=>{i<STEPS.length-1?go(i+1):end();}},'下一步');
     const card=h('div',{class:'tour-card',role:'dialog','aria-label':'操作導覽'},num,title,text,h('div',{class:'tour-btns'},skip,h('span',{class:'sp'}),prev,next));
     root.append(ring,also,svg,tag,card);document.body.append(root);
-    els={root,ring,also,tag,svg,bg,ln,head,num,title,text,card,skip,prev,next};
+    els={root,ring,also,tag,svg,g,grad,tail,head,num,title,text,card,skip,prev,next};
   }
 
   function go(n){
@@ -11838,7 +11841,7 @@ const TOUR=(function(){
   const clamp=(v,a,b)=>Math.max(a,Math.min(v,Math.max(a,b)));
 
   function place(el){
-    const {ring,tag,card,bg,ln,head}=els;
+    const {ring,tag,card}=els;
     const W=document.documentElement.clientWidth,H=innerHeight,r=el.getBoundingClientRect(),p=6;
     const x=Math.max(3,r.left-p),y=Math.max(3,r.top-p),x2=Math.min(W-3,r.right+p),y2=Math.min(H-3,r.bottom+p),w=Math.max(0,x2-x),hh=Math.max(0,y2-y);
     Object.assign(ring.style,{left:x+'px',top:y+'px',width:w+'px',height:hh+'px'});
@@ -11846,14 +11849,16 @@ const TOUR=(function(){
 
     const below=y<th&&hh<80;
     Object.assign(tag.style,{left:clamp(below?x+w/2-tw/2:x+8,4,W-tw-4)+'px',top:(below?y2+3:y>=th?y-th/2-3:clamp(y+4,4,H-th-4))+'px'});
-    const cw=card.offsetWidth,ch=card.offsetHeight,gap=70,cx=x+w/2,cy=y+hh/2;
+    const cw=card.offsetWidth,ch=card.offsetHeight,cx=x+w/2,cy=y+hh/2;
+
+    let gap=104;if(!(y2+gap+ch<=H-8||x2+gap+cw<=W-8||x-gap-cw>=8||y-gap-ch>=8))gap=70;
 
     if(el.id==='cfgWin'){
       el.style.maxHeight=Math.max(240,H-r.top-ch-26)+'px';
       const r2=el.getBoundingClientRect(),yy=Math.min(H-3,r2.bottom+p);
       ring.style.height=Math.max(0,yy-y)+'px';
       Object.assign(card.style,{left:clamp(r2.right-cw,10,W-cw-10)+'px',top:clamp(yy+8,10,H-ch-8)+'px'});
-      bg.setAttribute('d','');ln.setAttribute('d','');head.setAttribute('points','');return;
+      noArrow();return;
     }
 
     let side='',L=W-cw-14,T=H-ch-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stagebar'))||0)-14;
@@ -11867,13 +11872,26 @@ const TOUR=(function(){
     else if(side==='t'){a=[clamp(cx,L+24,L+cw-24),T+ch];b=[clamp(cx,x+10,x2-10),y-6];c=[b[0],(a[1]+b[1])/2];}
     else if(side==='r'){a=[L,clamp(cy+40,T+20,T+ch-20)];b=[x2+6,clamp(cy,y+10,y2-10)];c=[(a[0]+b[0])/2,b[1]];}
     else if(side==='l'){a=[L+cw,clamp(cy+40,T+20,T+ch-20)];b=[x-6,clamp(cy,y+10,y2-10)];c=[(a[0]+b[0])/2,b[1]];}
-    else{bg.setAttribute('d','');ln.setAttribute('d','');head.setAttribute('points','');return;}
-    const ang=Math.atan2(b[1]-c[1],b[0]-c[0]),s=14;
-    const pt=(d,off)=>(b[0]-Math.cos(ang)*d-Math.sin(ang)*off)+','+(b[1]-Math.sin(ang)*d+Math.cos(ang)*off);
-    const end2=pt(s-3,0);
-    const path=`M${a[0]},${a[1]} Q${c[0]},${c[1]} ${end2}`;
-    bg.setAttribute('d',path);ln.setAttribute('d',path);
-    head.setAttribute('points',`${b[0]},${b[1]} ${pt(s,s*.6)} ${pt(s,-s*.6)}`);
+    else{noArrow();return;}
+    arrow(a,b,c);
+  }
+  function noArrow(){els.tail.setAttribute('points','');els.head.setAttribute('points','');}
+
+  function arrow(a,b,c){
+    const {g,grad,tail,head}=els;
+    const P=u=>[0,1].map(k=>(1-u)*(1-u)*a[k]+2*u*(1-u)*c[k]+u*u*b[k]);
+    const D=u=>{const v=[0,1].map(k=>(1-u)*(c[k]-a[k])+u*(b[k]-c[k])),l=Math.hypot(v[0],v[1])||1;return [v[0]/l,v[1]/l];};
+
+    const off=(p,d,f,s)=>[p[0]+d[0]*f-d[1]*s,p[1]+d[1]*f+d[0]*s];
+    const str=l=>l.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1])*1.06,end=Math.max(0,Math.min(.95,1-17/(len||1))),L=[],R=[],N=30;
+    for(let k=0;k<=N;k++){const u=end*k/N,p=P(u),d=D(u),r=.8+5.2*Math.pow(k/N,1.2);L.push(off(p,d,0,r));R.unshift(off(p,d,0,-r));}
+    const d=D(1);
+    tail.setAttribute('points',str(L.concat(R)));
+    head.setAttribute('points',str([b,off(b,d,-24,14),off(b,d,-18,4.5),off(b,d,-18,-4.5),off(b,d,-24,-14)]));
+    grad.setAttribute('x1',a[0]);grad.setAttribute('y1',a[1]);grad.setAttribute('x2',b[0]);grad.setAttribute('y2',b[1]);
+    g.style.setProperty('--dx',(-d[0]*5).toFixed(1)+'px');g.style.setProperty('--dy',(-d[1]*5).toFixed(1)+'px');
   }
 
   function blink(el){
