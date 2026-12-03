@@ -701,6 +701,27 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
 @media print{.fx-ov{display:none}}
+
+.tour{position:fixed;inset:0;z-index:8000;pointer-events:none}
+.tour[hidden]{display:none}
+.tour-ring{position:fixed;border:3px solid #FF8A1F;border-radius:12px;box-shadow:0 0 0 9999px rgba(14,22,40,.34),0 0 18px 2px rgba(255,150,40,.75);transition:left .35s,top .35s,width .35s,height .35s}
+.tour-ring::after{content:'';position:absolute;inset:-3px;border:3px solid #FF8A1F;border-radius:12px;animation:tourPulse 1.6s ease-out infinite}
+@keyframes tourPulse{0%{opacity:.9;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.08,1.28)}}
+.tour-tag{position:fixed;background:#E8700A;color:#fff;font-size:13px;font-weight:700;line-height:1.5;padding:1px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3);transition:left .35s,top .35s}
+.tour-arrow{position:fixed;left:0;top:0;width:100%;height:100%;overflow:visible}
+.tour-arrow path.ln{fill:none;stroke:#FF8A1F;stroke-width:4;stroke-linecap:round;stroke-dasharray:10 9;animation:tourDash .8s linear infinite}
+.tour-arrow path.bg{fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;opacity:.9}
+.tour-arrow polygon{fill:#FF8A1F;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+@keyframes tourDash{to{stroke-dashoffset:-19}}
+.tour-card{position:fixed;pointer-events:auto;width:min(340px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:var(--panel);color:var(--ink);border:2px solid #FF8A1F;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.38);padding:12px 16px;line-height:1.7;font-size:14px;transition:left .35s,top .35s}
+.tour-card b.n{display:block;color:#C25C00;font-size:12.5px;letter-spacing:.06em}
+:root.dark .tour-card b.n{color:#FFB266}
+.tour-card h3{margin:0 0 4px;font-size:17px}
+.tour-card p{margin:0 0 10px}
+.tour-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tour-btns .sp{flex:1}
+@media (prefers-reduced-motion:reduce){.tour *,.tour *::after{animation:none!important;transition:none!important}}
+@media print{.tour{display:none!important}}
 </style>
 <!-- © math.epi -->
 </head>
@@ -718,6 +739,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <button class="btn small" id="btnImportTex" type="button" title="匯入 Word 考卷或題庫（.docx）、PDF（請 AI 協助辨識），或 LaTeX 題目（.tex、.zip），自動分到各題型">匯入 Word／PDF／LaTeX</button>
   <button class="btn small" id="btnReset" type="button">版型</button>
   <button class="btn small" id="btnDemo" type="button" title="在新分頁看完成的考卷範例，不會動到自己的考卷">看示範試卷</button>
+  <button class="btn small" id="btnTour" type="button" title="一步一步帶你認識出考卷的流程">操作導覽</button>
   <a class="btn small" id="lnkManual" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">使用手冊</a>
   <button class="btn small" id="btnSys" type="button" aria-haspopup="dialog" title="外觀、打字畫面、安裝到電腦；不會改變考卷印出來的樣子">⚙ 系統設定</button>
   <span id="saveStatus" aria-live="polite" style="font-size:12px;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--b-eaf0fa);color:var(--t-5b6577);white-space:nowrap"></span>
@@ -925,9 +947,10 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 13:37';
+const APP_BUILD='2026-12-03 13:53';
 const APP_LOG=[
   {v:'2.2',items:[
+    '新增「操作導覽」：第一次使用工作台時，用框線、步驟標籤和箭頭一步步指引出考卷的流程；可以隨時略過，之後按上方「操作導覽」重看。',
     '數學式編輯器（視覺輸入）的「次方」「下標」「上下標」改成跟 MathType 一樣：按下去會出現一個大框（底數）和右上角（或右下角）的小框，先填底數，按 Tab 或 → 再填次方、下標；若先選取了文字，選取的文字會直接當底數。',
     '修正平板（iPad 等觸控裝置）使用數學式編輯器時，點進公式輸入框沒有出現鍵盤、無法輸入的問題；平板預設叫出系統鍵盤（可打中文）。',
     '數學式編輯器新增「數學鍵盤」開關：打開後顯示數學專用鍵盤（數字、符號、英文字母、希臘字母，沒有中文），適合平板快速點選。',
@@ -11754,6 +11777,146 @@ async function figFromHash(){
     if(handed){figHandedOver();return;}
   }
   if(!figInbox(text))figToast('這份資料裡沒有可用的圖。',true);
+}
+
+// © math.epi
+const TOUR_KEY=STAGING?'exam-tour-staging':'exam-tour';
+
+// © math.epi
+const TOUR=(function(){
+  const NS='http://www.w3.org/2000/svg';
+  let i=0,on=false,raf=0,els=null,lastEl=null,shownText='';
+  const q=s=>document.querySelector(s);
+
+  const vis=e=>{if(!e)return null;const r=e.getBoundingClientRect();return r.width>2&&r.height>2?e:null;};
+  const tab=k=>q(`#cfgTabs [data-cfg="${k}"]`);
+  const win=k=>cfgOpen===k?vis(q('#cfgWin')):null;
+
+  const STEPS=[
+    {title:'選「本試卷題型」',at:()=>[tab('type'),'在「考卷設定」這一列，按一下「本試卷題型」。'],click:'type'},
+    {title:'勾選題型',open:'type',at:()=>win('type')?[vis(q('#typePick')),'勾選這份考卷要出的題型（例如單選題、填充題），勾好按「下一步」。']:[tab('type'),'按「本試卷題型」打開視窗，勾選要出的題型。']},
+    {title:'設定作答與配分',at:()=>win('opt')?[win('opt'),'選作答方式、填每題配分；填好按「下一步」。']:[tab('opt'),'按「作答與配分」，設定作答方式和配分。']},
+    {title:'設定版頭',at:()=>win('head')?[win('head'),'填學校、考試名稱、年級科目等；填好按「下一步」。']:[tab('head'),'按「版頭」，填考卷最上方的學校與考試名稱。想換整種版面，用上方的「版型」。']},
+    {title:'輸入題目',at:()=>{
+      const card=vis(q('#sections [data-qid]'))||vis(q('#sections [data-sid]'));
+      return card?[card,'在題目區打題幹、選項和答案。填充題要學生作答的地方，按「＋空格」插入。']:[tab('type'),'題目區還是空的：先按「本試卷題型」勾選題型，這裡就會出現輸入欄位。'];}},
+    {title:'看右邊的預覽',at:()=>[vis(q('.rpane')),'打好的內容會即時排版在這裡，可以隨時檢查考卷的樣子。']},
+    {title:'專注出題',at:()=>[vis(q('#btnFocus')),'想用大畫面專心打題目，按「專注出題」。']},
+    {title:'列印 / 存檔',at:()=>[vis(q('#btnPrint')),'完成後按這裡：可編譯成 PDF、存成考卷檔（下次接著改）或 Word 檔。']},
+    {title:'隨時可以再看一次',at:()=>[vis(q('#btnTour')),'按「操作導覽」可重看這段教學；更詳細的說明在旁邊的「使用手冊」。']}
+  ];
+  const mark=v=>{try{localStorage.setItem(TOUR_KEY,v);}catch(e){}};
+
+  const blocked=()=>FX.on||!!vis(q('#sysDlg'))||!!vis(q('.mm'))||[...document.querySelectorAll('[aria-modal="true"]')].some(e=>e.id!=='sysDlg'&&vis(e));
+  function build(){
+    const root=h('div',{class:'tour',id:'tour'});
+    const ring=h('div',{class:'tour-ring'}),tag=h('div',{class:'tour-tag'});
+    const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','tour-arrow');svg.setAttribute('aria-hidden','true');
+    const bg=document.createElementNS(NS,'path'),ln=document.createElementNS(NS,'path'),head=document.createElementNS(NS,'polygon');
+    bg.setAttribute('class','bg');ln.setAttribute('class','ln');svg.append(bg,ln,head);
+    const num=h('b',{class:'n'}),title=h('h3',{}),text=h('p',{'aria-live':'polite'});
+    const skip=h('button',{type:'button',class:'btn small',id:'tourSkip',onclick:()=>end()},'略過導覽');
+    const prev=h('button',{type:'button',class:'btn small',id:'tourPrev',onclick:()=>go(i-1)},'上一步');
+    const next=h('button',{type:'button',class:'btn small primary',id:'tourNext',onclick:()=>{i<STEPS.length-1?go(i+1):end();}},'下一步');
+    const card=h('div',{class:'tour-card',role:'dialog','aria-label':'操作導覽'},num,title,text,h('div',{class:'tour-btns'},skip,h('span',{class:'sp'}),prev,next));
+    root.append(ring,svg,tag,card);document.body.append(root);
+    els={root,ring,tag,svg,bg,ln,head,num,title,text,card,skip,prev,next};
+  }
+
+  function go(n){
+    i=Math.max(0,Math.min(STEPS.length-1,n));
+    const s=STEPS[i];
+    if(s.open)openCfg(s.open);else if(cfgOpen)closeCfg();
+    lastEl=null;shownText='';
+    els.num.textContent=`步驟 ${i+1}／${STEPS.length}`;els.tag.textContent=`步驟 ${i+1}`;els.title.textContent=s.title;
+    els.prev.hidden=i===0;els.skip.hidden=i===STEPS.length-1;
+    els.next.textContent=i===STEPS.length-1?'完成':'下一步';
+  }
+  const clamp=(v,a,b)=>Math.max(a,Math.min(v,Math.max(a,b)));
+
+  function place(el){
+    const {ring,tag,card,bg,ln,head}=els;
+    const W=document.documentElement.clientWidth,H=innerHeight,r=el.getBoundingClientRect(),p=6;
+    const x=Math.max(3,r.left-p),y=Math.max(3,r.top-p),x2=Math.min(W-3,r.right+p),y2=Math.min(H-3,r.bottom+p),w=Math.max(0,x2-x),hh=Math.max(0,y2-y);
+    Object.assign(ring.style,{left:x+'px',top:y+'px',width:w+'px',height:hh+'px'});
+    const tw=tag.offsetWidth,th=tag.offsetHeight;
+
+    const below=y<th&&hh<80;
+    Object.assign(tag.style,{left:clamp(below?x+w/2-tw/2:x+8,4,W-tw-4)+'px',top:(below?y2+3:y>=th?y-th/2-3:clamp(y+4,4,H-th-4))+'px'});
+    const cw=card.offsetWidth,ch=card.offsetHeight,gap=70,cx=x+w/2,cy=y+hh/2;
+
+    if(el.id==='cfgWin'){
+      el.style.maxHeight=Math.max(240,H-r.top-ch-26)+'px';
+      const r2=el.getBoundingClientRect(),yy=Math.min(H-3,r2.bottom+p);
+      ring.style.height=Math.max(0,yy-y)+'px';
+      Object.assign(card.style,{left:clamp(r2.right-cw,10,W-cw-10)+'px',top:clamp(yy+8,10,H-ch-8)+'px'});
+      bg.setAttribute('d','');ln.setAttribute('d','');head.setAttribute('points','');return;
+    }
+
+    let side='',L=W-cw-14,T=H-ch-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stagebar'))||0)-14;
+    if(y2+gap+ch<=H-8){side='b';L=clamp(cx-cw/2+(cx<W/2?60:-60),10,W-cw-10);T=y2+gap;}
+    else if(x2+gap+cw<=W-8){side='r';L=x2+gap;T=clamp(cy-ch/2+40,10,H-ch-10);}
+    else if(x-gap-cw>=8){side='l';L=x-gap-cw;T=clamp(cy-ch/2+40,10,H-ch-10);}
+    else if(y-gap-ch>=8){side='t';L=clamp(cx-cw/2,10,W-cw-10);T=y-gap-ch;}
+    Object.assign(card.style,{left:L+'px',top:Math.max(10,T)+'px'});
+    let a,b,c;
+    if(side==='b'){a=[clamp(cx+(L+cw/2-cx)*.7,L+24,L+cw-24),T];b=[clamp(cx,x+10,x2-10),y2+(below?th+7:6)];c=[b[0],(a[1]+b[1])/2];}
+    else if(side==='t'){a=[clamp(cx,L+24,L+cw-24),T+ch];b=[clamp(cx,x+10,x2-10),y-6];c=[b[0],(a[1]+b[1])/2];}
+    else if(side==='r'){a=[L,clamp(cy+40,T+20,T+ch-20)];b=[x2+6,clamp(cy,y+10,y2-10)];c=[(a[0]+b[0])/2,b[1]];}
+    else if(side==='l'){a=[L+cw,clamp(cy+40,T+20,T+ch-20)];b=[x-6,clamp(cy,y+10,y2-10)];c=[(a[0]+b[0])/2,b[1]];}
+    else{bg.setAttribute('d','');ln.setAttribute('d','');head.setAttribute('points','');return;}
+    const ang=Math.atan2(b[1]-c[1],b[0]-c[0]),s=14;
+    const pt=(d,off)=>(b[0]-Math.cos(ang)*d-Math.sin(ang)*off)+','+(b[1]-Math.sin(ang)*d+Math.cos(ang)*off);
+    const end2=pt(s-3,0);
+    const path=`M${a[0]},${a[1]} Q${c[0]},${c[1]} ${end2}`;
+    bg.setAttribute('d',path);ln.setAttribute('d',path);
+    head.setAttribute('points',`${b[0]},${b[1]} ${pt(s,s*.6)} ${pt(s,-s*.6)}`);
+  }
+
+  function tick(){
+    if(!on)return;
+    raf=requestAnimationFrame(tick);
+    const hide=blocked();els.root.hidden=hide;if(hide)return;
+    navLock=Date.now()+300;const bar=q('#contentBar');if(bar)bar.classList.remove('navhide');
+    const [el,msg]=STEPS[i].at();
+    if(msg!==shownText){els.text.textContent=msg;shownText=msg;}
+    if(!el)return;
+    if(el!==lastEl){
+      lastEl=el;
+
+      const r=el.getBoundingClientRect();
+      if(r.top<TOPH()&&!el.closest('.top,#cfgWin,.rpane')||r.top>innerHeight*.6&&!el.closest('#cfgWin'))
+        window.scrollTo({top:Math.max(0,r.top+scrollY-TOPH()-110),behavior:'smooth'});
+    }
+    place(el);
+  }
+  function start(){
+    if(DEMO)return;
+    if(FX.on)return;
+    if(!els)build();
+    on=true;mark('running');els.root.hidden=false;window.scrollTo(0,0);go(0);
+    cancelAnimationFrame(raf);tick();els.next.focus({preventScroll:true});
+  }
+  function end(){
+    if(!on)return;
+    on=false;cancelAnimationFrame(raf);els.root.hidden=true;mark('done');
+    if(cfgOpen)closeCfg();
+  }
+
+  document.addEventListener('click',e=>{
+    if(!on)return;const s=STEPS[i];
+    if(s.click&&e.target.closest(`[data-cfg="${s.click}"]`))setTimeout(()=>{if(on&&cfgOpen===s.click)go(i+1);},0);
+  },true);
+
+  document.addEventListener('keydown',e=>{if(on&&e.key==='Escape'&&!e.defaultPrevented&&!cfgOpen&&!blocked()){e.preventDefault();end();}});
+  $('#btnTour').addEventListener('click',()=>{closeCfg();start();});
+  return {start,end};
+})();
+
+if(DEMO)$('#btnTour').hidden=true;
+else{
+  let seen='';try{seen=localStorage.getItem(TOUR_KEY)||'';}catch(e){seen='done';}
+  if(seen!=='done'&&(firstVisit||seen==='running')&&!/^#(import|fig)=/.test(location.hash))setTimeout(()=>TOUR.start(),600);
 }
 
 // © math.epi
