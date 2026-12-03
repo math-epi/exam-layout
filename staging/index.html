@@ -738,6 +738,13 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 .tour-btns .sp{flex:1}
 @media (prefers-reduced-motion:reduce){.tour *,.tour *::after{animation:none!important;transition:none!important}}
 @media print{.tour{display:none!important}}
+/* © math.epi：用法說明與檢查提醒平常收合，點了才浮出，不占版面 */
+.banner.helppan{position:fixed;left:50%;transform:translateX(-50%);margin:0;width:min(860px,calc(100vw - 24px));overflow-y:auto;overscroll-behavior:contain;z-index:39;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.28);line-height:1.8}
+.banner.helppan[hidden]{display:none}
+.top .warnbtn{border-color:#D9BC72;background:var(--b-fcf4df);color:var(--t-735208);font-weight:700}
+.top .warnbtn.mute{border-color:var(--line);background:transparent;color:var(--muted);font-weight:400}
+.top .warnbtn[hidden]{display:none}
+@media print{.banner.helppan{display:none!important}}
 </style>
 <!-- © math.epi -->
 </head>
@@ -758,16 +765,18 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <button class="btn small" id="btnTour" type="button" title="一步一步帶你認識出考卷的流程">操作導覽</button>
   <a class="btn small" id="lnkManual" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">使用手冊</a>
   <button class="btn small" id="btnSys" type="button" aria-haspopup="dialog" title="外觀、打字畫面、安裝到電腦；不會改變考卷印出來的樣子">⚙ 系統設定</button>
+  <button class="btn small" id="btnHelp" type="button" aria-expanded="false" aria-controls="guide" title="工作台的簡短用法">？ 用法說明</button>
+  <button class="btn small warnbtn" id="btnWarn" type="button" aria-haspopup="true" aria-expanded="false" hidden></button>
   <span id="saveStatus" aria-live="polite" style="font-size:12px;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--b-eaf0fa);color:var(--t-5b6577);white-space:nowrap"></span>
   <input type="file" id="fileImport" accept=".json,.zip,.tex,application/json,application/zip" hidden>
   <input type="file" id="fileTex" accept=".docx,.doc,.pdf,.tex,.txt,.zip" multiple hidden>
 </div>
 <div class="banner" id="saveWarn" hidden></div>
-<div class="banner" id="guide">
+<div class="banner helppan" id="guide" role="dialog" aria-label="用法說明" hidden>
+  <button type="button" class="btn small" id="helpClose" aria-label="收起用法說明" style="float:right;margin-left:8px">✕</button>
   <b>用法：</b>題目和版型是分開的，可以先出題，也可以先選版型。<br>
   左邊填題目，右邊看預覽；要換版型，按上方「<b>版型</b>」，選「<b>套用版型</b>」（題目不會不見），也可以再細部調整（作答方式是「附答案卷」時，答案卷會依題目自動產生）。<br>
   完成後按「<b>列印 / 存檔</b>」，選「<b>編譯成 PDF（建議）</b>」；想之後接著改，就選「存成考卷檔」。
-  <div class="tip" id="blankTip"><b>填充題請注意</b>：要學生填答案的地方，請按題目欄位上的「<span class="fb">＋空格 \blank</span>」插入，<b>不要自己打底線或畫格子</b>。換版型或作答方式時，空格會自動換成對應的作答格式（例如答案卡格子、(A)(B) 底線、填空底線）。</div>
   <div class="tip" id="boxTipMain">想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。</div>
   <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--t-1e407c);font-weight:600">更多說明</summary>
   <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：選題型、用大畫面輸入，這一題的排版會顯示在畫面上的預覽窗；打完再回到工作台調整版面。</div>
@@ -787,7 +796,6 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
       <button class="btn small" id="btnFixAll" type="button" hidden title="把全卷所有題目 $…$ 裡的中文與全形字元一次修正">全卷修正數學式</button>
       <button class="btn small" id="btnClearPb" type="button" hidden title="取消所有「此題後換頁」與「大題結束後換頁」">清除自訂分頁</button>
     </div>
-    <div id="warns" class="warns" hidden></div>
     <div id="sections" style="display:flex;flex-direction:column;gap:12px"></div>
     <div class="addbar" id="addbar" hidden><b style="font-size:14px">還沒有任何題型</b>
       <span class="hint">請按上方「本試卷題型」標籤，勾選要出的題型，勾選後這裡就會出現該題型的題目區。</span>
@@ -966,9 +974,10 @@ const APP_VER='2.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false};
-const APP_BUILD='2026-12-03 21:13';
+const APP_BUILD='2026-12-03 21:24';
 const APP_LOG=[
   {v:'2.2',items:[
+    '「用法說明」和「檢查提醒」改成上方工具列的按鈕，點了才浮出，不再占版面；填充題的空格提醒移到填充大題裡；還沒打任何題目的大題，只在「列印 / 存檔」時提醒。',
     '自動命名的檔名（考卷檔、PDF、Word、zip）會去掉大標題裡的空格。',
     '大題說明可以選擇印在標題括號內，或印在大題下方的長方形方框裡（「作答與配分」每個大題各自選），方框內可以分段、條列；說明欄直接顯示粗體、底線、外框等格式，下方有格式按鈕；說明欄改成獨立一整列，「提醒文字」視窗加上前往的按鈕。',
     '新增「操作導覽」：第一次使用工作台時，用框線、步驟標籤和箭頭一步步指引出考卷的流程；可以隨時略過，之後按上方「操作導覽」重看。',
@@ -2059,7 +2068,7 @@ function openDemo(key){
 }
 
 function initDemoBar(it){
-  ['btnNew','btnImport','btnImportTex','btnBackups','sysInstall','btnDemo'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
+  ['btnNew','btnImport','btnImportTex','btnBackups','sysInstall','btnDemo','btnHelp'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
   const g=document.getElementById('guide');if(g)g.hidden=true;
   document.title='示範：'+it.name+'｜考卷排版工作台';
   const tip=h('span',{class:'hint',id:'demoTip',role:'status'});
@@ -2601,13 +2610,14 @@ function compute(){
 
      if(none.length&&!(quiz&&none.length===on.length))warn(`大題「${noBox(s.name)}」有 ${none.length} 題還沒有配分。整個大題同分就到「作答與配分」填「每${ptsUnit(s)}配分」；各題分數不同就到各題填「這題配分」。`,{q:none[0].id,f:'pts'});
      if(diff.length)warn(`大題「${noBox(s.name)}」的標題會印「每${ptsUnit(s)} ${s.pts} 分」，但有 ${diff.length} 題的「這題配分」不同。各題分數不同時，請把「每${ptsUnit(s)}配分」留空。`,{cfg:'cfg_secpts_'+s.id,pane:'opt'});}
-    if(!gs&&s.qs.every(q=>q.inc===false))warn(`大題「${noBox(s.name)}」沒有排進考卷的題目。`,{s:s.id});
+
+    if(!gs&&s.qs.every(q=>q.inc===false))warn(`大題「${noBox(s.name)}」沒有排進考卷的題目。`,{s:s.id,later:!s.qs.length});
   });
   const imgs=new Set();
   S.sections.forEach(s=>s.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(!f)warn('有題目指定的附圖（圖 '+id+'）已不在圖庫。',{q:q.id,f:'fig'});else if(f.kind==='image')imgs.add(f.file);});}));
   if(imgs.size)warn('圖片檔 '+[...imgs].join('、')+'：用「列印 / 存檔」下載 Overleaf zip 會自動包含；若只複製 main.tex，要把圖片上傳到 Overleaf 專案（與 main.tex 同一層），檔名要完全一致。');
   if(!gnew&&math&&qn>cardSlots())warn(`數學卡的答案只有 ${cardSlots()} 格（可在「作答與配分」設定修改數學卡格數），目前選擇題與選填格子共 ${qn} 格，超過 ${qn-cardSlots()} 格。第 ${cardSlots()+1} 格起不會畫圈圈編號，請減少題數或選填的格子數。`,{cfg:'cfg_cardSlots'});
-  if(!S.sections.some(x=>x.qs.some(q=>q.inc!==false)))warn('目前沒有題目，編譯或列印只會得到版頭。');
+  if(!S.sections.some(x=>x.qs.some(q=>q.inc!==false)))warn('目前沒有題目，編譯或列印只會得到版頭。',{later:true});
   const ex=S.cfg.expectedTotal.trim();
   if(ex!==''&&num(ex)!==total)warn(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${ex} 分不符。`,{cfg:'cfg_expectedTotal'});
   if(!gs&&!S.cfg.schoolHide&&!cval(S.cfg.school)&&(S.cfg.titleMode!=='free'||String(S.cfg.titleText).includes('【學校】')))warn('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
@@ -4936,6 +4946,8 @@ function secCard(s,si){
   const spbCb=h('input',{type:'checkbox'});spbCb.checked=!!s.pbAfter;
   spbCb.addEventListener('change',()=>{s.pbAfter=spbCb.checked;changed();});
   b.append(h('label',{class:'chk',style:'font-size:12.5px;margin:2px 0 8px'},spbCb,'這個大題結束後，下一個大題從新的一頁開始（整個大題之後換頁）'));
+
+  if(TYPE_INFO[s.type].kinds.includes('fill'))b.append(h('div',{class:'hint blanktip',style:'margin:0 0 8px'},'填充題：學生要作答的地方，請按題目欄位上的「＋空格 \\blank」插入，不要自己打底線或畫格子。'));
   const list=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
   s.qs.forEach(q=>list.append(qCard(s,q)));
   b.append(list);
@@ -4984,9 +4996,6 @@ function refreshChips(){
       }
     });
   });
-  const w=$('#warns');
-  if(comp.warns.length){w.hidden=false;w.replaceChildren(h('b',{},'檢查提醒（'+comp.warns.length+'）'),h('ul',{},...comp.warns.slice(0,12).map((x,i)=>h('li',{},warnItem(x,comp.gos[i])))),...(comp.warns.length>12?[h('span',{class:'hint'},'還有 '+(comp.warns.length-12)+' 則…')]:[]));}
-  else w.hidden=true;
   wdUpdate(comp);
 }
 
@@ -4998,15 +5007,22 @@ function wdInit(){
   WD.btn=h('button',{type:'button',id:'wdBtn',class:'wd-btn','aria-haspopup':'true',hidden:true,onmousedown:e=>e.preventDefault(),onclick:()=>{WD.open=!WD.open;wdDraw();}});
   WD.pan=h('div',{id:'wdPan',class:'wd-pan',role:'dialog','aria-label':'檢查提醒',hidden:true});
   document.body.append(WD.pan,WD.btn);
+  WD.top=$('#btnWarn');
+  WD.top.addEventListener('mousedown',e=>e.preventDefault());
+  WD.top.addEventListener('click',()=>{helpShow(false);WD.open=!WD.open;wdDraw();});
   addEventListener('scroll',wdPlace,{passive:true});addEventListener('resize',wdPlace);
-  document.addEventListener('mousedown',e=>{if(WD.open&&!WD.pan.contains(e.target)&&!WD.btn.contains(e.target)){WD.open=false;wdDraw();}},true);
+  document.addEventListener('mousedown',e=>{if(WD.open&&!WD.pan.contains(e.target)&&!WD.btn.contains(e.target)&&!WD.top.contains(e.target)){WD.open=false;wdDraw();}},true);
 
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&WD.open){e.preventDefault();e.stopPropagation();WD.open=false;wdDraw();}},true);
 }
 
 function wdUpdate(comp){
-  wdInit();WD.comp=comp;
-  const sig=JSON.stringify([comp.warns,comp.gos]);
+  wdInit();
+
+  const keep=comp.gos.map((g,i)=>g&&g.later?-1:i).filter(i=>i>=0);
+  const live={warns:keep.map(i=>comp.warns[i]),gos:keep.map(i=>comp.gos[i])};
+  WD.comp=live;
+  const sig=JSON.stringify([live.warns,live.gos]);
   if(sig!==WD.sig){WD.sig=sig;wdDraw();}else wdPlace();
 }
 
@@ -5018,11 +5034,16 @@ function wdDraw(){
   WD.btn.title=WD.muted?`檢查提醒 ${n} 項（點一下查看）`:'點一下查看檢查提醒';
   WD.btn.setAttribute('aria-label',`檢查提醒 ${n} 項`);
   WD.btn.setAttribute('aria-expanded',WD.open?'true':'false');
+  WD.top.hidden=!n;
+  WD.top.classList.toggle('mute',WD.muted);
+  WD.top.textContent=WD.muted?'檢查提醒':`⚠ 檢查提醒 ${n}`;
+  WD.top.title=WD.btn.title;
+  WD.top.setAttribute('aria-expanded',WD.open?'true':'false');
   if(WD.open){
     const old=WD.pan.querySelector('ul'),y=old?old.scrollTop:0;
     const ul=h('ul',{},...c.warns.map((x,i)=>h('li',{},warnItem(x,c.gos[i],()=>{WD.open=false;wdDraw();}))));
     WD.pan.replaceChildren(h('div',{class:'wd-h'},h('b',{},`檢查提醒（${n}）`),
-      h('button',{type:'button',class:'btn small',id:'wdMute',onclick:()=>{WD.muted=!WD.muted;WD.open=false;wdDraw();}},WD.muted?'恢復提醒標籤':'這次先不提醒'),
+      h('button',{type:'button',class:'btn small',id:'wdMute',onclick:()=>{WD.muted=!WD.muted;WD.open=false;wdDraw();}},WD.muted?'恢復提醒':'這次先不提醒'),
       h('button',{type:'button',class:'btn small',id:'wdClose','aria-label':'收起',onclick:()=>{WD.open=false;wdDraw();}},'✕')),ul);
     ul.scrollTop=y;
   }
@@ -5031,20 +5052,40 @@ function wdDraw(){
 
 function wdPlace(){
   if(!WD.btn)return;
-  const box=$('#warns'),lz=document.getElementById('mmLaunch');
-  const r=box&&!box.hidden?box.getBoundingClientRect():null;
-  const seen=!FX.on&&!!r&&r.height>0&&r.bottom>TOPH()+40&&r.top<innerHeight-60;
+  const lz=document.getElementById('mmLaunch');
+  const has=!!(WD.comp&&WD.comp.warns.length);
 
-  const show=!!(WD.comp&&WD.comp.warns.length)&&!(lz&&lz.hidden)&&(!seen||WD.open);
-  WD.btn.hidden=!show;if(!show){WD.open=false;WD.pan.hidden=true;return;}
-  const bottom=lz?Math.max(16,innerHeight-lz.getBoundingClientRect().top+8):70;
-  WD.btn.style.bottom=bottom+'px';
+  const float=has&&FX.on&&!(lz&&lz.hidden);
+  WD.btn.hidden=!float;
+  if(!has||(FX.on&&!float))WD.open=false;
   WD.pan.hidden=!WD.open;
-  if(WD.open){const b=bottom+WD.btn.offsetHeight+8;WD.pan.style.bottom=b+'px';WD.pan.style.maxHeight=Math.max(160,innerHeight-b-12)+'px';}
+  const st=WD.pan.style;
+  if(float){
+    const bottom=lz?Math.max(16,innerHeight-lz.getBoundingClientRect().top+8):70;
+    WD.btn.style.bottom=bottom+'px';
+    if(WD.open){const b=bottom+WD.btn.offsetHeight+8;st.top=st.left='';st.right='';st.bottom=b+'px';st.maxHeight=Math.max(160,innerHeight-b-12)+'px';}
+  }else if(WD.open){
+    const r=WD.top.getBoundingClientRect(),t=r.bottom+6,w=WD.pan.offsetWidth;
+    st.bottom='auto';st.right='auto';st.top=t+'px';
+    st.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';
+    st.maxHeight=Math.max(160,innerHeight-t-12)+'px';
+  }
 }
 
+// © math.epi
+function helpShow(on){
+  const g=$('#guide'),b=$('#btnHelp');if(!g||!b)return;
+  g.hidden=!on;b.setAttribute('aria-expanded',on?'true':'false');
+  if(on){const t=b.getBoundingClientRect().bottom+6;g.style.top=t+'px';g.style.maxHeight=Math.max(160,innerHeight-t-12)+'px';}
+}
+$('#btnHelp').addEventListener('click',()=>{if(WD.open){WD.open=false;wdDraw();}helpShow($('#guide').hidden);});
+$('#helpClose').addEventListener('click',()=>helpShow(false));
+document.addEventListener('mousedown',e=>{const g=$('#guide');if(!g.hidden&&!g.contains(e.target)&&!$('#btnHelp').contains(e.target))helpShow(false);},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#guide').hidden){e.preventDefault();e.stopPropagation();helpShow(false);}},true);
+addEventListener('resize',()=>{if(!$('#guide').hidden)helpShow(true);});
+
 function warnItem(text,go,before){
-  if(!go)return text;
+  if(!go||(go.later&&go.s==null))return text;
   const jump=()=>{if(before)before();goWarn(go);};
 
   return h('span',{role:'button',tabindex:0,class:'warngo',title:'點一下前往修改',onmousedown:e=>e.preventDefault(),onclick:e=>{e.stopPropagation();jump();},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jump();}}},text,h('span',{class:'warngo-a'},'前往 →'));
