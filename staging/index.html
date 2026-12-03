@@ -966,9 +966,10 @@ const APP_VER='2.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false};
-const APP_BUILD='2026-12-03 21:10';
+const APP_BUILD='2026-12-03 21:13';
 const APP_LOG=[
   {v:'2.2',items:[
+    '自動命名的檔名（考卷檔、PDF、Word、zip）會去掉大標題裡的空格。',
     '大題說明可以選擇印在標題括號內，或印在大題下方的長方形方框裡（「作答與配分」每個大題各自選），方框內可以分段、條列；說明欄直接顯示粗體、底線、外框等格式，下方有格式按鈕；說明欄改成獨立一整列，「提醒文字」視窗加上前往的按鈕。',
     '新增「操作導覽」：第一次使用工作台時，用框線、步驟標籤和箭頭一步步指引出考卷的流程；可以隨時略過，之後按上方「操作導覽」重看。',
     '數學式編輯器（視覺輸入）的「次方」「下標」「上下標」改成跟 MathType 一樣：按下去會出現一個大框（底數）和右上角（或右下角）的小框，先填底數，按 Tab 或 → 再填次方、下標；若先選取了文字，選取的文字會直接當底數。',
@@ -6789,7 +6790,7 @@ function examTitleText(){
 function examFileBase(state){
   const keep=S;let t='';
   try{if(state)S=state;t=examTitleText();}catch(e){}finally{S=keep;}
-  t=noBox(t).replace(/【[^】]*】/g,' ').replace(/\\%/g,'%').replace(/\\[A-Za-z]+\*?|\\.|[{}$~^]/g,' ').replace(/[\/\\]/g,'-').replace(/[:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
+  t=noBox(t).replace(/【[^】]*】/g,' ').replace(/\\%/g,'%').replace(/\\[A-Za-z]+\*?|\\.|[{}$~^]/g,' ').replace(/[\/\\]/g,'-').replace(/[:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,'');
   return Array.from(t).slice(0,80).join('').replace(/^[. \-]+|[. \-]+$/g,'')||'考卷';
 }
 const examJsonName=state=>examFileBase(state)+'.json';
