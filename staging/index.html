@@ -739,7 +739,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 @media (prefers-reduced-motion:reduce){.tour *,.tour *::after{animation:none!important;transition:none!important}}
 @media print{.tour{display:none!important}}
 /* © math.epi：用法說明與檢查提醒平常收合，點了才浮出，不占版面 */
-.banner.helppan{position:fixed;left:50%;transform:translateX(-50%);margin:0;width:min(860px,calc(100vw - 24px));overflow-y:auto;overscroll-behavior:contain;z-index:39;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.28);line-height:1.8}
+.banner.helppan{position:fixed;left:50%;transform:translateX(-50%);margin:0;width:min(860px,calc(100vw - 24px));overflow-y:auto;overscroll-behavior:contain;z-index:40;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.28);line-height:1.8}
 .banner.helppan[hidden]{display:none}
 .top .warnbtn{border-color:#D9BC72;background:var(--b-fcf4df);color:var(--t-735208);font-weight:700}
 .top .warnbtn.mute{border-color:var(--line);background:transparent;color:var(--muted);font-weight:400}
@@ -974,7 +974,7 @@ const APP_VER='2.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false};
-const APP_BUILD='2026-12-03 21:24';
+const APP_BUILD='2026-12-03 21:31';
 const APP_LOG=[
   {v:'2.2',items:[
     '「用法說明」和「檢查提醒」改成上方工具列的按鈕，點了才浮出，不再占版面；填充題的空格提醒移到填充大題裡；還沒打任何題目的大題，只在「列印 / 存檔」時提醒。',
@@ -5060,6 +5060,7 @@ function wdPlace(){
   if(!has||(FX.on&&!float))WD.open=false;
   WD.pan.hidden=!WD.open;
   const st=WD.pan.style;
+  const sb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stagebar'))||0;
   if(float){
     const bottom=lz?Math.max(16,innerHeight-lz.getBoundingClientRect().top+8):70;
     WD.btn.style.bottom=bottom+'px';
@@ -5068,7 +5069,7 @@ function wdPlace(){
     const r=WD.top.getBoundingClientRect(),t=r.bottom+6,w=WD.pan.offsetWidth;
     st.bottom='auto';st.right='auto';st.top=t+'px';
     st.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';
-    st.maxHeight=Math.max(160,innerHeight-t-12)+'px';
+    st.maxHeight=Math.max(160,innerHeight-sb-t-12)+'px';
   }
 }
 
@@ -5076,7 +5077,7 @@ function wdPlace(){
 function helpShow(on){
   const g=$('#guide'),b=$('#btnHelp');if(!g||!b)return;
   g.hidden=!on;b.setAttribute('aria-expanded',on?'true':'false');
-  if(on){const t=b.getBoundingClientRect().bottom+6;g.style.top=t+'px';g.style.maxHeight=Math.max(160,innerHeight-t-12)+'px';}
+  if(on){const t=b.getBoundingClientRect().bottom+6;g.style.top=t+'px';g.style.maxHeight=Math.max(160,innerHeight-t-12-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stagebar'))||0))+'px';}
 }
 $('#btnHelp').addEventListener('click',()=>{if(WD.open){WD.open=false;wdDraw();}helpShow($('#guide').hidden);});
 $('#helpClose').addEventListener('click',()=>helpShow(false));
