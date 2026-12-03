@@ -770,7 +770,6 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <button class="btn small hist-redo" id="btnRedo" type="button" title="下一步：重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button>
   <button class="btn small" id="btnNew" type="button">新考卷</button>
   <button class="btn small" id="btnImport" type="button" title="開啟之前存的考卷檔">開啟舊檔</button>
-  <button class="btn small" id="btnDrive" type="button" title="開啟存在 Google 雲端硬碟的考卷檔" hidden>雲端開啟</button>
   <button class="btn small" id="btnImportTex" type="button" title="匯入 Word 考卷或題庫（.docx）、PDF（請 AI 協助辨識），或 LaTeX 題目（.tex、.zip），自動分到各題型">匯入 Word／PDF／LaTeX</button>
   <button class="btn small" id="btnReset" type="button">版型</button>
   <button class="btn small" id="btnMore" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" title="找回考卷、看示範試卷、操作導覽、使用手冊、系統設定">更多 ▾</button>
@@ -990,10 +989,10 @@ const APP_VER='2.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-03 23:22';
+const APP_BUILD='2026-12-03 23:34';
 const APP_LOG=[
   {v:'2.2',items:[
-    '可以用 Google 雲端硬碟開啟和儲存考卷檔：上方「雲端開啟」，或「列印 / 存檔」裡的「存到 Google 雲端硬碟」；開過或存過的檔可以直接更新原檔。只授權本工具存的檔和你自己點選的檔。',
+    '可以用 Google 雲端硬碟開啟和儲存考卷檔：上方「開啟舊檔」選「Google 雲端硬碟」，儲存用「列印 / 存檔」裡的「存到 Google 雲端硬碟」；開過或存過的檔可以直接更新原檔。只授權本工具存的檔和你自己點選的檔。',
     '每題的「詳解」欄新增「✨ AI 詳解」：複製指令到你自己的 AI（Claude、ChatGPT、Gemini），把回覆貼回來，預覽確認後填入；AI 的答案和你填的解答不一致時會提醒。',
     '左邊「考卷設定」區加上深藍外框，比較好找。',
     '「找回考卷」「看示範試卷」「操作導覽」「使用手冊」「⚙ 系統設定」收進上方工具列的「更多」。',
@@ -2088,7 +2087,7 @@ function openDemo(key){
 }
 
 function initDemoBar(it){
-  ['btnNew','btnImport','btnDrive','btnImportTex','btnBackups','sysInstall','btnDemo','btnHelp'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
+  ['btnNew','btnImport','btnImportTex','btnBackups','sysInstall','btnDemo','btnHelp'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
   const g=document.getElementById('guide');if(g)g.hidden=true;
   document.title='示範：'+it.name+'｜考卷排版工作台';
   const tip=h('span',{class:'hint',id:'demoTip',role:'status'});
@@ -7764,7 +7763,7 @@ function openSave(){
     CAN_COMPILE?row(bw,'用 XeLaTeX 直接在這個瀏覽器編譯成 PDF，排版與 Overleaf 完全相同，不需要 Overleaf 帳號。第一次使用要下載約 110 MB（約 1 分鐘），之後只要幾秒。編譯頁上方可以切換學生版、簡答版、詳解版。'):'',
     row(b0,'用瀏覽器內建的列印功能，可選版本（學生版／簡答版／詳解版）並預覽。【備用】由瀏覽器排版輸出，不是用 LaTeX 編譯，字型、行距、數學式和分頁可能和 LaTeX 編譯的結果不同。建議只在其他輸出方式不能用時使用。'),
     row(b3,h('span',{},h('b',{},'題目和圖片都存在這一個檔案裡'),'，之後用「開啟舊檔」接著改。檔名會用考卷的大標題。')),
-    bg?row(bg,h('span',{},'把考卷檔（.json）直接存到你的 Google 雲端硬碟，之後按上方「雲端開啟」接著改；開過或存過的檔可以直接更新原檔。')):'',
+    bg?row(bg,h('span',{},'把考卷檔（.json）直接存到你的 Google 雲端硬碟，之後按上方「開啟舊檔」選「Google 雲端硬碟」接著改；開過或存過的檔可以直接更新原檔。')):'',
     row(h('div',{},wS,wA,wD,wAll),h('span',{},h('b',{},'Word 檔（.docx）'),'：數學式會轉成 Word 的原生公式，可以直接點開修改；題目、選項、附圖、答案卷都會帶進去，簡答版與詳解版有紅字答案。','版面是依預覽排成的近似版（排版、字型和 LaTeX 編譯版會有差異，分頁位置請在 Word 裡再調整），需要精準版面請用 PDF。Word 檔不能再匯回這個工具，要接著改請存考卷檔。')),
     h('div',{style:'padding:10px 0 4px;border-top:1px solid var(--line)'},h('label',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'},h('b',{},'下載 zip、main.tex 的版本'),verSel)),
     row(b1,'內含 main.tex、examsheet.cls、附圖圖片，以及考卷檔。整包上傳到 Overleaf 用 XeLaTeX 編譯'+(CAN_COMPILE?'，成品與「編譯成 PDF」相同':'（建議的輸出方式）')+'。這個 zip 也能用「開啟舊檔」開回這個工具繼續改。'),
@@ -7921,9 +7920,16 @@ function openDrive(mode){
     return kids;
   },520);
 }
-if(GD_ON){
-  const b=document.getElementById('btnDrive');
-  if(b){b.hidden=false;b.addEventListener('click',()=>openDrive('open'));}
+
+function openWhere(){
+  if(document.getElementById('openDlg'))return;
+  modalBox('openDlg','開啟舊檔',null,close=>{
+    const big='width:100%;margin-top:10px;padding:12px;font-size:15px';
+    return [h('div',{style:'font-weight:700;font-size:17px'},'考卷檔在哪裡？'),
+      h('button',{type:'button',class:'btn primary',id:'openLocal',style:big,onclick:()=>{close();$('#fileImport').click();}},'這台電腦'),
+      h('button',{type:'button',class:'btn',id:'openCloud',style:big,onclick:()=>{close();openDrive('open');}},'Google 雲端硬碟'),
+      h('div',{style:'margin-top:12px;display:flex;justify-content:flex-end'},h('button',{type:'button',class:'btn',id:'openCancel',onclick:close},'取消'))];
+  },360);
 }
 
 // © math.epi
@@ -9906,7 +9912,7 @@ const UPD=(function(){
   document.addEventListener('focusout',e=>{if(e.target===host)hide();},true);
   window.addEventListener('scroll',place,true);
 })();
-$('#btnImport').onclick=()=>$('#fileImport').click();
+$('#btnImport').onclick=()=>{if(GD_ON)openWhere();else $('#fileImport').click();};
 $('#fileImport').onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value='';};
 $('#btnImportTex').onclick=()=>$('#fileTex').click();
 $('#fileTex').onchange=e=>{if(e.target.files.length)texImportFiles(e.target.files);e.target.value='';};
