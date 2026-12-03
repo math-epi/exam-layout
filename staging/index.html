@@ -745,6 +745,13 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 .top .warnbtn.mute{border-color:var(--line);background:transparent;color:var(--muted);font-weight:400}
 .top .warnbtn[hidden]{display:none}
 @media print{.banner.helppan{display:none!important}}
+/* © math.epi：較少用的按鈕收在「更多」選單 */
+.moremenu{position:fixed;z-index:40;display:flex;flex-direction:column;gap:2px;min-width:168px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);overflow-y:auto}
+.moremenu[hidden]{display:none}
+.moremenu .btn.small{display:block;width:100%;text-align:left;border-color:transparent;padding:8px 12px;white-space:nowrap}
+.moremenu .btn.small:hover{background:var(--soft)}
+.moremenu .btn.small[hidden]{display:none}
+@media print{.moremenu{display:none!important}}
 </style>
 <!-- © math.epi -->
 </head>
@@ -758,13 +765,16 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <button class="btn small hist-redo" id="btnRedo" type="button" title="下一步：重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button>
   <button class="btn small" id="btnNew" type="button">新考卷</button>
   <button class="btn small" id="btnImport" type="button" title="開啟之前存的考卷檔">開啟舊檔</button>
-  <button class="btn small" id="btnBackups" type="button" title="拿回被取代或清掉的考卷">找回考卷</button>
   <button class="btn small" id="btnImportTex" type="button" title="匯入 Word 考卷或題庫（.docx）、PDF（請 AI 協助辨識），或 LaTeX 題目（.tex、.zip），自動分到各題型">匯入 Word／PDF／LaTeX</button>
   <button class="btn small" id="btnReset" type="button">版型</button>
-  <button class="btn small" id="btnDemo" type="button" title="在新分頁看完成的考卷範例，不會動到自己的考卷">看示範試卷</button>
-  <button class="btn small" id="btnTour" type="button" title="一步一步帶你認識出考卷的流程">操作導覽</button>
-  <a class="btn small" id="lnkManual" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">使用手冊</a>
-  <button class="btn small" id="btnSys" type="button" aria-haspopup="dialog" title="外觀、打字畫面、安裝到電腦；不會改變考卷印出來的樣子">⚙ 系統設定</button>
+  <button class="btn small" id="btnMore" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" title="找回考卷、看示範試卷、操作導覽、使用手冊、系統設定">更多 ▾</button>
+  <div id="moreMenu" class="moremenu" role="group" aria-label="更多功能" hidden>
+    <button class="btn small" id="btnBackups" type="button" title="拿回被取代或清掉的考卷">找回考卷</button>
+    <button class="btn small" id="btnDemo" type="button" title="在新分頁看完成的考卷範例，不會動到自己的考卷">看示範試卷</button>
+    <button class="btn small" id="btnTour" type="button" title="一步一步帶你認識出考卷的流程">操作導覽</button>
+    <a class="btn small" id="lnkManual" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">使用手冊</a>
+    <button class="btn small" id="btnSys" type="button" aria-haspopup="dialog" title="外觀、打字畫面、安裝到電腦；不會改變考卷印出來的樣子">⚙ 系統設定</button>
+  </div>
   <button class="btn small" id="btnHelp" type="button" aria-expanded="false" aria-controls="guide" title="工作台的簡短用法">？ 用法說明</button>
   <button class="btn small warnbtn" id="btnWarn" type="button" aria-haspopup="true" aria-expanded="false" hidden></button>
   <span id="saveStatus" aria-live="polite" style="font-size:12px;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--b-eaf0fa);color:var(--t-5b6577);white-space:nowrap"></span>
@@ -783,7 +793,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <div style="margin-top:6px">按「列印 / 存檔」再選「存成考卷檔」，可存成考卷檔（下次用「開啟舊檔」接著改）；熟悉 LaTeX 的老師可以下載 <b>Overleaf 專案 zip</b>（含 main.tex 與 examsheet.cls，上傳後用 <b>XeLaTeX</b> 編譯兩次）。
   選填題的解答直接輸入答案（如 <code>-56/7</code>、<code>\sqrt{27}</code>），數字與正負號會自動變成答案卡的圈圈格子。圖形請先放進「圖庫」，再到每題「附圖」選用。<br>
   <b>考卷設定</b>（版頭、版面、提醒文字、作答與配分、解答樣式、字型、圖庫）在題目區上方，按一下就浮出設定視窗（按「關閉」或 Esc 關掉），內容跟著考卷儲存。要勾選這份考卷的題型，請按「本試卷題型」。<br>
-  <b>系統設定</b>（外觀、打字畫面、安裝到電腦）在右上角「⚙ 系統設定」，只影響這台電腦的瀏覽器。
+  <b>系統設定</b>（外觀、打字畫面、安裝到電腦）在上方「更多」裡的「⚙ 系統設定」，只影響這台電腦的瀏覽器。
   </div>
   </details>
 </div>
@@ -974,9 +984,10 @@ const APP_VER='2.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false};
-const APP_BUILD='2026-12-03 21:31';
+const APP_BUILD='2026-12-03 21:39';
 const APP_LOG=[
   {v:'2.2',items:[
+    '「找回考卷」「看示範試卷」「操作導覽」「使用手冊」「⚙ 系統設定」收進上方工具列的「更多」。',
     '「用法說明」和「檢查提醒」改成上方工具列的按鈕，點了才浮出，不再占版面；填充題的空格提醒移到填充大題裡；還沒打任何題目的大題，只在「列印 / 存檔」時提醒。',
     '自動命名的檔名（考卷檔、PDF、Word、zip）會去掉大標題裡的空格。',
     '大題說明可以選擇印在標題括號內，或印在大題下方的長方形方框裡（「作答與配分」每個大題各自選），方框內可以分段、條列；說明欄直接顯示粗體、底線、外框等格式，下方有格式按鈕；說明欄改成獨立一整列，「提醒文字」視窗加上前往的按鈕。',
@@ -5009,7 +5020,7 @@ function wdInit(){
   document.body.append(WD.pan,WD.btn);
   WD.top=$('#btnWarn');
   WD.top.addEventListener('mousedown',e=>e.preventDefault());
-  WD.top.addEventListener('click',()=>{helpShow(false);WD.open=!WD.open;wdDraw();});
+  WD.top.addEventListener('click',()=>{moreShow(false);helpShow(false);WD.open=!WD.open;wdDraw();});
   addEventListener('scroll',wdPlace,{passive:true});addEventListener('resize',wdPlace);
   document.addEventListener('mousedown',e=>{if(WD.open&&!WD.pan.contains(e.target)&&!WD.btn.contains(e.target)&&!WD.top.contains(e.target)){WD.open=false;wdDraw();}},true);
 
@@ -5074,12 +5085,30 @@ function wdPlace(){
 }
 
 // © math.epi
+function moreShow(on){
+  const m=$('#moreMenu'),b=$('#btnMore');if(!m||!b)return;
+  m.hidden=!on;b.setAttribute('aria-expanded',on?'true':'false');
+  if(on){
+    const r=b.getBoundingClientRect(),t=r.bottom+6;
+    m.style.top=t+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
+    m.style.maxHeight=Math.max(160,innerHeight-t-12-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stagebar'))||0))+'px';
+  }
+}
+$('#btnMore').addEventListener('click',()=>{helpShow(false);if(WD.open){WD.open=false;wdDraw();}moreShow($('#moreMenu').hidden);});
+
+$('#moreMenu').addEventListener('click',e=>{if(e.target.closest('.btn'))moreShow(false);});
+
+document.addEventListener('mousedown',e=>{const m=$('#moreMenu');if(!m.hidden&&!m.contains(e.target)&&!$('#btnMore').contains(e.target)&&!e.target.closest('#tour'))moreShow(false);},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#moreMenu').hidden){e.preventDefault();e.stopPropagation();moreShow(false);$('#btnMore').focus();}},true);
+addEventListener('resize',()=>{if(!$('#moreMenu').hidden)moreShow(true);});
+
+// © math.epi
 function helpShow(on){
   const g=$('#guide'),b=$('#btnHelp');if(!g||!b)return;
   g.hidden=!on;b.setAttribute('aria-expanded',on?'true':'false');
   if(on){const t=b.getBoundingClientRect().bottom+6;g.style.top=t+'px';g.style.maxHeight=Math.max(160,innerHeight-t-12-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stagebar'))||0))+'px';}
 }
-$('#btnHelp').addEventListener('click',()=>{if(WD.open){WD.open=false;wdDraw();}helpShow($('#guide').hidden);});
+$('#btnHelp').addEventListener('click',()=>{moreShow(false);if(WD.open){WD.open=false;wdDraw();}helpShow($('#guide').hidden);});
 $('#helpClose').addEventListener('click',()=>helpShow(false));
 document.addEventListener('mousedown',e=>{const g=$('#guide');if(!g.hidden&&!g.contains(e.target)&&!$('#btnHelp').contains(e.target))helpShow(false);},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#guide').hidden){e.preventDefault();e.stopPropagation();helpShow(false);}},true);
@@ -11766,7 +11795,7 @@ function replaceExam({title,why,ok,go}){
     const n=qCount();
     return [h('div',{style:'font-weight:700;font-size:17px'},title),
       h('div',{style:'margin-top:8px'},'目前的考卷'+(n?'有 ':'已經有內容'),n?h('b',{},n+' 題'):'',n?'。':'。','繼續的話，',h('b',{style:'color:var(--danger)'},'題目、圖和版面設定會整份換掉'),'。'),
-      h('div',{class:'hint'},'換掉之前會自動留底，之後可按「上一步」或「找回考卷」拿回來。'),
+      h('div',{class:'hint'},'換掉之前會自動留底，之後可按「上一步」或「更多」裡的「找回考卷」拿回來。'),
       warn,
       h('div',{style:'margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end'},bNo,bSave,bOk)];
   },640);
@@ -11922,7 +11951,7 @@ const TOUR=(function(){
     {title:'看右邊的預覽',at:()=>[vis(q('.rpane')),'打好的內容會即時排版在這裡，可以隨時檢查考卷的樣子。']},
     {title:'專注出題',at:()=>[vis(q('#btnFocus')),'想用大畫面專心打題目，按「專注出題」。']},
     {title:'列印 / 存檔',at:()=>[vis(q('#btnPrint')),'完成後按這裡：可編譯成 PDF、存成考卷檔（下次接著改）或 Word 檔。']},
-    {title:'隨時可以再看一次',at:()=>[vis(q('#btnTour')),'按「操作導覽」可重看這段教學；更詳細的說明在閃爍中的「使用手冊」。',q('#lnkManual')]}
+    {title:'隨時可以再看一次',more:true,at:()=>[vis(q('#btnTour'))||vis(q('#btnMore')),'上方「更多」裡有「操作導覽」，可重看這段教學；更詳細的說明在閃爍中的「使用手冊」。',q('#lnkManual')]}
   ];
   const mark=v=>{try{localStorage.setItem(TOUR_KEY,v);}catch(e){}};
 
@@ -11949,6 +11978,7 @@ const TOUR=(function(){
     i=Math.max(0,Math.min(STEPS.length-1,n));
     const s=STEPS[i];
     if(s.open)openCfg(s.open);else if(cfgOpen)closeCfg();
+    moreShow(!!s.more);
     lastEl=null;shownText='';
     els.num.textContent=`步驟 ${i+1}／${STEPS.length}`;els.tag.textContent=`步驟 ${i+1}`;els.title.textContent=s.title;
     els.prev.hidden=i===0;els.skip.hidden=i===STEPS.length-1;
@@ -12047,7 +12077,7 @@ const TOUR=(function(){
   function end(){
     if(!on)return;
     on=false;cancelAnimationFrame(raf);els.root.hidden=true;mark('done');
-    if(cfgOpen)closeCfg();
+    moreShow(false);if(cfgOpen)closeCfg();
   }
 
   document.addEventListener('click',e=>{
