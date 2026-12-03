@@ -688,11 +688,12 @@ html.dark .fx-float.hud .fx-fh b{background:linear-gradient(180deg,#1E6F9B,#0B35
 html.dark .fx-float.hud .fx-fh button{color:#BFF3FF;border-color:rgba(90,220,255,.55);background:linear-gradient(180deg,rgba(30,84,122,.96),rgba(10,44,72,.96));box-shadow:inset 0 1px 0 rgba(160,240,255,.35),inset 0 -2px 0 rgba(0,15,30,.5),0 3px 0 #04202F,0 6px 10px rgba(0,0,0,.55)}
 html.dark .fx-float.hud .fx-fh button:hover{background:linear-gradient(180deg,rgba(40,108,150,.98),rgba(14,58,92,.98))}
 html.dark .fx-float.hud .fx-fh button:active{box-shadow:inset 0 1px 0 rgba(160,240,255,.3),0 0 0 #04202F,0 2px 4px rgba(0,0,0,.5)}
-.fx-float.hud.mini,.fx-float.hud.mini .fx-fh{background:none!important;box-shadow:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.fx-float.hud.mini .fx-fh{margin-bottom:6px;justify-content:flex-end}
-.fx-float.hud.mini .fx-fh b,.fx-float.hud.mini .fx-fh .sp{display:none}
-.fx-float.hud.mini .fx-fh button.fx-expand{cursor:pointer;padding:3px 12px;color:#EAFBFF;font-size:12.5px;letter-spacing:.08em;background:linear-gradient(180deg,#2F8FC2,#14577F);border-color:rgba(140,235,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,40,70,.35),0 3px 0 #0B3A58,0 6px 12px rgba(0,25,55,.4);text-shadow:0 1px 1px rgba(0,30,60,.6)}
-html.dark .fx-float.hud.mini .fx-fh button.fx-expand{color:#C6F4FF;background:linear-gradient(180deg,#1E6F9B,#0B3552);border-color:rgba(90,220,255,.7);box-shadow:inset 0 1px 0 rgba(160,240,255,.4),inset 0 -2px 0 rgba(0,20,40,.5),0 3px 0 #04202F,0 6px 12px rgba(0,0,0,.55)}
+.fx-float.mini,.fx-float.mini .fx-fh{background:none!important;box-shadow:none!important;border:0!important;overflow:visible;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.fx-float.mini::before,.fx-float.mini::after{display:none}
+.fx-float.mini .fx-fh{margin-bottom:6px;padding:0 2px;justify-content:flex-end;pointer-events:none;cursor:default;font-family:inherit}
+.fx-float.mini .fx-fh b,.fx-float.mini .fx-fh .sp{display:none}
+.fx-float.mini .fx-fh button.fx-expand{pointer-events:auto;cursor:pointer;padding:3px 12px;border-radius:9px;border-width:1px;border-style:solid;color:#EAFBFF;font-size:12.5px;letter-spacing:.08em;background:linear-gradient(180deg,#2F8FC2,#14577F);border-color:rgba(140,235,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,40,70,.35),0 3px 0 #0B3A58,0 6px 12px rgba(0,25,55,.4);text-shadow:0 1px 1px rgba(0,30,60,.6)}
+html.dark .fx-float.mini .fx-fh button.fx-expand{color:#C6F4FF;background:linear-gradient(180deg,#1E6F9B,#0B3552);border-color:rgba(90,220,255,.7);box-shadow:inset 0 1px 0 rgba(160,240,255,.4),inset 0 -2px 0 rgba(0,20,40,.5),0 3px 0 #04202F,0 6px 12px rgba(0,0,0,.55)}
 
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
@@ -921,7 +922,7 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 13:20';
+const APP_BUILD='2026-12-03 13:21';
 const APP_LOG=[
   {v:'2.2',items:[
     '數學式編輯器（視覺輸入）的「次方」「下標」「上下標」改成跟 MathType 一樣：按下去會出現一個大框（底數）和右上角（或右下角）的小框，先填底數，按 Tab 或 → 再填次方、下標；若先選取了文字，選取的文字會直接當底數。',
@@ -933,7 +934,7 @@ const APP_LOG=[
     '存檔新增 Word 檔（.docx）：可選學生版、簡答版、詳解版，或三個版本打包成 zip。數學式轉成 Word 的原生公式，可以直接修改；題目、選項、附圖、表格、答案卷與頁首頁尾都會帶進去。版面是近似版，精準版面請用 PDF。',
   ]},
   {v:'2.0',items:[
-    '專注出題的預覽窗新增「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；標題列的「樣式」鈕可在標準、懸浮間切換。收合時只剩右上角一顆「展開預覽」鈕（取代原本「收起」的位置，按一下展開，按住可拖曳），背景完全透明。',
+    '專注出題的預覽窗新增「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；標題列的「樣式」鈕可在標準、懸浮間切換。收合時（標準、懸浮兩種樣式都一樣）只剩右上角一顆「展開預覽」鈕（取代原本「收起」的位置，按一下展開，按住可拖曳），背景完全透明。',
     '專注出題上方新增「版面」鈕：可在「浮動預覽」（整個畫面出題）與原本的「上下兩欄」（上面預覽、下面出題）之間切換。',
     '「專注出題」改成整個畫面都是出題區；這一題的排版改用半透明的浮動預覽窗，會自己移到畫面的空位，也可以拖曳、調整透明度或收起。',
     '下載的 PDF（編譯版與瀏覽器列印）檔名也用考卷的大標題；簡答版、詳解版在檔名後面註明。',
@@ -11151,7 +11152,7 @@ var FX=(()=>{
     const alphaB=btn('','預覽窗的透明程度',()=>{ai=(ai+1)%3;try{localStorage.setItem('exam-fx-alpha',String(ai));}catch(e){}paint();});
     const styB=btn('','切換預覽窗的樣式：標準／懸浮玻璃（按鈕浮在玻璃上緣）',()=>{sty=STY_ON[(STY_ON.indexOf(sty)+1)%STY_ON.length];try{localStorage.setItem('exam-fx-style',STY_KEY[sty]);}catch(e){}paint();schedule(30);});
     const autoB=btn('自動找位置','讓預覽窗自己找畫面上的空位',()=>{manual=false;pos=null;paint();place();});
-    const miniB=btn('','',ev=>{if(mini&&sty===2&&ev&&ev.detail>0)return;mini=!mini;paint();if(paper)fit(paper);else place();});
+    const miniB=btn('','',ev=>{if(mini&&ev&&ev.detail>0)return;mini=!mini;paint();if(paper)fit(paper);else place();});
     let dragMoved=false;
     const titleB=h('b',{},'排版預覽');
     const head=h('div',{class:'fx-fh',title:'按住可以把預覽窗拖到別的地方'},titleB,h('span',{class:'sp'}),autoB,styB,alphaB,miniB);
@@ -11159,8 +11160,8 @@ var FX=(()=>{
 
     function paint(){
       el.style.setProperty('--fxa',ALPHA[ai][1]+'%');el.style.setProperty('--fxa-n',String(ALPHA[ai][1]/100*(sty?.9:1)));el.classList.toggle('tech',sty>0);el.classList.toggle('hud',sty===2);styB.textContent='樣式：'+['標準','科技','懸浮'][sty];alphaB.textContent='透明：'+ALPHA[ai][0];
-            el.classList.toggle('mini',mini);miniB.textContent=mini?(sty===2?'展開預覽':'展開'):'收起';miniB.classList.toggle('fx-expand',mini&&sty===2);miniB.title=mini?'展開預覽':'先收起預覽，只留這一條';
-      alphaB.hidden=mini;styB.hidden=mini;autoB.hidden=!manual;
+            el.classList.toggle('mini',mini);miniB.textContent=mini?'展開預覽':'收起';miniB.classList.toggle('fx-expand',mini);miniB.title=mini?'按一下展開，按住可拖曳':'先收起預覽，只留「展開預覽」鈕';
+      alphaB.hidden=mini;styB.hidden=mini;autoB.hidden=mini||!manual;
     }
     const bounds=()=>{const r=edit.getBoundingClientRect();return {l:r.left+8,t:r.top+8,r:Math.min(r.right,innerWidth)-18,b:Math.min(r.bottom,innerHeight)-8};};
     const setPf=(p,pf)=>{p.style.width=(FULL*pf)+'px';p.style.padding='.5em 1em';p.style.setProperty('--pf',pf+'px');p.style.fontSize=pf+'px';};
@@ -11338,16 +11339,16 @@ var FX=(()=>{
       },0);
     });
     head.addEventListener('pointerdown',ev=>{
-      const exp=mini&&sty===2&&ev.target.closest('.fx-expand');
+      const exp=mini&&ev.target.closest('.fx-expand');
       if(ev.target.closest('button')&&!exp)return;
       ev.preventDefault();dragMoved=false;head.setPointerCapture(ev.pointerId);el.classList.remove('moving');
       const r=el.getBoundingClientRect(),dx=ev.clientX-r.left,dy=ev.clientY-r.top;
       const mv=e=>{
         const x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dx)),y=Math.max(0,Math.min(innerHeight-head.offsetHeight,e.clientY-dy));
         if(!manual&&Math.abs(e.clientX-ev.clientX)+Math.abs(e.clientY-ev.clientY)<4)return;
-        dragMoved=true;manual=true;autoB.hidden=false;el.style.left=x+'px';el.style.top=y+'px';pos={x,y,w:r.width,right:false};
+        dragMoved=true;manual=true;autoB.hidden=mini;el.style.left=x+'px';el.style.top=y+'px';pos={x,y,w:r.width,right:false};
       };
-      const up=e2=>{if(e2&&e2.type==='pointerup'&&!dragMoved&&mini&&sty===2&&exp){mini=false;paint();if(paper)fit(paper);else place();}head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
+      const up=e2=>{if(e2&&e2.type==='pointerup'&&!dragMoved&&mini&&exp){mini=false;paint();if(paper)fit(paper);else place();}head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
       head.addEventListener('pointermove',mv);head.addEventListener('pointerup',up);head.addEventListener('pointercancel',up);
     });
 
