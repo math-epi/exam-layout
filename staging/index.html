@@ -674,26 +674,26 @@ html.dark .fx-float.tech .fx-pv>.fx-empty{color:#8FDCF2}
 
 .fx-float.hud{border:0;border-radius:0;overflow:visible;box-shadow:none;background:transparent}
 .fx-float.hud::before,.fx-float.hud::after{display:none}
-.fx-float.hud .fx-fh{background:transparent;border:0;pointer-events:none;padding:0 2px;gap:6px;margin-bottom:5px;font-family:inherit;cursor:default}
+.fx-float.hud .fx-fh{background:transparent;border:0;pointer-events:none;padding:0 2px;gap:6px;margin-bottom:10px;align-items:center;font-family:inherit;cursor:default}
 .fx-float.hud .fx-fh>*{pointer-events:auto}
-.fx-float.hud .fx-fh b{cursor:move;padding:3px 12px;border-radius:9px;color:#EAFBFF;letter-spacing:.1em;background:linear-gradient(180deg,#2F8FC2,#14577F);border:1px solid rgba(140,235,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,40,70,.35),0 3px 0 #0B3A58,0 6px 12px rgba(0,25,55,.4);text-shadow:0 1px 1px rgba(0,30,60,.6)}
+.fx-float.hud .fx-fh b{cursor:move;padding:3px 13px;letter-spacing:.1em}
 .fx-float.hud .fx-fh .sp{pointer-events:auto;cursor:move}
-.fx-float.hud .fx-fh button{color:#06324F;font-size:12px;padding:2px 11px;border-radius:9px;border:1px solid rgba(110,200,235,.95);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(190,230,248,.9));box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(30,110,160,.22),0 3px 0 #5BA9CB,0 6px 10px rgba(0,40,80,.28);transition:transform .08s,box-shadow .08s}
-.fx-float.hud .fx-fh button:hover{background:linear-gradient(180deg,#fff,#D5F1FF)}
-.fx-float.hud .fx-fh button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 0 0 #5BA9CB,0 2px 4px rgba(0,40,80,.3)}
+
+.fx-float.hud .fx-fh b,.fx-float.hud .fx-fh button,.fx-float.mini .fx-fh button.fx-expand{border-radius:999px;border:1px solid rgba(40,160,215,.55);background:rgba(255,255,255,.86);color:#0B4A6E;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 8px 16px -4px rgba(0,70,120,.38),0 0 14px rgba(60,200,255,.45);transition:transform .12s,box-shadow .12s,background-color .12s}
+.fx-float.hud .fx-fh button:hover,.fx-float.mini .fx-fh button.fx-expand:hover{background:#fff;border-color:#1FA9E0;transform:translateY(-2px);box-shadow:0 11px 18px -5px rgba(0,70,120,.4),0 0 18px rgba(60,200,255,.65)}
+.fx-float.hud .fx-fh button:active,.fx-float.mini .fx-fh button.fx-expand:active{transform:translateY(0);box-shadow:0 4px 8px -3px rgba(0,70,120,.38),0 0 10px rgba(60,200,255,.45)}
+html.dark .fx-float.hud .fx-fh b,html.dark .fx-float.hud .fx-fh button,html.dark .fx-float.mini .fx-fh button.fx-expand{border-color:rgba(90,220,255,.65);background:rgba(8,40,66,.88);color:#CFF6FF;box-shadow:0 8px 18px -4px rgba(0,0,0,.8),0 0 16px rgba(60,210,255,.45)}
+html.dark .fx-float.hud .fx-fh button:hover,html.dark .fx-float.mini .fx-fh button.fx-expand:hover{background:rgba(14,62,96,.96);border-color:#5CE1FF;box-shadow:0 11px 20px -5px rgba(0,0,0,.8),0 0 20px rgba(60,210,255,.7)}
+html.dark .fx-float.hud .fx-fh button:active,html.dark .fx-float.mini .fx-fh button.fx-expand:active{box-shadow:0 4px 8px -3px rgba(0,0,0,.8),0 0 12px rgba(60,210,255,.45)}
+.fx-float.hud .fx-fh button{font-size:12px;padding:2px 11px}
 .fx-float.hud .fx-pv{border:1px solid rgba(90,220,255,.7);border-radius:8px;-webkit-mask-image:none;mask-image:none;box-shadow:0 0 0 1px rgba(90,220,255,.14),0 0 24px rgba(40,190,255,.3),0 10px 30px rgba(0,8,24,.28)}
 html.dark .fx-float.hud{border:0;box-shadow:none}
 html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
-html.dark .fx-float.hud .fx-fh b{background:linear-gradient(180deg,#1E6F9B,#0B3552);color:#C6F4FF;border-color:rgba(90,220,255,.7);box-shadow:inset 0 1px 0 rgba(160,240,255,.4),inset 0 -2px 0 rgba(0,20,40,.5),0 3px 0 #04202F,0 6px 12px rgba(0,0,0,.55)}
-html.dark .fx-float.hud .fx-fh button{color:#BFF3FF;border-color:rgba(90,220,255,.55);background:linear-gradient(180deg,rgba(30,84,122,.96),rgba(10,44,72,.96));box-shadow:inset 0 1px 0 rgba(160,240,255,.35),inset 0 -2px 0 rgba(0,15,30,.5),0 3px 0 #04202F,0 6px 10px rgba(0,0,0,.55)}
-html.dark .fx-float.hud .fx-fh button:hover{background:linear-gradient(180deg,rgba(40,108,150,.98),rgba(14,58,92,.98))}
-html.dark .fx-float.hud .fx-fh button:active{box-shadow:inset 0 1px 0 rgba(160,240,255,.3),0 0 0 #04202F,0 2px 4px rgba(0,0,0,.5)}
 .fx-float.mini,.fx-float.mini .fx-fh{background:none!important;box-shadow:none!important;border:0!important;overflow:visible;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .fx-float.mini::before,.fx-float.mini::after{display:none}
-.fx-float.mini .fx-fh{margin-bottom:6px;padding:0 2px;justify-content:flex-end;pointer-events:none;cursor:default;font-family:inherit}
+.fx-float.mini .fx-fh{margin-bottom:10px;padding:0 2px;justify-content:flex-end;pointer-events:none;cursor:default;font-family:inherit}
 .fx-float.mini .fx-fh b,.fx-float.mini .fx-fh .sp{display:none}
-.fx-float.mini .fx-fh button.fx-expand{pointer-events:auto;cursor:pointer;padding:3px 12px;border-radius:9px;border-width:1px;border-style:solid;color:#EAFBFF;font-size:12.5px;letter-spacing:.08em;background:linear-gradient(180deg,#2F8FC2,#14577F);border-color:rgba(140,235,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,40,70,.35),0 3px 0 #0B3A58,0 6px 12px rgba(0,25,55,.4);text-shadow:0 1px 1px rgba(0,30,60,.6)}
-html.dark .fx-float.mini .fx-fh button.fx-expand{color:#C6F4FF;background:linear-gradient(180deg,#1E6F9B,#0B3552);border-color:rgba(90,220,255,.7);box-shadow:inset 0 1px 0 rgba(160,240,255,.4),inset 0 -2px 0 rgba(0,20,40,.5),0 3px 0 #04202F,0 6px 12px rgba(0,0,0,.55)}
+.fx-float.mini .fx-fh button.fx-expand{pointer-events:auto;cursor:pointer;padding:3px 13px;font-size:12.5px;letter-spacing:.08em}
 
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
@@ -922,7 +922,7 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 13:21';
+const APP_BUILD='2026-12-03 13:22';
 const APP_LOG=[
   {v:'2.2',items:[
     '數學式編輯器（視覺輸入）的「次方」「下標」「上下標」改成跟 MathType 一樣：按下去會出現一個大框（底數）和右上角（或右下角）的小框，先填底數，按 Tab 或 → 再填次方、下標；若先選取了文字，選取的文字會直接當底數。',
@@ -934,7 +934,7 @@ const APP_LOG=[
     '存檔新增 Word 檔（.docx）：可選學生版、簡答版、詳解版，或三個版本打包成 zip。數學式轉成 Word 的原生公式，可以直接修改；題目、選項、附圖、表格、答案卷與頁首頁尾都會帶進去。版面是近似版，精準版面請用 PDF。',
   ]},
   {v:'2.0',items:[
-    '專注出題的預覽窗新增「懸浮」樣式：標題列也浮動，立體按鈕懸在透明玻璃預覽窗的上緣；標題列的「樣式」鈕可在標準、懸浮間切換。收合時（標準、懸浮兩種樣式都一樣）只剩右上角一顆「展開預覽」鈕（取代原本「收起」的位置，按一下展開，按住可拖曳），背景完全透明。',
+    '專注出題的預覽窗新增「懸浮」樣式：標題列也浮動，帶藍光的圓角按鈕浮在透明玻璃預覽窗上方；標題列的「樣式」鈕可在標準、懸浮間切換。收合時（標準、懸浮兩種樣式都一樣）只剩右上角一顆「展開預覽」鈕（取代原本「收起」的位置，按一下展開，按住可拖曳），背景完全透明。',
     '專注出題上方新增「版面」鈕：可在「浮動預覽」（整個畫面出題）與原本的「上下兩欄」（上面預覽、下面出題）之間切換。',
     '「專注出題」改成整個畫面都是出題區；這一題的排版改用半透明的浮動預覽窗，會自己移到畫面的空位，也可以拖曳、調整透明度或收起。',
     '下載的 PDF（編譯版與瀏覽器列印）檔名也用考卷的大標題；簡答版、詳解版在檔名後面註明。',
@@ -11150,7 +11150,7 @@ var FX=(()=>{
     let paper=null,base=13.5,used=0,pos=null,manual=false,mini=false,has=false,field=null,scrolledFor=null,timer=0,down=false;
     const btn=(t,title,fn)=>{const b=h('button',{type:'button',title,onclick:fn},t);b.addEventListener('mousedown',e=>e.preventDefault());return b;};
     const alphaB=btn('','預覽窗的透明程度',()=>{ai=(ai+1)%3;try{localStorage.setItem('exam-fx-alpha',String(ai));}catch(e){}paint();});
-    const styB=btn('','切換預覽窗的樣式：標準／懸浮玻璃（按鈕浮在玻璃上緣）',()=>{sty=STY_ON[(STY_ON.indexOf(sty)+1)%STY_ON.length];try{localStorage.setItem('exam-fx-style',STY_KEY[sty]);}catch(e){}paint();schedule(30);});
+    const styB=btn('','切換預覽窗的樣式：標準／懸浮玻璃（按鈕浮在玻璃上方）',()=>{sty=STY_ON[(STY_ON.indexOf(sty)+1)%STY_ON.length];try{localStorage.setItem('exam-fx-style',STY_KEY[sty]);}catch(e){}paint();schedule(30);});
     const autoB=btn('自動找位置','讓預覽窗自己找畫面上的空位',()=>{manual=false;pos=null;paint();place();});
     const miniB=btn('','',ev=>{if(mini&&ev&&ev.detail>0)return;mini=!mini;paint();if(paper)fit(paper);else place();});
     let dragMoved=false;
@@ -11179,13 +11179,15 @@ var FX=(()=>{
       return m;
     }
 
+    const headH=()=>head.offsetHeight+(parseFloat(getComputedStyle(head).marginBottom)||0);
+
     function measure(scale){
       const B=bounds(),maxW=Math.max(280,Math.min(960,(B.r-B.l)*(zoom>1?.9:.66)));
       let pf=base*scale;setPf(paper,pf);used=usedRight(paper)||FULL*pf*.5;
       if(used+pf>maxW){pf=Math.max(Math.min(10.5,base),pf*maxW/(used+pf));setPf(paper,pf);used=usedRight(paper);}
       const w=Math.round(Math.max(290,Math.min(maxW,used+pf*1.2)));
       el.style.width=w+'px';
-      const hh=head.offsetHeight||26,body=mini?0:Math.ceil(paper.offsetHeight);
+      const hh=headH()||26,body=mini?0:Math.ceil(paper.offsetHeight);
       const maxH=Math.max(110,(B.b-B.t)*(zoom>1?.8:.6));
       pv.style.height=mini?'':Math.min(body,maxH)+'px';
       return {w:mini?Math.min(w,300):w,h:(mini?0:Math.min(body,maxH))+hh+3};
@@ -11279,7 +11281,7 @@ var FX=(()=>{
       const anim=!!pos,st=pv.scrollTop;
       const sizeAt=k=>{
         if(paper&&paper.isConnected)return measure(k);
-        el.style.width='320px';pv.style.height='';return {w:320,h:mini?(head.offsetHeight+3):el.offsetHeight||70};
+        el.style.width='320px';pv.style.height='';return {w:320,h:mini?(headH()+3):el.offsetHeight||70};
       };
       if(manual&&pos){
         const sz=sizeAt(1),B=bounds();
@@ -11305,7 +11307,7 @@ var FX=(()=>{
       }
 
       if(pick.r.a&&!mini&&ob.act){
-        const B=bounds(),room=Math.max(B.b-ob.act.b-6,ob.act.t-B.t-6),hh=head.offsetHeight+3;
+        const B=bounds(),room=Math.max(B.b-ob.act.b-6,ob.act.t-B.t-6),hh=headH()+3;
         if(room>hh+50&&room<pick.sz.h){const sz={w:sizeAt(pick.k).w,h:room};pv.style.height=(room-hh)+'px';pick={r:search(sz,ob),sz,k:pick.k};}
         else{sizeAt(pick.k);}
       }else if(paper&&paper.isConnected){measure(pick.k);}
