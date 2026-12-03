@@ -745,6 +745,8 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 .top .warnbtn.mute{border-color:var(--line);background:transparent;color:var(--muted);font-weight:400}
 .top .warnbtn[hidden]{display:none}
 @media print{.banner.helppan{display:none!important}}
+/* © math.epi：左邊「考卷設定」區加深藍外框，和背景分得出來 */
+#contentBar{border:2px solid var(--accent);box-shadow:0 4px 14px rgba(30,64,124,.16)}
 /* © math.epi：較少用的按鈕收在「更多」選單 */
 .moremenu{position:fixed;z-index:40;display:flex;flex-direction:column;gap:2px;min-width:168px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);overflow-y:auto}
 .moremenu[hidden]{display:none}
@@ -984,9 +986,10 @@ const APP_VER='2.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false};
-const APP_BUILD='2026-12-03 21:39';
+const APP_BUILD='2026-12-03 21:47';
 const APP_LOG=[
   {v:'2.2',items:[
+    '左邊「考卷設定」區加上深藍外框，比較好找。',
     '「找回考卷」「看示範試卷」「操作導覽」「使用手冊」「⚙ 系統設定」收進上方工具列的「更多」。',
     '「用法說明」和「檢查提醒」改成上方工具列的按鈕，點了才浮出，不再占版面；填充題的空格提醒移到填充大題裡；還沒打任何題目的大題，只在「列印 / 存檔」時提醒。',
     '自動命名的檔名（考卷檔、PDF、Word、zip）會去掉大標題裡的空格。',
