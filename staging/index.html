@@ -921,13 +921,12 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 13:00';
+const APP_BUILD='2026-12-03 13:20';
 const APP_LOG=[
   {v:'2.2',items:[
     '數學式編輯器（視覺輸入）的「次方」「下標」「上下標」改成跟 MathType 一樣：按下去會出現一個大框（底數）和右上角（或右下角）的小框，先填底數，按 Tab 或 → 再填次方、下標；若先選取了文字，選取的文字會直接當底數。',
     '修正平板（iPad 等觸控裝置）使用數學式編輯器時，點進公式輸入框沒有出現鍵盤、無法輸入的問題；平板預設叫出系統鍵盤（可打中文）。',
     '數學式編輯器新增「數學鍵盤」開關：打開後顯示數學專用鍵盤（數字、符號、英文字母、希臘字母，沒有中文），適合平板快速點選。',
-    '數學式編輯器（視覺輸入）新增「驗算」：計算、化簡、展開、小數值四個按鈕，例如 1/2＋1/3 → 5/6、(x＋1)³ 展開、√2 算成小數；有選取就只算選取的部分，結果可以插入或取代公式。結果僅供驗算參考。第一次使用要連網載入計算引擎。',
     '修正右側預覽區的樣式名稱和 MathLive 數學鍵盤撞名，造成數學鍵盤被撐到整個畫面高。',
   ]},
   {v:'2.1',items:[
@@ -9802,6 +9801,9 @@ function mmVkApply(){
 }
 
 // © math.epi
+
+// © math.epi
+const MM_CALC_ON=false;
 const CE_URL=window.__CE_URL||'https://cdn.jsdelivr.net/npm/@cortex-js/compute-engine@0.210.1/dist/esm-min/compute-engine.js';
 let ceP=null,ceInst=null,mmCalcRes='';
 
@@ -10394,7 +10396,7 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const visWrap=h('div',{id:'mmVisWrap',hidden:true},
     h('div',{class:'mm-vc'},h('span',{class:'hint',title:'矩陣、聯立方程式增減列與欄'},'矩陣'),ctl('＋列','addRowAfter','在目前這一列下面加一列'),ctl('＋欄','addColumnAfter','在目前這一欄右邊加一欄'),ctl('−列','removeRow','刪除目前這一列'),ctl('−欄','removeColumn','刪除目前這一欄')),
     h('div',{class:'mm-sup'},h('span',{},'空白鍵：加空白／跳出上下標'),supBox,vkBox),
-    calcRow,
+    ...(MM_CALC_ON?[calcRow]:[]),
     h('div',{id:'mmLx',class:'mm-lx'}));
   const ed=h('div',{class:'mm-ed'},h('div',{class:'mm-edl'},'公式輸入框（不用打 $）'),modes,visWrap,draft,pv,er,h('div',{class:'mm-act'},ins,ins2,clr));
   mmBox=h('div',{id:'mm',class:'mm',hidden:true,role:'dialog','aria-label':'數學式編輯器'},hd,ed,h('div',{class:'mm-quick',role:'tablist','aria-label':'快速取用'}),h('div',{class:'mm-c'},h('span',{class:'mm-find'},search),mode),h('div',{class:'mm-tabs',role:'tablist'}),h('div',{class:'mm-grid'}),
