@@ -950,7 +950,7 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 14:11';
+const APP_BUILD='2026-12-03 14:16';
 const APP_LOG=[
   {v:'2.2',items:[
     '新增「操作導覽」：第一次使用工作台時，用框線、步驟標籤和箭頭一步步指引出考卷的流程；可以隨時略過，之後按上方「操作導覽」重看。',
@@ -11806,7 +11806,7 @@ const TOUR=(function(){
     {title:'看右邊的預覽',at:()=>[vis(q('.rpane')),'打好的內容會即時排版在這裡，可以隨時檢查考卷的樣子。']},
     {title:'專注出題',at:()=>[vis(q('#btnFocus')),'想用大畫面專心打題目，按「專注出題」。']},
     {title:'列印 / 存檔',at:()=>[vis(q('#btnPrint')),'完成後按這裡：可編譯成 PDF、存成考卷檔（下次接著改）或 Word 檔。']},
-    {title:'隨時可以再看一次',at:()=>[vis(q('#btnTour')),'按「操作導覽」可重看這段教學；更詳細的說明在旁邊的「使用手冊」。']}
+    {title:'隨時可以再看一次',at:()=>[vis(q('#btnTour')),'按「操作導覽」可重看這段教學；更詳細的說明在閃爍中的「使用手冊」。',q('#lnkManual')]}
   ];
   const mark=v=>{try{localStorage.setItem(TOUR_KEY,v);}catch(e){}};
 
