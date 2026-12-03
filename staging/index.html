@@ -705,8 +705,11 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 .fx-float.mini .fx-fh b,.fx-float.mini .fx-fh .sp{display:none}
 .fx-float.mini .fx-fh button.fx-expand{pointer-events:auto;cursor:pointer;padding:3px 13px;font-size:12.5px;letter-spacing:.08em}
 
-.fx-float.mini:not(.hud) .fx-fh button.fx-expand{background:rgba(30,64,124,.94);color:#fff;border:1px solid color-mix(in srgb,var(--accent) 55%,rgba(255,255,255,.4));box-shadow:0 8px 20px rgba(12,22,44,.3)}
-.fx-float.mini:not(.hud) .fx-fh button.fx-expand:hover{background:#2A5296}
+.fx-float.mini:not(.tech) .fx-fh button.fx-expand{background:rgba(30,64,124,.94);color:#fff;border:1px solid color-mix(in srgb,var(--accent) 55%,rgba(255,255,255,.4));box-shadow:0 8px 20px rgba(12,22,44,.3)}
+.fx-float.mini:not(.tech) .fx-fh button.fx-expand:hover{background:#2A5296}
+
+.fx-float.mini.tech:not(.hud) .fx-fh button.fx-expand{background:linear-gradient(90deg,rgba(6,34,66,.92),rgba(8,60,92,.88));color:#9BEBFF;border:1px solid rgba(90,220,255,.6);border-radius:6px;font-family:ui-monospace,Menlo,Consolas,monospace;box-shadow:0 0 0 1px rgba(90,220,255,.12),0 0 18px rgba(40,190,255,.4),0 8px 20px rgba(0,8,24,.4)}
+.fx-float.mini.tech:not(.hud) .fx-fh button.fx-expand:hover{background:linear-gradient(90deg,#0A3A68,#0C5A86);border-color:#5CE1FF;color:#E4F8FF}
 
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
@@ -960,7 +963,10 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 20:47';
+
+// © math.epi
+const FEATURES={fxTech:false,mmCalc:false};
+const APP_BUILD='2026-12-03 21:10';
 const APP_LOG=[
   {v:'2.2',items:[
     '大題說明可以選擇印在標題括號內，或印在大題下方的長方形方框裡（「作答與配分」每個大題各自選），方框內可以分段、條列；說明欄直接顯示粗體、底線、外框等格式，下方有格式按鈕；說明欄改成獨立一整列，「提醒文字」視窗加上前往的按鈕。',
@@ -9900,7 +9906,7 @@ function mmVkApply(){
 // © math.epi
 
 // © math.epi
-const MM_CALC_ON=false;
+const MM_CALC_ON=FEATURES.mmCalc;
 const CE_URL=window.__CE_URL||'https://cdn.jsdelivr.net/npm/@cortex-js/compute-engine@0.210.1/dist/esm-min/compute-engine.js';
 let ceP=null,ceInst=null,mmCalcRes='';
 
@@ -11239,14 +11245,14 @@ var FX=(()=>{
   function makeFloat(){
     const ALPHA=[['淡',62],['中',80],['實',96]],FULL=56.6;
 
-    const STY_ON=[0,2],STY_KEY=['std','tech','hud'];
+    const STY_ON=FEATURES.fxTech?[0,1,2]:[0,2],STY_KEY=['std','tech','hud'];
     let sty=0;try{const v=localStorage.getItem('exam-fx-style');sty=Math.max(0,STY_KEY.indexOf(v));}catch(e){}
     if(!STY_ON.includes(sty))sty=STY_ON[STY_ON.length-1];
     let ai=1;try{const v=+localStorage.getItem('exam-fx-alpha');if(v>=0&&v<3&&localStorage.getItem('exam-fx-alpha')!==null)ai=v;}catch(e){}
     let paper=null,base=13.5,used=0,pos=null,manual=false,mini=false,has=false,field=null,scrolledFor=null,timer=0,down=false;
     const btn=(t,title,fn)=>{const b=h('button',{type:'button',title,onclick:fn},t);b.addEventListener('mousedown',e=>e.preventDefault());return b;};
     const alphaB=btn('','預覽窗的透明程度',()=>{ai=(ai+1)%3;try{localStorage.setItem('exam-fx-alpha',String(ai));}catch(e){}paint();});
-    const styB=btn('','切換預覽窗的樣式：標準／懸浮玻璃（按鈕浮在玻璃上方）',()=>{sty=STY_ON[(STY_ON.indexOf(sty)+1)%STY_ON.length];try{localStorage.setItem('exam-fx-style',STY_KEY[sty]);}catch(e){}paint();schedule(30);});
+    const styB=btn('','切換預覽窗的樣式：標準'+(FEATURES.fxTech?'／科技':'')+'／懸浮玻璃（按鈕浮在玻璃上方）',()=>{sty=STY_ON[(STY_ON.indexOf(sty)+1)%STY_ON.length];try{localStorage.setItem('exam-fx-style',STY_KEY[sty]);}catch(e){}paint();schedule(30);});
     const autoB=btn('自動找位置','讓預覽窗自己找畫面上的空位',()=>{manual=false;pos=null;paint();place();});
     const miniB=btn('','',ev=>{if(mini&&ev&&ev.detail>0)return;mini=!mini;paint();if(paper)fit(paper);else place();});
     let dragMoved=false;
