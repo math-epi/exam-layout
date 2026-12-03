@@ -707,6 +707,9 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 .tour-ring{position:fixed;border:3px solid #FF8A1F;border-radius:12px;box-shadow:0 0 0 9999px rgba(14,22,40,.34),0 0 18px 2px rgba(255,150,40,.75);transition:left .35s,top .35s,width .35s,height .35s}
 .tour-ring::after{content:'';position:absolute;inset:-3px;border:3px solid #FF8A1F;border-radius:12px;animation:tourPulse 1.6s ease-out infinite}
 @keyframes tourPulse{0%{opacity:.9;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.08,1.28)}}
+.tour-also{position:fixed;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:3px solid #FF8A1F;border-radius:10px;background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap;animation:tourBlink .9s ease-in-out infinite}
+.tour-also[hidden]{display:none}
+@keyframes tourBlink{0%,100%{background:#FFD9A8;color:#5A2A00;box-shadow:0 0 22px 7px rgba(255,150,40,.95)}50%{background:var(--panel);color:var(--ink);box-shadow:0 0 4px 1px rgba(255,150,40,.4)}}
 .tour-tag{position:fixed;background:#E8700A;color:#fff;font-size:13px;font-weight:700;line-height:1.5;padding:1px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3);transition:left .35s,top .35s}
 .tour-arrow{position:fixed;left:0;top:0;width:100%;height:100%;overflow:visible}
 .tour-arrow path.ln{fill:none;stroke:#FF8A1F;stroke-width:4;stroke-linecap:round;stroke-dasharray:10 9;animation:tourDash .8s linear infinite}
@@ -947,7 +950,7 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 13:53';
+const APP_BUILD='2026-12-03 14:11';
 const APP_LOG=[
   {v:'2.2',items:[
     '新增「操作導覽」：第一次使用工作台時，用框線、步驟標籤和箭頭一步步指引出考卷的流程；可以隨時略過，之後按上方「操作導覽」重看。',
@@ -11796,7 +11799,7 @@ const TOUR=(function(){
     {title:'選「本試卷題型」',at:()=>[tab('type'),'在「考卷設定」這一列，按一下「本試卷題型」。'],click:'type'},
     {title:'勾選題型',open:'type',at:()=>win('type')?[vis(q('#typePick')),'勾選這份考卷要出的題型（例如單選題、填充題），勾好按「下一步」。']:[tab('type'),'按「本試卷題型」打開視窗，勾選要出的題型。']},
     {title:'設定作答與配分',at:()=>win('opt')?[win('opt'),'選作答方式、填每題配分；填好按「下一步」。']:[tab('opt'),'按「作答與配分」，設定作答方式和配分。']},
-    {title:'設定版頭',at:()=>win('head')?[win('head'),'填學校、考試名稱、年級科目等；填好按「下一步」。']:[tab('head'),'按「版頭」，填考卷最上方的學校與考試名稱。想換整種版面，用上方的「版型」。']},
+    {title:'設定版頭',at:()=>win('head')?[win('head'),'填學校、考試名稱、年級科目等；填好按「下一步」。']:[tab('head'),'按「版頭」，填考卷最上方的學校與考試名稱。想換整種版面，用上方閃爍中的「版型」。',q('#btnReset')]},
     {title:'輸入題目',at:()=>{
       const card=vis(q('#sections [data-qid]'))||vis(q('#sections [data-sid]'));
       return card?[card,'在題目區打題幹、選項和答案。填充題要學生作答的地方，按「＋空格」插入。']:[tab('type'),'題目區還是空的：先按「本試卷題型」勾選題型，這裡就會出現輸入欄位。'];}},
@@ -11810,7 +11813,7 @@ const TOUR=(function(){
   const blocked=()=>FX.on||!!vis(q('#sysDlg'))||!!vis(q('.mm'))||[...document.querySelectorAll('[aria-modal="true"]')].some(e=>e.id!=='sysDlg'&&vis(e));
   function build(){
     const root=h('div',{class:'tour',id:'tour'});
-    const ring=h('div',{class:'tour-ring'}),tag=h('div',{class:'tour-tag'});
+    const ring=h('div',{class:'tour-ring'}),also=h('div',{class:'tour-also','aria-hidden':'true',hidden:true}),tag=h('div',{class:'tour-tag'});
     const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','tour-arrow');svg.setAttribute('aria-hidden','true');
     const bg=document.createElementNS(NS,'path'),ln=document.createElementNS(NS,'path'),head=document.createElementNS(NS,'polygon');
     bg.setAttribute('class','bg');ln.setAttribute('class','ln');svg.append(bg,ln,head);
@@ -11819,8 +11822,8 @@ const TOUR=(function(){
     const prev=h('button',{type:'button',class:'btn small',id:'tourPrev',onclick:()=>go(i-1)},'上一步');
     const next=h('button',{type:'button',class:'btn small primary',id:'tourNext',onclick:()=>{i<STEPS.length-1?go(i+1):end();}},'下一步');
     const card=h('div',{class:'tour-card',role:'dialog','aria-label':'操作導覽'},num,title,text,h('div',{class:'tour-btns'},skip,h('span',{class:'sp'}),prev,next));
-    root.append(ring,svg,tag,card);document.body.append(root);
-    els={root,ring,tag,svg,bg,ln,head,num,title,text,card,skip,prev,next};
+    root.append(ring,also,svg,tag,card);document.body.append(root);
+    els={root,ring,also,tag,svg,bg,ln,head,num,title,text,card,skip,prev,next};
   }
 
   function go(n){
@@ -11873,12 +11876,22 @@ const TOUR=(function(){
     head.setAttribute('points',`${b[0]},${b[1]} ${pt(s,s*.6)} ${pt(s,-s*.6)}`);
   }
 
+  function blink(el){
+    const a=els.also,r=vis(el)&&el.getBoundingClientRect();
+
+    a.hidden=!r||r.bottom<0||r.top>innerHeight||(!el.closest('.top')&&r.top<TOPH());
+    if(a.hidden)return;
+    if(a.textContent!==el.textContent)a.textContent=el.textContent;
+    Object.assign(a.style,{left:(r.left-3)+'px',top:(r.top-3)+'px',width:(r.width+6)+'px',height:(r.height+6)+'px'});
+  }
+
   function tick(){
     if(!on)return;
     raf=requestAnimationFrame(tick);
     const hide=blocked();els.root.hidden=hide;if(hide)return;
     navLock=Date.now()+300;const bar=q('#contentBar');if(bar)bar.classList.remove('navhide');
-    const [el,msg]=STEPS[i].at();
+    const [el,msg,extra]=STEPS[i].at();
+    blink(extra);
     if(msg!==shownText){els.text.textContent=msg;shownText=msg;}
     if(!el)return;
     if(el!==lastEl){
