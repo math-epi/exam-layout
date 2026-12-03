@@ -70,8 +70,8 @@ input.mono{font-family:var(--font-mono);font-size:13.5px}
 .layout{display:grid;grid-template-columns:var(--lw,minmax(380px,520px)) 1fr;gap:16px;padding:16px 20px 90px;align-items:start}
 @media(max-width:980px){.layout{grid-template-columns:1fr}}
 .left{display:flex;flex-direction:column;gap:12px;min-width:0}
-.right{position:sticky;top:calc(var(--toph,0px) + 12px);min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;height:calc(100dvh - var(--toph,0px) - 24px);overflow:hidden}
-@media(max-width:980px){.right{position:static;height:auto;min-height:70vh}}
+.rpane{position:sticky;top:calc(var(--toph,0px) + 12px);min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;height:calc(100dvh - var(--toph,0px) - 24px);overflow:hidden}
+@media(max-width:980px){.rpane{position:static;height:auto;min-height:70vh}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .card>summary,.card>.card-h{padding:10px 14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
 .card>summary::-webkit-details-marker{display:none}
@@ -751,7 +751,7 @@ html.dark .fx-float.hud.mini .fx-fh button.fx-expand{color:#C6F4FF;background:li
       <span class="hint">請按上方「本試卷題型」標籤，勾選要出的題型，勾選後這裡就會出現該題型的題目區。</span>
       <div style="margin-top:8px"><button type="button" class="btn small" id="addbarDemo">第一次使用？看示範試卷</button></div></div>
   </div>
-  <div class="right">
+  <div class="rpane">
     <div class="rzh" id="rzh" title="按住左右拖曳，調整左右兩邊的寬度（連按兩下還原）"></div>
     <div class="tabs" role="tablist" id="tabs"></div>
     <div class="out-tools" id="outTools"></div>
@@ -921,11 +921,13 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 11:50';
+const APP_BUILD='2026-12-03 12:10';
 const APP_LOG=[
   {v:'2.2',items:[
     '數學式編輯器（視覺輸入）的「次方」「下標」「上下標」改成跟 MathType 一樣：按下去會出現一個大框（底數）和右上角（或右下角）的小框，先填底數，按 Tab 或 → 再填次方、下標；若先選取了文字，選取的文字會直接當底數。',
-    '修正平板（iPad 等觸控裝置）使用數學式編輯器時，點進公式輸入框沒有出現鍵盤、無法輸入的問題。',
+    '修正平板（iPad 等觸控裝置）使用數學式編輯器時，點進公式輸入框沒有出現鍵盤、無法輸入的問題；平板預設叫出系統鍵盤（可打中文）。',
+    '數學式編輯器新增「數學鍵盤」開關：打開後顯示數學專用鍵盤（數字、符號、英文字母、希臘字母，沒有中文），適合平板快速點選。',
+    '修正右側預覽區的樣式名稱和 MathLive 數學鍵盤撞名，造成數學鍵盤被撐到整個畫面高。',
   ]},
   {v:'2.1',items:[
     '存檔新增 Word 檔（.docx）：可選學生版、簡答版、詳解版，或三個版本打包成 zip。數學式轉成 Word 的原生公式，可以直接修改；題目、選項、附圖、表格、答案卷與頁首頁尾都會帶進去。版面是近似版，精準版面請用 PDF。',
@@ -9781,6 +9783,22 @@ function mmSpaceAdds(mf,e){
   for(let i=mf.position+1;i<=mf.lastOffset;i++){const up=mf.getElementInfo(i);if(up&&up.depth<d)return /^\\(left|[lr](paren|brack|brace)|[({\[|])/.test(up.latex||'');}
   return false;
 }
+
+// © math.epi
+const mmVk=()=>{try{return localStorage.getItem('exam-mm-vk')==='on';}catch(e){return false;}};
+
+function mmVkShow(on){try{if(window.mathVirtualKeyboard){if(on)window.mathVirtualKeyboard.show();else window.mathVirtualKeyboard.hide();}}catch(e){}}
+
+function mmVkApply(){
+  if(!mlEl)return;
+  try{
+    const sk=mlEl.shadowRoot&&mlEl.shadowRoot.querySelector('.ML__keyboard-sink');
+    const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+    if(sk)sk.setAttribute('inputmode',(!mmVk()&&touch)?'text':'none');
+    else requestAnimationFrame(()=>{const k=mlEl&&mlEl.shadowRoot&&mlEl.shadowRoot.querySelector('.ML__keyboard-sink');if(k)k.setAttribute('inputmode',(!mmVk()&&touch)?'text':'none');});
+  }catch(e){}
+  mmVkShow(mmVk()&&mmBox&&!mmBox.hidden);
+}
 const mmSupAuto=()=>{try{return localStorage.getItem('exam-mm-supauto')==='on';}catch(e){return false;}};
 
 function mmBuildML(){
@@ -9800,12 +9818,8 @@ function mmBuildML(){
   wrap.prepend(mf);mlEl=mf;
 
   // © math.epi
-  try{
-    if(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0){
-      const fix=()=>{const sk=mf.shadowRoot&&mf.shadowRoot.querySelector('.ML__keyboard-sink');if(sk)sk.setAttribute('inputmode','text');return !!sk;};
-      if(!fix())requestAnimationFrame(fix);
-    }
-  }catch(e){}
+  mmVkApply();
+  mf.addEventListener('focusin',()=>{if(mmVk())mmVkShow(true);});
 
   try{mf.smartSuperscript=mmSupAuto();}catch(e){}
   try{mf.menuItems=[];}catch(e){}
@@ -10134,7 +10148,7 @@ function openMM(ta){
   if(!mlEl&&mlState!=='loading'){let pref='visual';try{pref=localStorage.getItem('exam-mm-mode')||'visual';}catch(e){}if(pref==='visual')mmSetMode('visual',true);}
 }
 
-function closeMM(){mmMenuClose();mmBox.hidden=true;$('#mmLaunch').hidden=false;wdPlace();}
+function closeMM(){mmVkShow(false);mmMenuClose();mmBox.hidden=true;$('#mmLaunch').hidden=false;wdPlace();}
 
 function initMM(){
   const style=document.createElement('style');
@@ -10317,9 +10331,12 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const supChk=h('input',{type:'checkbox',id:'mmSupAuto'});supChk.checked=mmSupAuto();
   supChk.addEventListener('change',()=>{try{localStorage.setItem('exam-mm-supauto',supChk.checked?'on':'off');}catch(e){}if(mlEl){try{mlEl.smartSuperscript=supChk.checked;}catch(e){}mlEl.focus();}});
   const supBox=h('label',{title:'打開後：次方的第一個字是數字時，打完那一個數字就自動回到原位置（例如打 x^2+1 不用按 →）。要打多位數或 2a+1 時，按 ← 回到上標。'},supChk,'數字次方自動跳出');
+  const vkChk=h('input',{type:'checkbox',id:'mmVkOn'});vkChk.checked=mmVk();
+  vkChk.addEventListener('change',()=>{try{localStorage.setItem('exam-mm-vk',vkChk.checked?'on':'off');}catch(e){}mmVkApply();if(mlEl)mlEl.focus();});
+  const vkBox=h('label',{title:'打開後會顯示數學鍵盤（數字、符號、英文字母、希臘字母，沒有中文），適合平板；要打中文時請關掉，改用系統鍵盤。'},vkChk,'數學鍵盤');
   const visWrap=h('div',{id:'mmVisWrap',hidden:true},
     h('div',{class:'mm-vc'},h('span',{class:'hint',title:'矩陣、聯立方程式增減列與欄'},'矩陣'),ctl('＋列','addRowAfter','在目前這一列下面加一列'),ctl('＋欄','addColumnAfter','在目前這一欄右邊加一欄'),ctl('−列','removeRow','刪除目前這一列'),ctl('−欄','removeColumn','刪除目前這一欄')),
-    h('div',{class:'mm-sup'},h('span',{},'空白鍵：加空白／跳出上下標'),supBox),
+    h('div',{class:'mm-sup'},h('span',{},'空白鍵：加空白／跳出上下標'),supBox,vkBox),
     h('div',{id:'mmLx',class:'mm-lx'}));
   const ed=h('div',{class:'mm-ed'},h('div',{class:'mm-edl'},'公式輸入框（不用打 $）'),modes,visWrap,draft,pv,er,h('div',{class:'mm-act'},ins,ins2,clr));
   mmBox=h('div',{id:'mm',class:'mm',hidden:true,role:'dialog','aria-label':'數學式編輯器'},hd,ed,h('div',{class:'mm-quick',role:'tablist','aria-label':'快速取用'}),h('div',{class:'mm-c'},h('span',{class:'mm-find'},search),mode),h('div',{class:'mm-tabs',role:'tablist'}),h('div',{class:'mm-grid'}),
