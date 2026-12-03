@@ -921,12 +921,13 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 12:10';
+const APP_BUILD='2026-12-03 13:00';
 const APP_LOG=[
   {v:'2.2',items:[
     '數學式編輯器（視覺輸入）的「次方」「下標」「上下標」改成跟 MathType 一樣：按下去會出現一個大框（底數）和右上角（或右下角）的小框，先填底數，按 Tab 或 → 再填次方、下標；若先選取了文字，選取的文字會直接當底數。',
     '修正平板（iPad 等觸控裝置）使用數學式編輯器時，點進公式輸入框沒有出現鍵盤、無法輸入的問題；平板預設叫出系統鍵盤（可打中文）。',
     '數學式編輯器新增「數學鍵盤」開關：打開後顯示數學專用鍵盤（數字、符號、英文字母、希臘字母，沒有中文），適合平板快速點選。',
+    '數學式編輯器（視覺輸入）新增「驗算」：計算、化簡、展開、小數值四個按鈕，例如 1/2＋1/3 → 5/6、(x＋1)³ 展開、√2 算成小數；有選取就只算選取的部分，結果可以插入或取代公式。結果僅供驗算參考。第一次使用要連網載入計算引擎。',
     '修正右側預覽區的樣式名稱和 MathLive 數學鍵盤撞名，造成數學鍵盤被撐到整個畫面高。',
   ]},
   {v:'2.1',items:[
@@ -9799,6 +9800,57 @@ function mmVkApply(){
   }catch(e){}
   mmVkShow(mmVk()&&mmBox&&!mmBox.hidden);
 }
+
+// © math.epi
+const CE_URL=window.__CE_URL||'https://cdn.jsdelivr.net/npm/@cortex-js/compute-engine@0.210.1/dist/esm-min/compute-engine.js';
+let ceP=null,ceInst=null,mmCalcRes='';
+
+function mmCeLoad(){
+  if(ceInst)return Promise.resolve(ceInst);
+  if(!ceP)ceP=import(CE_URL).then(M=>{ceInst=new M.ComputeEngine();return ceInst;}).catch(err=>{ceP=null;throw err;});
+  return ceP;
+}
+
+function mmCalcFmt(t){
+  t=String(t).replace(/\\,/g,'').replace(/\\!/g,'');
+  if(/^-?\d+\.\d+$/.test(t)){const n=parseFloat(t);if(isFinite(n))t=String(parseFloat(n.toPrecision(10)));}
+  return t;
+}
+
+async function mmCalc(kind){
+  const box=mmBox&&mmBox.querySelector('#mmCalcRes');if(!box||!mlEl)return;
+  const sel=!mlEl.selectionIsCollapsed;
+  let src=sel?mlEl.getValue(mlEl.selection,'latex'):mlEl.getValue('latex');
+  src=String(src||'').replace(/\\placeholder(\[[^\]]*\])?\{[^{}]*\}/g,'').replace(/\\(?:quad|qquad|;|:|,|!)/g,' ').trim();
+  mmCalcRes='';mmCalcShow();
+  if(!src){box.textContent='公式還是空的，請先輸入要驗算的式子。';box.className='mm-cres bad';return;}
+  box.textContent='驗算中…（第一次要載入計算引擎，需要連網）';box.className='mm-cres';
+  let ce;try{ce=await mmCeLoad();}catch(err){box.textContent='計算引擎載入失敗（需要連網）。';box.className='mm-cres bad';return;}
+  try{
+    const e=ce.parse(src);
+    if(!e.isValid||/\\error|\\mathrm\{Add\}/.test(e.latex)){box.textContent='這個式子無法驗算：請檢查是否打完整、括號是否成對。';box.className='mm-cres bad';return;}
+    let r;
+    if(kind==='simp')r=e.simplify();
+    else if(kind==='expand')r=ce.box(['Expand',e.json]).evaluate();
+    else if(kind==='num')r=e.N();
+    else r=e.evaluate();
+    const out=mmCalcFmt(r.latex);
+    const same=out.replace(/\s/g,'')===src.replace(/\\dfrac/g,'\\frac').replace(/\s/g,'');
+    mmCalcRes=out;
+    mmCalcShow(same?'（沒有可以再算、化簡的地方，結果和原式相同）':'',sel);
+  }catch(err){box.textContent='這個式子無法驗算：'+String(err&&err.message||err).slice(0,60);box.className='mm-cres bad';}
+}
+
+function mmCalcShow(note,sel){
+  const box=mmBox&&mmBox.querySelector('#mmCalcRes');if(!box)return;
+  if(!mmCalcRes){box.replaceChildren();box.className='mm-cres';return;}
+  const pv=h('span',{class:'mm-cpv'},mmCalcRes);
+  const ins=h('button',{type:'button',class:'btn small',title:'把結果放進公式輸入框游標處（有選取就取代選取的部分）',onmousedown:e=>e.preventDefault(),onclick:()=>{if(mlEl){mlEl.focus();mlEl.insert(mmCalcRes,{format:'latex',selectionMode:'after'});mmPrev();}}},sel?'取代選取':'插入結果');
+  const rep=h('button',{type:'button',class:'btn small',title:'整個公式換成這個結果',onmousedown:e=>e.preventDefault(),onclick:()=>{if(mlEl){mlEl.setValue(mmCalcRes);mlEl.focus();mmPrev();}}},'整式取代');
+  box.className='mm-cres ok';
+  box.replaceChildren(h('span',{class:'mm-clab'},'結果＝'),pv,ins,rep,h('span',{class:'mm-cnote'},(note||'')+' 僅供驗算參考，請自行再確認。'));
+  if(window.MathJax&&MathJax.tex2svg){try{pv.replaceChildren(MathJax.tex2svg(mmCalcRes,{display:false}));}catch(e){}}
+}
 const mmSupAuto=()=>{try{return localStorage.getItem('exam-mm-supauto')==='on';}catch(e){return false;}};
 
 function mmBuildML(){
@@ -10189,6 +10241,7 @@ function initMM(){
 .mm .mm-modes .btn[aria-pressed="true"]{background:var(--panel);color:var(--accent);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.16)}
 .mm #mmVisWrap math-field{min-height:76px;font-size:24px;padding:10px 12px;border:1.5px solid var(--accent);border-radius:10px;background:var(--panel);color:var(--ink);--caret-color:var(--accent);--selection-background-color:#2F5FB3;--selection-color:#fff;--contains-highlight-background-color:var(--soft);--placeholder-color:var(--accent);display:flex;align-items:center;justify-content:center}
 .mm textarea#mmDraft{border:1.5px solid var(--accent);font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:13.5px;padding:8px 10px}
+.mm-calc{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}.mm-cres{flex-basis:100%;font-size:12px;color:var(--muted)}.mm-cres:empty{display:none}.mm-cres.bad{color:var(--danger)}.mm-cres.ok{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:4px 8px;background:var(--soft);border-radius:7px;color:var(--ink)}.mm-cpv{font-size:14px}.mm-cnote{flex-basis:100%;font-size:10.5px;color:var(--muted)}
 .mm-lx{margin-top:6px;padding:5px 10px;background:var(--soft);border-radius:7px;font-size:11px}.mm-lx:empty{display:none}
 .mm-pv{background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .mm-act{gap:8px;margin-top:10px;flex-wrap:nowrap}
@@ -10334,9 +10387,14 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const vkChk=h('input',{type:'checkbox',id:'mmVkOn'});vkChk.checked=mmVk();
   vkChk.addEventListener('change',()=>{try{localStorage.setItem('exam-mm-vk',vkChk.checked?'on':'off');}catch(e){}mmVkApply();if(mlEl)mlEl.focus();});
   const vkBox=h('label',{title:'打開後會顯示數學鍵盤（數字、符號、英文字母、希臘字母，沒有中文），適合平板；要打中文時請關掉，改用系統鍵盤。'},vkChk,'數學鍵盤');
+  const calcBtn=(n,k,tip)=>h('button',{type:'button',class:'btn small',title:tip,onmousedown:e=>e.preventDefault(),onclick:()=>mmCalc(k)},n);
+  const calcRow=h('div',{class:'mm-calc'},h('span',{class:'hint',title:'有選取就只算選取的部分；結果僅供驗算參考'},'驗算'),
+    calcBtn('計算','eval','算出結果，例如 1/2＋1/3 → 5/6'),calcBtn('化簡','simp','化簡，例如 (x²−1)/(x−1) → x＋1'),calcBtn('展開','expand','展開，例如 (x＋1)³ → x³＋3x²＋3x＋1'),calcBtn('小數值','num','算成小數，例如 √2 → 1.414…'),
+    h('div',{id:'mmCalcRes',class:'mm-cres',role:'status','aria-live':'polite'}));
   const visWrap=h('div',{id:'mmVisWrap',hidden:true},
     h('div',{class:'mm-vc'},h('span',{class:'hint',title:'矩陣、聯立方程式增減列與欄'},'矩陣'),ctl('＋列','addRowAfter','在目前這一列下面加一列'),ctl('＋欄','addColumnAfter','在目前這一欄右邊加一欄'),ctl('−列','removeRow','刪除目前這一列'),ctl('−欄','removeColumn','刪除目前這一欄')),
     h('div',{class:'mm-sup'},h('span',{},'空白鍵：加空白／跳出上下標'),supBox,vkBox),
+    calcRow,
     h('div',{id:'mmLx',class:'mm-lx'}));
   const ed=h('div',{class:'mm-ed'},h('div',{class:'mm-edl'},'公式輸入框（不用打 $）'),modes,visWrap,draft,pv,er,h('div',{class:'mm-act'},ins,ins2,clr));
   mmBox=h('div',{id:'mm',class:'mm',hidden:true,role:'dialog','aria-label':'數學式編輯器'},hd,ed,h('div',{class:'mm-quick',role:'tablist','aria-label':'快速取用'}),h('div',{class:'mm-c'},h('span',{class:'mm-find'},search),mode),h('div',{class:'mm-tabs',role:'tablist'}),h('div',{class:'mm-grid'}),
