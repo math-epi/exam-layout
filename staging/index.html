@@ -960,10 +960,10 @@ const OFFLINE=true;
 
 // © math.epi
 const APP_VER='2.2';
-const APP_BUILD='2026-12-03 20:38';
+const APP_BUILD='2026-12-03 20:47';
 const APP_LOG=[
   {v:'2.2',items:[
-    '大題說明可以選擇印在標題括號內，或印在大題下方的長方形方框裡（「作答與配分」每個大題各自選），方框內可以分段、條列；說明欄改成獨立一整列，「提醒文字」視窗加上前往的按鈕。',
+    '大題說明可以選擇印在標題括號內，或印在大題下方的長方形方框裡（「作答與配分」每個大題各自選），方框內可以分段、條列；說明欄直接顯示粗體、底線、外框等格式，下方有格式按鈕；說明欄改成獨立一整列，「提醒文字」視窗加上前往的按鈕。',
     '新增「操作導覽」：第一次使用工作台時，用框線、步驟標籤和箭頭一步步指引出考卷的流程；可以隨時略過，之後按上方「操作導覽」重看。',
     '數學式編輯器（視覺輸入）的「次方」「下標」「上下標」改成跟 MathType 一樣：按下去會出現一個大框（底數）和右上角（或右下角）的小框，先填底數，按 Tab 或 → 再填次方、下標；若先選取了文字，選取的文字會直接當底數。',
     '修正平板（iPad 等觸控裝置）使用數學式編輯器時，點進公式輸入框沒有出現鍵盤、無法輸入的問題；平板預設叫出系統鍵盤（可打中文）。',
@@ -5147,6 +5147,8 @@ function renderTypePicker(){
       const desc=bindInput(sec,'desc',{type:'textarea',rows:2,id:'cfg_secdesc_'+sec.id,after:changed,placeholder:sec.type==='multi'?'留空＝依下方部分給分自動產生':'例如：答案若為分數，請化為最簡分數'});
       desc.classList.add('sdesc');
 
+      desc.dataset.fmt='1';desc._oneline=()=>!descBoxed(sec);
+
       desc.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!descBoxed(sec))e.preventDefault();});
       wrap.append(h('div',{class:'secset'},
         list.length>1?h('div',{class:'hint',style:'margin-bottom:2px'},`第 ${k+1} 個${typeLabel(t)}區塊`):null,
@@ -5154,7 +5156,7 @@ function renderTypePicker(){
         h('div',{class:'grid2'},
           field('題型名稱',bindInput(sec,'name',{type:'text',after:changed})),
           (()=>{const f=field(`每${ptsUnit(sec)}配分`,(()=>{const i=bindInput(sec,'pts',{id:'cfg_secpts_'+sec.id,type:'text',placeholder:'各題不同可留空',after:()=>{changed();updPartialUI();}});i.dataset.ascii='math';return i;})());f.dataset.unitlbl=sec.id;return f;})()),
-        field('大題說明',desc),
+        (()=>{const f=field('大題說明',desc);f.append(h('div',{class:'fmtbar'},...fmtButtons(desc)));return f;})(),
         isGsat()?null:descPosPicker(sec)));
     });
     if(list.length){wrap.style.cssText=tcStyle(t);wrap.prepend(h('div',{class:'cfgdetail-t'},typeLabel(t)));}
@@ -11005,7 +11007,7 @@ function richInit(ta){
   };
   rv.addEventListener('keydown',e=>{
     if(e.isComposing||R.comp)return;
-    if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(isTa&&!fmtEnter(ta))document.execCommand('insertLineBreak');return;}
+    if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(isTa&&!(ta._oneline&&ta._oneline())&&!fmtEnter(ta))document.execCommand('insertLineBreak');return;}
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='b'||e.key==='B'||e.key==='u'||e.key==='U')){
       e.preventDefault();richSyncSel(ta);
       ta.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,ctrlKey:e.ctrlKey,metaKey:e.metaKey,shiftKey:e.shiftKey,bubbles:true,cancelable:true}));return;
