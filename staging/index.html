@@ -985,10 +985,11 @@ const OFFLINE=true;
 const APP_VER='2.2';
 
 // © math.epi
-const FEATURES={fxTech:false,mmCalc:false};
-const APP_BUILD='2026-12-03 21:47';
+const FEATURES={fxTech:false,mmCalc:false,aiSol:true};
+const APP_BUILD='2026-12-03 21:58';
 const APP_LOG=[
   {v:'2.2',items:[
+    '每題的「詳解」欄新增「✨ AI 詳解」：複製指令到你自己的 AI（Claude、ChatGPT、Gemini），把回覆貼回來，預覽確認後填入；AI 的答案和你填的解答不一致時會提醒。',
     '左邊「考卷設定」區加上深藍外框，比較好找。',
     '「找回考卷」「看示範試卷」「操作導覽」「使用手冊」「⚙ 系統設定」收進上方工具列的「更多」。',
     '「用法說明」和「檢查提醒」改成上方工具列的按鈕，點了才浮出，不再占版面；填充題的空格提醒移到填充大題裡；還沒打任何題目的大題，只在「列印 / 存檔」時提醒。',
@@ -4936,7 +4937,23 @@ function qCard(s,q){
     const sumTxt=()=>'詳解（選填）'+(q.sol&&q.sol.trim()?'　✓ 已填':'');
     const dsum=h('summary',{class:'hint',style:'cursor:pointer'},sumTxt());
     const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.textContent=sumTxt();changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（Alt+M）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
-    const det=h('details',{class:'solbox'},dsum,h('div',{class:'card-b',style:'padding:8px 0 0'},field('詳解（輸出「詳解版」時，印在這題下方）',solTa)));
+
+    const aiPut=(el,v)=>{
+      if(el._tok&&el._tok.on)el._tok.commit();
+      el.value=v;
+      if(el._tok&&document.activeElement===el)el._tok.load();
+      if(el._rtv)rtRender(el);
+    };
+    const aiRow=FEATURES.aiSol?h('div',{class:'addrow'},h('button',{class:'btn small primary aisol-btn',type:'button',onclick:()=>openAiSol(s,q,(sol,ans)=>{
+      q.sol=sol;aiPut(solTa,sol);
+      if(ans&&!String(q.ans||'').trim()){
+        q.ans=ans;
+        const ai=card.querySelector('[data-warn="ans"]');if(ai)aiPut(ai,ans);
+      }
+      dsum.textContent=sumTxt();det.open=true;card.dispatchEvent(new Event('input'));
+      if(card._slot)card._slot();changed();
+    })},'✨ AI 詳解'),h('span',{class:'hint'},'請你自己的 AI 計算，貼回後確認再填入。')):null;
+    const det=h('details',{class:'solbox'},dsum,h('div',{class:'card-b',style:'padding:8px 0 0'},aiRow,field('詳解（輸出「詳解版」時，印在這題下方）',solTa)));
     if(q.sol&&q.sol.trim())det.open=true;
     b.append(det);
   }
@@ -8426,6 +8443,152 @@ function openPdfImport(fileName,texSrc){
     step('3. 把 AI 的回覆貼回來'),paste,err,
     h('div',{style:'display:flex;gap:8px;justify-content:flex-end;margin-top:12px'},bNo,bRead));
   ov.append(card);document.body.append(ov);
+}
+
+// © math.epi
+let AISOL_PASTE={};
+
+function aiSolGroup(s,q){
+  for(let i=s.qs.indexOf(q)-1;i>=0;i--)if(s.qs[i].kind==='group')return s.qs[i];
+  return null;
+}
+
+function aiSolFig(id,label,need){
+  if(id==null||id==='')return '';
+  const f=findFig(id);if(!f)return '';
+  if(f.kind==='table')return label+'（表格，LaTeX）：\n'+tableTex(f);
+  if(f.kind!=='image'&&String(f.body||'').trim())return label+'（TikZ 程式碼）：\n'+f.body.trim();
+  need.push(label);return label+'：見我另外上傳的圖片。';
+}
+
+function aiSolPrompt(s,q){
+  const need=[],body=[],g=s.type==='mixed'?aiSolGroup(s,q):null;
+  const kindName={single:'單選題（只有一個正確選項）',multi:'多選題（正確選項可能不只一個）',fill:'填充題',open:'非選擇題',calc:'計算證明題'}[q.kind];
+  const withAns=q.kind==='single'||q.kind==='multi'||q.kind==='fill';
+  if(g){body.push('【題組共同敘述】\n'+g.stem);const t=aiSolFig(g.figId,'題組附圖',need);if(t)body.push(t);}
+  body.push('【題目】\n'+q.stem);
+  const ft=aiSolFig(q.figId,'附圖',need);if(ft)body.push(ft);
+  if(q.kind==='single'||q.kind==='multi'){
+    body.push('【選項】\n'+q.opts.map((o,i)=>{const t=aiSolFig(optFigsGet(q,i),'選項 '+(i+1)+' 的附圖',need);return '('+(i+1)+') '+o+(t?'\n'+t:'');}).join('\n'));
+  }
+  const ansRule=q.kind==='single'||q.kind==='multi'?'【答案】後面只寫正確選項的編號，多個用半形逗號隔開，例如：2,5\n'
+    :q.kind==='fill'?'【答案】後面只寫答案本身，不加 $（例如 \\dfrac{-56}{7}、\\sqrt{27}、(3,2)）；有多個空格時用全形分號「；」隔開。\n':'';
+  const text=`你是台灣高中數學老師。請解下面這一題${kindName}，並寫出給高中生看的詳解。
+
+【要求】
+1. 用繁體中文和台灣高中的用語，只用高中範圍的方法。
+2. 先自己仔細計算並驗算。題目有錯、條件不足或沒有正確選項時，請在詳解開頭用「【請核對】」說明，不要硬湊答案。
+3. 步驟清楚、簡潔，分行書寫；條列用 (1)、(2)。
+4. 數學式一律用 $…$ 包起來（分數用 \\dfrac，線段用 \\overline{AB}，向量用 \\overrightarrow{AB}），中文不要放進 $…$ 裡。不要用表格、圖片、Markdown 標題或粗體。
+5. 題目裡的 \\blank 代表要填答案的空格。
+
+【回覆格式】整份回覆放在一個程式碼區塊裡，照下面的樣子：
+\`\`\`
+${withAns?'【答案】（填最後答案）\n':''}【詳解】
+（詳解內容）
+\`\`\`
+${ansRule}
+${body.join('\n\n')}`;
+  return {text,need};
+}
+
+function aiSolParse(reply){
+  let t=pdfCleanReply(String(reply)).trim(),ans='';
+  const a=/^[ \t>*#]*【答案】[ \t*]*[:：]?[ \t]*(.*)$/m.exec(t);
+  const k=/^[ \t>*#]*【詳解】[ \t*]*[:：]?[ \t]*/m.exec(t);
+  if(a)ans=a[1].trim();
+  if(k)t=t.slice(k.index+k[0].length);
+  else if(a)t=t.slice(a.index+a[0].length);
+  t=t.replace(/^[ \t]*#{1,6}[ \t]+/gm,'').replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/^[ \t]*[-*][ \t]+(?=[^\d\s])/gm,'・').replace(/\\\(([\s\S]*?)\\\)/g,(m,x)=>'$'+x.trim()+'$');
+  return {ans,sol:texSolConvert(t.trim())};
+}
+
+function aiSolChoice(a,n){
+  const set=new Set();
+  for(const c of String(a).toUpperCase().replace(/[０-９Ａ-Ｚ]/g,x=>String.fromCharCode(x.charCodeAt(0)-65248))){
+    const v=/[1-9]/.test(c)?+c:/[A-I]/.test(c)?c.charCodeAt(0)-64:0;
+    if(v&&v<=n)set.add(v);
+  }
+  return [...set].sort((x,y)=>x-y).join(',');
+}
+
+function aiSolFillKey(a){
+  return String(a).replace(/\$/g,'').replace(/\\left|\\right|\\,|\;|\s+/g,'').replace(/\\[dt]frac/g,'\\frac').replace(/[−－]/g,'-').replace(/;/g,'；').replace(/，/g,',')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,'$1/$2').replace(/\\sqrt\{(\w)\}/g,'\\sqrt$1').replace(/^(-?)\((-?\w+)\)\//,'$1$2/');
+}
+
+function openAiSol(s,q,apply){
+  if(document.getElementById('aiSolDlg'))return;
+  if(!String(q.stem||'').trim()){toast('請先打好題目，再用 AI 詳解。');return;}
+  const {text,need}=aiSolPrompt(s,q);
+  const choice=q.kind==='single'||q.kind==='multi',withAns=choice||q.kind==='fill';
+  const ov=h('div',{id:'aiSolDlg',style:'position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px'});
+  const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
+  const onKey=e=>{if(e.key==='Escape')close();};document.addEventListener('keydown',onKey);
+  const promptBox=h('textarea',{readonly:'',rows:7,spellcheck:'false','aria-label':'給 AI 的指令'});promptBox.value=text;
+  const copied=h('span',{class:'hint',role:'status',style:'margin-left:8px'});
+  const bCopy=h('button',{class:'btn primary',type:'button',id:'aiSolCopy'},'複製指令（含題目）');
+  const det=h('details',{style:'margin-top:6px'},h('summary',{class:'hint',style:'cursor:pointer'},'查看要複製的內容'),promptBox);
+  bCopy.addEventListener('click',async()=>{
+    let ok=false;
+    try{await navigator.clipboard.writeText(text);ok=true;}
+    catch(e){det.open=true;promptBox.select();try{ok=document.execCommand('copy');}catch(_){}}
+    copied.textContent=ok?'已複製':'沒有複製成功，請在下面全選後自行複製。';
+  });
+  const paste=h('textarea',{rows:6,id:'aiSolPaste',spellcheck:'false',placeholder:'把 AI 回覆的內容貼在這裡（建議按回覆裡程式碼區塊的「複製」鈕，數學式才不會亂掉）','aria-label':'AI 的回覆'});
+  paste.value=AISOL_PASTE[q.id]||'';
+  const result=h('div',{id:'aiSolResult',hidden:true});
+  const bOk=h('button',{class:'btn primary',type:'button',id:'aiSolOk'},'填入詳解'),bNo=h('button',{class:'btn',type:'button'},'關閉');
+  bNo.addEventListener('click',close);bOk.disabled=true;
+  const hadSol=!!String(q.sol||'').trim();
+  let mode='replace',fillAns=true,cur=null,timer=0;
+  const radio=(v,label)=>{const r=h('input',{type:'radio',name:'aiSolMode',value:v});r.checked=mode===v;r.addEventListener('change',()=>{mode=v;});return h('label',{class:'chk'},r,label);};
+  const show=()=>{
+    cur=paste.value.trim()?aiSolParse(paste.value):null;
+    bOk.disabled=!(cur&&cur.sol);
+    result.hidden=!cur;result.replaceChildren();
+    if(!cur)return;
+    const note=(msg,bad)=>h('div',{class:bad?'aisol-warn':'hint',style:bad?'margin:6px 0;padding:8px 10px;background:var(--b-fff4e0);border:1px solid var(--l-e8cf8a);border-radius:8px;font-size:13.5px':'margin:6px 0'},msg);
+    if(withAns){
+      const ai=choice?aiSolChoice(cur.ans,q.opts.length):cur.ans.replace(/\$/g,'').replace(/;/g,'；').trim();
+      const mine=String(q.ans||'').trim();
+      cur.fill='';
+      if(!ai)result.append(note('回覆裡沒有讀到【答案】，只會填入詳解；請自己確認答案。',true));
+      else if(!mine){
+        const cb=h('input',{type:'checkbox',id:'aiSolFillAns'});cb.checked=fillAns;cb.addEventListener('change',()=>{fillAns=cb.checked;});
+        cur.fill=ai;result.append(h('label',{class:'chk',style:'margin:6px 0;flex-wrap:wrap'},cb,'解答欄目前空白，同時填入 AI 的答案：',h('b',{style:'font-family:var(--font-mono)'},ai)));
+      }else if(choice?aiSolChoice(mine,q.opts.length)===ai:aiSolFillKey(mine)===aiSolFillKey(ai))result.append(note('✓ AI 的答案與你填的解答相同（'+ai+'）。過程仍請核對。'));
+      else result.append(note('⚠ 答案不一致：你填的是「'+mine+'」，AI 算的是「'+ai+'」。請核對題目與兩邊的答案；解答欄不會被改動。'+(choice?'':'（寫法不同但數值相等時也會出現這個提醒。）'),true));
+    }
+    if(/【請核對】/.test(cur.sol))result.append(note('⚠ AI 在詳解裡標了【請核對】，請先看它寫的原因。',true));
+    if(cur.sol&&!/[$]/.test(cur.sol))result.append(note('回覆裡沒有看到 $…$ 數學式。如果下面的算式亂掉，請回 AI 用程式碼區塊的「複製」鈕重新複製。',true));
+    const pv=h('div',{class:'psol lightzone',id:'aiSolPv',style:'background:#fff;color:#111;max-height:34vh;overflow:auto'});
+    pv.innerHTML=solHtml(cur.sol,q);
+    result.append(h('div',{class:'hint'},'預覽'),pv);typeset(pv);
+    if(hadSol)result.append(h('div',{style:'display:flex;gap:14px;flex-wrap:wrap;margin-top:8px'},h('span',{class:'hint'},'這題原本已有詳解：'),radio('replace','用新的取代'),radio('append','接在原本後面')));
+  };
+  paste.addEventListener('input',()=>{AISOL_PASTE[q.id]=paste.value;bOk.disabled=true;clearTimeout(timer);timer=setTimeout(show,300);});
+  bOk.addEventListener('click',()=>{
+    if(!cur||!cur.sol)return;
+    const sol=hadSol&&mode==='append'?String(q.sol).replace(/\s+$/,'')+'\n\n'+cur.sol:cur.sol;
+    apply(sol,cur.fill&&fillAns?cur.fill:'');
+    delete AISOL_PASTE[q.id];close();
+    toast('已填入詳解，請再核對一次。要退回可按「上一步」。');
+  });
+  const ai=(name,url)=>h('a',{href:url,target:'_blank',rel:'noopener noreferrer'},name);
+  const step=t=>h('div',{style:'font-weight:700;margin:14px 0 6px'},t);
+  const card=h('div',{style:'background:var(--b-ffffff);border-radius:12px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:16px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)'},
+    h('div',{style:'font-weight:700;font-size:16px;margin-bottom:4px'},'AI 詳解（使用你自己的 AI）'),
+    h('div',{style:'margin-top:6px;padding:8px 10px;background:var(--b-fff4e0);border-radius:8px;font-size:13px'},
+      h('b',{},'使用前請注意：'),'題目會傳到你選的 AI 服務，尚未施測的試題請先確認可以上傳。AI 可能算錯，填入前請自己核對。'),
+    need.length?h('div',{id:'aiSolNeed',style:'margin-top:8px;font-size:13.5px'},h('b',{},'⚠ 這題有圖片（'+need.join('、')+'）：'),'請在 AI 對話裡一起上傳圖片。'):null,
+    step('1. 複製指令'),h('div',{},bCopy,copied),det,
+    step('2. 開啟 AI，貼上後送出'),
+    h('div',{},ai('Claude','https://claude.ai/'),'　',ai('ChatGPT','https://chatgpt.com/'),'　',ai('Gemini','https://gemini.google.com/'),h('span',{class:'hint',style:'margin-left:8px'},'擇一即可')),
+    step('3. 把 AI 的回覆貼回來，確認後填入'),paste,result,
+    h('div',{style:'display:flex;gap:8px;justify-content:flex-end;margin-top:12px'},bNo,bOk));
+  ov.append(card);document.body.append(ov);
+  if(paste.value)show();
 }
 
 async function texImportFiles(fileList){
