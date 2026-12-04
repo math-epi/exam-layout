@@ -990,13 +990,14 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-05 00:15';
+const APP_BUILD='2026-12-05 06:35';
 const APP_LOG=[
   {v:'2.4',items:[
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
     '半箭頭的長度會隨字母長短伸縮：數學式編輯器、右邊預覽、專注出題預覽與網頁列印都一樣。',
     '修正：打點名 AA、EE、RR 等大寫字母不再自動變成 ∀、∃、ℝ；空框不再引出翻譯外掛圖示；Safari 按 Option+M 不再多打出 m。',
-    '修正：Safari 裡題目欄用方向鍵經過數學式時，游標不再跳到行首。'
+    '修正：Safari 裡題目欄用方向鍵經過數學式時，游標不再跳到行首。',
+    '修正：輸入法按 Enter 確定選字時，不再順便換行或送出。'
   ]},
   {v:'2.3',items:[
     '手繪圖轉向量圖：轉換頁的返回與「送回」會回到你出發的工作台；圖產生後直接顯示修改要求欄。',
@@ -10370,6 +10371,20 @@ window.addEventListener('compositionend',()=>mmAltMEnd(),true);
   const ch=e.data!=null?e.data:e.key;
   if(ch==='m'||ch==='M'||ch==='µ'){e.preventDefault();e.stopImmediatePropagation();}
 },true));
+
+let imeJustEnded=false,imeTimer=0;
+
+function imeDone(){imeJustEnded=false;clearTimeout(imeTimer);}
+window.addEventListener('compositionend',()=>{imeDone();imeJustEnded=true;imeTimer=setTimeout(imeDone,500);},true);
+['keyup','mousedown','touchstart','compositionstart'].forEach(type=>window.addEventListener(type,imeDone,true));
+window.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'){imeDone();return;}
+  if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!(e.keyCode===229||imeJustEnded))return;
+  e.preventDefault();e.stopImmediatePropagation();
+},true);
+window.addEventListener('beforeinput',e=>{
+  if(imeJustEnded&&(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'))e.preventDefault();
+},true);
 document.addEventListener('keydown',e=>{
   if(mmBox&&!mmBox.hidden&&mmBox.contains(e.target)){
     if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();mmCommit(true);}
