@@ -4,6 +4,7 @@
 .box{border:1px solid #888;border-radius:6px;padding:8px;min-height:70px;width:100%;box-sizing:border-box;font:inherit;white-space:pre-wrap}
 button{font:inherit;padding:6px 14px;margin:8px 8px 8px 0}pre{background:#f3f3f3;color:#111;padding:8px;font:12px/1.5 ui-monospace,Menlo,monospace;overflow:auto;max-height:50vh}</style></head><body>
 <h2>按鍵記錄（除錯用）</h2>
+<p id="br" style="font-size:20px;font-weight:700"></p>
 <p>只記錄這一頁的按鍵，不會上傳。請在下面的框裡操作，做完按「複製記錄」，貼回對話。</p>
 <ol><li>注音輸入法：先打「中文」並確定，再按一次 ⌥＋M。複製記錄後按「清除」。</li>
 <li>自然輸入法：打一段中文，按 Enter 送出一次。複製記錄。</li></ol>
@@ -13,6 +14,11 @@ button{font:inherit;padding:6px 14px;margin:8px 8px 8px 0}pre{background:#f3f3f3
 <script>
 const ed=document.getElementById('ed'),out=document.getElementById('out');
 let log=[],t0=0;
+const ua=navigator.userAgent,isSafari=/Safari\//.test(ua)&&!/Chrome|Chromium|CriOS|Edg|FxiOS/.test(ua);
+document.getElementById('br').textContent=isSafari?'目前瀏覽器：Safari ✓':'目前瀏覽器不是 Safari，請改用 Safari 打開這一頁';
+/* 和工作台一樣攔下 Option+M */
+let blocked='';
+window.addEventListener('keydown',e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyM'){e.preventDefault();blocked=' [已攔截]';}},true);
 const q=x=>x===undefined?'':JSON.stringify(x);
 function add(line){log.push(line);out.textContent=log.join('\n');out.scrollTop=out.scrollHeight;}
 ['keydown','keypress','keyup','beforeinput','input','compositionstart','compositionupdate','compositionend'].forEach(type=>ed.addEventListener(type,e=>{
@@ -20,11 +26,11 @@ function add(line){log.push(line);out.textContent=log.join('\n');out.scrollTop=o
   let s=Math.round(now-t0)+' '+type;
   if(type.startsWith('key'))s+=' key='+q(e.key)+' code='+e.code+' kc='+e.keyCode+(e.altKey?' alt':'')+(e.isComposing?' composing':'');
   else{if(e.inputType)s+=' '+e.inputType;if(e.data!==undefined)s+=' data='+q(e.data);if(e.isComposing)s+=' composing';}
-  add(s+' | 框='+q(ed.innerText));
+  add(s+blocked+' | 框='+q(ed.innerText));blocked='';
 }));
 document.getElementById('clear').onclick=()=>{log=[];t0=0;out.textContent='';ed.textContent='';ed.focus();};
 document.getElementById('copy').onclick=async e=>{
-  const text=navigator.userAgent+'\n'+log.join('\n');
+  const text=ua+'\n'+log.join('\n');
   try{await navigator.clipboard.writeText(text);e.target.textContent='已複製';}
   catch(err){out.textContent=text;getSelection().selectAllChildren(out);e.target.textContent='請按 ⌘C';}
   setTimeout(()=>e.target.textContent='複製記錄',1500);
