@@ -990,12 +990,13 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-04 23:55';
+const APP_BUILD='2026-12-05 00:15';
 const APP_LOG=[
   {v:'2.4',items:[
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
     '半箭頭的長度會隨字母長短伸縮：數學式編輯器、右邊預覽、專注出題預覽與網頁列印都一樣。',
-    '修正：打點名 AA、EE、RR 等大寫字母不再自動變成 ∀、∃、ℝ；空框不再引出翻譯外掛圖示；Safari 按 Option+M 不再多打出 m。'
+    '修正：打點名 AA、EE、RR 等大寫字母不再自動變成 ∀、∃、ℝ；空框不再引出翻譯外掛圖示；Safari 按 Option+M 不再多打出 m。',
+    '修正：Safari 裡題目欄用方向鍵經過數學式時，游標不再跳到行首。'
   ]},
   {v:'2.3',items:[
     '手繪圖轉向量圖：轉換頁的返回與「送回」會回到你出發的工作台；圖產生後直接顯示修改要求欄。',
@@ -11513,13 +11514,14 @@ function richBuild(ta){
       else{const f=h('span',{class:'rtf '+FMT_CLS[g.cmd],'data-cmd':g.cmd});const k=build(g.kids);f.append(...(k.length?k:[document.createTextNode(ZW)]));ns.push(f);}
     });
 
-    const res=[];
+    const res=[],isBR=n=>!!(n&&n.nodeName==='BR');
     ns.forEach((n,i)=>{
       const prev=ns[i-1];
-      if((isC(n)||isF(n))&&(i===0||isC(prev)||isF(prev)))if(!(i&&isF(prev)))res.push(document.createTextNode(ZW));
+      if((isC(n)||isF(n))&&(i===0||isC(prev)||isF(prev)||(isC(n)&&isBR(prev))))if(!(i&&isF(prev)))res.push(document.createTextNode(ZW));
       res.push(n);
       const nx=ns[i+1];
       if(isF(n)&&(!nx||nx.nodeName==='BR'||isC(nx)||isF(nx)))res.push(document.createTextNode(ZW));
+      else if(isC(n)&&isBR(nx))res.push(document.createTextNode(ZW));
     });
     if(isC(ns[ns.length-1]))res.push(document.createTextNode(ZW));
     return res;
