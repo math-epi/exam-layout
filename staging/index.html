@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <script>try{localStorage.removeItem('MathJax-Menu-Settings');}catch(e){}
-window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\rightharpoonup}{#1}',1],mmvv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1]}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'},svg:{fontCache:'none'},options:{enableMenu:false,skipHtmlTags:['script','noscript','style','textarea','pre','input']},startup:{typeset:false}};</script>
+window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1]}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'},svg:{fontCache:'none'},options:{enableMenu:false,skipHtmlTags:['script','noscript','style','textarea','pre','input']},startup:{typeset:false}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg-nofont.js" onload="window.__mjReady&&window.__mjReady()"></script>
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
@@ -990,11 +990,11 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-04 17:00';
+const APP_BUILD='2026-12-04 17:05';
 const APP_LOG=[
   {v:'2.4',items:[
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
-    '數學式編輯器裡的半箭頭長度會隨字母長短伸縮。'
+    '半箭頭的長度會隨字母長短伸縮：數學式編輯器、右邊預覽、專注出題預覽與網頁列印都一樣。'
   ]},
   {v:'2.3',items:[
     '手繪圖轉向量圖：轉換頁的返回與「送回」會回到你出發的工作台；圖產生後直接顯示修改要求欄。',
@@ -10309,15 +10309,12 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('focusin',e=>{const t=(e.target&&e.target._rteTa)||e.target;if(isTarget(t))lastTa=t;});
 
-// © math.epi
-function mmTex(s){return s.replace(/\\vv(?![A-Za-z])/g,'\\mmvv');}
-
 function mmShow(it){
-  if(it.show)return mmTex(it.show);
+  if(it.show)return it.show;
   if(/^\\text\{/.test(it.t))return '\\text{文字}';
   let s=it.t.replace(/§/g,'\\square').replace(/\{\}/g,'{\\square}').replace(/\n/g,' ');
   if(/^[\^_]/.test(s))s='\\square'+s;
-  return mmTex(s);
+  return s;
 }
 let mmEdit=null;
 
@@ -10515,9 +10512,8 @@ function mmPrev(){
   };
   const fail=err=>{if(seq!==mmPrevSeq)return;pv.textContent=v;er.hidden=false;er.textContent='⚠ 無法排版這個公式：'+String(err&&err.message||err).slice(0,80);};
   try{
-    const tx=mmTex(v);
-    if(MathJax.tex2svgPromise)MathJax.tex2svgPromise(tx,{display:true}).then(done).catch(fail);
-    else done(MathJax.tex2svg(tx,{display:true}));
+    if(MathJax.tex2svgPromise)MathJax.tex2svgPromise(v,{display:true}).then(done).catch(fail);
+    else done(MathJax.tex2svg(v,{display:true}));
   }catch(err){fail(err);}
 }
 var mmPrevSeq=0;
