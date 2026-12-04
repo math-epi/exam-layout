@@ -990,7 +990,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-04 23:45';
+const APP_BUILD='2026-12-04 23:55';
 const APP_LOG=[
   {v:'2.4',items:[
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
@@ -10299,34 +10299,73 @@ document.addEventListener('keydown',e=>{
 // © math.epi
 let mmAltM=null;
 
+function mmAltSnap(){
+  const a0=document.activeElement,a=(a0&&a0._rteTa)||a0,isField=!!isTarget(a);
+  const g={field:isField?a:null,text:isField?a.value:'',from:isField?a.selectionStart:0,to:isField?a.selectionEnd:0,draft:null,sel:null,used:false,timers:[]};
+  if(mmBox&&!mmBox.hidden)mmAltKeep(g);
+  return g;
+}
+
+function mmAltKeep(g){
+  g.draft=mmRaw();
+  g.sel=mlMode==='visual'&&mlEl?mlEl.selection:null;
+}
+
+function mmRaw(){
+  if(mlMode==='visual'&&mlEl)return mlEl.getValue('latex');
+  const d=mmDraftEl();return d?d.value:'';
+}
+
+function mmStrayM(now,old){
+  const core=x=>x.replace(/\\placeholder(\[[^\]]*\])?\{\}/g,'').replace(/\\(begin|end)\{[^{}]*\}/g,'').replace(/\\[a-zA-Z]+|\\.|[{}\s^_]/g,'');
+  const n=core(now),o=core(old);
+  if(n.length!==o.length+1)return false;
+  for(let i=0;i<n.length;i++)if('mMµ'.includes(n[i])&&n.slice(0,i)+n.slice(i+1)===o)return true;
+  return false;
+}
+
+function mmAltClean(g){
+  const f=g.field;
+  if(f&&f.value!==g.text){
+    const v=f.value,head=g.text.slice(0,g.from),tail=g.text.slice(g.to);
+    if(v.length===head.length+tail.length+1&&v.startsWith(head)&&v.endsWith(tail)&&'mMµ'.includes(v[head.length])){
+      f.value=g.text;f.setSelectionRange(g.from,g.to);f.dispatchEvent(new Event('input',{bubbles:true}));
+      if(f._rtv)rtRender(f);
+    }
+  }
+  if(g.draft!==null&&mmRaw()!==g.draft&&mmStrayM(mmRaw(),g.draft)){
+    if(mlMode==='visual'&&mlEl){
+      mlEl.blur();
+      mlEl.setValue(g.draft,{silenceNotifications:true});mlEl.focus();
+      if(g.sel)mlEl.selection=g.sel;
+    }else{const d=mmDraftEl();if(d)d.value=g.draft;}
+    mmPrev();
+  }
+}
+
 function mmAltMEnd(){
-  const g=mmAltM;if(!g)return;
-  clearTimeout(g.timer);
-  g.timer=setTimeout(()=>{
-    if(mmAltM!==g)return;mmAltM=null;
-    const stray=(now,old)=>{
-      if(now.length!==old.length+1)return -1;
-      let i=0;while(i<old.length&&now[i]===old[i])i++;
-      return 'mMµ'.includes(now[i])&&now.slice(i+1)===old.slice(i)?i:-1;
-    };
-    if(g.field&&stray(g.field.value,g.text)>=0){const i=stray(g.field.value,g.text);g.field.setRangeText('',i,i+1,'end');g.field.dispatchEvent(new Event('input',{bubbles:true}));}
-    if(g.draft!==null&&stray(mmGet(),g.draft)>=0){mmSetVal(g.draft);mmPrev();}
-  },60);
+  const g=mmAltM;if(!g||!g.used)return;
+  g.timers.forEach(clearTimeout);
+  g.timers=[setTimeout(()=>mmAltClean(g),60),setTimeout(()=>{mmAltClean(g);if(mmAltM===g)mmAltM=null;},400)];
 }
 window.addEventListener('keydown',e=>{
-  if(!(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyM'))return;
+  if(e.key==='Alt'){if(!e.repeat&&!mkDlg)mmAltM=mmAltSnap();return;}
+  if(!(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyM')){
+
+    if(mmAltM){mmAltM.timers.forEach(clearTimeout);mmAltM=null;}
+    return;
+  }
   if(mkDlg)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(!mmBox||e.repeat)return;
+  const g=mmAltM||(mmAltM=mmAltSnap());g.used=true;
   const a0=document.activeElement,a=(a0&&a0._rteTa)||a0,isField=isTarget(a);
-  if(mmAltM)clearTimeout(mmAltM.timer);
-  mmAltM={field:isField?a:null,text:isField?a.value:'',draft:mmBox.hidden?null:mmGet(),timer:0};
-  if(mmBox.hidden){openMM(isField?a:null);mmAltM.draft=mmGet();}else mmFocus();
-  const g=mmAltM;g.timer=setTimeout(mmAltMEnd,800);
+  if(mmBox.hidden){openMM(isField?a:null);mmAltKeep(g);}else mmFocus();
 },true);
-window.addEventListener('keyup',e=>{if(mmAltM&&(e.code==='KeyM'||e.key==='Alt'))mmAltMEnd();},true);
+window.addEventListener('keyup',e=>{if(e.code==='KeyM'||e.key==='Alt')mmAltMEnd();},true);
+window.addEventListener('compositionend',()=>mmAltMEnd(),true);
 ['keypress','beforeinput','textInput'].forEach(type=>window.addEventListener(type,e=>{
-  if(!mmAltM)return;
+  if(!mmAltM||!mmAltM.used)return;
   const ch=e.data!=null?e.data:e.key;
   if(ch==='m'||ch==='M'||ch==='µ'){e.preventDefault();e.stopImmediatePropagation();}
 },true));
