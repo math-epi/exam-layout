@@ -986,12 +986,15 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.2';
+const APP_VER='2.3';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-04 06:23';
+const APP_BUILD='2026-12-04 09:52';
 const APP_LOG=[
+  {v:'2.3',items:[
+    '手繪圖轉向量圖：轉換頁的返回與「送回」會回到你出發的工作台；圖產生後直接顯示修改要求欄。'
+  ]},
   {v:'2.2',items:[
     '可以用 Google 雲端硬碟開啟和儲存考卷檔：上方「開啟舊檔」選「Google 雲端硬碟」，儲存用「列印 / 存檔」裡的「存到 Google 雲端硬碟」；開過或存過的檔可以直接更新原檔。只授權本工具存的檔和你自己點選的檔。',
     '每題的「詳解」欄新增「✨ AI 詳解」：複製指令到你自己的 AI（Claude、ChatGPT、Gemini），把回覆貼回來，預覽確認後填入；AI 的答案和你填的解答不一致時會提醒。',
@@ -1148,7 +1151,7 @@ const SECRET_NOTE='本檔含答案與詳解，請勿提供給學生。';
 function projectFile(indent){const st=JSON.parse(projectJson());delete st['注意'];return JSON.stringify(Object.assign({'注意':SECRET_NOTE},st),null,indent);}
 
 const CAN_COMPILE=true;
-const AI_FIG_URL='https://claude.ai/artifact/56eVkXvhqNSSEhcP3tvxmn#fig-convert';
+const AI_FIG_URL='https://claude.ai/artifact/56eVkXvhqNSSEhcP3tvxmn#fig-convert'+(/\/staging(\/|$)/.test(location.pathname)?'-test':'');
 
 function typeset(el){
   mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>MathJax.typesetPromise([el]));}).catch(()=>{}).then(()=>{try{flexLines(el);}catch(e){}try{fixOpts(el);}catch(e){}try{fitQuizTitle(el);fitLineBlanks(el);}catch(e){}try{placeFigs(el);}catch(e){}});
