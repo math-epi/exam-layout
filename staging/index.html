@@ -346,11 +346,12 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .paper .dgfig.sel,.paper .figsel{outline:2px solid #2F6FDE!important}
 .dgh{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border-radius:50%;background:#2F6FDE;border:2px solid #fff;cursor:nwse-resize;touch-action:none;z-index:3}.dgh.l{right:auto;left:-7px;cursor:nesw-resize}
 .dgghost{position:fixed;pointer-events:none;opacity:.55;z-index:4000;overflow:hidden;background:#fff}.dgghost img,.dgghost svg{width:100%!important;height:auto!important;max-width:100%}
+.dgguide{position:fixed;pointer-events:none;z-index:4002}
 .dgdrop{position:fixed;pointer-events:none;z-index:3999;border:2px dashed #2F6FDE;background:rgba(47,111,222,.12)}
 .dgbr{display:flex;gap:4px;align-items:center}
 .dgbar{position:fixed;z-index:4001;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:4px 6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:13px;white-space:nowrap}
 .dgbar button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:2px 8px;cursor:pointer}.dgbar button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-@media print{.dgbar,.dgh{display:none!important}}
+@media print{.dgbar,.dgh,.dgguide{display:none!important}}
 #sampleDlg{position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
 .sm-box{background:var(--b-ffffff);border-radius:12px;max-width:940px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .sm-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}.sm-title{font-weight:700;font-size:16px}.sm-head .btn{flex:none}
@@ -1006,11 +1007,11 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 07:37';
+const APP_BUILD='2026-12-06 07:39';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
-    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖。圖號也可以改成「圖一、圖二」。',
+    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖。自由擺放時，對齊其他圖或間距相等會出現紅色對齊線並吸附。圖號也可以改成「圖一、圖二」。',
     '一題可以放兩張以上的圖或表格：到該題的「附圖／表格」繼續加。可選左右並排（題目下方或旁邊）或上下疊，自動標「圖(一)、圖(二)」（表格標「表(一)」），也可以關掉。',
     '一般卡考卷也能套印標準答案卡：「列印 / 存檔」→「標準答案卡（一般卡）」，選擇題依解答畫記 A～E（只適合銘圃資訊 MPP9308S23A 的卡）。',
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
@@ -6568,6 +6569,34 @@ function dgTarget(host,a,gx,gy){
   let bx=dgClamp(x,0,1-w);if(Math.abs(bx-(1-w)/2)<0.015)bx=(1-w)/2;
   return {m:'b',line:best.line,x:dgR(bx),y:0,top:best.y};
 }
+
+const DG_SNAP=7;
+function dgGuidesOff(){document.querySelectorAll('.dgguide').forEach(e=>e.remove());}
+function dgSnap(host,d,gx,gy){
+  dgGuidesOff();
+  const g=dgGeom(host),self=host.querySelector(`.dgfig[data-fig="${d.id}"]`);
+  const w=d.a.w*g.W,hh=self?self.getBoundingClientRect().height:d.r.height;
+  const others=[...host.querySelectorAll('.dgfig,.dgm')].filter(e=>!(self&&self.contains(e))&&e.offsetWidth).map(e=>{const r=e.getBoundingClientRect();return {l:r.left-g.r.left,r:r.right-g.r.left,t:r.top-g.r.top,b:r.bottom-g.r.top};});
+  const xs=[{v:(g.W-w)/2,at:g.W/2}],ys=[];
+  others.forEach(o=>{
+    const cx=(o.l+o.r)/2,cy=(o.t+o.b)/2;
+    xs.push({v:o.l,at:o.l,o},{v:o.r-w,at:o.r,o},{v:cx-w/2,at:cx,o},{v:o.r+DG_GAP*g.W,at:o.r+DG_GAP*g.W,o,eq:1},{v:o.l-DG_GAP*g.W-w,at:o.l-DG_GAP*g.W,o,eq:1});
+    ys.push({v:o.t,at:o.t,o},{v:o.b-hh,at:o.b,o},{v:cy-hh/2,at:cy,o});
+  });
+
+  others.forEach(A=>others.forEach(B=>{
+    const gap=B.l-A.r;
+    if(gap<=0||A.t>=B.b||B.t>=A.b)return;
+    xs.push({v:B.r+gap,at:B.r+gap,o:B,eq:1},{v:A.l-gap-w,at:A.l-gap,o:A,eq:1});
+    if(gap>w)xs.push({v:A.r+(gap-w)/2,at:A.r+(gap-w)/2,o:A,eq:1});
+  }));
+  const near=(list,v)=>list.reduce((best,c)=>{const k=Math.abs(c.v-v);return k<=DG_SNAP&&(!best||k<best.k-0.01)?Object.assign({k},c):best;},null);
+  const X=near(xs,gx),Y=near(ys,gy),nx=X?X.v:gx,ny=Y?Y.v:gy;
+  const line=(css)=>document.body.append(h('div',{class:'dgguide',style:css}));
+  if(X){const t=Math.min(ny,X.o?X.o.t:0),b=Math.max(ny+hh,X.o?X.o.b:g.r.height);line(`left:${g.r.left+X.at}px;top:${g.r.top+t-6}px;width:0;height:${b-t+12}px;border-left:1px ${X.eq?'dashed':'solid'} #E0357A`);}
+  if(Y){const l=Math.min(nx,Y.o.l),r=Math.max(nx+w,Y.o.r);line(`top:${g.r.top+Y.at}px;left:${g.r.left+l-6}px;height:0;width:${r-l+12}px;border-top:1px solid #E0357A`);}
+  return {gx:nx,gy:ny};
+}
 function dgCommit(q){
   changed();
   const t=document.querySelector(`[data-qid="${q.id}"] .qfigsec`);
@@ -6618,7 +6647,12 @@ document.addEventListener('pointermove',e=>{
     return;
   }
   d.ghost.style.left=e.clientX-d.ox+'px';d.ghost.style.top=e.clientY-d.oy+'px';
-  const gx=e.clientX-d.ox-g.r.left,gy=e.clientY-d.oy-g.r.top;
+  let gx=e.clientX-d.ox-g.r.left,gy=e.clientY-d.oy-g.r.top;
+  if(dgMode==='f'){
+
+    if(e.altKey)dgGuidesOff();else({gx,gy}=dgSnap(host,d,gx,gy));
+    d.ghost.style.left=g.r.left+gx+'px';d.ghost.style.top=g.r.top+gy+'px';
+  }else dgGuidesOff();
   d.t=dgTarget(host,d.a,gx,gy);
   if(d.t.m==='f'){d.drop.style.display='none';return;}
   const w=d.a.w*g.W,x=d.t.m==='r'?g.W-w:d.t.m==='l'?0:d.t.x*g.W;
@@ -6626,7 +6660,7 @@ document.addEventListener('pointermove',e=>{
 },true);
 function dgEnd(cancel){
   const d=dgDrag;if(!d)return;dgDrag=null;
-  if(d.ghost)d.ghost.remove();if(d.drop)d.drop.remove();
+  dgGuidesOff();if(d.ghost)d.ghost.remove();if(d.drop)d.drop.remove();
   dgSel={q:d.q.id,id:d.id,m:d.member||undefined};
   if(!d.moved){dgMarkSel();return;}
   if(!cancel&&!d.rz&&d.t){const {top,...t}=d.t;Object.assign(d.a,t);delete d.a.n;}
