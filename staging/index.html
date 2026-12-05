@@ -991,9 +991,10 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-05 22:23';
+const APP_BUILD='2026-12-05 22:37';
 const APP_LOG=[
   {v:'2.4',items:[
+    '圖可以放在題幹中間：游標點在要放圖的地方按「＋插圖位置」，圖後面可以繼續打敘述。圖號也可以改成「圖一、圖二」。',
     '一題可以放兩張以上的圖或表格：到該題的「附圖／表格」繼續加。可選左右並排（題目下方或旁邊）或上下疊，自動標「圖(一)、圖(二)」（表格標「表(一)」），也可以關掉。',
     '一般卡考卷也能套印標準答案卡：「列印 / 存檔」→「標準答案卡（一般卡）」，選擇題依解答畫記 A～E（只適合銘圃資訊 MPP9308S23A 的卡）。',
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
@@ -2656,6 +2657,7 @@ function compute(){
   if(ex!==''&&num(ex)!==total)warn(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${ex} 分不符。`,{cfg:'cfg_expectedTotal'});
   if(!gs&&!S.cfg.schoolHide&&!cval(S.cfg.school)&&(S.cfg.titleMode!=='free'||String(S.cfg.titleText).includes('【學校】')))warn('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
   if(nc&&noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))warn('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請到「提醒文字」修改。',{cfg:'',pane:'note',sel:'#noteTop'});
+  S.sections.forEach(x=>x.qs.forEach(q=>{if(q.inc!==false&&hasFigMark(q)&&!figsOf(q).length)warn(`有題目的題幹寫了【插圖】，但還沒有附圖（大題「${noBox(x.name)}」）。`,{q:q.id,f:'fig'});}));
   const cw=gs||quiz||ex2?'':cardTextWarn();if(cw)warn(cw,{cfg:'',pane:'head',sel:'.hdedit'});
   return {info,secs,warns,gos,total,qn};
 }
@@ -3003,9 +3005,10 @@ function buildPreview(){
         const qi=comp.info[q.id];
         const box=h('div',{class:'pvcalc'});tagPv(box,q,s);
         const top=h('div',{class:'ct'});
-        const bb=h('div',{class:'b'});bb.innerHTML=richHtml(qp(q,q.stem),()=>'');
+        const bb=h('div',{class:'b'});bb.innerHTML=richHtml(qp(q,q.stem),()=>'');const inStem=putFigAtMark(q,bb);
         top.append(h('span',{class:'n'},qi.label),bb);
-        if(figBelow(q)){box.append(top,qFigEl(q));}
+        if(inStem)box.append(top);
+        else if(figBelow(q)){box.append(top,qFigEl(q));}
         else{const fe=qFigEl(q);if(fe)top.append(fe);box.append(top);}
         if(solOn(q)){const sd=h('div',{class:'psol',style:'margin-left:1.6em'});sd.innerHTML='<span class="pslb">詳解：</span>'+solHtml(q.sol,q);box.append(sd);}
         else{const rows=calcRows(q);if(rows>0)box.append(h('div',{class:'cspace',style:`height:calc(${rows} * var(--lh,1.75) * 1em)`}));}
@@ -3022,7 +3025,7 @@ function buildPreview(){
       if(q.kind==='group'){
         const row=h('div',{class:'pvq g',style:'margin-left:2em'});tagPv(row,q,s);
         const gh=gnew?gsGroupHead(s,q,comp):'';if(gnew)row.style.marginLeft='0';
-        const b=h('div',{class:'b'});b.innerHTML=(gnew?(gh?richHtml(gh,()=>'')+'<br>':''):'<b>【題組】</b>')+richHtml(qp(q,q.stem),()=>'');row.append(b);if(figBelow(q))b.append(qFigEl(q));else if(figsOf(q).length){if(wrapOn(q)){const fb=qFigEl(q);wrapFigStyle(fb);tagPv(fb,q,s);root.append(fb);}else pvFigAttach(row,b,q,q.figPos);}root.append(row);if(q.pbAfter)pend=true;return;
+        const b=h('div',{class:'b'});b.innerHTML=(gnew?(gh?richHtml(gh,()=>'')+'<br>':''):'<b>【題組】</b>')+richHtml(qp(q,q.stem),()=>'');row.append(b);if(putFigAtMark(q,b)){}else if(figBelow(q))b.append(qFigEl(q));else if(figsOf(q).length){if(wrapOn(q)){const fb=qFigEl(q);wrapFigStyle(fb);tagPv(fb,q,s);root.append(fb);}else pvFigAttach(row,b,q,q.figPos);}root.append(row);if(q.pbAfter)pend=true;return;
       }
       const row=h('div',{class:'pvq'+(q.kind==='fill'?' fillq':'')+((q.kind==='single'||q.kind==='multi')&&q.figId!=null&&!wrapOn(q)?' clr':''),style:`margin-bottom:${q.kind==='fill'?skF:skC}em`});tagPv(row,q,s);
       const b=h('div',{class:'b'});
@@ -3057,7 +3060,8 @@ function buildPreview(){
       }
       if(solOn(q)){const sd=h('div',{class:'psol'});sd.innerHTML='<span class="pslb">詳解：</span>'+solHtml(q.sol,q);b.append(sd);}
       row.append(h('span',{class:'n'},qi.label),...(parEl?[parEl]:[]),b);
-      if(figBelow(q)){
+      if(putFigAtMark(q,b)){}
+      else if(figBelow(q)){
 
         const at=b.querySelector(':scope>.opts')||b.querySelector(':scope>.ans')||b.querySelector(':scope>.sp-pt')||b.querySelector(':scope>.psol');
         const fe=qFigEl(q);at?b.insertBefore(fe,at):b.append(fe);
@@ -3707,7 +3711,7 @@ function genTex(){
         pushFig(q,o);
         if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
 
-        L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${rawEsc(qp(q,q.stem).trim()).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n')}${figBelowTex(q)}}`);
+        L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n'))}}`);
         q.opts.forEach((x,i)=>{const ft=optFigTex(q,i);const tx=rawEsc(qp(q,x).trim());L.push(`  {${tx}${ft?(tx?'\\quad ':'')+ft:''}}`);});
         L.push(`  {${q.ans.trim()}}`,'');
       }else if(q.kind==='fill'){
@@ -3717,13 +3721,13 @@ function genTex(){
         if(lf&&qzWidth(q.blankW)){const w=qzWidth(q.blankW);o.push(`blank=${w==='line'?'line':w+'cm'}`);}
         pushFig(q,o);
         if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
-        L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${rawEsc(qp(q,q.stem).trim())}${figBelowTex(q)}}`,`  {${normAns(q.ans,minusOf(q)).trim()}}`,'');
+        L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()))}}`,`  {${normAns(q.ans,minusOf(q)).trim()}}`,'');
       }else if(q.kind==='open'){
         if(q.pts!=='')o.push(`pts=${q.pts}`);
         if(num(q.space)>0&&!solOn(q))o.push(`space=${num(q.space)}pt`);
         if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
         pushFig(q,o);
-        L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${rawEsc(qp(q,q.stem).trim())}${figBelowTex(q)}}`,'');
+        L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()))}}`,'');
       }else if(q.kind==='calc'){
         o.push(`rows=${calcRows(q)}`);
         if(q.pts!=='')o.push(`pts=${q.pts}`);
@@ -3731,11 +3735,11 @@ function genTex(){
           if(figs.length===1){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figInnerTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
           else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
         if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
-        L.push(`\\calcq[${o.join(', ')}]`,`  {${rawEsc(qp(q,q.stem).trim())}${figBelowTex(q,calcOn===1?1:0.5)}}`,'');
+        L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()),calcOn===1?1:0.5)}}`,'');
       }else if(q.kind==='group'){
         pushFig(q,o);
         const gh=gnew?gsGroupHead(s,q,comp):'';
-        L.push(`\\examgroup${o.length?'['+o.join(', ')+']':''}{${gh?gh+'\\\\\n':''}${rawEsc(qp(q,q.stem).trim())}${figBelowTex(q)}}`,'');
+        L.push(`\\examgroup${o.length?'['+o.join(', ')+']':''}{${gh?gh+'\\\\\n':''}${stemFigTex(q,rawEsc(qp(q,q.stem).trim()))}}`,'');
       }
       if(qmin){while(L[L.length-1]==='')L.pop();L.push(`\\GsatQEnd{${qmin}mm}`,'');}
       if(q.pbAfter)pend=true;
@@ -4761,8 +4765,17 @@ function qCard(s,q){
     const bar=h('div',{class:'tools fmtbar'});
     if(q.kind==='fill')bar.append(h('button',{class:'btn small',type:'button',onclick:()=>insertAtEl(stem,' \\blank ')},'＋空格 \\blank'));
     if(q.kind==='fill'&&lineFill())bar.append(qzPicker(q));
+    bar.append(h('button',{class:'btn small figmark',type:'button',title:'圖接在這段敘述後面，圖後面可以繼續打字',onclick:()=>{
+      if(hasFigMark(q)){toast('題幹裡已經有【插圖】。要換位置，請先刪掉原本那個。');return;}
+      insertAtEl(stem,FIG_MARK);
+    }},'＋插圖位置'));
     bar.append(...fmtButtons(stem));
     b.append(field(stemLabel,stem),bar);
+
+    stem.addEventListener('input',()=>{
+      const old=b.querySelector('details.qfigsec');
+      if(old&&old.dataset.mark!==String(hasFigMark(q))){const nw=figPicker(q,card);nw.open=old.open||hasFigMark(q);old.replaceWith(nw);}
+    });
   }
   b.append(ocrBlock(q,card,stem));
   if(q.kind==='single'||q.kind==='multi'){
@@ -6046,17 +6059,23 @@ function addFigId(q,id){setFigIds(q,[...figIds(q),id]);}
 function figsOf(q){return figIds(q).map(findFig).filter(Boolean);}
 
 function figLay(q){return q.figLay==='side'||q.figLay==='col'?q.figLay:'below';}
-function figBelow(q){return figsOf(q).length>1&&figLay(q)==='below';}
+function figBelow(q){const n=figsOf(q).length;return n>0&&(hasFigMark(q)||(n>1&&figLay(q)==='below'));}
+
+const FIG_MARK='【插圖】';
+function hasFigMark(q){return String(q.stem||'').includes(FIG_MARK);}
+
+function figLayEff(q){return hasFigMark(q)?(q.figLay==='col'?'col':'below'):figLay(q);}
 
 function figLabel(figs,i){
   const tbl=f=>!!f&&f.kind==='table',t=tbl(figs[i]);
   const n=figs.slice(0,i).filter(f=>tbl(f)===t).length;
-  return (t?'表':'圖')+'('+(['一','二','三','四','五','六','七','八','九','十'][n]||String(n+1))+')';
+  const no=['一','二','三','四','五','六','七','八','九','十'][n]||String(n+1);
+  return (t?'表':'圖')+(S.cfg.figNumStyle==='plain'?no:'('+no+')');
 }
 
 function figGroupW(q,n){
   let w=Math.max(10,Math.min(60,num(q.figW)||26))/100;
-  const lay=figLay(q),gap=0.02;
+  const lay=figLayEff(q),gap=0.02;
   if(lay==='col')return {each:w,total:w};
   const cap=lay==='below'?0.9:(q.figWrap===false&&q.figPos==='last'?0.95:0.6);
   w=Math.min(w,(cap-gap*(n-1))/n);
@@ -6068,31 +6087,51 @@ function figGroupTex(q,figs,k){
   const one=(f,i)=>{
     const inner=figInnerTex(f);
     const body=f.kind==='image'?inner:'\\setbox0=\\hbox{'+inner+'}\\leavevmode\\ifdim\\wd0>\\hsize\\resizebox{\\hsize}{!}{\\box0}\\else\\box0\\fi';
-    return '\\begin{minipage}[b]{'+r(g.each)+'\\textwidth}\\centering '+body+(q.figNum!==false?'\\par\\vspace{2pt}'+figLabel(figs,i):'')+'\\end{minipage}';
+    return '\\begin{minipage}[b]{'+r(g.each)+'\\textwidth}\\centering '+body+(q.figNum!==false&&figs.length>1?'\\par\\vspace{2pt}'+figLabel(figs,i):'')+'\\end{minipage}';
   };
   const list=figs.map(one);
-  if(figLay(q)==='col')return '\\begin{tabular}{@{}c@{}}'+list.join('\\\\[6pt]\n')+'\\end{tabular}';
+  if(figLayEff(q)==='col')return '\\begin{tabular}{@{}c@{}}'+list.join('\\\\[6pt]\n')+'\\end{tabular}';
   return list.join('\\hspace{'+r(g.gap)+'\\textwidth}%\n');
 }
 
-function figBelowTex(q,k){
-  if(!figBelow(q))return '';
-  return '\\par\\nobreak\\vspace{4pt}\\noindent\\hspace*{\\fill}'+figGroupTex(q,figsOf(q),k||1)+'\\hspace*{\\fill}';
+function stemFigTex(q,tex,k){
+  const mark=tex.includes(FIG_MARK);
+  if(!figBelow(q))return mark?tex.split(FIG_MARK).join(''):tex;
+  const block='\\par\\nobreak\\vspace{4pt}\\noindent\\hspace*{\\fill}'+figGroupTex(q,figsOf(q),k||1)+'\\hspace*{\\fill}';
+  if(!mark)return tex+block;
+  const parts=tex.split(FIG_MARK),trim=t=>t.replace(/^(?:\s|\\par\\nobreak|\\par(?![a-zA-Z]))+|(?:\s|\\par\\nobreak|\\par(?![a-zA-Z]))+$/g,'');
+  const head=trim(parts[0]),rest=trim(parts.slice(1).join(''));
+  return (head||'\\mbox{}')+block+(rest?'\\par\\nobreak\\vspace{4pt}\\noindent '+rest:'');
+}
+
+function putFigAtMark(q,el){
+  if(!hasFigMark(q))return false;
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),hits=[];
+  while(w.nextNode())if(w.currentNode.nodeValue.includes(FIG_MARK))hits.push(w.currentNode);
+  let placed=false;
+  hits.forEach(t=>{
+    const parts=t.nodeValue.split(FIG_MARK),fe=placed?null:qFigEl(q);
+    if(!fe){t.nodeValue=parts.join('');return;}
+    placed=true;t.nodeValue=parts[0].replace(/\s+$/,'');t.after(fe,document.createTextNode(parts.slice(1).join('').replace(/^\s+/,'')));
+  });
+  return placed;
 }
 
 function qFigEl(q){
   const figs=figsOf(q);if(!figs.length)return null;
-  if(figs.length===1)return figEl(figs[0],Math.max(10,Math.min(60,num(q.figW)||26)));
-  const g=figGroupW(q,figs.length),col=figLay(q)==='col',below=figLay(q)==='below';
+  if(figs.length===1&&!figBelow(q))return figEl(figs[0],Math.max(10,Math.min(60,num(q.figW)||26)));
+  const inStem=hasFigMark(q);
+  const g=figGroupW(q,figs.length),col=figLayEff(q)==='col',below=inStem||figLayEff(q)==='below';
   const pct=v=>Math.round(v*10000)/100;
+  const gapPct=g.gap||0.02;
   const box=h('div',{class:'figbox'+(below?' figbelow':''),style:below?'width:100%;margin:.4em 0;text-align:center':`flex:none;width:${pct(g.total)}%;margin-left:1em;align-self:flex-start;text-align:center`});
-  const grp=h('div',{class:'figgrp'+(col?' col':''),style:col?'display:flex;flex-direction:column;gap:.5em;align-items:center':`display:flex;gap:${pct(below?g.gap:g.gap/g.total)}%;align-items:flex-end;justify-content:center`});
+  const grp=h('div',{class:'figgrp'+(col?' col':''),style:col?'display:flex;flex-direction:column;gap:.5em;align-items:center':`display:flex;gap:${pct(below?gapPct:gapPct/g.total)}%;align-items:flex-end;justify-content:center`});
   figs.forEach((f,i)=>{
     const it=figEl(f,100);it.className='figit';
-    const iw=col?100:pct(below?g.each:g.each/g.total);
+    const iw=col&&!below?100:pct(below?g.each:g.each/g.total);
     it.setAttribute('style',`flex:none;width:${iw}%;text-align:center;min-width:0`);
     it.dataset.w=String(pct(g.each));
-    if(q.figNum!==false)it.append(h('div',{class:'figcap'},figLabel(figs,i)));
+    if(q.figNum!==false&&figs.length>1)it.append(h('div',{class:'figcap'},figLabel(figs,i)));
     grp.append(it);
   });
   box.append(grp);box.dataset.wp=String(pct(g.total));
@@ -6298,19 +6337,23 @@ function figPicker(q,card){
   const add=pick(ids.length?'＋ 再加一張（從圖庫選）':'（不附圖）','',v=>{if(v!=null)apply([...ids,v]);});
   const multi=ids.length>1;
   if(multi&&q.figWrap===undefined)q.figWrap=true;
-  const below=multi&&figLay(q)==='below';
+  const inStem=hasFigMark(q);
+  const below=ids.length>0&&(inStem||(multi&&figLay(q)==='below'));
   let multiUI=null;
   if(multi){
-    const sel=h('select',{class:'figlay'},[['below','左右並排，放在題目下方'],['side','左右並排，放在題目旁邊'],['col','上下疊，放在題目旁邊']].map(([v,t])=>h('option',{value:v},t)));
-    sel.value=figLay(q);sel.addEventListener('change',()=>{q.figLay=sel.value;rerender(true);});
+    const sel=h('select',{class:'figlay'},(inStem?[['below','左右並排'],['col','上下疊']]:[['below','左右並排，放在題目下方'],['side','左右並排，放在題目旁邊'],['col','上下疊，放在題目旁邊']]).map(([v,t])=>h('option',{value:v},t)));
+    sel.value=figLayEff(q);sel.addEventListener('change',()=>{q.figLay=sel.value;rerender(true);});
     const num_=h('input',{type:'checkbox',class:'fignumchk'});num_.checked=q.figNum!==false;
     num_.addEventListener('change',()=>{q.figNum=num_.checked;rerender(true);});
+    const st=h('select',{class:'fignumstyle'},[['paren','圖(一)、圖(二)'],['plain','圖一、圖二']].map(([v,t])=>h('option',{value:v},t)));
+    st.value=S.cfg.figNumStyle==='plain'?'plain':'paren';st.addEventListener('change',()=>{S.cfg.figNumStyle=st.value;rerender(true);});
     multiUI=h('div',{},field('多張圖的排列',sel),
-      h('label',{class:'chk',style:'padding:4px 0'},num_,'在下方標示 圖(一)、圖(二)…（表格標 表(一)…）'),
-      h('span',{class:'hint'},below?'「圖寬」是每一張圖的寬度；並排放不下時會一起等比縮小。':figLay(q)==='col'?'「圖寬」是每一張圖的寬度。':'「圖寬」是每一張圖的寬度；放在題目旁邊時，整組最寬占版面 60%。'));
+      h('label',{class:'chk',style:'padding:4px 0'},num_,'在每張圖下方標示圖號（表格標表號）'),
+      q.figNum!==false?field('圖號寫法（整份考卷一起改）',st):null,
+      h('span',{class:'hint'},inStem?'「圖寬」是每一張圖的寬度；並排放不下時會一起等比縮小。':below?'「圖寬」是每一張圖的寬度；並排放不下時會一起等比縮小。':figLay(q)==='col'?'「圖寬」是每一張圖的寬度。':'「圖寬」是每一張圖的寬度；放在題目旁邊時，整組最寬占版面 60%。'));
   }
   const tables=ids.map((id,i)=>{const cf=findFig(id);return cf&&cf.kind==='table'?h('div',{},h('div',{class:'hint',style:'margin:4px 0'},'表格內容（'+(multi?figLabel(ids.map(findFig),i)+'，':'')+'圖 '+cf.id+'）：'),tableEditor(cf,()=>{save();scheduleOutput();})):null;});
-  const det=h('details',{open:ids.length?true:null},h('summary',{class:'hint',style:'cursor:pointer'},'附圖／表格'+(ids.length?'（'+ids.map(i=>'圖 '+i).join('、')+'）':'')),
+  const det=h('details',{class:'qfigsec','data-mark':String(inStem),open:ids.length?true:null},h('summary',{class:'hint',style:'cursor:pointer'},'附圖／表格'+(ids.length?'（'+ids.map(i=>'圖 '+i).join('、')+'）':'')),
     h('div',{class:'card-b',style:'padding:8px 0 0'},
       ...rows,
       field(ids.length?'可以放兩張以上':'從圖庫選圖（可以放兩張以上）',add,S.figs.length?'圖庫在左側考卷設定「圖庫」，可貼上手繪圖轉向量圖的資料。':'圖庫目前是空的：可以直接在下面上傳圖片，或到左側考卷設定「圖庫」加入向量圖。'),
@@ -6319,6 +6362,7 @@ function figPicker(q,card){
       imgUploader(q),
       figAiPanel(id=>{addFigId(q,id);rerender(true);}),
       multiUI,
+      h('span',{class:'hint figmarkhint'},inStem?'圖放在題幹裡【插圖】的位置，後面的敘述接在圖下方。刪掉【插圖】就回到一般的排法。':'想讓圖接在敘述中間：游標點在題幹要放圖的地方，按題目欄下方的「＋插圖位置」。'),
       !ids.length?null:below?(q.kind==='calc'?field('圖寬（每張，占方格寬度 %）',bindInput(q,'figW',{type:'number',int:true,min:10,max:60,after:changed})):field('圖寬（每張，占版面 %）',bindInput(q,'figW',{type:'number',int:true,min:10,max:60,after:changed}))):figPosUI(q)));
   return det;
 }
@@ -10099,7 +10143,7 @@ const UPD=(function(){
     try{
       const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
       const t=await r.text();
-      const b=/\nconst APP_BUILD='2026-12-05 22:23';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
+      const b=/\nconst APP_BUILD='2026-12-05 22:37';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
       if(b&&v&&b[1]>APP_BUILD&&b[1]!==later)show(v[1],b[1]);
     }catch(e){}
   };
