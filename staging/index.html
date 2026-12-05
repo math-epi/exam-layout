@@ -991,7 +991,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-05 23:20';
+const APP_BUILD='2026-12-05 23:31';
 const APP_LOG=[
   {v:'2.4',items:[
     '圖可以放在題幹中間：游標點在要放圖的地方按「＋插圖位置」，圖後面可以繼續打敘述；有兩張以上時，可勾選哪幾張放哪裡，例如【插圖1,2】、【插圖3,4】。圖號也可以改成「圖一、圖二」。',
@@ -3326,6 +3326,10 @@ function autoMathText(txt,hits){
 }
 
 function autoMathTx(t){
+  const keep=[],r=autoMathRaw(figHide(figClean(t),keep));
+  return {text:figShow(r.text,keep),hits:r.hits};
+}
+function autoMathRaw(t){
   const hits=[];
 
   const text=splitMath(t).map(sg=>{
@@ -3354,10 +3358,11 @@ function cjkSpace(t){
 
 // © math.epi
 function figHide(t,keep){return t.replace(FIG_MARK_RE,(m,a)=>a?'【插圖'+String.fromCharCode(0xE100+keep.push(m)-1)+'】':m);}
+function figShow(t,keep){return t.replace(/【插圖([\uE100-\uE1FF])】/g,(m,c)=>keep[c.charCodeAt(0)-0xE100]??m);}
 function qp(q,t){
-  const keep=[];let x=figHide(String(t==null?'':t),keep);
+  const keep=[];let x=figHide(figClean(t),keep);
   if(autoMathOn(q))x=autoMathTx(x).text;
-  return cjkSpace(fracFix(x,q.frac==='f'?'f':'d')).replace(/【插圖([\uE100-\uE1FF])】/g,(m,c)=>keep[c.charCodeAt(0)-0xE100]);
+  return figShow(cjkSpace(fracFix(x,q.frac==='f'?'f':'d')),keep);
 }
 
 function qProcInfo(q){
@@ -4764,6 +4769,7 @@ function qCard(s,q){
   const b=h('div',{class:'q-b'});
   const after=()=>{const e=card.querySelector('[data-sum]');if(e)e.textContent=summary(q);changed();};
   const stemLabel={single:'題目',multi:'題目',fill:'題目（要填答案的地方按「＋空格」）',open:'題目',calc:'題目（題號與題目會印在方格左上角）',group:'共用題幹'}[q.kind];
+  if(q.stem)q.stem=figClean(q.stem);
   const stem=bindInput(q,'stem',{type:'textarea',rows:q.kind==='group'?3:3,mm:true,after,placeholder:'直接打文字；數學式用 $…$，或按右下角「∑ 數學式編輯器」（Alt+M）'});
   stem.dataset.warn='stem';
   {
@@ -6087,7 +6093,8 @@ function figBelow(q){const n=figsOf(q).length;return n>0&&(hasFigMark(q)||(n>1&&
 const FIG_MARK='【插圖】';
 const FIG_MARK_RE=/【插圖([0-9０-９,，、 　]*)】/g;
 function figMarkNums(t){return String(t).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).split(/[^0-9]+/).filter(Boolean).map(Number);}
-function figMarks(text){return [...String(text||'').matchAll(FIG_MARK_RE)].map(m=>figMarkNums(m[1]));}
+function figClean(t){return String(t==null?'':t).replace(/【插圖([^【】\n]*)】/g,(m,a)=>'【插圖'+a.replace(/\\[(),;]|[$\\{}]/g,'')+'】');}
+function figMarks(text){return [...figClean(text).matchAll(FIG_MARK_RE)].map(m=>figMarkNums(m[1]));}
 function figPlan(q){
   const n=figsOf(q).length,marks=figMarks(q.stem),used=new Set(),missing=[],dup=[];
   const groups=marks.map(nums=>{
