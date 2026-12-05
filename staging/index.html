@@ -990,9 +990,10 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-05 07:21';
+const APP_BUILD='2026-12-05 12:30';
 const APP_LOG=[
   {v:'2.4',items:[
+    '一般卡考卷也能套印標準答案卡：「列印 / 存檔」→「標準答案卡（一般卡）」，選擇題依解答畫記 A～E（只適合銘圃資訊 MPP9308S23A 的卡）。',
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
     '半箭頭的長度會隨字母長短伸縮：數學式編輯器、右邊預覽、專注出題預覽與網頁列印都一樣。',
     '修正：打點名 AA、EE、RR 等大寫字母不再自動變成 ∀、∃、ℝ；空框不再引出翻譯外掛圖示；Safari 按 Option+M 不再多打出 m（含注音輸入法打出的全形 ｍ）。',
@@ -7706,13 +7707,22 @@ const AC_SYM=['1','2','3','4','5','6','7','8','9','0','−','±'];
 const AC_GEO=[[[64.7314,12.0193,0.0608],[340.6638,0.0604,-11.8093]],[[256.7418,12.0577,0.0573],[341.3095,0.0586,-11.8065]]];
 const AC_ROWS=50,AC_OFFKEY='exam-card-offset';
 
+const AC_GEN_GEO=[[[52.6608,12.0021,0.0621],[345.2399,0.0344,-13.063]],[[148.5715,11.9869,0.0596],[345.5478,0.0492,-13.0623]],[[244.4379,12.019,0.055],[345.9304,0.0434,-13.0632]],[[340.597,11.9976,0.0512],[346.1817,0.0337,-13.0567]]];
+
+const AC_CARDS={
+  math:{key:'math',nm:'數學卡',model:'ANS2001-02A',sym:AC_SYM,rows:AC_ROWS,per:25,geo:AC_GEO,off:AC_OFFKEY},
+  general:{key:'general',nm:'一般卡',model:'MPP9308S23A',sym:['A','B','C','D','E'],rows:100,per:25,geo:AC_GEN_GEO,off:AC_OFFKEY+'-general'}
+};
+
+function acSpec(){return AC_CARDS[!isGsat()&&S.cfg.card==='general'?'general':'math'];}
+
 // © math.epi
-function acOn(){return !isGsNew()&&(isGsat()||(!noCard()&&S.cfg.card==='math'));}
+function acOn(){return !isGsNew()&&(isGsat()||(!noCard()&&(S.cfg.card==='math'||S.cfg.card==='general')));}
 
 function acCol(ch){return AC_SYM.indexOf(ch==='-'?'−':ch);}
 
 function acMarks(){
-  const c=compute(),marks=Array.from({length:AC_ROWS},()=>[]),problems=[],max=Math.min(AC_ROWS,cardSlots()),fillCard=!mixOn();
+  const c=compute(),sp=acSpec(),gen=sp.key==='general',marks=Array.from({length:sp.rows},()=>[]),problems=[],max=gen?sp.rows:Math.min(sp.rows,cardSlots()),fillCard=!gen&&!mixOn(),opt=gen?5:9,unit=gen?'題':'格';
   let last=0;
   const put=(no,col)=>{last=Math.max(last,no);if(no>=1&&no<=max&&!marks[no-1].includes(col))marks[no-1].push(col);};
   S.sections.forEach(s=>s.qs.forEach(q=>{
@@ -7720,10 +7730,10 @@ function acMarks(){
     const nm=`大題「${noBox(s.name)}」${String(qi.label||'').replace(/\.$/,'')}`;
     if(isChoiceQ(q)){
       const no=qi.cardNo,idx=qi.idx||[];last=Math.max(last,no);
-      if(!idx.length)problems.push(`第 ${no} 格（${nm}）還沒有填解答。`);
-      else if(idx.some(i=>i<1||i>Math.min(q.opts.length,9)))problems.push(`第 ${no} 格（${nm}）的解答超出選項範圍。`);
-      else if(q.kind==='single'&&idx.length>1)problems.push(`第 ${no} 格（${nm}）是單選題，解答有多個選項。`);
-      idx.forEach(i=>{if(i>=1&&i<=Math.min(q.opts.length,9))put(no,i-1);});
+      if(!idx.length)problems.push(`第 ${no} ${unit}（${nm}）還沒有填解答。`);
+      else if(idx.some(i=>i<1||i>Math.min(q.opts.length,opt)))problems.push(`第 ${no} ${unit}（${nm}）的解答超出${gen?'卡片的 A～E 或':''}選項範圍。`);
+      else if(q.kind==='single'&&idx.length>1)problems.push(`第 ${no} ${unit}（${nm}）是單選題，解答有多個選項。`);
+      idx.forEach(i=>{if(i>=1&&i<=Math.min(q.opts.length,opt))put(no,i-1);});
     }else if(q.kind==='fill'&&fillCard){
       if(!qi.used){problems.push(`${nm}的解答沒有數字或正負號，不佔格子；請確認是否漏填，漏填會讓後面的格號改變。`);return;}
       const nb=blankCount(q.stem);
@@ -7732,15 +7742,16 @@ function acMarks(){
       qi.items.forEach(it=>it.replace(/\\sn\{([^{}]*)\}/g,(m,x)=>{for(const ch of x)if(SLOT_CH.includes(ch))put(no++,acCol(ch));return m;}));
     }
   }));
-  if(last>max)problems.push(`考卷用到第 ${last} 格，超過答案卡的 ${max} 格，超過的部分不會印。`);
+  if(last>max)problems.push(`考卷用到第 ${last} ${unit}，超過答案卡的 ${max} ${unit}，超過的部分不會印。`);
   return {marks,problems,last};
 }
 
 function acPdf(marks,dx,dy){
+  const sp=acSpec();
   const MM=72/25.4,w=(2.9*MM).toFixed(2),ht=(1.15*MM).toFixed(2);
   let body='0 g\n';
   marks.forEach((cols,i)=>cols.forEach(col=>{
-    const [X,Y]=AC_GEO[i<25?0:1],r=i%25;
+    const [X,Y]=sp.geo[Math.floor(i/sp.per)],r=i%sp.per;
     body+=(X[0]+X[1]*col+X[2]*r+dx*MM).toFixed(2)+' '+(Y[0]+Y[1]*col+Y[2]*r-dy*MM).toFixed(2)+' '+w+' '+ht+' re f\n';
   }));
   const objs=['<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',
@@ -7752,12 +7763,12 @@ function acPdf(marks,dx,dy){
   return p+'trailer\n<</Size 5/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF';
 }
 
-function acOffset(){try{const v=JSON.parse(localStorage.getItem(AC_OFFKEY)||'null');if(v)return {dx:+v.dx||0,dy:+v.dy||0};}catch(e){}return {dx:0,dy:0};}
+function acOffset(){try{const v=JSON.parse(localStorage.getItem(acSpec().off)||'null');if(v)return {dx:+v.dx||0,dy:+v.dy||0};}catch(e){}return {dx:0,dy:0};}
 
 // © math.epi
 function openAnswerCard(){
   if(document.getElementById('acDlg'))return;
-  const {marks,problems}=acMarks(),n=marks.filter(m=>m.length).length,off=acOffset();
+  const sp=acSpec(),gen=sp.key==='general',{marks,problems}=acMarks(),n=marks.filter(m=>m.length).length,off=acOffset();
   const ov=h('div',{id:'acDlg',style:'position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px 12px calc(var(--stagebar,0px) + 12px)'});
   const msg=h('div',{class:'hint',style:'flex:1;min-width:0'});
   const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'var(--ok)';};
@@ -7765,13 +7776,13 @@ function openAnswerCard(){
   const onKey=e=>{if(e.key==='Escape')close();};document.addEventListener('keydown',onKey);
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
   const cell=on=>'display:inline-block;width:17px;text-align:center;font-size:11px;line-height:16px;margin-right:1px;border-radius:2px;border:1px solid '+(on?'#111;background:#111;color:#fff':'#d99;color:#b55;background:#fff');
-  const column=from=>h('div',{},...marks.slice(from,from+25).map((cols,i)=>h('div',{class:'acrow','data-no':from+i+1,style:'white-space:nowrap;margin-bottom:'+(i%5===4?'6px':'1px')},
+  const column=from=>h('div',{},...marks.slice(from,from+sp.per).map((cols,i)=>h('div',{class:'acrow','data-no':from+i+1,style:'white-space:nowrap;margin-bottom:'+(i%5===4?'6px':'1px')},
     h('span',{style:'display:inline-block;width:22px;text-align:right;margin-right:4px;font-size:11px'},String(from+i+1)),
-    ...AC_SYM.map((t,col)=>h('span',{class:cols.includes(col)?'on':'',style:cell(cols.includes(col))},t)))));
+    ...sp.sym.map((t,col)=>h('span',{class:cols.includes(col)?'on':'',style:cell(cols.includes(col))},t)))));
   const input=(id,v)=>{const e=h('input',{id,type:'number',step:'0.1',style:'width:70px'});e.value=v;return e;};
   const ix=input('acDx',off.dx),iy=input('acDy',off.dy);
   const cur=()=>({dx:+ix.value||0,dy:+iy.value||0});
-  const keep=()=>{try{localStorage.setItem(AC_OFFKEY,JSON.stringify(cur()));}catch(e){}};
+  const keep=()=>{try{localStorage.setItem(sp.off,JSON.stringify(cur()));}catch(e){}};
   ix.addEventListener('input',keep);iy.addEventListener('input',keep);
   const save=async(name,m)=>{
     const {dx,dy}=cur(),r=await saveBinary(name,new Blob([acPdf(m,dx,dy)],{type:'application/pdf'}));
@@ -7780,16 +7791,16 @@ function openAnswerCard(){
   };
   const go=h('button',{class:'btn primary',type:'button',id:'acGo',onclick:()=>save(examFileBase()+'_標準答案卡.pdf',marks)},'下載標準答案卡 PDF');
   if(!n)go.disabled=true;
-  const test=h('button',{class:'btn',type:'button',id:'acTest',onclick:()=>save('答案卡對位測試.pdf',Array.from({length:AC_ROWS},(x,i)=>[i%12]))},'下載對位測試頁');
+  const test=h('button',{class:'btn',type:'button',id:'acTest',onclick:()=>save(`答案卡對位測試_${sp.nm}.pdf`,Array.from({length:sp.rows},(x,i)=>[i%sp.sym.length]))},'下載對位測試頁');
   const head=h('div',{style:'flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line)'},
-    h('div',{style:'font-weight:700;font-size:16px'},'標準答案卡（數學卡套印）'),h('button',{class:'btn',type:'button',id:'acClose',style:'font-weight:700',onclick:close},'關閉 ✕'));
+    h('div',{style:'font-weight:700;font-size:16px'},`標準答案卡（${sp.nm}套印）`),h('button',{class:'btn',type:'button',id:'acClose',style:'font-weight:700',onclick:close},'關閉 ✕'));
   const body=h('div',{style:'flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 20px'},
-    h('div',{class:'hint'},`依考卷的解答自動畫記，共 ${n} 格。要改答案，請回題目的「解答」欄修改。`),
-    h('div',{id:'acCard',role:'note',style:'padding:8px 12px;margin-top:8px;border-radius:8px;background:var(--b-fff4e0);font-size:14px'},h('b',{},'⚠ 只適合銘圃資訊 ANS2001-02A 的數學卡'),'（卡片右下角印有型號）。其他廠牌或型號的卡，黑格位置會對不上，請勿使用。'),
+    h('div',{class:'hint'},`依考卷的解答自動畫記，共 ${n} ${gen?'題':'格'}。要改答案，請回題目的「解答」欄修改。${gen?'一般卡只畫選擇題；(1)～(5) 依序對應 A～E。':''}`),
+    h('div',{id:'acCard',role:'note',style:'padding:8px 12px;margin-top:8px;border-radius:8px;background:var(--b-fff4e0);font-size:14px'},h('b',{},`⚠ 只適合銘圃資訊 ${sp.model} 的${sp.nm}`),'（卡片右下角印有型號）。其他廠牌或型號的卡，黑格位置會對不上，請勿使用。'),
     problems.length?h('div',{class:'warns',id:'acWarns',style:'margin:8px 0'},h('b',{},`下載前請先確認（${problems.length} 項）`),h('ul',{style:'max-height:min(110px,18vh);overflow-y:auto'},...problems.map(t=>h('li',{},t)))):null,
-    h('div',{style:'display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:8px 0;color-scheme:light'},column(0),column(25)),
+    h('div',{style:'display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:8px 0;color-scheme:light'},...Array.from({length:sp.rows/sp.per},(x,i)=>column(i*sp.per))),
     h('div',{style:'border-top:1px solid var(--line);padding-top:8px'},
-      h('div',{class:'hint'},'列印：放入空白數學卡，紙張選 A5（或 A5R）、實際大小 100%（不要「符合頁面」）。第一次使用請先用對位測試頁試印，並用讀卡機確認。'),
+      h('div',{class:'hint'},`列印：放入空白${sp.nm}，紙張選 A5（或 A5R）、實際大小 100%（不要「符合頁面」）。第一次使用請先用對位測試頁試印，並用讀卡機確認。`),
       h('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px'},'位置微調（mm）：往右',ix,'往下',iy,h('span',{class:'hint'},'往左、往上填負數；這台電腦會記住。'))));
   const foot=h('div',{style:'flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 20px;border-top:1px solid var(--line)'},msg,test,go);
   ov.append(h('div',{style:'background:var(--b-ffffff);border-radius:12px;max-width:640px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)'},head,body,foot));
@@ -7872,7 +7883,7 @@ function openSave(){
     row(b0,'用瀏覽器內建的列印功能，可選版本（學生版／簡答版／詳解版）並預覽。【備用】由瀏覽器排版輸出，不是用 LaTeX 編譯，字型、行距、數學式和分頁可能和 LaTeX 編譯的結果不同。建議只在其他輸出方式不能用時使用。'),
     row(b3,h('span',{},h('b',{},'題目和圖片都存在這一個檔案裡'),'，之後用「開啟舊檔」接著改。檔名會用考卷的大標題。')),
     bg?row(bg,h('span',{},'把考卷檔（.json）直接存到你的 Google 雲端硬碟，之後按上方「開啟舊檔」選「Google 雲端硬碟」接著改；開過或存過的檔可以直接更新原檔。')):'',
-    acOn()&&!DEMO?row(h('button',{class:'btn',type:'button',id:'saveCard',style:'width:100%',onclick:()=>{close();openAnswerCard();}},'標準答案卡（數學卡）'),h('span',{},'依考卷的解答，把標準答案直接印到空白數學答案卡上，不用手畫。',h('b',{},'只適合銘圃資訊 ANS2001-02A 的卡。'))):'',
+    acOn()&&!DEMO?row(h('button',{class:'btn',type:'button',id:'saveCard',style:'width:100%',onclick:()=>{close();openAnswerCard();}},`標準答案卡（${acSpec().nm}）`),h('span',{},`依考卷的解答，把標準答案直接印到空白${acSpec().nm}上，不用手畫。`,h('b',{},`只適合銘圃資訊 ${acSpec().model} 的卡。`))):'',
     row(h('div',{},wS,wA,wD,wAll),h('span',{},h('b',{},'Word 檔（.docx）'),'：數學式會轉成 Word 的原生公式，可以直接點開修改；題目、選項、附圖、答案卷都會帶進去，簡答版與詳解版有紅字答案。','版面是依預覽排成的近似版（排版、字型和 LaTeX 編譯版會有差異，分頁位置請在 Word 裡再調整），需要精準版面請用 PDF。Word 檔不能再匯回這個工具，要接著改請存考卷檔。')),
     h('div',{style:'padding:10px 0 4px;border-top:1px solid var(--line)'},h('label',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'},h('b',{},'下載 zip、main.tex 的版本'),verSel)),
     row(b1,'內含 main.tex、examsheet.cls、附圖圖片，以及考卷檔。整包上傳到 Overleaf 用 XeLaTeX 編譯'+(CAN_COMPILE?'，成品與「編譯成 PDF」相同':'（建議的輸出方式）')+'。這個 zip 也能用「開啟舊檔」開回這個工具繼續改。'),
