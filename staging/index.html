@@ -991,9 +991,10 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-05 23:43';
+const APP_BUILD='2026-12-06 06:56';
 const APP_LOG=[
   {v:'2.4',items:[
+    '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
     '圖可以放在題幹中間：游標點在要放圖的地方按「＋插圖位置」，圖後面可以繼續打敘述；有兩張以上時，可勾選哪幾張放哪裡，例如【插圖1,2】、【插圖3,4】。也可以選「靠右」，讓後面的短選項排在圖的左邊。圖號也可以改成「圖一、圖二」。',
     '一題可以放兩張以上的圖或表格：到該題的「附圖／表格」繼續加。可選左右並排（題目下方或旁邊）或上下疊，自動標「圖(一)、圖(二)」（表格標「表(一)」），也可以關掉。',
     '一般卡考卷也能套印標準答案卡：「列印 / 存檔」→「標準答案卡（一般卡）」，選擇題依解答畫記 A～E（只適合銘圃資訊 MPP9308S23A 的卡）。',
@@ -2201,9 +2202,10 @@ function ex2State(full){
   const x=sec('mixed','混合題','',full?'非選擇題請寫出計算過程或理由，否則酌予扣分':'非選擇題請寫出計算過程或理由');
   S.cfg.multiP1='5';S.cfg.multiP2='3';S.cfg.multiP3='0';
   if(!full){S.cfg.multiP1=S.cfg.multiP2=S.cfg.multiP3='';m.desc='';
-    for(let i=0;i<4;i++)m.qs.push(newQ('multi'));
-    for(let i=0;i<8;i++){const q=newQ('fill');q.stem='\\blank ';q.space='45';f.qs.push(q);}
-    const g=newQ('group');x.qs.push(g,newQ('open'),newQ('fill'));x.qs[2].stem='\\blank ';return;}
+    const nq=k=>{const q=newQ(k);q.nl=true;return q;};
+    for(let i=0;i<4;i++)m.qs.push(nq('multi'));
+    for(let i=0;i<8;i++){const q=nq('fill');q.stem='\\blank ';q.space='45';f.qs.push(q);}
+    const g=nq('group');x.qs.push(g,nq('open'),nq('fill'));x.qs[2].stem='\\blank ';return;}
   const mq=(stem,opts,ans,cols)=>{const q=newQ('multi');Object.assign(q,{stem,opts,ans,cols});m.qs.push(q);};
   mq(R`關於數列 $\langle a_n\rangle$ 的敘述，請選出正確的選項。`,[R`若 $a_n=\dfrac{1}{n}$，則 $\displaystyle\lim_{n\to\infty}a_n=0$`,R`若 $a_n=(-1)^n$，則 $\langle a_n\rangle$ 收斂`,R`若 $\langle a_n\rangle$ 收斂，則 $\langle a_n^2\rangle$ 也收斂`,R`若 $\langle a_n^2\rangle$ 收斂，則 $\langle a_n\rangle$ 也收斂`,R`若 $a_n=\left(\dfrac{2}{3}\right)^n$，則 $\langle a_n\rangle$ 收斂`],'ACE',1);
   mq(R`下列哪些無窮等比級數收斂？`,[R`$\displaystyle\sum_{n=1}^{\infty}\left(\dfrac12\right)^n$`,R`$\displaystyle\sum_{n=1}^{\infty}\left(-\dfrac34\right)^n$`,R`$\displaystyle\sum_{n=1}^{\infty}1^n$`,R`$\displaystyle\sum_{n=1}^{\infty}\left(\dfrac{\sqrt5}{2}\right)^n$`,R`$\displaystyle\sum_{n=1}^{\infty}(0.9)^n$`],'ABE',2);
@@ -2811,7 +2813,7 @@ function itemTex(item,mode,ctx){
 function textHtml(t){
   let x=esc(t);
   x=x.replace(/\\underline\{([^{}]*)\}/g,'<u>$1</u>').replace(/\\textbf\{([^{}]*)\}/g,'<b>$1</b>').replace(/\\textit\{([^{}]*)\}/g,'<i>$1</i>')
-   .replace(/\\\\/g,'<br>').replace(/\\par\b/g,'<br>').replace(/\\q?quad/g,'&emsp;').replace(/\\[,; ]/g,' ').replace(/\\textasciitilde\s?(\{\})?/g,'~').replace(/\\%/g,'%').replace(/~/g,'&nbsp;').replace(/\n[ \t]*\n/g,'<br>');
+   .replace(/\\\\(\{\})?/g,'<br>').replace(/\\par\b/g,'<br>').replace(/\\q?quad/g,'&emsp;').replace(/\\[,; ]/g,' ').replace(/\\textasciitilde\s?(\{\})?/g,'~').replace(/\\%/g,'%').replace(/~/g,'&nbsp;').replace(/\n[ \t]*\n/g,'<br>');
   return x;
 }
 
@@ -3361,10 +3363,39 @@ function cjkSpace(t){
 // © math.epi
 function figHide(t,keep){return t.replace(FIG_MARK_RE,(m,a)=>a?'【插圖'+String.fromCharCode(0xE100+keep.push(m)-1)+'】':m);}
 function figShow(t,keep){return t.replace(/【插圖([\uE100-\uE1FF])】/g,(m,c)=>keep[c.charCodeAt(0)-0xE100]??m);}
+function nlBreak(x){
+  let out='',line='',math=false,disp=0,env=0,brace=0;
+  for(let i=0;i<x.length;i++){
+    const c=x[i];
+    if(c==='\\'){
+      const m=x.slice(i).match(/^\\(begin|end)\s*\{/);
+      if(m)env=Math.max(0,env+(m[1]==='begin'?1:-1));
+      const n=x[i+1]||'';
+      if(n==='['||n==='(')disp++;else if(n===']'||n===')')disp=Math.max(0,disp-1);
+      if(n==='\n'||!n){out+=c;line+=c;continue;}
+      out+=c+n;line+=c+n;i++;continue;
+    }
+    if(c==='$')math=!math;
+    else if(c==='{')brace++;
+    else if(c==='}')brace=Math.max(0,brace-1);
+    if(c!=='\n'){out+=c;line+=c;continue;}
+    const prev=line.trim(),next=x.slice(i+1).split('\n')[0].trim();line='';
+    const skip=math||disp||env||brace||!prev||!next
+      ||/(\\\\(\{\})?|\\par|\\newline|【插圖[^】]*】|\\end\{[^}]*\}|\\\]|\$\$)$/.test(prev)
+      ||/^(\\\\|\\par|\\newline|【插圖|\\begin|\\\[|\$\$)/.test(next);
+    if(skip){out+=c;continue;}
+
+    if(/(^|[^\\])\\$/.test(prev)){out=out.replace(/\\([ \t]*)$/,'\\\\$1');}
+    else out+='\\\\';
+    out+=(/^[\[*]/.test(next)?'{}':'')+c;
+  }
+  return out;
+}
 function qp(q,t){
   const keep=[];let x=figHide(figClean(t),keep);
   if(autoMathOn(q))x=autoMathTx(x).text;
-  return figShow(cjkSpace(fracFix(x,q.frac==='f'?'f':'d')),keep);
+  const r=figShow(cjkSpace(fracFix(x,q.frac==='f'?'f':'d')),keep);
+  return q.nl&&t===q.stem?nlBreak(r):r;
 }
 
 function qProcInfo(q){
@@ -4805,7 +4836,8 @@ function qCard(s,q){
       figAsk.style.display='flex';
     }},'＋插圖位置'));
     bar.append(...fmtButtons(stem));
-    b.append(field(stemLabel,stem),bar,figAsk);
+    const nlBox=h('input',{type:'checkbox'});nlBox.checked=!!q.nl;nlBox.onchange=()=>{q.nl=nlBox.checked;changed();};
+    b.append(field(stemLabel,stem),bar,figAsk,h('label',{class:'chk nlchk',title:'關閉時沿用舊排法：要換行請打 \\\\ 或空一行'},nlBox,'按 Enter 就換行'));
 
     stem.addEventListener('input',()=>{
       const old=b.querySelector('details.qfigsec');
@@ -5055,7 +5087,7 @@ function secCard(s,si){
   s.qs.forEach(q=>list.append(qCard(s,q)));
   b.append(list);
   const kinds=TYPE_INFO[s.type].kinds;
-  b.append(h('div',{class:'addrow'},h('span',{class:'hint'},'新增題目：'),...kinds.map(k=>h('button',{class:'btn small primary',type:'button',onclick:()=>{const q=newQ(k);s.qs.push(q);s.collapsed=false;rerender();focusQ(q.id);}},'＋ '+kn(k)))));
+  b.append(h('div',{class:'addrow'},h('span',{class:'hint'},'新增題目：'),...kinds.map(k=>h('button',{class:'btn small primary',type:'button',onclick:()=>{const q=newQ(k);q.nl=true;s.qs.push(q);s.collapsed=false;rerender();focusQ(q.id);}},'＋ '+kn(k)))));
   card.append(b);return card;
 }
 
@@ -5389,7 +5421,7 @@ function whereNow(){
 function addQuestionHere(kind){
   const w=floatWhere||whereNow();if(!w)return;
   const s=S.sections.find(x=>x.id===w.sid);if(!s)return;
-  const q=newQ(kind),i=w.qid!=null?s.qs.findIndex(x=>x.id===w.qid):-1;
+  const q=newQ(kind);q.nl=true;const i=w.qid!=null?s.qs.findIndex(x=>x.id===w.qid):-1;
   if(i>=0)s.qs.splice(i+1,0,q);else if(w.qid==null&&s.qs.length)s.qs.unshift(q);else s.qs.push(q);
   s.collapsed=false;lastFocusQ=q.id;userScrolled=false;markProg();floatKey='';rerender();focusQ(q.id);
 }
@@ -12075,7 +12107,7 @@ var FX=(()=>{
     const empty=s.qs.find(q=>q.kind===kind&&isBlank(q)&&q.inc!==false);
     if(empty){X.go(empty.id,'stem');return;}
     drop();
-    const q=newQ(kind);s.qs.push(q);s.collapsed=false;cur=q.id;lastFocusQ=q.id;at=null;
+    const q=newQ(kind);q.nl=true;s.qs.push(q);s.collapsed=false;cur=q.id;lastFocusQ=q.id;at=null;
     rerender();
     fresh.set(q.id,JSON.stringify(q));
     edit.scrollTop=0;X.go(q.id,'stem');
