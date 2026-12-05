@@ -991,7 +991,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-05 23:39';
+const APP_BUILD='2026-12-05 23:43';
 const APP_LOG=[
   {v:'2.4',items:[
     '圖可以放在題幹中間：游標點在要放圖的地方按「＋插圖位置」，圖後面可以繼續打敘述；有兩張以上時，可勾選哪幾張放哪裡，例如【插圖1,2】、【插圖3,4】。也可以選「靠右」，讓後面的短選項排在圖的左邊。圖號也可以改成「圖一、圖二」。',
@@ -10246,7 +10246,7 @@ const UPD=(function(){
     try{
       const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
       const t=await r.text();
-      const b=/\nconst APP_BUILD='2026-12-05 22:37';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
+      const b=/\nconst APP_BUILD='([\d: -]+)';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
       if(b&&v&&b[1]>APP_BUILD&&b[1]!==later)show(v[1],b[1]);
     }catch(e){}
   };
