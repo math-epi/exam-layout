@@ -337,7 +337,8 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .wtag{position:fixed;z-index:34;pointer-events:none;max-width:min(480px,90vw);padding:4px 13px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--t-333344)));background:color-mix(in srgb,var(--tt,var(--b-e9edf5)) 80%,transparent);border:1px solid color-mix(in srgb,var(--tc,var(--l-333344)) 35%,transparent);box-shadow:0 1px 8px rgba(0,0,0,.08);backdrop-filter:blur(2px)}
 .pvq.g{margin-bottom:.2em}
 .dghost{position:relative}.dgl{min-height:var(--lh,1.75em)}.dgblock{display:flex;align-items:flex-start;margin:0}.dgside{display:flex;align-items:flex-start;gap:1em}.dgcol{flex:1;min-width:0}
-.dgfig{position:relative;flex:none;text-align:center;line-height:1.3;min-width:0}.dgfree{position:absolute}.dgfig .figcap{line-height:1.5}
+.dgfig{position:relative;flex:none;text-align:center;line-height:1.3;min-width:0}.dgfig table td,.dgfig table th{height:2.1em;padding-top:0;padding-bottom:0}
+.dgrow{display:flex}.dgrow+.dgrow{margin-top:4px}.dgm{flex:none;min-width:0}.dgfree{position:absolute}.dgfig .figcap{line-height:1.5}
 #outMain .paper .dgfig,#outMain .paper .figbox,.fx-pv .paper .dgfig,.fx-pv .paper .figbox{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #outMain .paper .opts .figbox,.fx-pv .paper .opts .figbox{cursor:pointer;touch-action:auto}
 #outMain .paper .dgfig:hover,#outMain .paper .pvq>.figbox:hover{outline:1px dashed var(--accent)}
@@ -346,7 +347,8 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .dgh{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border-radius:50%;background:#2F6FDE;border:2px solid #fff;cursor:nwse-resize;touch-action:none;z-index:3}.dgh.l{right:auto;left:-7px;cursor:nesw-resize}
 .dgghost{position:fixed;pointer-events:none;opacity:.55;z-index:4000;overflow:hidden;background:#fff}.dgghost img,.dgghost svg{width:100%!important;height:auto!important;max-width:100%}
 .dgdrop{position:fixed;pointer-events:none;z-index:3999;border:2px dashed #2F6FDE;background:rgba(47,111,222,.12)}
-.dgbar{position:fixed;z-index:4001;display:flex;gap:4px;align-items:center;padding:4px 6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:13px;white-space:nowrap}
+.dgbr{display:flex;gap:4px;align-items:center}
+.dgbar{position:fixed;z-index:4001;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:4px 6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:13px;white-space:nowrap}
 .dgbar button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:2px 8px;cursor:pointer}.dgbar button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media print{.dgbar,.dgh{display:none!important}}
 #sampleDlg{position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -1004,11 +1006,11 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 07:20';
+const APP_BUILD='2026-12-06 07:37';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
-    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。圖號也可以改成「圖一、圖二」。',
+    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖。圖號也可以改成「圖一、圖二」。',
     '一題可以放兩張以上的圖或表格：到該題的「附圖／表格」繼續加。可選左右並排（題目下方或旁邊）或上下疊，自動標「圖(一)、圖(二)」（表格標「表(一)」），也可以關掉。',
     '一般卡考卷也能套印標準答案卡：「列印 / 存檔」→「標準答案卡（一般卡）」，選擇題依解答畫記 A～E（只適合銘圃資訊 MPP9308S23A 的卡）。',
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
@@ -6258,6 +6260,23 @@ function dgLines(tex){
   return out;
 }
 
+function dgJoin(tex){
+  const p=String(tex).split(FIG_MARK_RE);let out=p[0];
+  for(let i=1;i<p.length;i+=2){
+    const next=p[i+1]||'',side=String(p[i]).startsWith('右');
+    const need=(!side||/^[ \t]*\n/.test(next))&&out.trim()&&next.trim()
+      &&!/(\\\\(\{\})?(\[[^\]]*\])?|\\newline|\\par(\\nobreak)?)\s*$/.test(out)&&!/^\s*(\\\\|\\newline|\\par)/.test(next);
+    out=need?out.replace(/\s+$/,'')+'\\\\\n'+next.replace(/^\s+/,''):out+next;
+  }
+  return out;
+}
+
+function dgStack(list){
+  const rows=[];
+  list.forEach(a=>{const r=rows.find(r=>r[r.length-1].x+r[r.length-1].w<=a.x+0.005);if(r)r.push(a);else rows.push([a]);});
+  return rows;
+}
+
 function dgDefault(q){
   const figs=figsOf(q),ids=figs.map(f=>String(f.id)),at={};
   const w=dgR(Math.min(0.6,Math.max(10,Math.min(60,num(q.figW)||26))/100*1.06));
@@ -6266,11 +6285,9 @@ function dgDefault(q){
     idx.forEach((i,k)=>{at[ids[i]]={m:'b',line,x:dgR((1-total)/2+k*(each+0.02)),y:0,w:dgR(each)};});
   };
   if(hasFigMark(q)){
-    const plan=figPlan(q),parts=figClean(q.stem).split(FIG_MARK_RE),end=dgLines(parts.filter((x,i)=>!(i%2)).join('')).length;
-    let before='',k=0;
+    const plan=figPlan(q),clean=figClean(q.stem),marks=[...clean.matchAll(FIG_MARK_RE)],lineN=t=>{const j=dgJoin(t);return dgLines(q.nl?nlBreak(j):j).length;},end=lineN(clean);
     plan.groups.forEach((g,i)=>{
-      before+=parts[2*i];
-      const line=dgLines(q.nl?nlBreak(before):before).length;
+      const line=marks[i]?lineN(clean.slice(0,marks[i].index)):end;
       if(plan.sides[i])g.forEach(j=>{at[ids[j]]={m:'r',line,x:0,y:0,w};});else if(g.length)row(g,line);
     });
     if(plan.rest.length)row(plan.rest,end);
@@ -6279,11 +6296,86 @@ function dgDefault(q){
   return at;
 }
 
+const DG_GAP=0.02;
+function dgGrpCells(q,gid){
+  const g=q.figGrp&&q.figGrp[gid];if(!g)return null;
+  const figs=figsOf(q),idx=figs.map((f,i)=>i).filter(i=>g.ids.includes(String(figs[i].id)));
+  if(idx.length<2)return null;
+  const cols=Math.max(1,Math.min(g.cols||idx.length,idx.length)),natural=cols*g.fw+(cols-1)*DG_GAP;
+  const w=g.gap==='e'?1:natural,rows=[];
+  for(let i=0;i<idx.length;i+=cols){
+    const part=idx.slice(i,i+cols),n=part.length;
+
+    const sp=g.gap==='e'?Math.max(0,(1-cols*g.fw)/(cols+1)):DG_GAP,off=g.gap==='e'?sp:0;
+    rows.push(part.map((fi,k)=>({i:fi,f:figs[fi],x:off+k*(g.fw+sp)})));
+  }
+  return {g,idx,cols,w:dgR(w),natural,rows};
+}
+function dgGrpOf(q,id){return Object.keys(q.figGrp||{}).find(k=>{const c=dgGrpCells(q,k);return c&&c.idx.some(i=>String(figsOf(q)[i].id)===String(id));})||null;}
+
+function dgSetW(q,id,w){
+  const a=q.figAt[id],g=q.figGrp&&q.figGrp[id];
+  if(!g){a.w=dgR(w);delete a.n;return;}
+  const c=dgGrpCells(q,id);if(!c)return;
+  g.fw=dgR(dgClamp((w-(c.cols-1)*DG_GAP)/c.cols,0.05,(1-(c.cols-1)*DG_GAP)/c.cols));
+  const d=dgGrpCells(q,id);a.w=d.w;if(g.gap==='e'||a.x+a.w>1)a.x=g.gap==='e'?0:dgR(Math.max(0,1-a.w));delete a.n;
+}
+function dgNatW(q,id){const c=q.figGrp&&q.figGrp[id]&&dgGrpCells(q,id);return c?c.natural:q.figAt[id].w;}
+function dgGroup(q,ids,cols){
+  dgStart(q);
+  const order=figsOf(q).map(f=>String(f.id)).filter(i=>ids.includes(i));if(order.length<2)return;
+  const first=Object.assign({m:'b',line:999,x:0,y:0,w:0.26},q.figAt[order[0]]);
+  const per=Math.min(cols||order.length,order.length),fw=dgR(Math.min(first.w,(0.96-(per-1)*DG_GAP)/per));
+  q.figGrp=q.figGrp||{};let k=1;while(q.figGrp['g'+k])k++;const gid='g'+k;
+  q.figGrp[gid]={ids:order,cols:per,fw,va:'t',gap:'n'};
+  order.forEach(i=>delete q.figAt[i]);
+  const w=dgR(per*fw+(per-1)*DG_GAP),x=first.m==='b'?dgR((1-w)/2):dgR(dgClamp(first.x||0,0,1-w));
+  q.figAt[gid]={m:first.m,line:first.line,x,y:first.y||0,w,ar:first.ar};
+  dgSel={q:q.id,id:gid,m:order[0]};dgCommit(q);
+}
+function dgGrpSet(q,gid,change){
+  const g=q.figGrp&&q.figGrp[gid],a=q.figAt[gid];if(!g||!a)return;
+  const had=g.gap;Object.assign(g,change);
+  if(change.cols)g.fw=dgR(Math.min(g.fw,(0.96-(g.cols-1)*DG_GAP)/g.cols));
+  const c=dgGrpCells(q,gid);if(!c)return;a.w=c.w;
+  if(g.gap==='e')a.x=0;else if(had==='e')a.x=dgR((1-a.w)/2);else a.x=dgR(dgClamp(a.x,0,Math.max(0,1-a.w)));
+  delete a.n;dgCommit(q);
+}
+
+function dgUngroup(q,gid,el){
+  const c=dgGrpCells(q,gid),a=q.figAt[gid];if(!c||!a)return;
+  const host=el&&el.closest('.dghost'),ids=c.idx.map(i=>String(figsOf(q)[i].id));
+  if(a.m==='f'&&host){
+    const g=dgGeom(host);
+    ids.forEach(id=>{const m=el.querySelector(`.dgm[data-m="${id}"]`);if(!m)return;const r=m.getBoundingClientRect();
+      q.figAt[id]={m:'f',line:0,x:dgR((r.left-g.r.left)/g.W),y:Math.round((r.top-g.r.top)/g.em*100)/100,w:c.g.fw};});
+  }else{
+    const n=ids.length,each=Math.min(c.g.fw,(0.96-(n-1)*DG_GAP)/n),total=n*each+(n-1)*DG_GAP;
+    ids.forEach((id,k)=>{q.figAt[id]={m:'b',line:a.line,x:dgR((1-total)/2+k*(each+DG_GAP)),y:0,w:dgR(each)};});
+  }
+  delete q.figGrp[gid];delete q.figAt[gid];if(!Object.keys(q.figGrp).length)delete q.figGrp;
+  dgSel={q:q.id,id:ids[0]};dgCommit(q);
+}
+
+function dgSwap(q,gid,id,step){
+  const c=dgGrpCells(q,gid);if(!c)return;
+  const figs=figsOf(q),member=c.idx.map(i=>String(figs[i].id)),k=member.indexOf(String(id)),other=member[k+step];
+  if(k<0||other===undefined)return;
+  const ids=figIds(q).slice(),p=ids.findIndex(x=>String(x)===String(id)),r=ids.findIndex(x=>String(x)===other);
+  [ids[p],ids[r]]=[ids[r],ids[p]];setFigIds(q,ids);
+  dgCommit(q);rerender(true);
+}
+
 function dgPlan(q,nLines){
-  const figs=figsOf(q),list=figs.map((f,i)=>{
-    const a=Object.assign({m:'b',line:999,x:0.37,y:0,w:0.26},q.figAt[String(f.id)]);
-    if(a.m==='b')a.line=dgClamp(a.line,0,nLines);else if(a.m!=='f')a.line=dgClamp(a.line,0,Math.max(0,nLines-1));
-    a.f=f;a.i=i;a.id=String(f.id);return a;
+  const figs=figsOf(q),list=[],done=new Set();
+  const fix=a=>{if(a.m==='b')a.line=dgClamp(a.line,0,nLines);else if(a.m!=='f')a.line=dgClamp(a.line,0,Math.max(0,nLines-1));return a;};
+  figs.forEach((f,i)=>{
+    if(done.has(i))return;
+    const id=String(f.id),gid=Object.keys(q.figGrp||{}).find(k=>q.figGrp[k].ids.includes(id)),c=gid&&dgGrpCells(q,gid);
+    const a=fix(Object.assign({m:'b',line:999,x:0.37,y:0,w:0.26},q.figAt[id]||(gid&&q.figAt[gid])));
+    if(c){c.idx.forEach(j=>done.add(j));Object.assign(a,q.figAt[gid],{w:c.w,grp:c,id:gid,f:null,i});fix(a);}
+    else{a.f=f;a.i=i;a.id=id;if(gid)a.w=q.figGrp[gid].fw;}
+    list.push(a);
   });
   const at=(m,i)=>list.filter(a=>a.m===m&&a.line===i).sort((p,r)=>p.x-r.x);
   return {list,at,free:list.filter(a=>a.m==='f')};
@@ -6291,19 +6383,29 @@ function dgPlan(q,nLines){
 function dgNeed(a){return Math.max(1,Math.ceil((a.w*51.5*(a.ar||0.8)-0.35)/DG_LH));}
 
 function dragTex(q,tex,k){
-  const lines=dgLines(tex.split(FIG_MARK_RE).filter((x,i)=>!(i%2)).join('')).map(x=>x.trim()),n=lines.length,p=dgPlan(q,n),figs=figsOf(q);
+  const lines=dgLines(dgJoin(tex)).map(x=>x.trim()),n=lines.length,p=dgPlan(q,n),figs=figsOf(q);
   const SW='\\dimexpr\\linewidth-\\leftskip-\\rightskip\\relax',wd=a=>dgR(a.w)+SW;
+  const one=(f,i,width)=>{
+    const inner=figInnerTex(f);
+    const body=f.kind==='image'?inner:f.kind==='table'?'\\setbox0=\\hbox{'+inner+'}\\leavevmode\\ifdim\\wd0>\\hsize\\resizebox{\\hsize}{!}{\\box0}\\else\\box0\\fi':'\\resizebox{\\hsize}{!}{'+inner+'}';
+    return '\\begin{minipage}[b]{'+width+'}\\centering '+body+(q.figNum!==false&&figs.length>1?'\\par\\vspace{2pt}'+figLabel(figs,i):'')+'\\end{minipage}';
+  };
+  const shift={t:'-\\height',m:'\\dimexpr(\\depth-\\height)/2\\relax',b:'\\depth'};
   const box=a=>{
-    const inner=figInnerTex(a.f);
-    const body=a.f.kind==='image'?inner:a.f.kind==='table'?'\\setbox0=\\hbox{'+inner+'}\\leavevmode\\ifdim\\wd0>\\hsize\\resizebox{\\hsize}{!}{\\box0}\\else\\box0\\fi':'\\resizebox{\\hsize}{!}{'+inner+'}';
-    return '\\begin{minipage}[b]{'+wd(a)+'}\\centering '+body+(q.figNum!==false&&figs.length>1?'\\par\\vspace{2pt}'+figLabel(figs,a.i):'')+'\\end{minipage}';
+    if(!a.grp)return one(a.f,a.i,wd(a));
+    const c=a.grp,rel=v=>dgR(v/c.w);
+    const rows=c.rows.map(row=>{
+      let end=0;
+      const cells=row.map(m=>{const k=rel(m.x-end);end=m.x+c.g.fw;return (k>0.0001?'\\hskip '+k+'\\hsize ':'')+'\\raisebox{'+shift[c.g.va||'t']+'}{'+one(m.f,m.i,rel(c.g.fw)+'\\hsize')+'}';}).join('');
+      return '\\hbox to\\hsize{'+cells+'\\hss}';
+    });
+    return '\\begin{minipage}[b]{'+wd(a)+'}'+rows.join('\\par\\vspace{4pt}')+'\\end{minipage}';
   };
   const put=(a,x,y)=>'\\rlap{\\hskip '+dgR(x)+SW+'\\raisebox{\\dimexpr\\ht\\strutbox-\\height-'+dgR(y)+'em\\relax}[0pt][0pt]{'+box(a)+'}}';
   const top=a=>'\\raisebox{\\dimexpr\\ht\\strutbox-\\height\\relax}{'+box(a)+'}';
   const rows=[];let i=0;
   while(i<=n){
-    const bl=p.at('b',i);
-    if(bl.length){
+    for(const bl of dgStack(p.at('b',i))){
 
       rows.push('\\setbox2=\\hbox{'+bl.map(a=>box(a)).join('')+'}\\dimen2=\\dimexpr\\ht2+\\dp2\\relax\\raisebox{0pt}[\\ht\\strutbox][\\dimexpr\\dimen2-\\ht\\strutbox\\relax]{'+bl.map(a=>put(a,a.x,0)).join('')+'}');
     }
@@ -6330,17 +6432,40 @@ function dragTex(q,tex,k){
 let dgSel=null;
 function dgFigEl(q,a){
   const figs=figsOf(q),box=h('div',{class:'dgfig','data-fig':a.id,style:`width:${dgR(a.w*100)}%`});
-  const fe=figEl(a.f,100);fe.style.cssText='width:100%;margin:0;text-align:center';
-  fe.querySelectorAll('img').forEach(im=>{im.style.width='100%';im.draggable=false;});
-  box.append(fe);
-  if(q.figNum!==false&&figs.length>1)box.append(h('div',{class:'figcap'},figLabel(figs,a.i)));
+  const fill=(el,f,i)=>{
+    const fe=figEl(f,100);fe.style.cssText='width:100%;margin:0;text-align:center';
+    fe.querySelectorAll('img').forEach(im=>{im.style.width='100%';im.draggable=false;});
+    el.append(fe);
+    if(q.figNum!==false&&figs.length>1)el.append(h('div',{class:'figcap'},figLabel(figs,i)));
+  };
+  if(!a.grp){fill(box,a.f,a.i);return box;}
+  const c=a.grp;box.classList.add('dggrp');
+  c.rows.forEach(row=>{
+    let end=0;
+    box.append(h('div',{class:'dgrow',style:`align-items:${{t:'flex-start',m:'center',b:'flex-end'}[c.g.va||'t']}`},...row.map(m=>{
+      const e=h('div',{class:'dgm','data-m':String(m.f.id),style:`width:${dgR(c.g.fw/c.w*100)}%;margin-left:${dgR((m.x-end)/c.w*100)}%`});
+      end=m.x+c.g.fw;fill(e,m.f,m.i);return e;
+    })));
+  });
   return box;
 }
 function layoutDrag(q,el){
   const stop=n=>n.nodeType===1&&['opts','ans','sp-pt','psol','opfx'].some(c=>n.classList.contains(c));
   const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),texts=[];
   while(w.nextNode())if(figMarks(w.currentNode.nodeValue).length)texts.push(w.currentNode);
-  texts.forEach(t=>{t.nodeValue=t.nodeValue.split(FIG_MARK_RE).filter((x,i)=>!(i%2)).join('');});
+  texts.forEach(t=>{
+    const parts=figClean(t.nodeValue).split(FIG_MARK_RE),side=i=>String(parts[i]).startsWith('右');
+    const hasText=(n,dir)=>{for(;n&&n.nodeName!=='BR';n=n[dir]){if(n.nodeType===1&&/(^| )(opts|ans|sp-pt|psol|opfx)( |$)/.test(n.className))return false;if(n.textContent.trim())return true;}return false;};
+    const out=[document.createTextNode(parts[0])];
+    for(let i=1;i<parts.length;i+=2){
+      const next=parts[i+1]||'';
+      const before=out.some((n,k)=>k>=out.map(x=>x.nodeName).lastIndexOf('BR')+1&&n.textContent.trim())||(!out.some(x=>x.nodeName==='BR')&&hasText(t.previousSibling,'previousSibling'));
+      const after=next.trim()||(i+2>=parts.length&&hasText(t.nextSibling,'nextSibling'));
+      if((!side(i)||/^[ \t]*\n/.test(next))&&before&&after)out.push(h('br'),document.createTextNode(next.replace(/^\s+/,'')));
+      else out.push(document.createTextNode(next));
+    }
+    t.replaceWith(...out);
+  });
   const lines=[[]];let after=null;
   for(const nd of [...el.childNodes]){
     if(stop(nd)){after=nd;break;}
@@ -6353,8 +6478,7 @@ function layoutDrag(q,el){
   const n=divs.length,p=dgPlan(q,n),wrap=h('div',{class:'dgwrap','data-q':String(q.id)});
   let i=0;
   while(i<=n){
-    const bl=p.at('b',i);
-    if(bl.length){
+    for(const bl of dgStack(p.at('b',i))){
       let end=0;
       wrap.append(h('div',{class:'dgblock'},...bl.map(a=>{const e=dgFigEl(q,a);e.style.marginLeft=dgR((a.x-end)*100)+'%';end=a.x+a.w;return e;})));
     }
@@ -6407,7 +6531,7 @@ let dgMode='f',dgDrag=null,dgBar=null;
 try{dgMode=localStorage.getItem('exam-dg-mode')==='flow'?'flow':'f';}catch(e){}
 const dgPaper=el=>el.closest('.paper:not(.tplthumb)')&&el.closest('#outMain,.fx-pv');
 function dgFind(t){
-  const f=t&&t.closest&&t.closest('.dgfig,.paper .figbox .figit,.paper .figbox,.paper .figl');
+  const f=t&&t.closest&&(t.closest('.dgfig')||t.closest('.paper .figbox .figit,.paper .figbox,.paper .figl'));
   if(!f||!dgPaper(f))return null;
   const own=f.closest('[data-pq]'),host=f.closest('.dghost');
   const q=dgQ(host?host.dataset.q:own&&own.dataset.pq);
@@ -6459,7 +6583,8 @@ document.addEventListener('pointerdown',e=>{
   const hit=dgFind(e.target);
   if(!hit){if(dgSel){dgSel=null;dgMarkSel();}return;}
   const rz=e.target.classList.contains('dgh'),id=dgIdOf(hit.q,hit.el),r=hit.el.getBoundingClientRect();
-  dgDrag={q:hit.q,id,rz,box:hit.el.closest('.fx-pv')?'.fx-pv':'#outMain',x0:e.clientX,y0:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,r,el:hit.el,paper:hit.el.closest('.paper'),moved:false,t:null,w0:0};
+  const member=e.target.closest('.dgm');
+  dgDrag={q:hit.q,id,member:member&&member.dataset.m,rz,box:hit.el.closest('.fx-pv')?'.fx-pv':'#outMain',x0:e.clientX,y0:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,r,el:hit.el,paper:hit.el.closest('.paper'),moved:false,t:null,w0:0};
   e.preventDefault();
 },true);
 document.addEventListener('pointermove',e=>{
@@ -6472,8 +6597,8 @@ document.addEventListener('pointermove',e=>{
       renderOut();
     }
     const a=d.q.figAt[d.id]||(d.q.figAt[d.id]={m:'f',line:0,x:0.37,y:0,w:0.26});
-    d.a=a;d.w0=a.w;
-    d.ghost=h('div',{class:'dgghost'});const src=d.el.querySelector('img,table,svg');if(src)d.ghost.append(src.cloneNode(true));
+    d.a=a;d.w0=dgNatW(d.q,d.id);
+    d.ghost=h('div',{class:'dgghost'});const src=d.el.classList.contains('dggrp')?d.el:d.el.querySelector('img,table,svg');if(src){const c=src.cloneNode(true);if(src===d.el){c.removeAttribute('data-fig');c.style.cssText='width:100%';c.classList.remove('dgfree','sel','hit');c.querySelectorAll('.dgh').forEach(x=>x.remove());}d.ghost.append(c);}
     d.ghost.style.cssText=`width:${d.r.width}px;height:${d.r.height}px`;
     d.drop=h('div',{class:'dgdrop'});
     if(!d.rz)document.body.append(d.drop,d.ghost);
@@ -6483,9 +6608,13 @@ document.addEventListener('pointermove',e=>{
   const g=dgGeom(host);
   if(d.rz){
     const dir=d.a.m==='r'?-1:1;
-    d.a.w=dgR(dgClamp(d.w0+dir*(e.clientX-d.x0)/g.W,0.06,d.a.m==='r'||d.a.m==='l'?0.7:Math.max(0.1,1-(d.a.x||0))));
-    delete d.a.n;
-    host.querySelectorAll(`.dgfig[data-fig="${d.id}"]`).forEach(f=>{f.style.width=d.a.w*100+'%';});
+    const grp=d.q.figGrp&&d.q.figGrp[d.id],max=grp?1:d.a.m==='r'||d.a.m==='l'?0.7:Math.max(0.1,1-(d.a.x||0));
+    dgSetW(d.q,d.id,dgClamp(d.w0+dir*(e.clientX-d.x0)/g.W,0.06,max));
+    host.querySelectorAll(`.dgfig[data-fig="${d.id}"]`).forEach(f=>{
+      f.style.width=d.a.w*100+'%';
+      if(grp){const c=dgGrpCells(d.q,d.id),ms=[...f.querySelectorAll('.dgm')];let k=0;
+        c.rows.forEach(row=>{let end=0;row.forEach(m=>{const el=ms[k++];if(!el)return;el.style.width=c.g.fw/c.w*100+'%';el.style.marginLeft=(m.x-end)/c.w*100+'%';end=m.x+c.g.fw;});});}
+    });
     return;
   }
   d.ghost.style.left=e.clientX-d.ox+'px';d.ghost.style.top=e.clientY-d.oy+'px';
@@ -6498,7 +6627,7 @@ document.addEventListener('pointermove',e=>{
 function dgEnd(cancel){
   const d=dgDrag;if(!d)return;dgDrag=null;
   if(d.ghost)d.ghost.remove();if(d.drop)d.drop.remove();
-  dgSel={q:d.q.id,id:d.id};
+  dgSel={q:d.q.id,id:d.id,m:d.member||undefined};
   if(!d.moved){dgMarkSel();return;}
   if(!cancel&&!d.rz&&d.t){const {top,...t}=d.t;Object.assign(d.a,t);delete d.a.n;}
   dgCommit(d.q);
@@ -6523,7 +6652,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();const s=e.shiftKey?8:1;dgNudge(d[0]*s,d[1]*s);
 },true);
 
-function dgReset(q){delete q.figAt;delete q.figPad;dgSel=null;dgMarkSel();changed();rerender(true);}
+function dgReset(q){delete q.figGrp;delete q.figAt;delete q.figPad;dgSel=null;dgMarkSel();changed();rerender(true);}
 
 function dgMarkSel(){
   document.querySelectorAll('.dgh').forEach(e=>e.remove());
@@ -6541,13 +6670,36 @@ function dgMarkSel(){
   if(a)el.append(h('div',{class:'dgh'+(a.m==='r'?' l':''),title:'拉一下改大小'}));
   if(dgBar)dgBar.remove();
   const btn=(t,title,on,fn)=>h('button',{type:'button',title,class:on?'on':'',onclick:()=>fn()},t);
-  const size=f=>{dgStart(q);const b=q.figAt[dgSel.id];if(!b)return;b.w=dgR(dgClamp(b.w*f,0.06,0.9));delete b.n;dgCommit(q);};
+  const size=f=>{dgStart(q);if(!q.figAt[dgSel.id])return;dgSetW(q,dgSel.id,dgClamp(dgNatW(q,dgSel.id)*f,0.06,q.figGrp&&q.figGrp[dgSel.id]?1:0.9));dgCommit(q);};
+  const gid=q.figGrp&&q.figGrp[dgSel.id]?dgSel.id:null;
+  const loose=figsOf(q).map(f=>String(f.id)).filter(i=>!dgGrpOf(q,i));
   const setMode=m=>{dgMode=m;try{localStorage.setItem('exam-dg-mode',m);}catch(e){}dgMarkSel();};
-  dgBar=h('div',{class:'dgbar',role:'toolbar','aria-label':'附圖位置'},
-    h('span',{},'拖的方式'),btn('自由擺放','放哪裡就在哪裡，文字不動',dgMode==='f',()=>setMode('f')),btn('文字讓位','靠右、靠左或插在兩行之間，文字自動讓開',dgMode!=='f',()=>setMode('flow')),
+  const rowsUI=[];
+  if(gid){
+    const g=q.figGrp[gid],c=dgGrpCells(q,gid),figs=figsOf(q),members=c.idx.map(i=>String(figs[i].id));
+    const cur=members.includes(String(dgSel.m))?String(dgSel.m):members[0],k=members.indexOf(cur),name=figLabel(figs,c.idx[k]);
+    rowsUI.push(h('div',{class:'dgbr'},h('span',{},'高低'),
+      btn('齊上緣','上緣對齊',(g.va||'t')==='t',()=>dgGrpSet(q,gid,{va:'t'})),btn('置中','中間對齊',g.va==='m',()=>dgGrpSet(q,gid,{va:'m'})),btn('齊下緣','下緣對齊',g.va==='b',()=>dgGrpSet(q,gid,{va:'b'})),
+      h('span',{},'間距'),btn('靠緊','圖和圖靠在一起',g.gap!=='e',()=>dgGrpSet(q,gid,{gap:'n'})),btn('平均分布','平均分布整行',g.gap==='e',()=>dgGrpSet(q,gid,{gap:'e'}))));
+    rowsUI.push(h('div',{class:'dgbr'},
+      btn('一列','排成一列',c.cols===members.length,()=>dgGrpSet(q,gid,{cols:members.length})),
+      members.length>2?btn('2×2','每列兩張',c.cols===2,()=>dgGrpSet(q,gid,{cols:2})):null,
+      h('span',{},name),btn('◀','往前移（圖號跟著換）',false,()=>dgSwap(q,gid,cur,-1)),btn('▶','往後移（圖號跟著換）',false,()=>dgSwap(q,gid,cur,1)),
+      btn('解散','分開成單張',false,()=>dgUngroup(q,gid,el))));
+  }else if(loose.length>1&&loose.includes(String(dgSel.id))){
+    const figs=figsOf(q),all=figs.map(f=>String(f.id));
+    if(dgSel.pick){
+      const pick=dgSel.pick;
+      rowsUI.push(h('div',{class:'dgbr'},h('span',{},'哪幾張排在一起'),
+        ...loose.map(i=>btn(figLabel(figs,all.indexOf(i)),'勾選或取消',pick.includes(i),()=>{dgSel.pick=pick.includes(i)?pick.filter(x=>x!==i):[...pick,i];dgMarkSel();})),
+        btn('確定','排成一列',false,()=>{if(pick.length>1){const p=pick.slice();delete dgSel.pick;dgGroup(q,p);}}),btn('取消','',false,()=>{delete dgSel.pick;dgMarkSel();})));
+    }else rowsUI.push(h('div',{class:'dgbr'},btn('排成一列…','幾張圖等距、高低對齊，整組一起拖',false,()=>{dgSel.pick=loose.slice();dgMarkSel();})));
+  }
+  const main=h('div',{class:'dgbr'},h('span',{},'拖的方式'),btn('自由擺放','放哪裡就在哪裡，文字不動',dgMode==='f',()=>setMode('f')),btn('文字讓位','靠右、靠左或插在兩行之間，文字自動讓開',dgMode!=='f',()=>setMode('flow')),
     btn('－','縮小',false,()=>size(1/1.08)),btn('＋','放大',false,()=>size(1.08)),
     q.figAt?btn('回到原排法','取消拖過的位置',false,()=>dgReset(q)):null,
     btn('✕','關閉',false,()=>{dgSel=null;dgMarkSel();}));
+  dgBar=h('div',{class:'dgbar',role:'toolbar','aria-label':'附圖位置'},main,...rowsUI);
   document.body.append(dgBar);
   dgBarEl=el;dgPlaceBar();
 }
@@ -7898,9 +8050,20 @@ function wxInline(node,st,P,ctx){
 }
 
 function wxDragFig(box,st,ctx,left,W,inCell){
+  if(box.classList.contains('dggrp')){
+    const gw=(parseFloat(box.style.width)||26)/100*W,out=[],va={'center':'center','flex-end':'bottom'};
+    [...box.querySelectorAll('.dgrow')].forEach(row=>{
+      const cells=[];let x=0;
+      const add=(w,paras)=>{const x1=Math.min(1,x+w);cells.push({x0:x,x1,vAlign:va[row.style.alignItems]||'top',paras:paras.length?paras:[wxP('',{before:0,after:0},ctx)]});x=x1;};
+      [...row.children].forEach(m=>{const gap=(parseFloat(m.style.marginLeft)||0)/100,mw=(parseFloat(m.style.width)||26)/100;if(gap>0.005)add(gap,[]);add(mw,wxDragFig(m,st,ctx,0,gw,true));});
+      if(x<0.995)add(1-x,[]);
+      out.push(wxTable([{cells}],{width:Math.round(gw),left:Math.max(0,Math.round(left)),borders:false}),wxP('',{before:0,after:0,line:60,rule:'exact'},ctx));
+    });
+    return out;
+  }
   const w=Math.round((parseFloat(box.style.width)||26)/100*W)-(inCell?200:0),out=[],tb=box.querySelector('table'),im=box.querySelector('img'),cap=box.querySelector('.figcap');
   const x=Math.max(0,Math.round(left));
-  if(tb)out.push(...wxHtmlTable(tb,st,ctx,{left:x,width:w}));
+  if(tb){const t=wxHtmlTable(tb,st,ctx,{left:x,width:w});out.push(...(inCell?t.map(s=>s.replace(/<w:tblInd w:w="-?\d+" w:type="dxa"\/>/,'<w:jc w:val="center"/>')):t));}
   else if(im&&ctx.imgs.get(im))out.push(wxP(wxImgRun(im,ctx,false,w),{before:40,after:20,left:x},ctx));
   if(cap)out.push(wxP(wxRun(cap.textContent,st),inCell?{before:0,after:40,jc:'center'}:{before:0,after:40,jc:'center',left:x,right:Math.max(0,ctx.W-x-w)},ctx));
   if(!out.length||/<\/w:tbl>$/.test(out[out.length-1]))out.push(wxP('',{before:0,after:0,line:40,rule:'exact'},ctx));
