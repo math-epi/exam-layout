@@ -1013,9 +1013,10 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 17:45';
+const APP_BUILD='2026-12-06 18:05';
 const APP_LOG=[
   {v:'2.4',items:[
+    '「內文字級」從「版面與間距」移到「文字與字型」（放在最上面），和字型放在一起；「版面與間距」的行距區加了提示。字型說明補上 Windows 常見字型的英文名稱。',
     '深色模式的專注出題浮動預覽（懸浮、科技樣式）：圖原本是黑線透明底，落在深色玻璃上看不清楚；現在圖後面會墊白底。淺色模式與標準樣式不變。',
     '新增「全卷內文字級」（考卷設定「紙張與版面」，預設 12 pt）：可選 11、12、13、14、16 pt，或自訂 10～18 pt。題號、題幹、選項、數學式、圈號、大題標題、詳解與行距一起放大縮小；版頭、大標題、提醒文字、頁首頁尾與答案卡套印不變。預覽、列印／存 PDF、LaTeX（body-size 選項）、Word 匯出都照這個大小。字級是 12 pt 時輸出和以前完全相同；學測模擬考版型固定 12 pt。',
     '新增「填充題、一般題整題不拆頁」（考卷設定，預設開）：同一題放不下時整題移到下一頁，不會再把題目拆成兩頁；選擇題一直都是整題不拆，計算證明題、題組不套用。輸出的 LaTeX 對應 keep-questions 選項（false 即可拆頁）。',
@@ -4549,8 +4550,8 @@ function buildSettings(){
       field('邊線線型',bindInput(C,'frameStyle',{id:'cfg_frameStyle',type:'select',options:LINE_STYLES})),
       field('邊線粗細',bindInput(C,'frameW',{id:'cfg_frameW',type:'select',options:LINE_WIDTHS})),
       field('邊線顏色',bindInput(C,'frameColor',{id:'cfg_frameColor',type:'select',options:LINE_COLORS})))]:[])),
-    sgroup('內文字級',bodyPtField(C)),
     sgroup('行距與間距',
+      h('span',{class:'hint'},'內文字級在「文字與字型」設定，字級改變時行距會一起放大縮小。'),
       h('div',{class:'grid3'},
       field('行距倍率',bindInput(C,'lineSpacing',{id:'cfg_lineSpacing',placeholder:'1.5',after:changed})),
       field('大題與大題之間（pt）',bindInput(C,'secBefore',{id:'cfg_secBefore',placeholder:'14',after:changed})),
@@ -4592,12 +4593,13 @@ function buildSettings(){
       circPicker(C)),
     );
   $('#setText').replaceChildren(
+    sgroup('內文字級',bodyPtField(C)),
     sgroup('題目文字自動處理',
       field('題目文字：離開欄位或貼上時，直接修正輸入的文字',bindInput(C,'autoFixCjk',{id:'cfg_autoFixCjk',type:'select',options:[['true','開（預設）'],['false','關']],after:()=>{C.autoFixCjk=($('#cfg_autoFixCjk').value==='true');changed();rerender();}}),'例如 $x 的最大值為M$ 會改成 $x$ 的最大值為 $M$，$x＝２$ 會改成 $x=2$，「設 x,y 為實數」會改成「設 $x,y$ 為實數」（與預覽相同規則，只處理題幹與選項，「題目文字：自動把數字…」關閉的題目不改）；也會處理貼上、手寫辨識、LaTeX 匯入的文字。每一題也可以單獨取消；改完可按「復原」。'),
       field('題目文字：中文和數學式之間自動補空白',bindInput(C,'autoSpace',{id:'cfg_autoSpace',type:'select',options:[['true','開（預設）'],['false','關']],after:()=>{C.autoSpace=($('#cfg_autoSpace').value==='true');changed();rerender();}}),'中文緊貼著數學式時，預覽與輸出的考卷會空一格（題目、選項、詳解）；您打的原文不會被改動。標點旁邊不補。'),
       field('題目文字：自動把數字、單一英文字母改成數學式',bindInput(C,'autoMath',{id:'cfg_autoMath',type:'select',options:[['true','開（預設）'],['false','關']],after:()=>{C.autoMath=($('#cfg_autoMath').value==='true');changed();rerender();}}),'只處理數學式 $…$ 以外的文字；有意義的英文單字（at、of、you）不會動。每一題也可以單獨取消。')),
     sgroup('字型',
-      h('span',{class:'hint'},'字型留空就用範本預設（標頭 PingFang TC、內文儷宋、英數 Times New Roman）。可填多個，用逗號分隔，依序找系統裡有的。'),
+      h('span',{class:'hint'},'字型留空就用範本預設（標頭 PingFang TC、內文儷宋、英數 Times New Roman）。可填多個，用逗號分隔，依序找系統裡有的。字型請填英文名稱（最穩）；Windows 常見的有 Microsoft JhengHei（微軟正黑體）、PMingLiU（新細明體）、DFKai-SB（標楷體）。'),
     h('div',{class:'grid2'},
       field('標頭／題號字型（非襯線）',bindInput(F,'sans',{id:'cfg_fsans',placeholder:'PingFang TC, Noto Sans CJK TC'})),
       field('標頭粗體',bindInput(F,'sansBold',{id:'cfg_fsansb',placeholder:'PingFang TC Semibold'})),
@@ -5601,7 +5603,7 @@ const CFG_WINS={
   note:{tab:'提醒文字',title:'試卷提醒與卷尾提醒'},
   opt:{tab:'作答與配分',title:'作答與配分（作答方式、題型名稱、配分、大題說明、選項、滿分檢查）'},
   out:{tab:'解答與樣式',title:'解答版本與樣式（預設版本、解答顏色、箭頭與圈號）'},
-  text:{tab:'文字與字型',title:'題目文字自動處理與字型'},
+  text:{tab:'文字與字型',title:'內文字級、題目文字自動處理與字型'},
   fig:{tab:'圖庫',title:'圖庫（手繪圖轉向量圖、圖片）'}
 };
 let cfgOpen=null;
