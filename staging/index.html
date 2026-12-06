@@ -1013,9 +1013,10 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 18:30';
+const APP_BUILD='2026-12-06 18:50';
 const APP_LOG=[
   {v:'2.4',items:[
+    '向量圖可以另存成影像檔：圖庫每張向量圖多了「另存 SVG」「另存 PNG」（PNG 為白底），可放進 Word、簡報或別的文件。',
     '圖庫可以另存：每張圖有「另存圖檔」（向量圖與表格存成 .json，圖片存回原圖檔），上方有「另存全部圖庫」。存出的檔案在別的考卷用「選擇檔案…」加回來，就能重複使用；存圖庫檔不會被當成考卷檔存檔。',
     '「內文字級」從「版面與間距」移到「文字與字型」（放在最上面），和字型放在一起；「版面與間距」的行距區加了提示。字型說明補上 Windows 常見字型的英文名稱。',
     '深色模式的專注出題浮動預覽（懸浮、科技樣式）：圖原本是黑線透明底，落在深色玻璃上看不清楚；現在圖後面會墊白底。淺色模式與標準樣式不變。',
@@ -6213,6 +6214,29 @@ function figSaveAll(){
   const nm='圖庫_全部.json';saveFile(nm,JSON.stringify({type:'exam-figure-library',figures:S.figs.map(figToData)}));return nm;
 }
 
+async function figImageSvg(f){
+  const raw=figSvg(f);if(!raw)return null;
+  let el=null;try{el=await mathSvgReady(raw);}catch(e){}
+  if(!el){const d=new DOMParser().parseFromString(raw,'image/svg+xml');if(d.querySelector('parsererror'))return null;el=document.importNode(d.documentElement,true);}
+  const vb=(el.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);
+  const w=vb.length===4&&vb[2]>0?vb[2]:(parseFloat(el.getAttribute('width'))||300),h=vb.length===4&&vb[3]>0?vb[3]:(parseFloat(el.getAttribute('height'))||200);
+  el.setAttribute('xmlns','http://www.w3.org/2000/svg');el.setAttribute('width',w);el.setAttribute('height',h);
+  return {text:new XMLSerializer().serializeToString(el),w,h};
+}
+async function figSaveImage(f,kind){
+  const r=await figImageSvg(f);if(!r)return null;
+  if(kind==='svg'){const nm=figSaveName(f,'svg');if(OFFLINE)anchorSave(nm,new Blob([r.text],{type:'image/svg+xml'}));else saveFile(nm,r.text);return nm;}
+  if(!OFFLINE)return null;
+  const k=Math.min(3,3000/Math.max(r.w,r.h)),W=Math.max(1,Math.round(r.w*k)),H=Math.max(1,Math.round(r.h*k));
+  const url=URL.createObjectURL(new Blob([r.text],{type:'image/svg+xml;charset=utf-8'}));
+  try{
+    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('svg'));i.src=url;});
+    const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);
+    const blob=await new Promise(ok=>c.toBlob(ok,'image/png'));if(!blob)return null;
+    const nm=figSaveName(f,'png');anchorSave(nm,blob);return nm;
+  }catch(e){return null;}finally{URL.revokeObjectURL(url);}
+}
+
 function addParsedFigs(parsed){
   const ids=[];
   for(const f of parsed){const id=S.nextFig++,g=Object.assign({id},f,{name:f.name||('圖 '+id)});if(g.kind==='image'){g.file='img-'+id+'.'+(g.ext||'png');delete g.ext;}S.figs.push(g);ids.push(id);}
@@ -7500,6 +7524,7 @@ function buildFigLib(){
           figTextFixed()?null:h('span',{class:'hint',style:'flex:none'},'字級'),figTextFixed()?null:figFontInput(f)),
       h('div',{class:'addrow'},h('span',{class:'hint'},used?'已用在 '+used+' 題':'尚未使用'),
         h('button',{class:'btn small',type:'button',title:f.kind==='image'?'存成原圖檔（PNG／JPG）':'存成圖庫檔（.json），之後在別的考卷用「選擇檔案…」加回來',onclick:()=>say('已另存：'+figSaveOne(f)+'（在瀏覽器的下載資料夾）')},'另存圖檔'),
+        ...((f.kind!=='image'&&f.kind!=='table'&&figSvg(f))?[['svg','另存 SVG','存成 SVG 影像檔（可放大不失真，Word、簡報可插入）'],['png','另存 PNG','存成 PNG 影像檔（白底）']].map(([k,t,tt])=>h('button',{class:'btn small',type:'button',title:tt,onclick:async()=>{const nm=await figSaveImage(f,k);say(nm?'已另存：'+nm+'（在瀏覽器的下載資料夾）':'這張圖無法存成影像檔。',!nm);}},t)):[]),
         twoClick(h('button',{class:'btn small danger',type:'button'},'刪除'),()=>{S.figs=S.figs.filter(x=>x!==f);S.sections.forEach(s=>s.qs.forEach(q=>{if(figIds(q).some(v=>String(v)===String(f.id)))setFigIds(q,figIds(q).filter(v=>String(v)!==String(f.id)));if(q.optFigs)q.optFigs=q.optFigs.map(v=>String(v)===String(f.id)?null:v);}));rerender();})),
       (f.kind!=='image'&&f.kind!=='table')?figReviser(f,()=>rerender()):null,
       (f.kind!=='image'&&f.kind!=='table')?h('details',{},h('summary',{class:'hint',style:'cursor:pointer'},'TikZ 程式碼（可手改）'),bindInput(f,'body',{type:'textarea',rows:5,after:()=>{save();scheduleOutput();}})):null,
