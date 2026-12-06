@@ -1009,7 +1009,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 12:36';
+const APP_BUILD='2026-12-06 13:00';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
@@ -3023,7 +3023,7 @@ function buildPreview(){
     else root.append(hd2);
     if(s.type==='calc'){
 
-      const nOn=s.qs.filter(q=>q.inc!==false).length,cc=nOn===1?1:2;
+      const cc=calcColsOf(s);
       let grid=null;
       s.qs.forEach(q=>{
         if(q.inc===false)return;
@@ -3747,7 +3747,7 @@ function genTex(){
     const calcOn=s.qs.filter(q=>q.inc!==false).length;
     const cmd={multi:'\\multisection',single:'\\singlesection',fill:'\\fillsection',mixed:'\\mixedsection',calc:'\\calcsection',custom:'\\examsection'}[s.type];
     const keys=[`name={${plainEsc(s.name)}}`,`pts={${s.pts}}`];
-    if(inCalc)keys.push(`cols=${calcOn===1?1:2}`);
+    if(inCalc)keys.push(`cols=${calcColsOf(s)}`);
     const perBk=perBlankSec(s);if(perBk)keys.push('unit={格}');
     {const dd=secDesc(s);if(dd)keys.push(`desc={${descBoxed(s)?descTex(dd):plainEsc(dd)}}`);else if(line||(s.type==='multi'&&String(s.pts).trim()===''))keys.push('desc={}');if(dd&&descBoxed(s))keys.push('desc-box');}
     if(gs){
@@ -3755,7 +3755,7 @@ function genTex(){
       if(gsFirst(s))L.push(`\\GsatNeed{${gsFirst(s)+30}mm}`);
       if(g.part)L.push(`\\GsatPart{${gsTx(g.part)}}`);
       const gk=[`name={${gsTx(g.title)}}`,`pts={${s.pts}}`,`desc={${gsTx(g.desc)}}`];
-      if(inCalc)gk.push(`cols=${calcOn===1?1:2}`);
+      if(inCalc)gk.push(`cols=${calcColsOf(s)}`);
       L.push('%% ===== '+s.name+' =====',`${!gnew?cmd:inCalc?'\\calcsection':'\\singlesection'}[${gk.join(', ')}]`,'');
     }else L.push('%% ===== '+s.name+' =====',`${cmd}[${keys.join(', ')}]`,'');
     s.qs.forEach(q=>{
@@ -3793,11 +3793,11 @@ function genTex(){
       }else if(q.kind==='calc'){
         o.push(`rows=${calcRows(q)}`);
         if(q.pts!=='')o.push(`pts=${q.pts}`);
-        {const figs=figsOf(q),k=calcOn===1?1:0.5;
+        {const figs=figsOf(q),k=calcColsOf(s)===1?1:0.5;
           if(figs.length===1&&!figBelow(q)){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figOneTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
           else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
         if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
-        L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()),calcOn===1?1:0.5)}}`,'');
+        L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()),calcColsOf(s)===1?1:0.5)}}`,'');
       }else if(q.kind==='group'){
         pushFig(q,o);
         const gh=gnew?gsGroupHead(s,q,comp):'';
@@ -4015,6 +4015,12 @@ function renderOut(){
       zb('＋','放大預覽',()=>setPvZoom(pvZoom+.1,true))));
   }
   tools.append(msg);
+  if(outTab==='preview'&&!qzTwo()&&!isGsat()){
+    const cb=h('input',{type:'checkbox',id:'pvPgGuide'});cb.checked=pgGuideOn();
+    cb.addEventListener('change',()=>{S.cfg.pgGuide=cb.checked;save();pgGuideRefresh();});
+    tools.append(h('label',{class:'chk',style:'margin-left:10px',title:'依紙張大小、「第 2 頁起也顯示標頭」與手動換頁，估計每頁從哪裡開始（實際分頁以輸出的 PDF 為準）'},cb,' 顯示分頁線'));
+  }
+  pgGuideSchedule();
   refreshChips();
 }
 
@@ -5352,7 +5358,7 @@ function renderTypePicker(){
           field('題型名稱',bindInput(sec,'name',{type:'text',after:changed})),
           (()=>{const f=field(`每${ptsUnit(sec)}配分`,(()=>{const i=bindInput(sec,'pts',{id:'cfg_secpts_'+sec.id,type:'text',placeholder:'各題不同可留空',after:()=>{changed();updPartialUI();}});i.dataset.ascii='math';return i;})());f.dataset.unitlbl=sec.id;return f;})()),
         (()=>{const f=field('大題說明',desc);f.append(h('div',{class:'fmtbar'},...fmtButtons(desc)));return f;})(),
-        isGsat()?null:descPosPicker(sec)));
+        isGsat()?null:descPosPicker(sec),sec.type==='calc'?calcColsPicker(sec):null));
     });
     if(list.length){wrap.style.cssText=tcStyle(t);wrap.prepend(h('div',{class:'cfgdetail-t'},typeLabel(t)));}
     if(t==='multi'&&list.length>0){
@@ -5473,8 +5479,8 @@ function goQ(id){
 
 function descPosPicker(sec){
   const box=h('div',{class:'dpos',role:'radiogroup','aria-label':'大題說明的位置'});
-  [['paren','標題括號內',[h('span',{},'一. 填充題（每題 5 分，共 25 分。說明文字）')]],
-   ['box','標題下方的方框',[h('span',{},'一. 填充題（每題 5 分，共 25 分）'),h('i',{},'說明文字')]]].forEach(([v,name,demo])=>{
+  [['paren','標題括號內',[h('span',{},'一. '+(sec.name||'填充題')+'（每題 5 分，共 25 分。說明文字）')]],
+   ['box','標題下方的方框',[h('span',{},'一. '+(sec.name||'填充題')+'（每題 5 分，共 25 分）'),h('i',{},'說明文字')]]].forEach(([v,name,demo])=>{
     const r=h('input',{type:'radio',name:'descPos_'+sec.id,id:`cfg_dpos_${v}_${sec.id}`,value:v});
     r.checked=(sec.descPos==='box'?'box':'paren')===v;
     const lab=h('label',{class:r.checked?'on':''},r,' '+name,h('span',{class:'demo','aria-hidden':'true'},...demo));
@@ -6533,6 +6539,82 @@ function figTextUI(){
     pick('縮放圖的時候',figTextFixed()?'fixed':'scale',[['fixed','字固定大小，只縮放圖形（建議）'],['scale','字跟著整張圖一起縮放']],v=>{S.cfg.figText=v;}),
     figTextFixed()?pick('字的大小',figTextNormal()?'normal':'small',[['small','比題目小一號（預設）'],['normal','和題目一樣大']],v=>{S.cfg.figTextSize=v;}):h('span',{class:'hint'},'每張圖可在下面用「字級」調整，或點考卷上的圖用工具列調。'),
     h('span',{class:'hint'},'只對向量圖有作用，圖片檔與表格不受影響。'));
+}
+
+const calcColsOf=sec=>{const n=sec.qs.filter(q=>q.inc!==false).length,v=parseInt(sec.calcCols,10);return v===1||v===2?v:(n===1?1:2);};
+function calcColsPicker(sec){
+  const sel=h('select',{id:'cfg_calccols_'+sec.id,'aria-label':'每列幾題'},h('option',{value:''},'自動（只有一題時整行，其餘每列兩題）'),h('option',{value:'1'},'每列 1 題（每題整行寬）'),h('option',{value:'2'},'每列 2 題（每題半行寬）'));
+  sel.value=sec.calcCols?String(sec.calcCols):'';
+  sel.addEventListener('change',()=>{if(sel.value)sec.calcCols=parseInt(sel.value,10);else delete sec.calcCols;changed();});
+  return field('每列幾題',sel,'每題的作答空白高度，在題目卡片裡的「作答列數」設定。');
+}
+
+const pgGuideOn=()=>S.cfg.pgGuide!==false;
+let pgRO=null,pgTimer=0;
+function pgGuideSchedule(){
+  mjQ=mjQ.then(()=>{try{pgGuideRefresh();}catch(e){}});
+  clearTimeout(pgTimer);pgTimer=setTimeout(()=>{try{pgGuideRefresh();}catch(e){}},700);
+}
+function pgGuideRefresh(){
+  const main=document.querySelector('#outMain');if(!main)return;
+  const wrap=[...main.querySelectorAll('.paperwrap')].find(w=>!w.closest('.pv-stage'));
+  const root=wrap&&wrap.querySelector('.paper');
+  if(wrap)wrap.querySelectorAll(':scope>.pgov').forEach(e=>e.remove());
+  const off=!root||outTab!=='preview'||FX.on||!pgGuideOn()||qzTwo()||isGsat();
+  if(off){if(pgRO){pgRO.disconnect();pgRO=null;}return;}
+  if(!pgRO||pgRO.root!==root){
+    if(pgRO)pgRO.disconnect();
+    pgRO=new ResizeObserver(()=>{clearTimeout(pgTimer);pgTimer=setTimeout(()=>{try{pgGuideRefresh();}catch(e){}},250);});
+    pgRO.root=root;pgRO.observe(root);
+  }
+  const mm=paperMM(),pw=Math.floor(mm[0]*MM2PX),ph=Math.floor(mm[1]*MM2PX);
+  const rr=root.getBoundingClientRect(),k=rr.width/pw;if(!(k>0.1))return;
+  const hd=root.firstElementChild;if(!hd)return;
+  const rep=!isLine()&&S.cfg.hdRepeat!==false;
+  const HF=getHF(S.cfg),framed=!!S.cfg.frameOn;
+  const TOP=PG_TOP+(framed&&['hl','hc','hr'].some(x=>String(HF[x]||'').trim())?12:0);
+  const hdH=hd.getBoundingClientRect().height/k+1;
+  const capOf=as=>ph-TOP-PG_BOT-(rep&&!as?hdH:0);
+
+  const units=[];
+  const add=(el,top,bottom)=>units.push({el,top,bottom});
+  [...root.children].forEach((el,i)=>{
+    if(rep&&i===0)return;
+    const cs=getComputedStyle(el);if(cs.position==='absolute'||cs.position==='fixed'||cs.display==='none')return;
+    const r=el.getBoundingClientRect();
+    if(el.classList.contains('pv-calc')&&el.children.length){
+      const rows=[];[...el.children].forEach(c=>{const cr=c.getBoundingClientRect(),last=rows[rows.length-1];if(last&&Math.abs(last.top-cr.top)<3){last.bottom=Math.max(last.bottom,cr.bottom);}else rows.push({top:cr.top,bottom:cr.bottom});});
+      rows.forEach(w=>add(el,w.top,w.bottom));
+    }else add(el,r.top,r.bottom);
+  });
+  if(!units.length)return;
+  const U=v=>v/k;
+  let asMode=false,pageTop=units[0].top,count=0,page=1,mark=false;
+  const breaks=[];
+  for(let i=0;i<units.length;i++){
+    const u=units[i],el=u.el;
+    if(el.classList.contains('pv-pb')){
+      const next=units[i+1];asMode=asMode||el.classList.contains('as-start');
+      if(next){pageTop=next.top;count=0;page++;}
+      continue;
+    }
+    if(count>0&&U(u.bottom-pageTop)>capOf(asMode)){
+      let at=i,gap=units[i-1];
+      const prev=units[i-1];
+      if(prev&&prev.el.classList.contains('pv-sec')&&count>1){at=i-1;gap=units[i-2];}
+      const topEdge=units[at].top,lineY=gap?(gap.bottom+topEdge)/2:topEdge;
+      page++;breaks.push({y:lineY,page});
+      pageTop=topEdge;count=at===i?0:1;
+    }
+    count++;
+  }
+  const wr=wrap.getBoundingClientRect();
+  if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';
+  breaks.forEach(b=>{
+    const line=h('div',{class:'pgov','aria-hidden':'true',style:`position:absolute;left:${root.offsetLeft}px;width:${root.offsetWidth}px;top:${Math.round(b.y-wr.top)}px;height:0;border-top:2px dashed #d6336c;z-index:4;pointer-events:none`},
+      h('span',{style:'position:absolute;right:6px;top:2px;font:11px/1.4 sans-serif;color:#d6336c;background:rgba(255,255,255,.85);padding:0 6px;border-radius:3px'},`↓ 第 ${b.page} 頁（約）`));
+    wrap.append(line);
+  });
 }
 
 function dgPlan(q,nLines){
