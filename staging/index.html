@@ -1009,7 +1009,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 09:45';
+const APP_BUILD='2026-12-06 10:09';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
@@ -6792,7 +6792,16 @@ function dgMarkSel(){
   const size=f=>{dgStart(q);if(!q.figAt[dgSel.id])return;dgSetW(q,dgSel.id,dgClamp(dgNatW(q,dgSel.id)*f,0.06,q.figGrp&&q.figGrp[dgSel.id]?1:0.9));dgCommit(q);};
   const gid=q.figGrp&&q.figGrp[dgSel.id]?dgSel.id:null;
   const loose=figsOf(q).map(f=>String(f.id)).filter(i=>!dgGrpOf(q,i));
-  const setMode=m=>{dgMode=m;try{localStorage.setItem('exam-dg-mode',m);}catch(e){}dgMarkSel();};
+
+  const setMode=m=>{
+    dgMode=m;try{localStorage.setItem('exam-dg-mode',m);}catch(e){}
+    const cur=q.figAt&&q.figAt[dgSel.id],host=el.isConnected&&el.closest('.dghost');
+    if(cur&&host&&(m==='f')!==(cur.m==='f')){
+      const g=dgGeom(host),r=el.getBoundingClientRect(),{top,...t}=dgTarget(host,cur,r.left-g.r.left,r.top-g.r.top);
+      Object.assign(cur,t);delete cur.n;dgCommit(q);
+    }
+    dgMarkSel();
+  };
   const rowsUI=[];
   if(gid){
     const g=q.figGrp[gid],c=dgGrpCells(q,gid),figs=figsOf(q),members=c.idx.map(i=>String(figs[i].id));
