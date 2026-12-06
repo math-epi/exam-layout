@@ -1009,7 +1009,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 13:00';
+const APP_BUILD='2026-12-06 13:17';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
@@ -6555,6 +6555,19 @@ function pgGuideSchedule(){
   mjQ=mjQ.then(()=>{try{pgGuideRefresh();}catch(e){}});
   clearTimeout(pgTimer);pgTimer=setTimeout(()=>{try{pgGuideRefresh();}catch(e){}},700);
 }
+function pgSplitAt(el,top,limit,bottom){
+  const lh=(parseFloat(getComputedStyle(el).fontSize)||16)*1.5,w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),r=document.createRange();
+  let best=0,n;
+  while((n=w.nextNode())){
+    if(!n.nodeValue.trim())continue;
+    r.selectNodeContents(n);
+    for(const q of r.getClientRects()){
+      const bt=q.bottom;
+      if(q.height>0&&bt<=limit&&bt-top>=lh&&bottom-bt>=lh*0.8&&bt>best)best=bt;
+    }
+  }
+  return best||null;
+}
 function pgGuideRefresh(){
   const main=document.querySelector('#outMain');if(!main)return;
   const wrap=[...main.querySelectorAll('.paperwrap')].find(w=>!w.closest('.pv-stage'));
@@ -6588,7 +6601,10 @@ function pgGuideRefresh(){
     }else add(el,r.top,r.bottom);
   });
   if(!units.length)return;
-  const U=v=>v/k;
+
+  const qOf=el=>{const id=el.dataset&&el.dataset.pq;if(!id)return null;for(const s of S.sections){const q=s.qs.find(x=>String(x.id)===String(id));if(q)return q;}return null;};
+  const calOf=el=>{const q=qOf(el);return q&&q.kind==='fill'?1.1:1;};
+  let CAL=1;const U=v=>v/k*CAL;
   let asMode=false,pageTop=units[0].top,count=0,page=1,mark=false;
   const breaks=[];
   for(let i=0;i<units.length;i++){
@@ -6598,6 +6614,14 @@ function pgGuideRefresh(){
       if(next){pageTop=next.top;count=0;page++;}
       continue;
     }
+
+    CAL=calOf(el);
+    while(el.classList.contains('pvq')&&U(u.bottom-pageTop)>capOf(asMode)){
+      const c=pgSplitAt(el,u.top,pageTop+capOf(asMode)*k/CAL,u.bottom);
+      if(!c)break;
+      page++;breaks.push({y:c+1,page});pageTop=c;count=1;u.top=c;
+    }
+    CAL=calOf(el);
     if(count>0&&U(u.bottom-pageTop)>capOf(asMode)){
       let at=i,gap=units[i-1];
       const prev=units[i-1];
