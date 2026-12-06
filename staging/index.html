@@ -1013,9 +1013,10 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 18:05';
+const APP_BUILD='2026-12-06 18:30';
 const APP_LOG=[
   {v:'2.4',items:[
+    '圖庫可以另存：每張圖有「另存圖檔」（向量圖與表格存成 .json，圖片存回原圖檔），上方有「另存全部圖庫」。存出的檔案在別的考卷用「選擇檔案…」加回來，就能重複使用；存圖庫檔不會被當成考卷檔存檔。',
     '「內文字級」從「版面與間距」移到「文字與字型」（放在最上面），和字型放在一起；「版面與間距」的行距區加了提示。字型說明補上 Windows 常見字型的英文名稱。',
     '深色模式的專注出題浮動預覽（懸浮、科技樣式）：圖原本是黑線透明底，落在深色玻璃上看不清楚；現在圖後面會墊白底。淺色模式與標準樣式不變。',
     '新增「全卷內文字級」（考卷設定「紙張與版面」，預設 12 pt）：可選 11、12、13、14、16 pt，或自訂 10～18 pt。題號、題幹、選項、數學式、圈號、大題標題、詳解與行距一起放大縮小；版頭、大標題、提醒文字、頁首頁尾與答案卡套印不變。預覽、列印／存 PDF、LaTeX（body-size 選項）、Word 匯出都照這個大小。字級是 12 pt 時輸出和以前完全相同；學測模擬考版型固定 12 pt。',
@@ -4007,7 +4008,7 @@ function manualCopyDlg(name,data){
   setTimeout(()=>{ta.focus();ta.select();},50);
 }
 
-const isExamFile=n=>/\.json$/i.test(n)&&!/^(版型_|我的版型)/.test(n);
+const isExamFile=n=>/\.json$/i.test(n)&&!/^(版型_|我的版型|圖庫_)/.test(n);
 
 // © math.epi
 async function saveFile(name,data){
@@ -6186,15 +6187,35 @@ function parseFigureData(text){
   }
   const arr=Array.isArray(o)?o:(o&&Array.isArray(o.figures))?o.figures:[o];const figs=[];
   for(const x of arr){
+
+    if(x&&x.type==='exam-image'){const m=/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.exec(String(x.data||''));if(m)figs.push({kind:'image',name:String(x.name||'圖片'),data:x.data,w:Math.max(1,parseInt(x.w,10)||1),h:Math.max(1,parseInt(x.h,10)||1),ext:m[1]==='png'?'png':'jpg',scale:1,body:'',svg:'',notes:''});continue;}
+    if(x&&x.type==='exam-table'&&Array.isArray(x.rows)){const rows=x.rows.slice(0,60).map(r=>Array.isArray(r)?r.slice(0,20).map(c=>String(c==null?'':c)):[]);if(rows.length&&rows.some(r=>r.length))figs.push({kind:'table',name:String(x.name||'表格'),rows,header:x.header!==false,border:x.border==='none'?'none':'all',align:x.align==='l'?'l':'c',body:'',svg:'',notes:'',scale:1});continue;}
     if(!x||typeof x.body!=='string'||!x.body.trim()||(x.type!=='handout-figure'&&!x.body.includes('\\')))continue;
     figs.push({name:String(x.name||''),body:x.body,svg:cleanSvg(x.svg),notes:String(x.notes||''),scale:Math.max(0.4,Math.min(1.6,parseFloat(x.scale)||1))});
   }
   return {figs,error:figs.length?'':'裡面沒有可用的圖形'};
 }
 
+function figSaveName(f,ext){const n=String(f.name||'').replace(/[^\p{L}\p{N}._-]+/gu,'')||('圖'+f.id);return n+'.'+ext;}
+function figToData(f){
+  if(f.kind==='image')return {type:'exam-image',name:f.name||'',data:f.data,w:f.w||0,h:f.h||0};
+  if(f.kind==='table')return {type:'exam-table',name:f.name||'',rows:f.rows||[],header:f.header!==false,border:f.border||'all',align:f.align||'c'};
+  return {type:'handout-figure',name:f.name||'',body:f.body||'',svg:f.svg||'',notes:f.notes||'',scale:f.scale||1};
+}
+function figSaveOne(f){
+  if(f.kind==='image'){
+    const m=/^data:image\/(png|jpeg);base64,(.+)$/.exec(String(f.data||''));
+    if(m&&OFFLINE){const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const nm=figSaveName(f,m[1]==='png'?'png':'jpg');anchorSave(nm,new Blob([u],{type:'image/'+m[1]}));return nm;}
+  }
+  const nm='圖庫_'+figSaveName(f,'json');saveFile(nm,JSON.stringify(figToData(f),null,1));return nm;
+}
+function figSaveAll(){
+  const nm='圖庫_全部.json';saveFile(nm,JSON.stringify({type:'exam-figure-library',figures:S.figs.map(figToData)}));return nm;
+}
+
 function addParsedFigs(parsed){
   const ids=[];
-  for(const f of parsed){const id=S.nextFig++;S.figs.push(Object.assign({id},f,{name:f.name||('圖 '+id)}));ids.push(id);}
+  for(const f of parsed){const id=S.nextFig++,g=Object.assign({id},f,{name:f.name||('圖 '+id)});if(g.kind==='image'){g.file='img-'+id+'.'+(g.ext||'png');delete g.ext;}S.figs.push(g);ids.push(id);}
   return ids;
 }
 
@@ -7478,6 +7499,7 @@ function buildFigLib(){
         :h('div',{class:'optrow'},h('span',{class:'hint',style:'flex:none'},'縮放'),figScaleInput(f),h('span',{class:'hint',style:'flex:none'},'1 是原大小，可填 0.4～1.6'),
           figTextFixed()?null:h('span',{class:'hint',style:'flex:none'},'字級'),figTextFixed()?null:figFontInput(f)),
       h('div',{class:'addrow'},h('span',{class:'hint'},used?'已用在 '+used+' 題':'尚未使用'),
+        h('button',{class:'btn small',type:'button',title:f.kind==='image'?'存成原圖檔（PNG／JPG）':'存成圖庫檔（.json），之後在別的考卷用「選擇檔案…」加回來',onclick:()=>say('已另存：'+figSaveOne(f)+'（在瀏覽器的下載資料夾）')},'另存圖檔'),
         twoClick(h('button',{class:'btn small danger',type:'button'},'刪除'),()=>{S.figs=S.figs.filter(x=>x!==f);S.sections.forEach(s=>s.qs.forEach(q=>{if(figIds(q).some(v=>String(v)===String(f.id)))setFigIds(q,figIds(q).filter(v=>String(v)!==String(f.id)));if(q.optFigs)q.optFigs=q.optFigs.map(v=>String(v)===String(f.id)?null:v);}));rerender();})),
       (f.kind!=='image'&&f.kind!=='table')?figReviser(f,()=>rerender()):null,
       (f.kind!=='image'&&f.kind!=='table')?h('details',{},h('summary',{class:'hint',style:'cursor:pointer'},'TikZ 程式碼（可手改）'),bindInput(f,'body',{type:'textarea',rows:5,after:()=>{save();scheduleOutput();}})):null,
@@ -7485,8 +7507,8 @@ function buildFigLib(){
     list.append(h('div',{class:'figcard','data-bc':['teal','violet','amber','green','rose'][list.childElementCount%5]},th,right));
   });
   box.replaceChildren(sgroup('加入圖形',figAiPanel(id=>{rerender();say('已加入圖 '+id+'，到每題的「附圖」選用。');}),h('span',{class:'hint'},'也可以把別處產生的圖形資料貼在下方，或選 .json／PNG／JPG 檔。加入後到每題的「附圖」選用。'),ta,
-    h('div',{class:'addrow'},add,h('button',{class:'btn small',type:'button',onclick:()=>fin.click()},'選擇檔案…'),fin,h('button',{class:'btn small',type:'button',onclick:()=>{newTable();rerender();say('已加入一個表格，可直接在下面編輯。');}},'＋ 新增表格'),msg)),
-    figTextUI(),S.figs.length?list:h('span',{class:'hint'},'圖庫目前是空的。'));
+    h('div',{class:'addrow'},add,h('button',{class:'btn small',type:'button',onclick:()=>fin.click()},'選擇檔案…'),fin,S.figs.length?h('button',{class:'btn small',type:'button',title:'把圖庫裡所有的圖、圖片和表格存成一個檔，之後在別的考卷用「選擇檔案…」加回來',onclick:()=>say('已另存：'+figSaveAll()+'（在瀏覽器的下載資料夾）')},'另存全部圖庫'):null,h('button',{class:'btn small',type:'button',onclick:()=>{newTable();rerender();say('已加入一個表格，可直接在下面編輯。');}},'＋ 新增表格'),msg)),
+    figTextUI(),S.figs.length?h('span',{class:'hint'},'圖庫裡的圖會跟著考卷檔一起存；想在別的考卷用，按每張圖的「另存圖檔」（向量圖與表格存成 .json，圖片存回原圖檔），或按上方「另存全部圖庫」，到別的考卷用「選擇檔案…」加回來。'):null,S.figs.length?list:h('span',{class:'hint'},'圖庫目前是空的。'));
   hydrateFigs(box);
 }
 
