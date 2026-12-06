@@ -1009,7 +1009,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 10:09';
+const APP_BUILD='2026-12-06 10:15';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
@@ -6323,15 +6323,34 @@ function dgGrpCells(q,gid){
   const g=q.figGrp&&q.figGrp[gid];if(!g)return null;
   const figs=figsOf(q),idx=figs.map((f,i)=>i).filter(i=>g.ids.includes(String(figs[i].id)));
   if(idx.length<2)return null;
-  const cols=Math.max(1,Math.min(g.cols||idx.length,idx.length)),natural=cols*g.fw+(cols-1)*dgSp(g);
-  const w=g.gap==='e'?1:natural,rows=[];
-  for(let i=0;i<idx.length;i+=cols){
-    const part=idx.slice(i,i+cols),n=part.length;
+  const cols=Math.max(1,Math.min(g.cols||idx.length,idx.length));
 
-    const sp=g.gap==='e'?Math.max(0,(1-cols*g.fw)/(cols+1)):dgSp(g),off=g.gap==='e'?sp:0;
-    rows.push(part.map((fi,k)=>({i:fi,f:figs[fi],x:off+k*(g.fw+sp)})));
+  const mw=fi=>dgMW(g,figs[fi].id),colW=Array.from({length:cols},(_,k)=>Math.max(...idx.filter((_,i)=>i%cols===k).map(mw)));
+  const sum=colW.reduce((a,b)=>a+b,0),natural=sum+(cols-1)*dgSp(g),w=g.gap==='e'?1:natural,rows=[];
+
+  const sp=g.gap==='e'?Math.max(0,(1-sum)/(cols+1)):dgSp(g),off=g.gap==='e'?sp:0;
+  for(let i=0;i<idx.length;i+=cols){
+    let x=off;
+    rows.push(idx.slice(i,i+cols).map((fi,k)=>{const own=mw(fi),m={i:fi,f:figs[fi],w:own,x:x+(colW[k]-own)/2};x+=colW[k]+sp;return m;}));
   }
-  return {g,idx,cols,w:dgR(w),natural,rows};
+  return {g,idx,cols,sum,w:dgR(w),natural,rows};
+}
+const dgMW=(g,id)=>(g.ws&&g.ws[id])||g.fw;
+function dgScaleGrp(g,k){g.fw=dgR(g.fw*k);if(g.ws)Object.keys(g.ws).forEach(i=>g.ws[i]=dgR(g.ws[i]*k));}
+
+function dgFit(q,gid){
+  const g=q.figGrp[gid];let c=dgGrpCells(q,gid);if(!c)return null;
+  if(c.sum+(c.cols-1)*dgSp(g)>0.9801){
+    if(c.cols>1&&g.sp!=null)g.sp=dgR(Math.max(Math.min(DG_GAP,dgSp(g)),Math.min(dgSp(g),(0.96-c.sum)/(c.cols-1))));
+    c=dgGrpCells(q,gid);
+    const room=0.96-(c.cols-1)*dgSp(g);if(c.sum>room)dgScaleGrp(g,room/c.sum);
+  }
+  return dgGrpCells(q,gid);
+}
+
+function dgPaint(box,c){
+  const ms=[...box.querySelectorAll('.dgm')];let k=0;
+  c.rows.forEach(row=>{let end=0;row.forEach(m=>{const el=ms[k++];if(!el)return;el.style.width=m.w/c.w*100+'%';el.style.marginLeft=(m.x-end)/c.w*100+'%';end=m.x+m.w;});});
 }
 function dgGrpOf(q,id){return Object.keys(q.figGrp||{}).find(k=>{const c=dgGrpCells(q,k);return c&&c.idx.some(i=>String(figsOf(q)[i].id)===String(id));})||null;}
 
@@ -6339,8 +6358,8 @@ function dgSetW(q,id,w){
   const a=q.figAt[id],g=q.figGrp&&q.figGrp[id];
   if(!g){a.w=dgR(w);delete a.n;return;}
   const c=dgGrpCells(q,id);if(!c)return;
-  const sp=g.gap==='e'?DG_GAP:dgSp(g);
-  g.fw=dgR(dgClamp((w-(c.cols-1)*sp)/c.cols,0.05,(1-(c.cols-1)*sp)/c.cols));
+  const gaps=(c.cols-1)*dgSp(g),small=Math.min(...c.rows.flat().map(m=>m.w));
+  dgScaleGrp(g,dgClamp((w-gaps)/c.sum,Math.min(1,0.05/small),(1-gaps)/c.sum));
   const d=dgGrpCells(q,id);a.w=d.w;if(g.gap==='e'||a.x+a.w>1)a.x=g.gap==='e'?0:dgR(Math.max(0,1-a.w));delete a.n;
 }
 function dgNatW(q,id){const c=q.figGrp&&q.figGrp[id]&&dgGrpCells(q,id);return c?c.natural:q.figAt[id].w;}
@@ -6348,25 +6367,26 @@ function dgGroup(q,ids,cols){
   dgStart(q);
   const order=figsOf(q).map(f=>String(f.id)).filter(i=>ids.includes(i));if(order.length<2)return;
   const first=Object.assign({m:'b',line:999,x:0,y:0,w:0.26},q.figAt[order[0]]);
-  const per=Math.min(cols||order.length,order.length),fw=dgR(Math.min(first.w,(0.96-(per-1)*DG_GAP)/per));
+  const per=Math.min(cols||order.length,order.length);
   q.figGrp=q.figGrp||{};let k=1;while(q.figGrp['g'+k])k++;const gid='g'+k;
-  q.figGrp[gid]={ids:order,cols:per,fw,va:'t',gap:'n'};
+
+  const own=order.map(i=>(q.figAt[i]&&q.figAt[i].w)||first.w),g=q.figGrp[gid]={ids:order,cols:per,fw:dgR(Math.max(...own)),va:'t',gap:'n'};
+  if(own.some(v=>Math.abs(v-own[0])>0.001))g.ws=Object.fromEntries(order.map((i,n)=>[i,dgR(own[n])]));else g.fw=dgR(own[0]);
   order.forEach(i=>delete q.figAt[i]);
-  const w=dgR(per*fw+(per-1)*DG_GAP),x=first.m==='b'?dgR((1-w)/2):dgR(dgClamp(first.x||0,0,1-w));
+  const w=dgFit(q,gid).w,x=first.m==='b'?dgR((1-w)/2):dgR(dgClamp(first.x||0,0,1-w));
   q.figAt[gid]={m:first.m,line:first.line,x,y:first.y||0,w,ar:first.ar};
   dgSel={q:q.id,id:gid,m:order[0]};dgCommit(q);
 }
 function dgGrpSet(q,gid,change){
   const g=q.figGrp&&q.figGrp[gid],a=q.figAt[gid];if(!g||!a)return;
   const had=g.gap,mid=a.x+a.w/2;Object.assign(g,change);
-  if(change.cols){if(g.cols>1)g.sp=dgR(Math.max(0,Math.min(dgSp(g),(1-g.cols*g.fw)/(g.cols-1))));g.fw=dgR(Math.min(g.fw,(0.96-(g.cols-1)*dgSp(g))/g.cols));}
-  const c=dgGrpCells(q,gid);if(!c)return;a.w=c.w;
+  const c=change.cols?dgFit(q,gid):dgGrpCells(q,gid);if(!c)return;a.w=c.w;
   if(g.gap==='e')a.x=0;else if(had==='e')a.x=dgR((1-a.w)/2);else a.x=dgR(dgClamp(change.sp!=null?mid-a.w/2:a.x,0,Math.max(0,1-a.w)));
   delete a.n;dgCommit(q);
 }
 
-function dgSpMax(c){return c.cols>1?dgR(Math.max(0,(1-c.cols*c.g.fw)/(c.cols-1))):0;}
-function dgSpNow(c){return c.g.gap==='e'?dgR(Math.max(0,(1-c.cols*c.g.fw)/(c.cols+1))):dgSp(c.g);}
+function dgSpMax(c){return c.cols>1?dgR(Math.max(0,(1-c.sum)/(c.cols-1))):0;}
+function dgSpNow(c){return c.g.gap==='e'?dgR(Math.max(0,(1-c.sum)/(c.cols+1))):dgSp(c.g);}
 function dgSlide(q,gid,sp){
   const g=q.figGrp[gid],a=q.figAt[gid],mid=a.x+a.w/2;
   g.gap='n';g.sp=dgR(sp);
@@ -6375,8 +6395,7 @@ function dgSlide(q,gid,sp){
     const host=box.closest('.dghost');if(!host||String(host.dataset.q)!==String(q.id))return;
     box.style.width=a.w*100+'%';
     if(box.classList.contains('dgfree'))box.style.left=a.x*100+'%';
-    const ms=[...box.querySelectorAll('.dgm')];let k=0;
-    c.rows.forEach(row=>{let end=0;row.forEach(m=>{const el=ms[k++];if(!el)return;el.style.width=c.g.fw/c.w*100+'%';el.style.marginLeft=(m.x-end)/c.w*100+'%';end=m.x+c.g.fw;});});
+    dgPaint(box,c);
   });
 }
 function dgSlider(q,gid){
@@ -6396,10 +6415,11 @@ function dgUngroup(q,gid,el){
   if(a.m==='f'&&host){
     const g=dgGeom(host);
     ids.forEach(id=>{const m=el.querySelector(`.dgm[data-m="${id}"]`);if(!m)return;const r=m.getBoundingClientRect();
-      q.figAt[id]={m:'f',line:0,x:dgR((r.left-g.r.left)/g.W),y:Math.round((r.top-g.r.top)/g.em*100)/100,w:c.g.fw};});
+      q.figAt[id]={m:'f',line:0,x:dgR((r.left-g.r.left)/g.W),y:Math.round((r.top-g.r.top)/g.em*100)/100,w:dgMW(c.g,id)};});
   }else{
-    const n=ids.length,each=Math.min(c.g.fw,(0.96-(n-1)*DG_GAP)/n),total=n*each+(n-1)*DG_GAP;
-    ids.forEach((id,k)=>{q.figAt[id]={m:'b',line:a.line,x:dgR((1-total)/2+k*(each+DG_GAP)),y:0,w:dgR(each)};});
+    const n=ids.length,own=ids.map(id=>dgMW(c.g,id)),sum=own.reduce((p,v)=>p+v,0),k=Math.min(1,(0.96-(n-1)*DG_GAP)/sum);
+    let x=(1-sum*k-(n-1)*DG_GAP)/2;
+    ids.forEach((id,i)=>{q.figAt[id]={m:'b',line:a.line,x:dgR(x),y:0,w:dgR(own[i]*k)};x+=own[i]*k+DG_GAP;});
   }
   delete q.figGrp[gid];delete q.figAt[gid];if(!Object.keys(q.figGrp).length)delete q.figGrp;
   dgSel={q:q.id,id:ids[0]};dgCommit(q);
@@ -6422,7 +6442,7 @@ function dgPlan(q,nLines){
     const id=String(f.id),gid=Object.keys(q.figGrp||{}).find(k=>q.figGrp[k].ids.includes(id)),c=gid&&dgGrpCells(q,gid);
     const a=fix(Object.assign({m:'b',line:999,x:0.37,y:0,w:0.26},q.figAt[id]||(gid&&q.figAt[gid])));
     if(c){c.idx.forEach(j=>done.add(j));Object.assign(a,q.figAt[gid],{w:c.w,grp:c,id:gid,f:null,i});fix(a);}
-    else{a.f=f;a.i=i;a.id=id;if(gid)a.w=q.figGrp[gid].fw;}
+    else{a.f=f;a.i=i;a.id=id;if(gid)a.w=dgMW(q.figGrp[gid],id);}
     list.push(a);
   });
   const at=(m,i)=>list.filter(a=>a.m===m&&a.line===i).sort((p,r)=>p.x-r.x);
@@ -6444,7 +6464,7 @@ function dragTex(q,tex,k){
     const c=a.grp,rel=v=>dgR(v/c.w);
     const rows=c.rows.map(row=>{
       let end=0;
-      const cells=row.map(m=>{const k=rel(m.x-end);end=m.x+c.g.fw;return (k>0.0001?'\\hskip '+k+'\\hsize ':'')+'\\raisebox{'+shift[c.g.va||'t']+'}{'+one(m.f,m.i,rel(c.g.fw)+'\\hsize')+'}';}).join('');
+      const cells=row.map(m=>{const k=rel(m.x-end);end=m.x+m.w;return (k>0.0001?'\\hskip '+k+'\\hsize ':'')+'\\raisebox{'+shift[c.g.va||'t']+'}{'+one(m.f,m.i,rel(m.w)+'\\hsize')+'}';}).join('');
       return '\\hbox to\\hsize{'+cells+'\\hss}';
     });
     return '\\begin{minipage}[b]{'+wd(a)+'}'+rows.join('\\par\\vspace{4pt}')+'\\end{minipage}';
@@ -6491,8 +6511,8 @@ function dgFigEl(q,a){
   c.rows.forEach(row=>{
     let end=0;
     box.append(h('div',{class:'dgrow',style:`align-items:${{t:'flex-start',m:'center',b:'flex-end'}[c.g.va||'t']}`},...row.map(m=>{
-      const e=h('div',{class:'dgm','data-m':String(m.f.id),style:`width:${dgR(c.g.fw/c.w*100)}%;margin-left:${dgR((m.x-end)/c.w*100)}%`});
-      end=m.x+c.g.fw;fill(e,m.f,m.i);return e;
+      const e=h('div',{class:'dgm','data-m':String(m.f.id),style:`width:${dgR(m.w/c.w*100)}%;margin-left:${dgR((m.x-end)/c.w*100)}%`});
+      end=m.x+m.w;fill(e,m.f,m.i);return e;
     })));
   });
   return box;
@@ -6724,8 +6744,7 @@ function dgMove(d,e){
     dgSetW(d.q,d.id,dgClamp(d.w0+dir*(e.clientX-d.x0)/g.W,0.06,max));
     host.querySelectorAll(`.dgfig[data-fig="${d.id}"]`).forEach(f=>{
       f.style.width=d.a.w*100+'%';
-      if(grp){const c=dgGrpCells(d.q,d.id),ms=[...f.querySelectorAll('.dgm')];let k=0;
-        c.rows.forEach(row=>{let end=0;row.forEach(m=>{const el=ms[k++];if(!el)return;el.style.width=c.g.fw/c.w*100+'%';el.style.marginLeft=(m.x-end)/c.w*100+'%';end=m.x+c.g.fw;});});}
+      if(grp)dgPaint(f,dgGrpCells(d.q,d.id));
     });
     return;
   }
@@ -6813,6 +6832,7 @@ function dgMarkSel(){
     rowsUI.push(h('div',{class:'dgbr'},
       btn('一列','排成一列',c.cols===members.length,()=>dgGrpSet(q,gid,{cols:members.length})),
       members.length>2?btn('2×2','每列兩張',c.cols===2,()=>dgGrpSet(q,gid,{cols:2})):null,
+      g.ws?btn('圖寬一樣','組裡每張圖改成同樣寬度',false,()=>{g.fw=dgR(c.sum/c.cols);delete g.ws;dgFit(q,gid);dgGrpSet(q,gid,{});}):null,
       h('span',{},name),btn('◀','往前移（圖號跟著換）',false,()=>dgSwap(q,gid,cur,-1)),btn('▶','往後移（圖號跟著換）',false,()=>dgSwap(q,gid,cur,1)),
       btn('解散','分開成單張',false,()=>dgUngroup(q,gid,el))));
   }else if(loose.length>1&&loose.includes(String(dgSel.id))){
