@@ -1009,11 +1009,11 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 10:21';
+const APP_BUILD='2026-12-06 10:36';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
-    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖，間距可用拉桿細調。組起來保留各自大小；點其中一張，可以只調那一張。自由擺放時，對齊其他圖或間距相等會出現紅色對齊線並吸附。圖號也可以改成「圖一、圖二」。',
+    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。「水平置中」把圖移到題目正中央。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖，間距可用拉桿細調。組起來保留各自大小；點其中一張，可以只調那一張。自由擺放時，對齊其他圖或間距相等會出現紅色對齊線並吸附。圖號也可以改成「圖一、圖二」。',
     '一題可以放兩張以上的圖或表格：到該題的「附圖／表格」繼續加。可選左右並排（題目下方或旁邊）或上下疊，自動標「圖(一)、圖(二)」（表格標「表(一)」），也可以關掉。',
     '一般卡考卷也能套印標準答案卡：「列印 / 存檔」→「標準答案卡（一般卡）」，選擇題依解答畫記 A～E（只適合銘圃資訊 MPP9308S23A 的卡）。',
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
@@ -6861,8 +6861,10 @@ function dgMarkSel(){
         btn('確定','排成一列',false,()=>{if(pick.length>1){const p=pick.slice();delete dgSel.pick;dgGroup(q,p);}}),btn('取消','',false,()=>{delete dgSel.pick;dgMarkSel();})));
     }else rowsUI.push(h('div',{class:'dgbr'},btn('排成一列…','幾張圖等距、高低對齊，整組一起拖',false,()=>{dgSel.pick=loose.slice();dgMarkSel();})));
   }
+  const cur=q.figAt&&q.figAt[dgSel.id];
   const main=h('div',{class:'dgbr'},h('span',{},'拖的方式'),btn('自由擺放','放哪裡就在哪裡，文字不動',dgMode==='f',()=>setMode('f')),btn('文字讓位','靠右、靠左或插在兩行之間，文字自動讓開',dgMode!=='f',()=>setMode('flow')),
     btn('－',gid?'整組縮小':'縮小',false,()=>size(1/1.08)),btn('＋',gid?'整組放大':'放大',false,()=>size(1.08)),
+    cur&&(cur.m==='f'||cur.m==='b')?btn('水平置中','左右移到題目的正中央，高低不變',Math.abs(cur.x-(1-cur.w)/2)<0.002,()=>{cur.x=dgR((1-cur.w)/2);dgCommit(q);dgMarkSel();}):null,
     q.figAt?btn('回到原排法','取消拖過的位置',false,()=>dgReset(q)):null,
     btn('✕','關閉',false,()=>{dgSel=null;dgMarkSel();}));
   dgBar=h('div',{class:'dgbar',role:'toolbar','aria-label':'附圖位置'},main,...rowsUI);
