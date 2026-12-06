@@ -704,6 +704,8 @@ html.dark .fx-float.tech .fx-pv .paper{color:#E4F8FF;--t-000000:#E4F8FF;text-sha
 html.dark .fx-float.tech .fx-pv .paper mjx-container{filter:drop-shadow(0 0 3px rgba(90,220,255,.55))}
 html.dark .fx-float.tech .fx-pv>.fx-empty{color:#8FDCF2}
 
+html.dark .fx-float.tech .fx-pv .paper :is(.figbox,.dgfig,.ofig,.figit) :is(img,svg[data-figsvg]){background:#fff;color:#000;border-radius:3px;box-shadow:0 0 0 3px #fff;text-shadow:none}
+
 .fx-float.hud{border:0;border-radius:0;overflow:visible;box-shadow:none;background:transparent}
 .fx-float.hud::before,.fx-float.hud::after{display:none}
 .fx-float.hud .fx-fh{background:transparent;border:0;pointer-events:none;padding:0 2px;gap:6px;margin-bottom:5px;align-items:center;font-family:inherit;cursor:default}
@@ -1011,9 +1013,10 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 15:06';
+const APP_BUILD='2026-12-06 17:45';
 const APP_LOG=[
   {v:'2.4',items:[
+    '深色模式的專注出題浮動預覽（懸浮、科技樣式）：圖原本是黑線透明底，落在深色玻璃上看不清楚；現在圖後面會墊白底。淺色模式與標準樣式不變。',
     '新增「全卷內文字級」（考卷設定「紙張與版面」，預設 12 pt）：可選 11、12、13、14、16 pt，或自訂 10～18 pt。題號、題幹、選項、數學式、圈號、大題標題、詳解與行距一起放大縮小；版頭、大標題、提醒文字、頁首頁尾與答案卡套印不變。預覽、列印／存 PDF、LaTeX（body-size 選項）、Word 匯出都照這個大小。字級是 12 pt 時輸出和以前完全相同；學測模擬考版型固定 12 pt。',
     '新增「填充題、一般題整題不拆頁」（考卷設定，預設開）：同一題放不下時整題移到下一頁，不會再把題目拆成兩頁；選擇題一直都是整題不拆，計算證明題、題組不套用。輸出的 LaTeX 對應 keep-questions 選項（false 即可拆頁）。',
     '分頁線修正：題目旁有附圖框時，預覽會把附圖高度多算一次，導致每頁都比實際早換頁；現在已不重複計算。',
