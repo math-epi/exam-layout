@@ -1009,11 +1009,11 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 10:15';
+const APP_BUILD='2026-12-06 10:21';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
-    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖，間距可用拉桿細調。自由擺放時，對齊其他圖或間距相等會出現紅色對齊線並吸附。圖號也可以改成「圖一、圖二」。',
+    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖，間距可用拉桿細調。組起來保留各自大小；點其中一張，可以只調那一張。自由擺放時，對齊其他圖或間距相等會出現紅色對齊線並吸附。圖號也可以改成「圖一、圖二」。',
     '一題可以放兩張以上的圖或表格：到該題的「附圖／表格」繼續加。可選左右並排（題目下方或旁邊）或上下疊，自動標「圖(一)、圖(二)」（表格標「表(一)」），也可以關掉。',
     '一般卡考卷也能套印標準答案卡：「列印 / 存檔」→「標準答案卡（一般卡）」，選擇題依解答畫記 A～E（只適合銘圃資訊 MPP9308S23A 的卡）。',
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
@@ -6338,6 +6338,20 @@ function dgGrpCells(q,gid){
 const dgMW=(g,id)=>(g.ws&&g.ws[id])||g.fw;
 function dgScaleGrp(g,k){g.fw=dgR(g.fw*k);if(g.ws)Object.keys(g.ws).forEach(i=>g.ws[i]=dgR(g.ws[i]*k));}
 
+function dgMemberSize(q,gid,id,f){
+  const g=q.figGrp&&q.figGrp[gid],a=q.figAt[gid];let c=g&&a&&dgGrpCells(q,gid);if(!c)return;
+  const figs=figsOf(q),ids=c.idx.map(i=>String(figs[i].id)),mid=a.x+a.w/2,old=dgMW(g,id);
+  g.ws=Object.fromEntries(ids.map(i=>[i,dgMW(g,i)]));
+  g.ws[id]=dgR(dgClamp(old*f,0.05,0.9));
+  c=dgGrpCells(q,gid);
+  if(c.cols>1&&g.sp!=null&&c.sum+(c.cols-1)*g.sp>0.9801){g.sp=dgR(Math.max(Math.min(DG_GAP,g.sp),(0.98-c.sum)/(c.cols-1)));c=dgGrpCells(q,gid);}
+  const over=c.sum+(c.cols-1)*dgSp(g)-0.98;
+  if(f>1&&over>0.0001){g.ws[id]=dgR(Math.max(old,g.ws[id]-over));c=dgGrpCells(q,gid);}
+  if(ids.every(i=>Math.abs(g.ws[i]-g.ws[ids[0]])<0.001)){g.fw=g.ws[ids[0]];delete g.ws;}else g.fw=dgR(Math.max(...ids.map(i=>g.ws[i])));
+  c=dgGrpCells(q,gid);a.w=c.w;a.x=g.gap==='e'?0:dgR(dgClamp(mid-a.w/2,0,Math.max(0,1-a.w)));delete a.n;
+  dgCommit(q);
+}
+
 function dgFit(q,gid){
   const g=q.figGrp[gid];let c=dgGrpCells(q,gid);if(!c)return null;
   if(c.sum+(c.cols-1)*dgSp(g)>0.9801){
@@ -6833,8 +6847,11 @@ function dgMarkSel(){
       btn('一列','排成一列',c.cols===members.length,()=>dgGrpSet(q,gid,{cols:members.length})),
       members.length>2?btn('2×2','每列兩張',c.cols===2,()=>dgGrpSet(q,gid,{cols:2})):null,
       g.ws?btn('圖寬一樣','組裡每張圖改成同樣寬度',false,()=>{g.fw=dgR(c.sum/c.cols);delete g.ws;dgFit(q,gid);dgGrpSet(q,gid,{});}):null,
-      h('span',{},name),btn('◀','往前移（圖號跟著換）',false,()=>dgSwap(q,gid,cur,-1)),btn('▶','往後移（圖號跟著換）',false,()=>dgSwap(q,gid,cur,1)),
       btn('解散','分開成單張',false,()=>dgUngroup(q,gid,el))));
+
+    rowsUI.push(h('div',{class:'dgbr'},h('span',{},'只調'+name),
+      btn('－','只把'+name+'縮小',false,()=>dgMemberSize(q,gid,cur,1/1.08)),btn('＋','只把'+name+'放大',false,()=>dgMemberSize(q,gid,cur,1.08)),
+      btn('◀','往前移（圖號跟著換）',false,()=>dgSwap(q,gid,cur,-1)),btn('▶','往後移（圖號跟著換）',false,()=>dgSwap(q,gid,cur,1))));
   }else if(loose.length>1&&loose.includes(String(dgSel.id))){
     const figs=figsOf(q),all=figs.map(f=>String(f.id));
     if(dgSel.pick){
@@ -6845,7 +6862,7 @@ function dgMarkSel(){
     }else rowsUI.push(h('div',{class:'dgbr'},btn('排成一列…','幾張圖等距、高低對齊，整組一起拖',false,()=>{dgSel.pick=loose.slice();dgMarkSel();})));
   }
   const main=h('div',{class:'dgbr'},h('span',{},'拖的方式'),btn('自由擺放','放哪裡就在哪裡，文字不動',dgMode==='f',()=>setMode('f')),btn('文字讓位','靠右、靠左或插在兩行之間，文字自動讓開',dgMode!=='f',()=>setMode('flow')),
-    btn('－','縮小',false,()=>size(1/1.08)),btn('＋','放大',false,()=>size(1.08)),
+    btn('－',gid?'整組縮小':'縮小',false,()=>size(1/1.08)),btn('＋',gid?'整組放大':'放大',false,()=>size(1.08)),
     q.figAt?btn('回到原排法','取消拖過的位置',false,()=>dgReset(q)):null,
     btn('✕','關閉',false,()=>{dgSel=null;dgMarkSel();}));
   dgBar=h('div',{class:'dgbar',role:'toolbar','aria-label':'附圖位置'},main,...rowsUI);
