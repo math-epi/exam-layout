@@ -1009,7 +1009,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 14:24';
+const APP_BUILD='2026-12-06 14:32';
 const APP_LOG=[
   {v:'2.4',items:[
     '預覽加了分頁線（預設開，預覽上方可關）：照紙張、「第 2 頁起也顯示標頭」與手動換頁，用粉紅虛線標出估計的換頁位置。單選、多選題整題不跨頁，填充與其他題目可在行間分頁；高度依題型校正，實際以輸出的 PDF 為準，通常差一兩題。',
@@ -5667,7 +5667,10 @@ function initPvClick(){
   });
 }
 
+let ufPend=false;
 function updateFloat(){
+
+  if(ptrDown&&Date.now()-ptrDown<4000){if(!ufPend){ufPend=true;afterPtr(()=>{ufPend=false;updateFloat();});}return;}
   try{updateTag();markPv();}catch(err){}
   const fl=$('#floatAdd');
   document.querySelectorAll('.q.ins-after,.q.ins-before').forEach(e=>e.classList.remove('ins-after','ins-before'));
