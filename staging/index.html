@@ -348,6 +348,7 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .dgghost{position:fixed;pointer-events:none;opacity:.55;z-index:4000;overflow:hidden;background:#fff}.dgghost img,.dgghost svg{width:100%!important;height:auto!important;max-width:100%}
 .dgguide{position:fixed;pointer-events:none;z-index:4002}
 .dgdrop{position:fixed;pointer-events:none;z-index:3999;border:2px dashed #2F6FDE;background:rgba(47,111,222,.12)}
+.dgsp{width:220px;margin:0}
 .dgbr{display:flex;gap:4px;align-items:center}
 .dgbar{position:fixed;z-index:4001;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:4px 6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:13px;white-space:nowrap}
 .dgbar button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:2px 8px;cursor:pointer}.dgbar button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -1007,11 +1008,11 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 07:39';
+const APP_BUILD='2026-12-06 09:19';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
-    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖。自由擺放時，對齊其他圖或間距相等會出現紅色對齊線並吸附。圖號也可以改成「圖一、圖二」。',
+    '附圖可以直接在右邊預覽拖到任何位置：「自由擺放」放哪裡就在哪裡；「文字讓位」讓文字排在圖旁或圖插在兩行之間。拉角落圓點改大小、方向鍵微調。幾張圖可以「排成一列」或 2×2，自動等距、高低對齊，整組一起拖，間距可用拉桿細調。自由擺放時，對齊其他圖或間距相等會出現紅色對齊線並吸附。圖號也可以改成「圖一、圖二」。',
     '一題可以放兩張以上的圖或表格：到該題的「附圖／表格」繼續加。可選左右並排（題目下方或旁邊）或上下疊，自動標「圖(一)、圖(二)」（表格標「表(一)」），也可以關掉。',
     '一般卡考卷也能套印標準答案卡：「列印 / 存檔」→「標準答案卡（一般卡）」，選擇題依解答畫記 A～E（只適合銘圃資訊 MPP9308S23A 的卡）。',
     '數學式編輯器的向量、線段、直線、射線、弧：先按按鈕會出現空框讓你填字母；先反白字母再按按鈕，符號直接加在那些字母上。',
@@ -6298,16 +6299,35 @@ function dgDefault(q){
 }
 
 const DG_GAP=0.02;
+const dgSp=g=>g.sp==null?DG_GAP:g.sp;
+
+function figSetScale(f,v){
+  const old=f.scale||1;if(v===old)return;f.scale=v;
+  S.sections.forEach(sec=>sec.qs.forEach(q=>{
+    const a=q.figAt&&q.figAt[String(f.id)];
+    if(!a||!figIds(q).some(i=>String(i)===String(f.id)))return;
+    a.w=dgR(dgClamp(a.w*v/old,0.06,a.m==='f'||a.m==='b'?0.95:0.7));
+    if(a.x+a.w>1)a.x=dgR(1-a.w);delete a.n;
+  }));
+  save();scheduleOutput();
+}
+function figScaleInput(f){
+  const el=h('input',{type:'number',step:'0.1',min:'0.4',max:'1.6'});el.value=f.scale||1;
+
+  el.addEventListener('input',()=>{const v=parseFloat(el.value);if(v>=0.4&&v<=1.6)figSetScale(f,v);});
+  el.addEventListener('change',()=>{let v=parseFloat(el.value);if(!isFinite(v))v=f.scale||1;v=Math.round(dgClamp(v,0.4,1.6)*100)/100;el.value=v;figSetScale(f,v);});
+  return el;
+}
 function dgGrpCells(q,gid){
   const g=q.figGrp&&q.figGrp[gid];if(!g)return null;
   const figs=figsOf(q),idx=figs.map((f,i)=>i).filter(i=>g.ids.includes(String(figs[i].id)));
   if(idx.length<2)return null;
-  const cols=Math.max(1,Math.min(g.cols||idx.length,idx.length)),natural=cols*g.fw+(cols-1)*DG_GAP;
+  const cols=Math.max(1,Math.min(g.cols||idx.length,idx.length)),natural=cols*g.fw+(cols-1)*dgSp(g);
   const w=g.gap==='e'?1:natural,rows=[];
   for(let i=0;i<idx.length;i+=cols){
     const part=idx.slice(i,i+cols),n=part.length;
 
-    const sp=g.gap==='e'?Math.max(0,(1-cols*g.fw)/(cols+1)):DG_GAP,off=g.gap==='e'?sp:0;
+    const sp=g.gap==='e'?Math.max(0,(1-cols*g.fw)/(cols+1)):dgSp(g),off=g.gap==='e'?sp:0;
     rows.push(part.map((fi,k)=>({i:fi,f:figs[fi],x:off+k*(g.fw+sp)})));
   }
   return {g,idx,cols,w:dgR(w),natural,rows};
@@ -6318,7 +6338,8 @@ function dgSetW(q,id,w){
   const a=q.figAt[id],g=q.figGrp&&q.figGrp[id];
   if(!g){a.w=dgR(w);delete a.n;return;}
   const c=dgGrpCells(q,id);if(!c)return;
-  g.fw=dgR(dgClamp((w-(c.cols-1)*DG_GAP)/c.cols,0.05,(1-(c.cols-1)*DG_GAP)/c.cols));
+  const sp=g.gap==='e'?DG_GAP:dgSp(g);
+  g.fw=dgR(dgClamp((w-(c.cols-1)*sp)/c.cols,0.05,(1-(c.cols-1)*sp)/c.cols));
   const d=dgGrpCells(q,id);a.w=d.w;if(g.gap==='e'||a.x+a.w>1)a.x=g.gap==='e'?0:dgR(Math.max(0,1-a.w));delete a.n;
 }
 function dgNatW(q,id){const c=q.figGrp&&q.figGrp[id]&&dgGrpCells(q,id);return c?c.natural:q.figAt[id].w;}
@@ -6336,12 +6357,37 @@ function dgGroup(q,ids,cols){
 }
 function dgGrpSet(q,gid,change){
   const g=q.figGrp&&q.figGrp[gid],a=q.figAt[gid];if(!g||!a)return;
-  const had=g.gap;Object.assign(g,change);
-  if(change.cols)g.fw=dgR(Math.min(g.fw,(0.96-(g.cols-1)*DG_GAP)/g.cols));
+  const had=g.gap,mid=a.x+a.w/2;Object.assign(g,change);
+  if(change.cols){if(g.cols>1)g.sp=dgR(Math.max(0,Math.min(dgSp(g),(1-g.cols*g.fw)/(g.cols-1))));g.fw=dgR(Math.min(g.fw,(0.96-(g.cols-1)*dgSp(g))/g.cols));}
   const c=dgGrpCells(q,gid);if(!c)return;a.w=c.w;
-  if(g.gap==='e')a.x=0;else if(had==='e')a.x=dgR((1-a.w)/2);else a.x=dgR(dgClamp(a.x,0,Math.max(0,1-a.w)));
+  if(g.gap==='e')a.x=0;else if(had==='e')a.x=dgR((1-a.w)/2);else a.x=dgR(dgClamp(change.sp!=null?mid-a.w/2:a.x,0,Math.max(0,1-a.w)));
   delete a.n;dgCommit(q);
 }
+
+function dgSpMax(c){return c.cols>1?dgR(Math.max(0,(1-c.cols*c.g.fw)/(c.cols-1))):0;}
+function dgSpNow(c){return c.g.gap==='e'?dgR(Math.max(0,(1-c.cols*c.g.fw)/(c.cols+1))):dgSp(c.g);}
+function dgSlide(q,gid,sp){
+  const g=q.figGrp[gid],a=q.figAt[gid],mid=a.x+a.w/2;
+  g.gap='n';g.sp=dgR(sp);
+  const c=dgGrpCells(q,gid);a.w=c.w;a.x=dgR(dgClamp(mid-a.w/2,0,Math.max(0,1-a.w)));delete a.n;
+  document.querySelectorAll(`.dgfig[data-fig="${gid}"]`).forEach(box=>{
+    const host=box.closest('.dghost');if(!host||String(host.dataset.q)!==String(q.id))return;
+    box.style.width=a.w*100+'%';
+    if(box.classList.contains('dgfree'))box.style.left=a.x*100+'%';
+    const ms=[...box.querySelectorAll('.dgm')];let k=0;
+    c.rows.forEach(row=>{let end=0;row.forEach(m=>{const el=ms[k++];if(!el)return;el.style.width=c.g.fw/c.w*100+'%';el.style.marginLeft=(m.x-end)/c.w*100+'%';end=m.x+c.g.fw;});});
+  });
+}
+function dgSlider(q,gid){
+  const c=dgGrpCells(q,gid),max=dgSpMax(c);
+  const el=h('input',{type:'range',class:'dgsp',min:'0',max:String(max),step:'0.002','aria-label':'圖和圖的間距'});el.value=dgSpNow(c);
+  el.addEventListener('pointerdown',()=>{dgSliding=true;});
+  el.addEventListener('input',()=>{dgSliding=true;dgSlide(q,gid,parseFloat(el.value));});
+  el.addEventListener('change',()=>{dgSliding=false;dgCommit(q);});
+  el.addEventListener('pointerup',()=>{dgSliding=false;});
+  return el;
+}
+let dgSliding=false;
 
 function dgUngroup(q,gid,el){
   const c=dgGrpCells(q,gid),a=q.figAt[gid];if(!c||!a)return;
@@ -6714,7 +6760,8 @@ function dgMarkSel(){
     const cur=members.includes(String(dgSel.m))?String(dgSel.m):members[0],k=members.indexOf(cur),name=figLabel(figs,c.idx[k]);
     rowsUI.push(h('div',{class:'dgbr'},h('span',{},'高低'),
       btn('齊上緣','上緣對齊',(g.va||'t')==='t',()=>dgGrpSet(q,gid,{va:'t'})),btn('置中','中間對齊',g.va==='m',()=>dgGrpSet(q,gid,{va:'m'})),btn('齊下緣','下緣對齊',g.va==='b',()=>dgGrpSet(q,gid,{va:'b'})),
-      h('span',{},'間距'),btn('靠緊','圖和圖靠在一起',g.gap!=='e',()=>dgGrpSet(q,gid,{gap:'n'})),btn('平均分布','平均分布整行',g.gap==='e',()=>dgGrpSet(q,gid,{gap:'e'}))));
+      h('span',{},'間距'),btn('靠緊','圖和圖靠在一起',g.gap!=='e'&&dgSp(g)===DG_GAP,()=>dgGrpSet(q,gid,{gap:'n',sp:DG_GAP})),btn('平均分布','平均分布整行',g.gap==='e',()=>dgGrpSet(q,gid,{gap:'e'}))));
+    if(c.cols>1&&dgSpMax(c)>0)rowsUI.push(h('div',{class:'dgbr'},h('span',{},'間距微調'),dgSlider(q,gid)));
     rowsUI.push(h('div',{class:'dgbr'},
       btn('一列','排成一列',c.cols===members.length,()=>dgGrpSet(q,gid,{cols:members.length})),
       members.length>2?btn('2×2','每列兩張',c.cols===2,()=>dgGrpSet(q,gid,{cols:2})):null,
@@ -6740,7 +6787,7 @@ function dgMarkSel(){
 
 let dgBarEl=null;
 function dgPlaceBar(){
-  const el=dgBarEl;if(!dgBar||!el||!el.isConnected)return;
+  const el=dgBarEl;if(dgSliding||!dgBar||!el||!el.isConnected)return;
   const r=el.getBoundingClientRect(),view=el.closest('#outMain,.fx-pv'),v=view?view.getBoundingClientRect():{top:0,bottom:innerHeight};
   if(!r.width||r.bottom<v.top||r.top>v.bottom){dgBar.style.display='none';return;}
   dgBar.style.display='';
@@ -6883,7 +6930,7 @@ function figEl(f,wpct){
     const sv=figSvg(f);
     const m=sv.match(/viewBox="[\d.\-]+\s+[\d.\-]+\s+([\d.]+)\s+([\d.]+)"/);
     const wem=m?(parseFloat(m[1])/40*(f.scale||1)*2.362):10;
-    const im=h('img',{src:svgUrl(sv),'data-figsvg':f.id,style:`width:${wem}em;max-width:100%`});
+    const im=h('img',{src:svgUrl(sv),'data-figsvg':f.id,style:`width:${wem}em;max-width:${Math.max(1,f.scale||1)*100}%`});
     box.append(im);
   }else box.append(h('div',{style:'border:1px dashed #aaa;font-size:.7em;color:var(--t-888888);padding:1em .3em'},'圖 '+f.id+'：只有 TikZ，無預覽（編譯後顯示）'));
   return box;
@@ -7009,7 +7056,7 @@ function buildFigLib(){
       f.kind==='table'?tableEditor(f,()=>{save();scheduleOutput();}):
       f.kind==='image'
         ?h('div',{class:'f'},h('label',{},'上傳到 Overleaf 的檔名（英數、-、_、.；png/jpg/pdf）'),bindInput(f,'file',{type:'text',mono:true,after:()=>{f.file=f.file.replace(/[^A-Za-z0-9_.\-]/g,'');save();scheduleOutput();}}))
-        :h('div',{class:'optrow'},h('span',{class:'hint',style:'flex:none'},'縮放'),bindInput(f,'scale',{type:'number',after:()=>{f.scale=Math.max(0.4,Math.min(1.6,parseFloat(f.scale)||1));save();scheduleOutput();}})),
+        :h('div',{class:'optrow'},h('span',{class:'hint',style:'flex:none'},'縮放'),figScaleInput(f),h('span',{class:'hint',style:'flex:none'},'1 是原大小，可填 0.4～1.6')),
       h('div',{class:'addrow'},h('span',{class:'hint'},used?'已用在 '+used+' 題':'尚未使用'),
         twoClick(h('button',{class:'btn small danger',type:'button'},'刪除'),()=>{S.figs=S.figs.filter(x=>x!==f);S.sections.forEach(s=>s.qs.forEach(q=>{if(figIds(q).some(v=>String(v)===String(f.id)))setFigIds(q,figIds(q).filter(v=>String(v)!==String(f.id)));if(q.optFigs)q.optFigs=q.optFigs.map(v=>String(v)===String(f.id)?null:v);}));rerender();})),
       (f.kind!=='image'&&f.kind!=='table')?figReviser(f,()=>rerender()):null,
