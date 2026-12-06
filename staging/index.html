@@ -1009,7 +1009,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 14:02';
+const APP_BUILD='2026-12-06 14:24';
 const APP_LOG=[
   {v:'2.4',items:[
     '預覽加了分頁線（預設開，預覽上方可關）：照紙張、「第 2 頁起也顯示標頭」與手動換頁，用粉紅虛線標出估計的換頁位置。單選、多選題整題不跨頁，填充與其他題目可在行間分頁；高度依題型校正，實際以輸出的 PDF 為準，通常差一兩題。',
@@ -3912,10 +3912,19 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t&&t.closest&&/^(TEXTAREA|INPUT)$/.test(t.tagName)&&t.closest('[data-qid]')&&!t.closest('.qfigsec')){pvTyping=true;setTimeout(()=>{pvTyping=false;},0);}
 },true);
+
+let ptrDown=0,ptrQ=[];
+function afterPtr(fn){if(ptrDown&&Date.now()-ptrDown<4000)ptrQ.push(fn);else fn();}
+function ptrFlush(){ptrDown=0;if(!ptrQ.length)return;const q=ptrQ;ptrQ=[];setTimeout(()=>q.forEach(f=>{try{f();}catch(e){console.error(e);}}),0);}
+document.addEventListener('pointerdown',e=>{if(e.button===0||e.pointerType==='touch')ptrDown=Date.now();},true);
+['pointerup','pointercancel','dragend'].forEach(t=>document.addEventListener(t,ptrFlush,true));
+window.addEventListener('blur',ptrFlush);
+let outTok=0;
 function scheduleOutput(){
-  clearTimeout(outT);
+  clearTimeout(outT);const tok=++outTok;
   outTyped=outPend?(outTyped&&pvTyping):pvTyping;outPend=true;
-  outT=setTimeout(()=>{const t=outTyped;outPend=false;outTyped=false;pvDiff=t;try{renderOut();}finally{pvDiff=false;}},150);
+  const run=()=>{if(tok!==outTok)return;const t=outTyped;outPend=false;outTyped=false;pvDiff=t;try{renderOut();}finally{pvDiff=false;}};
+  outT=setTimeout(()=>afterPtr(run),150);
 }
 
 function pvSign(paper){[...paper.children].forEach(c=>{c._sig=c.outerHTML;});return paper;}
@@ -5052,7 +5061,7 @@ function qCard(s,q){
       mcPrev=snap;mcAutoN=n;mcSetFields();changed();
     };
     const isMM=t=>t&&t.classList&&t.classList.contains('mm-target')&&(t.tagName==='TEXTAREA'||t.tagName==='INPUT');
-    card.addEventListener('focusout',e=>{const t=(e.target&&e.target._rteTa)||e.target;if(t._rich&&t._rich.redir)return;if(isMM(t))mcAuto();});
+    card.addEventListener('focusout',e=>{const t=(e.target&&e.target._rteTa)||e.target;if(t._rich&&t._rich.redir)return;if(isMM(t))afterPtr(mcAuto);});
     card.addEventListener('paste',e=>{if(isMM(e.target))setTimeout(mcAuto,0);});
     mcBtn.addEventListener('click',()=>{
       mcPrev={stem:q.stem,opts:(q.opts||[]).slice(),sol:q.sol};
@@ -12884,10 +12893,10 @@ function richInit(ta){
   rv.addEventListener('compositionstart',()=>{R.comp=true;});
   rv.addEventListener('compositionend',()=>{R.comp=false;push();});
   rv.addEventListener('focus',()=>{if(!richPlain(ta))try{lastTa=ta;}catch(e){}ta.dispatchEvent(new Event('rtfocus'));});
-  rv.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==rv){R.comp=false;
+  rv.addEventListener('blur',()=>{setTimeout(()=>afterPtr(()=>{if(document.activeElement!==rv){R.comp=false;
     const v=dropEmptyFmt(ta.value);
     if(v!==ta.value){ta.value=v;ta.dispatchEvent(new Event('input',{bubbles:true}));}
-    rtRender(ta);}},0);});
+    rtRender(ta);}}),0);});
   rv.addEventListener('beforeinput',e=>{if(/^format/.test(e.inputType))e.preventDefault();});
   const insText=t=>{
     R.batch=true;
@@ -12965,7 +12974,7 @@ function rtAttach(ta){
   const rv=h('div',{class:'rtv',hidden:true});ta._rtv=rv;ta.after(rv);
   if(ta.tagName==='TEXTAREA'){ta.addEventListener('input',()=>rtGrow(ta));if(rtGO)rtGO.observe(ta);rtGrow(ta);}
   ta.addEventListener('focus',()=>rtOff(ta));
-  ta.addEventListener('blur',()=>rtRender(ta));
+  ta.addEventListener('blur',()=>afterPtr(()=>rtRender(ta)));
   ta.addEventListener('input',()=>{if(document.activeElement!==ta)rtRender(ta);});
   rv.addEventListener('mousedown',e=>{
     if(richOn(ta))return;
