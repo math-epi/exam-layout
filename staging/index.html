@@ -348,6 +348,7 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .dgghost{position:fixed;pointer-events:none;opacity:.55;z-index:4000;overflow:hidden;background:#fff}.dgghost img,.dgghost svg{width:100%!important;height:auto!important;max-width:100%}
 .dgguide{position:fixed;pointer-events:none;z-index:4002}
 .dgdrop{position:fixed;pointer-events:none;z-index:3999;border:2px dashed #2F6FDE;background:rgba(47,111,222,.12)}
+.fx-float .fx-pv .paper .dgfig,.fx-float .fx-pv .paper .figbox,.fx-float .fx-pv .paper .dgh{pointer-events:auto}
 .dgsp{width:220px;margin:0}
 .dgbr{display:flex;gap:4px;align-items:center}
 .dgbar{position:fixed;z-index:4001;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:4px 6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font-size:13px;white-space:nowrap}
@@ -1008,7 +1009,7 @@ const APP_VER='2.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-06 09:19';
+const APP_BUILD='2026-12-06 09:45';
 const APP_LOG=[
   {v:'2.4',items:[
     '題目敘述按 Enter 就換行：新增的題目自動開啟；舊考卷與匯入的題目維持原排法，可在該題勾「按 Enter 就換行」。',
@@ -6410,7 +6411,7 @@ function dgSwap(q,gid,id,step){
   if(k<0||other===undefined)return;
   const ids=figIds(q).slice(),p=ids.findIndex(x=>String(x)===String(id)),r=ids.findIndex(x=>String(x)===other);
   [ids[p],ids[r]]=[ids[r],ids[p]];setFigIds(q,ids);
-  dgCommit(q);rerender(true);
+  dgCommit(q);setTimeout(renderSections,200);
 }
 
 function dgPlan(q,nLines){
@@ -6595,7 +6596,8 @@ function dgIdOf(q,el){
   return String(figs[k<0?0:k].id);
 }
 function dgHostOf(qid,box){
-  return [...document.querySelectorAll(`${box} .paper .dghost[data-q="${qid}"]`)].filter(e=>e.offsetWidth&&!e.closest('.pv-stage,.fx-stage')).pop()||null;
+  const root=document.querySelector(box);
+  return root&&[...root.querySelectorAll(`.dghost[data-q="${qid}"]`)].filter(e=>e.offsetWidth&&!e.closest('.pv-stage,.fx-stage')).pop()||null;
 }
 function dgGeom(host){
   const r=host.getBoundingClientRect(),k=r.width/(host.offsetWidth||r.width),em=(parseFloat(getComputedStyle(host).fontSize)||13)*k;
@@ -6621,8 +6623,11 @@ function dgGuidesOff(){document.querySelectorAll('.dgguide').forEach(e=>e.remove
 function dgSnap(host,d,gx,gy){
   dgGuidesOff();
   const g=dgGeom(host),self=host.querySelector(`.dgfig[data-fig="${d.id}"]`);
-  const w=d.a.w*g.W,hh=self?self.getBoundingClientRect().height:d.r.height;
-  const others=[...host.querySelectorAll('.dgfig,.dgm')].filter(e=>!(self&&self.contains(e))&&e.offsetWidth).map(e=>{const r=e.getBoundingClientRect();return {l:r.left-g.r.left,r:r.right-g.r.left,t:r.top-g.r.top,b:r.bottom-g.r.top};});
+  if(!d.others){
+    d.selfH=self?self.getBoundingClientRect().height:d.r.height;
+    d.others=[...host.querySelectorAll('.dgfig,.dgm')].filter(e=>!(self&&self.contains(e))&&e.offsetWidth).map(e=>{const r=e.getBoundingClientRect();return {l:r.left-g.r.left,r:r.right-g.r.left,t:r.top-g.r.top,b:r.bottom-g.r.top};});
+  }
+  const w=d.a.w*g.W,hh=d.selfH,others=d.others;
   const xs=[{v:(g.W-w)/2,at:g.W/2}],ys=[];
   others.forEach(o=>{
     const cx=(o.l+o.r)/2,cy=(o.t+o.b)/2;
@@ -6643,10 +6648,35 @@ function dgSnap(host,d,gx,gy){
   if(Y){const l=Math.min(nx,Y.o.l),r=Math.max(nx+w,Y.o.r);line(`top:${g.r.top+Y.at}px;left:${g.r.left+l-6}px;height:0;width:${r-l+12}px;border-top:1px solid #E0357A`);}
   return {gx:nx,gy:ny};
 }
+
+let dgSeq=0;
+function dgRefresh(q){
+  if(FX.on){FX.preview();return true;}
+  if(outTab!=='preview')return false;
+  const paper=document.querySelector('#outMain>div:not(.pv-stage) .paper');
+  if(!paper)return false;
+  const top=root=>[...root.querySelectorAll(`[data-pq="${q.id}"]`)].filter(e=>!e.parentElement.closest(`[data-pq="${q.id}"]`));
+  const olds=top(paper),news=top(withVer(pvVerOf(),buildPreview));
+  if(!olds.length||!news.length||olds.some(e=>e.parentNode!==olds[0].parentNode))return false;
+  const seq=++dgSeq,pv=pvSeq,tmps=news.map((el,i)=>{
+
+    const tmp=h('div',{class:'pv-stage',style:`position:absolute;visibility:hidden;pointer-events:none;width:${Math.max(...olds.map(o=>o.offsetWidth))}px`},el);
+    olds[0].before(tmp);typeset(el);hydrateFigs(tmp);return tmp;
+  });
+  mjQ=mjQ.then(()=>{
+    if(seq===dgSeq&&pv===pvSeq&&olds[0].isConnected){olds[0].before(...news);olds.forEach(e=>e.remove());}
+    tmps.forEach(t=>t.remove());
+    try{markPv();}catch(e){}
+    dgMarkSel();
+  });
+  return true;
+}
 function dgCommit(q){
-  changed();
+  save();
+  if(!dgRefresh(q))scheduleOutput();
+  refreshChips();drawHdEdit();if(window.syncBulkBtns)syncBulkBtns();
   const t=document.querySelector(`[data-qid="${q.id}"] .qfigsec`);
-  if(t&&t.dataset.dg!=='1')rerender(true);
+  if(t&&t.dataset.dg!=='1')setTimeout(renderSections,200);
 }
 function dgStart(q){
   if(q.figAt)return false;
@@ -6664,21 +6694,28 @@ document.addEventListener('pointerdown',e=>{
 },true);
 document.addEventListener('pointermove',e=>{
   const d=dgDrag;if(!d)return;
+  d.ev={clientX:e.clientX,clientY:e.clientY,altKey:e.altKey};
+  if(!d.raf)d.raf=requestAnimationFrame(()=>{d.raf=0;if(dgDrag===d)dgMove(d,d.ev);});
+},true);
+function dgMove(d,e){
   if(!d.moved){
     if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<4)return;
     d.moved=true;
     if(dgStart(d.q)){
 
-      renderOut();
+      if(!dgRefresh(d.q))renderOut();
     }
     const a=d.q.figAt[d.id]||(d.q.figAt[d.id]={m:'f',line:0,x:0.37,y:0,w:0.26});
     d.a=a;d.w0=dgNatW(d.q,d.id);
-    d.ghost=h('div',{class:'dgghost'});const src=d.el.classList.contains('dggrp')?d.el:d.el.querySelector('img,table,svg');if(src){const c=src.cloneNode(true);if(src===d.el){c.removeAttribute('data-fig');c.style.cssText='width:100%';c.classList.remove('dgfree','sel','hit');c.querySelectorAll('.dgh').forEach(x=>x.remove());}d.ghost.append(c);}
-    d.ghost.style.cssText=`width:${d.r.width}px;height:${d.r.height}px`;
+    d.ghost=h('div',{class:'dgghost'});const src=d.el.classList.contains('dggrp')?d.el:d.el.querySelector('img,table,svg');if(src){const c=src.cloneNode(true);if(src===d.el){c.removeAttribute('data-fig');c.style.cssText='width:100%';c.classList.remove('dgfree','sel','hit');c.querySelectorAll('.dgh').forEach(x=>x.remove());}else if(!c.matches('table'))c.style.cssText='width:100%;height:100%;max-width:none';d.ghost.append(c);}
+
+    const sr=src?src.getBoundingClientRect():d.r;
+    d.ghost.style.cssText=`width:${sr.width}px;height:${sr.height}px;font-size:${getComputedStyle(d.el).fontSize}`;
     d.drop=h('div',{class:'dgdrop'});
     if(!d.rz)document.body.append(d.drop,d.ghost);
   }
-  const host=dgHostOf(d.q.id,d.box);
+  if(!d.host||!d.host.isConnected){d.host=dgHostOf(d.q.id,d.box);d.others=null;}
+  const host=d.host;
   if(!host)return;
   const g=dgGeom(host);
   if(d.rz){
@@ -6703,9 +6740,11 @@ document.addEventListener('pointermove',e=>{
   if(d.t.m==='f'){d.drop.style.display='none';return;}
   const w=d.a.w*g.W,x=d.t.m==='r'?g.W-w:d.t.m==='l'?0:d.t.x*g.W;
   d.drop.style.cssText=`display:block;left:${g.r.left+x}px;top:${g.r.top+d.t.top}px;width:${w}px;height:${w*(d.a.ar||0.8)}px`;
-},true);
+}
 function dgEnd(cancel){
-  const d=dgDrag;if(!d)return;dgDrag=null;
+  const d=dgDrag;if(!d)return;
+  if(d.raf){cancelAnimationFrame(d.raf);d.raf=0;if(!cancel)dgMove(d,d.ev);}
+  dgDrag=null;
   dgGuidesOff();if(d.ghost)d.ghost.remove();if(d.drop)d.drop.remove();
   dgSel={q:d.q.id,id:d.id,m:d.member||undefined};
   if(!d.moved){dgMarkSel();return;}
@@ -6738,7 +6777,7 @@ function dgMarkSel(){
   document.querySelectorAll('.dgh').forEach(e=>e.remove());
   document.querySelectorAll('.dgfig.sel,.figsel').forEach(e=>e.classList.remove('sel','figsel'));
   const q=dgSel&&dgQ(dgSel.q);
-  const paper=[...document.querySelectorAll('#outMain .paperwrap:not(.pv-stage) .paper, #outMain>div:not(.pv-stage) .paper, .fx-pv>div:not(.fx-stage) .paper')].find(p=>p.offsetWidth);
+  const paper=[...document.querySelectorAll(FX.on?'.fx-pv>div:not(.fx-stage) .paper':'#outMain>div:not(.pv-stage) .paper')].find(p=>p.offsetWidth);
   let el=null;
   if(q&&paper){
     el=paper.querySelector(`.dghost[data-q="${q.id}"] .dgfig[data-fig="${dgSel.id}"]`);
@@ -6793,7 +6832,12 @@ function dgPlaceBar(){
   dgBar.style.display='';
   const bw=dgBar.offsetWidth,bh=dgBar.offsetHeight;
   dgBar.style.left=dgClamp(r.left+r.width/2-bw/2,6,innerWidth-bw-6)+'px';
-  dgBar.style.top=dgClamp(r.top-bh-10,6,innerHeight-bh-6)+'px';
+  const win=view&&view.closest('.fx-float');
+  if(win){
+    const w=win.getBoundingClientRect(),above=w.top-bh-8;
+    dgBar.style.left=dgClamp(w.right-bw,6,innerWidth-bw-6)+'px';
+    dgBar.style.top=dgClamp(above>=6?above:w.bottom+8,6,innerHeight-bh-6)+'px';
+  }else dgBar.style.top=dgClamp(r.top-bh-10,6,innerHeight-bh-6)+'px';
 }
 setInterval(dgPlaceBar,200);
 document.addEventListener('scroll',()=>{if(dgSel&&!dgDrag)dgMarkSel();},true);
@@ -12790,7 +12834,7 @@ var FX=(()=>{
     let sty=0;try{const v=localStorage.getItem('exam-fx-style');sty=Math.max(0,STY_KEY.indexOf(v));}catch(e){}
     if(!STY_ON.includes(sty))sty=STY_ON[STY_ON.length-1];
     let ai=1;try{const v=+localStorage.getItem('exam-fx-alpha');if(v>=0&&v<3&&localStorage.getItem('exam-fx-alpha')!==null)ai=v;}catch(e){}
-    let paper=null,base=13.5,used=0,pos=null,manual=false,mini=false,has=false,field=null,scrolledFor=null,timer=0,down=false;
+    let hold=null,paper=null,base=13.5,used=0,pos=null,manual=false,mini=false,has=false,field=null,scrolledFor=null,timer=0,down=false;
     const btn=(t,title,fn)=>{const b=h('button',{type:'button',title,onclick:fn},t);b.addEventListener('mousedown',e=>e.preventDefault());return b;};
     const alphaB=btn('','預覽窗的透明程度',()=>{ai=(ai+1)%3;try{localStorage.setItem('exam-fx-alpha',String(ai));}catch(e){}paint();});
     const styB=btn('','切換預覽窗的樣式：標準'+(FEATURES.fxTech?'／科技':'')+'／懸浮玻璃（按鈕浮在玻璃上方）',()=>{sty=STY_ON[(STY_ON.indexOf(sty)+1)%STY_ON.length];try{localStorage.setItem('exam-fx-style',STY_KEY[sty]);}catch(e){}paint();schedule(30);});
@@ -12827,8 +12871,11 @@ var FX=(()=>{
     function measure(scale){
       const B=bounds(),maxW=Math.max(280,Math.min(960,(B.r-B.l)*(zoom>1?.9:.66)));
       let pf=base*scale;setPf(paper,pf);used=usedRight(paper)||FULL*pf*.5;
-      if(used+pf>maxW){pf=Math.max(Math.min(10.5,base),pf*maxW/(used+pf));setPf(paper,pf);used=usedRight(paper);}
-      const w=Math.round(Math.max(290,Math.min(maxW,used+pf*1.2)));
+      const full=!!paper.querySelector('.dghost,.figbox');
+      if(full){pf=Math.min(pf,Math.max(7,(maxW-2)/FULL));setPf(paper,pf);used=FULL*pf;}
+      else if(used+pf>maxW){pf=Math.max(Math.min(10.5,base),pf*maxW/(used+pf));setPf(paper,pf);used=usedRight(paper);}
+      const w=full?Math.round(FULL*pf)+2:Math.round(Math.max(290,Math.min(maxW,used+pf*1.2)));
+      const own=paper.querySelector('[data-pq]');hold={pf,w,q:own&&Number(own.dataset.pq)};
       el.style.width=w+'px';
       const hh=headH()||26,body=mini?0:Math.ceil(paper.offsetHeight);
       const maxH=Math.max(110,(B.b-B.t)*(zoom>1?.8:.6));
@@ -12921,6 +12968,16 @@ var FX=(()=>{
       clearTimeout(timer);timer=0;
       if(!has||!el.isConnected)return;
       if(down){schedule(200);return;}
+      if(dgDrag){schedule(200);return;}
+      if(dgSel&&pos&&hold&&hold.q===dgSel.q&&paper&&paper.isConnected&&paper.querySelector('[data-q="'+dgSel.q+'"],[data-pq="'+dgSel.q+'"]')&&!mini){
+        const B=bounds(),st0=pv.scrollTop;
+        setPf(paper,hold.pf);el.style.width=hold.w+'px';
+        const body=Math.min(Math.ceil(paper.offsetHeight),Math.max(110,(B.b-B.t)*.8)),all=body+(headH()||26)+3;
+        pv.style.height=body+'px';el.classList.remove('moving');
+        const y=Math.max(B.t,Math.min(pos.y,B.b-all));el.style.top=Math.round(y)+'px';pos.y=y;
+        pv.classList.toggle('scroll',pv.scrollHeight>pv.clientHeight+2||pv.scrollWidth>pv.clientWidth+2);
+        pv.scrollTop=st0;return;
+      }
       const anim=!!pos,st=pv.scrollTop;
       const sizeAt=k=>{
         if(paper&&paper.isConnected)return measure(k);
