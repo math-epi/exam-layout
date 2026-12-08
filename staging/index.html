@@ -1055,7 +1055,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 21:03';
+const APP_BUILD='2026-12-08 21:12';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1069,6 +1069,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '答案是帶負號的分數（例如 -\\dfrac{3\\sqrt{7}}{7}）時，答案卡上的負號格改放到分子的最前面（原本在整個分數的左邊），和手寫習慣一致；格子編號順序不變。',
     '每題多了「出處」（自己打字）與「難易度」（易、中偏易、中、中偏難、難），和詳解一起收在「出處、難易度與詳解」裡，標題旁用三格進度條（出處、難易度、詳解）顯示填了哪幾項。輸出「詳解版」時，有填的話會印在詳解的最前面（「詳解：出處：… 難易度：…」），學生版與簡答版不印。',
     '題目卡再縮短：填充題答案列拿掉「＋分數」「＋±」（分數直接打 3/5、-56/7，± 打 +- 會自動轉換）；減號佔格、答案卷作答列數、選項分欄、自訂題號與自動修正等設定，收進每題的「更多設定與調整」。',
     '左邊題目卡變短一點：「詳解」改放在答案的正下方（填充題在答案與提示列下面、選擇題在答案與配分下面、計算題與非選擇題在配分下面），不用再捲到卡片最底才看到。',
@@ -2606,6 +2607,7 @@ function normAns(a,minus){
     }
     if((c==='-'||c==='−')&&signCtx()){
       if(m=s.match(/^[-−]\s*(\d+)\s*\/\s*(\d+)/)){out+='\\sn{-'+m[1]+'/'+m[2]+'}';i+=m[0].length;prev='0';continue;}
+      if(m=s.match(/^[-−]\s*(\\[dt]?frac)\s*\{/)){out+=m[1]+'{\\sn{-}';i+=m[0].length;prev='{';continue;}
       out+='\\sn{-}';i++;prev='-';continue;
     }
     if((c==='-'||c==='−')&&minus){
