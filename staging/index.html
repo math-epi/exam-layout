@@ -1050,7 +1050,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 20:25';
+const APP_BUILD='2026-12-08 20:19';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1064,6 +1064,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '左邊題目卡變短一點：「詳解」改放在答案的正下方（填充題在答案與提示列下面、選擇題在答案與配分下面、計算題與非選擇題在配分下面），不用再捲到卡片最底才看到。',
     '「目前這題」的提示光條改成儀表板風格的細框發光（貼邊不外溢、上緣有漸淡亮線；深色模式下改用更亮的色階與外圍光暈），顏色預設藍，可到右上角「系統設定」的「目前這題的提示光條」改成橘、綠、紫，也能調發光強度或關閉。',
     '快速鍵可以自己改：到右上角「系統設定」的「快速鍵」，可以改「開啟數學式編輯器」（原本 Alt+M，Mac 是 Option+M），也新增填充題「＋空格」的快速鍵（預設 Alt+B，Mac 是 Option+B；游標在填充題的題目欄位時按下就會插入空格）。按「變更」後直接按想用的組合，會擋掉和瀏覽器、系統或數學符號快速鍵衝突的組合，也可以一鍵還原預設。設定只存在這台電腦的瀏覽器。',
         '向量圖可以另存成影像檔：圖庫每張向量圖多了「另存 SVG」「另存 PNG」（PNG 為白底），可放進 Word、簡報或別的文件。',
@@ -4989,6 +4990,7 @@ function qCard(s,q){
   card.append(h('div',{class:'q-h'},badge,grip,incLb,pbLb,chip,sum,tools));
   makeDrag(card,grip,s.qs,q);
   const b=h('div',{class:'q-b'});
+  let solAfter=null;
   const after=()=>{const e=card.querySelector('[data-sum]');if(e)e.textContent=summary(q);changed();};
   const stemLabel={single:'題目',multi:'題目',fill:'題目（要填答案的地方按「＋空格」）',open:'題目',calc:'題目（題號與題目會印在方格左上角）',group:'共用題幹'}[q.kind];
   if(q.stem)q.stem=figClean(q.stem);
@@ -5055,7 +5057,7 @@ function qCard(s,q){
     const ans=bindInput(q,'ans',{type:'text',mono:true,after:changed,placeholder:q.kind==='multi'?'例如 2,3,5':'例如 3'});
     ans.dataset.ascii='ans';
     ansIn=ans;ans.dataset.warn='ans';
-    b.append(h('div',{class:'grid2'},field('解答（正確選項）',ans,q.kind==='multi'?'填選項編號，多個用逗號隔開；一般卡可填 B,D。':'填選項編號。'),
+    b.append(solAfter=h('div',{class:'grid2'},field('解答（正確選項）',ans,q.kind==='multi'?'填選項編號，多個用逗號隔開；一般卡可填 B,D。':'填選項編號。'),
       field('這題配分（留空＝用大題的）',ptsInput(q))));
     const more=h('details',{},h('summary',{class:'hint',style:'cursor:pointer'},'更多：選項分欄排列'),
       h('div',{class:'card-b',style:'padding:8px 0 0'},
@@ -5099,6 +5101,7 @@ function qCard(s,q){
       h('button',{class:'btn small',type:'button',onclick:()=>insertAtEl(ans,'\\pm ')},'＋±'),
       h('button',{class:'btn small',type:'button',title:'題目有多個空格時，用分號分隔每個空格的答案',onclick:()=>insertAtEl(ans,'；')},'＋下一個空格的答案（；）'),ocrIconBtn(q,'ans','手寫／拍照辨識，放進解答欄'));
     b.append(field('解答',ans,'直接輸入答案，也可用右下角「∑ 數學式編輯器」插入根號、分數。'+(lineFill()?'例如 -56/7、\\sqrt{27}、(3,2)。':'數字和負號會自動變成答案卡格子，例如 -56/7、\\sqrt{27}、(3,2)。')+'題目有兩個空格時，兩個答案用分號 ； 隔開。'),dtip,bar,info,conv);
+    solAfter=conv;
     const mSel=bindInput(q,'minus',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.minusSlot?'佔一格':'不佔格')+'）'],['no','不佔格'],['yes','佔一格']],after:()=>{updateSlotInfo();changed();}});
     const sec0=S.sections.find(x=>x.qs.includes(q));
     const pf=field(sec0&&perBlankSec(sec0)?'這題每格配分（留空＝用大題的）':'這題配分（留空＝用大題的）',ptsInput(q));
@@ -5110,11 +5113,11 @@ function qCard(s,q){
   if(q.kind==='calc'){
     if(q.rows==null)q.rows=String(S.cfg.calcRows||6);
     const rowsIn=bindInput(q,'rows',{type:'text',placeholder:String(S.cfg.calcRows||6),after:changed});rowsIn.inputMode='numeric';
-    b.append(h('div',{class:'grid2'},field('這題配分（留空＝用大題的）',ptsInput(q)),
+    b.append(solAfter=h('div',{class:'grid2'},field('這題配分（留空＝用大題的）',ptsInput(q)),
       field('學生書寫空間（列數，預設 6）',rowsIn,'1 列約等於一行文字的高度。')));
   }
   if(q.kind==='open'){
-    b.append(h('div',{class:'grid2'},field('這題配分（留空＝用大題的）',ptsInput(q)),field('作答留白高度（pt）',bindInput(q,'space',{type:'text',after:changed}))));
+    b.append(solAfter=h('div',{class:'grid2'},field('這題配分（留空＝用大題的）',ptsInput(q)),field('作答留白高度（pt）',bindInput(q,'space',{type:'text',after:changed}))));
   }
   if((q.kind==='open'||q.kind==='calc')&&sheetOn()){
     if(q.asRows==null)q.asRows='';
@@ -5224,7 +5227,7 @@ function qCard(s,q){
     })},'✨ AI 詳解'),h('span',{class:'hint'},'請你自己的 AI 計算，貼回後確認再填入。')):null;
     const det=h('details',{class:'solbox'},dsum,h('div',{class:'card-b',style:'padding:8px 0 0'},aiRow,field('詳解（輸出「詳解版」時，印在這題下方）',solTa)));
     if(q.sol&&q.sol.trim())det.open=true;
-    b.append(det);
+    if(solAfter&&solAfter.parentNode===b)solAfter.after(det);else b.append(det);
   }
   b.append(figPicker(q,card));
   card.append(b);return card;
