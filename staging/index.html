@@ -343,6 +343,10 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .psol{margin:.35em 0 .1em;padding:.25em .6em;border-left:3px solid var(--l-e8a0a0);background:var(--b-fdf6f6);font-size:.96em}
 .psol .sli .slm{display:inline-block;text-indent:0;white-space:nowrap}
 .psol .sli mjx-container{text-indent:0}
+.solprog{display:inline-flex;align-items:center;gap:3px;margin-left:10px;vertical-align:middle}
+.solprog i{display:inline-block;width:16px;height:6px;border-radius:3px;background:var(--line)}
+.solprog i.on{background:var(--accent)}
+.solprog em{font-style:normal;font-size:11.5px;margin-left:4px;color:var(--muted)}
 .psol .psmeta{color:var(--muted,#667);font-size:.9em;margin-left:.3em}
 .psol .pslb{color:var(--t-dd0000);font-weight:700;font-family:'Noto Sans TC','PingFang TC',sans-serif}
 .pvq .fig{flex:none;width:26%;margin-left:1em;border:1px dashed #aaa;font-size:.7em;color:var(--t-888888);text-align:center;padding:1em .3em;align-self:flex-start}
@@ -1051,7 +1055,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 20:53';
+const APP_BUILD='2026-12-08 21:03';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1065,7 +1069,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
-    '每題多了「出處」（自己打字）與「難易度」（易、中偏易、中、中偏難、難），和詳解一起收在「出處、難易度與詳解」裡。輸出「詳解版」時，有填的話會印在詳解的最前面（「詳解：出處：… 難易度：…」），學生版與簡答版不印。',
+    '每題多了「出處」（自己打字）與「難易度」（易、中偏易、中、中偏難、難），和詳解一起收在「出處、難易度與詳解」裡，標題旁用三格進度條（出處、難易度、詳解）顯示填了哪幾項。輸出「詳解版」時，有填的話會印在詳解的最前面（「詳解：出處：… 難易度：…」），學生版與簡答版不印。',
     '題目卡再縮短：填充題答案列拿掉「＋分數」「＋±」（分數直接打 3/5、-56/7，± 打 +- 會自動轉換）；減號佔格、答案卷作答列數、選項分欄、自訂題號與自動修正等設定，收進每題的「更多設定與調整」。',
     '左邊題目卡變短一點：「詳解」改放在答案的正下方（填充題在答案與提示列下面、選擇題在答案與配分下面、計算題與非選擇題在配分下面），不用再捲到卡片最底才看到。',
     '「目前這題」的提示光條改成儀表板風格的細框發光（貼邊不外溢、上緣有漸淡亮線；深色模式下改用更亮的色階與外圍光暈），顏色預設藍，可到右上角「系統設定」的「目前這題的提示光條」改成橘、綠、紫，也能調發光強度或關閉。',
@@ -5212,9 +5216,13 @@ function qCard(s,q){
     b.append(mcRow,moreDet);
   }
   if(q.kind!=='group'){
-    const sumTxt=()=>'出處、難易度與詳解'+(((q.sol&&q.sol.trim())||(q.src&&q.src.trim())||q.diff)?'　✓ 已填':'');
-    const dsum=h('summary',{class:'hint',style:'cursor:pointer'},sumTxt());
-    const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.textContent=sumTxt();changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+gkLabel('open')+'）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
+    const sumNodes=()=>{
+      const f=[!!(q.src&&q.src.trim()),!!q.diff,!!(q.sol&&q.sol.trim())],n=f.filter(Boolean).length;
+      const got=['出處','難易度','詳解'].filter((_,i)=>f[i]);
+      return ['出處、難易度與詳解',h('span',{class:'solprog',title:n?'已填 '+n+'／3：'+got.join('、'):'三項都還沒填'},...f.map(x=>h('i',{class:x?'on':''})),h('em',{},n+'/3'))];
+    };
+    const dsum=h('summary',{class:'hint',style:'cursor:pointer'},...sumNodes());
+    const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.replaceChildren(...sumNodes());changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+gkLabel('open')+'）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
     gkBind(solTa,'open',(t,el)=>{const v=(el.placeholder||'').replace(/（[^（）]*）。換行/,'（'+t+'）。換行');el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
 
     const aiPut=(el,v)=>{
@@ -5229,11 +5237,11 @@ function qCard(s,q){
         q.ans=ans;
         const ai=card.querySelector('[data-warn="ans"]');if(ai)aiPut(ai,ans);
       }
-      dsum.textContent=sumTxt();det.open=true;card.dispatchEvent(new Event('input'));
+      dsum.replaceChildren(...sumNodes());det.open=true;card.dispatchEvent(new Event('input'));
       if(card._slot)card._slot();changed();
     })},'✨ AI 詳解'),h('span',{class:'hint'},'請你自己的 AI 計算，貼回後確認再填入。')):null;
-    const srcIn=bindInput(q,'src',{type:'text',after:()=>{dsum.textContent=sumTxt();changed();},placeholder:'例如 112 學測、○○高中 113 段考、自編'});
-    const diffSel=bindInput(q,'diff',{type:'select',options:[['','（未設定）'],['易','易'],['中偏易','中偏易'],['中','中'],['中偏難','中偏難'],['難','難']],after:()=>{dsum.textContent=sumTxt();changed();}});
+    const srcIn=bindInput(q,'src',{type:'text',after:()=>{dsum.replaceChildren(...sumNodes());changed();},placeholder:'例如 112 學測、○○高中 113 段考、自編'});
+    const diffSel=bindInput(q,'diff',{type:'select',options:[['','（未設定）'],['易','易'],['中偏易','中偏易'],['中','中'],['中偏難','中偏難'],['難','難']],after:()=>{dsum.replaceChildren(...sumNodes());changed();}});
     const det=h('details',{class:'solbox'},dsum,h('div',{class:'card-b',style:'padding:8px 0 0'},h('div',{class:'grid2'},field('出處',srcIn),field('難易度',diffSel)),aiRow,field('詳解（輸出「詳解版」時，印在這題下方）',solTa)));
     if((q.sol&&q.sol.trim())||(q.src&&q.src.trim())||q.diff)det.open=true;
     if(solAfter&&solAfter.parentNode===b)solAfter.after(det);else b.append(det);
