@@ -1054,7 +1054,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 23:10';
+const APP_BUILD='2026-12-08 23:25';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1068,6 +1068,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '選填題答案裡的括號維持一般大小：用數學式編輯器輸入括號時產生的 \\left( \\right) 會讓括號隨分數放大，現在轉成答案卡時改回一般括號（例如數對 (2/5, 4/15)）。',
     '修正：選填題答案裡寫了 \\; 這類小空白（例如 \\left(\\frac{2}{5},\\;\\frac{4}{15}\\right)），預覽會出現「Extra \\left or missing \\right」：其中的分號被誤當成「下一個空格」的分隔，把括號切成兩半。現在跟在反斜線後面的分號不再當分隔。',
     '新增「行內數學式遇到行尾」設定（版面與間距，每題可在「更多設定與調整」單獨改）：LaTeX 原本的斷法（預設，舊考卷輸出不變）、不斷行（整段數學式移到下一行）、彈性斷行（不斷在等號與不等號前後，＋－×÷ 之後可斷）。完整數字本來就不會被切開。網頁預覽只依全卷設定近似呈現。',
     '每一題的「附圖／表格」移到解答（答案）的下面、「出處、難易度與詳解」的上面，輸入順序變成：題目、答案、表格與附圖、出處與詳解，出題比較順。',
@@ -2603,7 +2604,7 @@ function ansCjk(a){
 const sgnPos=q=>({neg:(q&&q.negPos)||S.cfg.negPos||'num',pm:(q&&q.pmPos)||S.cfg.pmPos||'front'});
 function normAns(a,minus,pos){
   pos=pos||{neg:'num',pm:'front'};
-  a=String(a||'').replace(/\$/g,'');
+  a=String(a||'').replace(/\$/g,'').replace(/\\(?:left|right)\s*(?=[()\[\]])/g,'');
   if(/\\sn\{/.test(a))return ansCjk(a);
 
   a=a.replace(/\\([dt]?frac)\s*(\d)\s*(\d)/g,'\\$1{$2}{$3}').replace(/\\sqrt\s*(\d)/g,'\\sqrt{$1}');
