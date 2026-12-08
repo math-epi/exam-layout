@@ -1054,7 +1054,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 22:05';
+const APP_BUILD='2026-12-08 22:20';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1068,6 +1068,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '每一題的「附圖／表格」移到解答（答案）的下面、「出處、難易度與詳解」的上面，輸入順序變成：題目、答案、表格與附圖、出處與詳解，出題比較順。',
     '新增「方框與文字外框」設定（版面與間距）：大題說明方框、用「框」按鈕加的文字外框、試卷提醒的方框，現在可以選單線／雙線／虛線、細／中／粗與黑色／藍色；先設全卷預設，三種方框也能各自指定。預設仍是單線細線，舊考卷輸出不變。設定會跟著「我的版型」一起存。',
     '設定視窗重新整理，把「題目內容」和「版面樣式」分開：「提醒文字」併進「版頭與提醒」（版頭、試卷提醒、卷尾提醒放在同一個視窗）；「作答與配分」依用途分成「作答方式、選項與答案卡格式」與「題型與配分、題型名稱與預設值、滿分檢查」兩半。所有框線（試卷邊線、自訂版型的框線）的線型、粗細、顏色設定都保留。',
     '「我的版型」存的範圍變大：除了版頭、頁首頁尾、邊線、試卷提醒與卷尾提醒，也一起存行距與間距、內文字級、字型、答案卡格式（減號與負號、± 的位置）、解答顏色、向量箭頭與圈號樣式；套用時一起換，題目、配分與圖庫不會動。舊的版型檔照常能用，沒存的項目維持目前設定。',
@@ -5268,6 +5269,7 @@ function qCard(s,q){
     moreBox.append(strip);
     b.append(mcRow,moreDet);
   }
+  const figEl=figPicker(q,card);
   if(q.kind!=='group'){
     const sumNodes=()=>{
       const f=[!!(q.src&&q.src.trim()),!!q.diff,!!(q.sol&&q.sol.trim())],n=f.filter(Boolean).length;
@@ -5297,9 +5299,8 @@ function qCard(s,q){
     const diffSel=bindInput(q,'diff',{type:'select',options:[['','（未設定）'],['易','易'],['中偏易','中偏易'],['中','中'],['中偏難','中偏難'],['難','難']],after:()=>{dsum.replaceChildren(...sumNodes());changed();}});
     const det=h('details',{class:'solbox'},dsum,h('div',{class:'card-b',style:'padding:8px 0 0'},h('div',{class:'grid2'},field('出處',srcIn),field('難易度',diffSel)),aiRow,field('詳解（輸出「詳解版」時，印在這題下方）',solTa)));
     if((q.sol&&q.sol.trim())||(q.src&&q.src.trim())||q.diff)det.open=true;
-    if(solAfter&&solAfter.parentNode===b)solAfter.after(det);else b.append(det);
-  }
-  b.append(figPicker(q,card));
+    if(solAfter&&solAfter.parentNode===b){solAfter.after(figEl);figEl.after(det);}else b.append(figEl,det);
+  }else b.append(figEl);
   card.append(b);return card;
 }
 
