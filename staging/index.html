@@ -1055,7 +1055,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 21:24';
+const APP_BUILD='2026-12-08 21:31';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1069,7 +1069,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
-    '帶負號或 ± 的分數答案，答案卡的符號格可以選放哪裡：每題「更多設定與調整」裡有「分數前面的負號」（預設放在分子最前面）與「分數前面的 ±」（預設放在整個分數左邊）兩個選項，各題可分別改。',
+    '帶負號或 ± 的分數答案，答案卡的符號格可以選放哪裡：「考卷設定」的「作答與配分」有全卷預設（負號預設放在分子最前面、± 預設放在整個分數左邊），每題「更多設定與調整」可以再單獨改。',
     '答案是帶負號的分數（例如 -\\dfrac{3\\sqrt{7}}{7}）時，答案卡上的負號格改放到分子的最前面（原本在整個分數的左邊），和手寫習慣一致；格子編號順序不變。',
     '每題多了「出處」（自己打字）與「難易度」（易、中偏易、中、中偏難、難），和詳解一起收在「出處、難易度與詳解」裡，標題旁用三格進度條（出處、難易度、詳解）顯示填了哪幾項。輸出「詳解版」時，有填的話會印在詳解的最前面（「詳解：出處：… 難易度：…」），學生版與簡答版不印。',
     '題目卡再縮短：填充題答案列拿掉「＋分數」「＋±」（分數直接打 3/5、-56/7，± 打 +- 會自動轉換）；減號佔格、答案卷作答列數、選項分欄、自訂題號與自動修正等設定，收進每題的「更多設定與調整」。',
@@ -2582,7 +2582,7 @@ function ansCjk(a){
   return a.split(/(\\(?:text[a-z]{0,2}|mbox|mathrm)\s*\{(?:[^{}]|\{[^{}]*\})*\})/).map((x,i)=>i%2?x:x.replace(ANS_CJK,m=>'\\text{'+m.replace(/　/g,' ')+'}')).join('');
 }
 
-const sgnPos=q=>({neg:(q&&q.negPos)||'num',pm:(q&&q.pmPos)||'front'});
+const sgnPos=q=>({neg:(q&&q.negPos)||S.cfg.negPos||'num',pm:(q&&q.pmPos)||S.cfg.pmPos||'front'});
 function normAns(a,minus,pos){
   pos=pos||{neg:'num',pm:'front'};
   a=String(a||'').replace(/\$/g,'');
@@ -4650,6 +4650,8 @@ function buildSettings(){
       field('單選題預設選項數',bindInput(C,'singleN',{id:'cfg_singleN',type:'number',int:true,min:2,max:9,after:changed}))),
       field('填空題的大題名稱',bindInput(C,'fillName',{id:'cfg_fillName',type:'select',options:[['填充題','填充題'],['選填題','選填題']],after:()=>{S.sections.forEach(s=>{if(s.type==='fill'&&(s.name==='填充題'||s.name==='選填題'))s.name=C.fillName;});rerender(true);}}),'填空題型的名稱（「本試卷題型」的勾選項與浮動按鈕也會一起改）；已加入的填空題型區塊會一起改名。'),
       field('選填題：算式中間的減號（如 2x−4 的 −）是否佔答案卡一格',bindInput(C,'minusSlot',{id:'cfg_minusSlot',type:'select',options:[['false','預設不佔格'],['true','預設佔一格']],after:()=>{C.minusSlot=($('#cfg_minusSlot').value==='true');changed();rerender();}}),'佔格時會自動在減號格前面補一個 +（2x−4 印成 2x＋□□）。每一題也可以在題目裡單獨改。數字前面的負號一律佔格。')),
+      field('選填題：分數前面的負號（如 −3/7）答案卡格子放哪裡',bindInput(C,'negPos',{id:'cfg_negPos',type:'select',options:[['','預設放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{rerender();changed();}}),'只影響解答是「負號＋分數」的選填題，例如 -\\dfrac{3\\sqrt{7}}{7}。每一題也可以在題目的「更多設定與調整」單獨改。'),
+      field('選填題：分數前面的 ± 答案卡格子放哪裡',bindInput(C,'pmPos',{id:'cfg_pmPos',type:'select',options:[['','預設放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{rerender();changed();}}),'只影響解答是「±＋分數」的選填題，例如 \\pm\\dfrac{1}{2}。每一題也可以單獨改。'),
     sgroup('全卷滿分檢查',
       field('全卷滿分（選填）',(()=>{const i=bindInput(C,'expectedTotal',{id:'cfg_expectedTotal',placeholder:'例如 100'});i.dataset.ascii='math';return i;})(),'配分合計不等於這個數字時，上方會提醒。')));
   $('#setOut').replaceChildren(
@@ -5124,8 +5126,8 @@ function qCard(s,q){
     if(sec0){pf.dataset.unitlbl=sec0.id;pf.dataset.unitq='1';}
     b.append(h('div',{class:'grid2'},pf));
     if(!lineFill()){
-      const nSel=bindInput(q,'negPos',{type:'select',options:[['','預設（放在分子最前面）'],['num','放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{updateSlotInfo();changed();}});
-      const pSel=bindInput(q,'pmPos',{type:'select',options:[['','預設（放在整個分數的左邊）'],['front','放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{updateSlotInfo();changed();}});
+      const nSel=bindInput(q,'negPos',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.negPos==='front'?'整個分數的左邊':'分子最前面')+'）'],['num','放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{updateSlotInfo();changed();}});
+      const pSel=bindInput(q,'pmPos',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.pmPos==='num'?'分子最前面':'整個分數的左邊')+'）'],['front','放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{updateSlotInfo();changed();}});
       moreBox.append(field('分數前面的負號（如 −3/7）答案卡格子放哪裡',nSel,'只影響答案是「負號＋分數」的題目，例如 -\\dfrac{3\\sqrt{7}}{7}；格子編號順序不變。'),field('分數前面的 ± 答案卡格子放哪裡',pSel,'只影響答案是「±＋分數」的題目，例如 \\pm\\dfrac{1}{2}。'));
     }
     if(!lineFill())moreBox.append(field('算式中間的減號（如 2x−4 的 −）要不要佔答案卡一格',mSel,'只管算式「中間」的減號；佔格時會自動在前面補一個 +（2x−4 印成 2x＋□□）。數字前面的負號（如 −56/7、(−3,2)）一律佔格。'));
