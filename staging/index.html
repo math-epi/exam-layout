@@ -555,8 +555,8 @@ input.sw:checked+.swstate::after{content:'開'}
 .cfgwin #typeDetail .pfrow,.cfgwin #typeDetail .slotinfo{margin-left:0!important}
 
 .cfgwin #typeDetail{columns:auto}
-.cfgwin #setOpt{columns:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;align-items:stretch}
-@media(max-width:860px){.cfgwin #setOpt{grid-template-columns:minmax(0,1fr)}}
+.cfgwin #setOpt,.cfgwin #setOpt2{columns:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;align-items:stretch}
+@media(max-width:860px){.cfgwin #setOpt,.cfgwin #setOpt2{grid-template-columns:minmax(0,1fr)}}
 .cfgwin .tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;align-items:stretch}
 .cfgwin .tcol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .cfgwin .tcol>.tblk{flex:1 0 auto;margin:0}
@@ -853,7 +853,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：選題型、用大畫面輸入，這一題的排版會顯示在畫面上的預覽窗；打完再回到工作台調整版面。</div>
   <div style="margin-top:6px">按「列印 / 存檔」再選「存成考卷檔」，可存成考卷檔（下次用「開啟舊檔」接著改）；熟悉 LaTeX 的老師可以下載 <b>Overleaf 專案 zip</b>（含 main.tex 與 examsheet.cls，上傳後用 <b>XeLaTeX</b> 編譯兩次）。
   選填題的解答直接輸入答案（如 <code>-56/7</code>、<code>\sqrt{27}</code>），數字與正負號會自動變成答案卡的圈圈格子。圖形請先放進「圖庫」，再到每題「附圖」選用。<br>
-  <b>考卷設定</b>（版頭、版面、提醒文字、作答與配分、解答樣式、字型、圖庫）在題目區上方，按一下就浮出設定視窗（按「關閉」或 Esc 關掉），內容跟著考卷儲存。要勾選這份考卷的題型，請按「本試卷題型」。<br>
+  <b>考卷設定</b>（版頭與提醒、版面、作答與配分、解答樣式、字型、圖庫）在題目區上方，按一下就浮出設定視窗（按「關閉」或 Esc 關掉），內容跟著考卷儲存。要勾選這份考卷的題型，請按「本試卷題型」。<br>
   <b>系統設定</b>（外觀、打字畫面、安裝到電腦）在上方「更多」裡的「⚙ 系統設定」，只影響這台電腦的瀏覽器。
   </div>
   </details>
@@ -881,10 +881,9 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 </div>
 <div id="cfgHold" hidden>
   <div class="cfgpane" data-pane="type"><div class="card-b"><section class="sg" data-bc="blue"><h4>勾選題型</h4><div class="hint" style="margin:0 0 6px">勾選這份考卷要出的題型；勾選後題目區會出現該題型。名稱、配分、說明請到「作答與配分」設定。<button class="btn small" type="button" style="margin-left:6px" onclick="openCfg('opt')">開啟題型與配分</button></div><div class="typepick" id="typePick"></div></section></div></div>
-  <div class="cfgpane" data-pane="head"><div class="card-b" id="setHead"></div></div>
+  <div class="cfgpane" data-pane="head"><div class="card-b" id="setHead"></div><div class="card-b" id="setNote"></div></div>
   <div class="cfgpane" data-pane="page"><div class="card-b" id="setPage"></div></div>
-  <div class="cfgpane" data-pane="note"><div class="card-b" id="setNote"></div></div>
-  <div class="cfgpane" data-pane="opt"><div class="card-b" id="setAns"></div><div class="card-b" id="typeDetail"></div><div class="card-b" id="setOpt"></div></div>
+  <div class="cfgpane" data-pane="opt"><div class="card-b" id="setAns"></div><div class="card-b" id="setOpt"></div><div class="card-b" id="typeDetail"></div><div class="card-b" id="setOpt2"></div></div>
   <div class="cfgpane" data-pane="fig"><div class="card-b" id="setFig"></div></div>
   <div class="cfgpane" data-pane="out"><div class="card-b" id="setOut"></div></div>
   <div class="cfgpane" data-pane="text"><div class="card-b" id="setText"></div></div>
@@ -1055,7 +1054,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 21:31';
+const APP_BUILD='2026-12-08 21:40';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1069,6 +1068,8 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '設定視窗重新整理，把「題目內容」和「版面樣式」分開：「提醒文字」併進「版頭與提醒」（版頭、試卷提醒、卷尾提醒放在同一個視窗）；「作答與配分」依用途分成「作答方式、選項與答案卡格式」與「題型與配分、題型名稱與預設值、滿分檢查」兩半。所有框線（試卷邊線、自訂版型的框線）的線型、粗細、顏色設定都保留。',
+    '「我的版型」存的範圍變大：除了版頭、頁首頁尾、邊線、試卷提醒與卷尾提醒，也一起存行距與間距、內文字級、字型、答案卡格式（減號與負號、± 的位置）、解答顏色、向量箭頭與圈號樣式；套用時一起換，題目、配分與圖庫不會動。舊的版型檔照常能用，沒存的項目維持目前設定。',
     '帶負號或 ± 的分數答案，答案卡的符號格可以選放哪裡：「考卷設定」的「作答與配分」有全卷預設（負號預設放在分子最前面、± 預設放在整個分數左邊），每題「更多設定與調整」可以再單獨改。',
     '答案是帶負號的分數（例如 -\\dfrac{3\\sqrt{7}}{7}）時，答案卡上的負號格改放到分子的最前面（原本在整個分數的左邊），和手寫習慣一致；格子編號順序不變。',
     '每題多了「出處」（自己打字）與「難易度」（易、中偏易、中、中偏難、難），和詳解一起收在「出處、難易度與詳解」裡，標題旁用三格進度條（出處、難易度、詳解）顯示填了哪幾項。輸出「詳解版」時，有填的話會印在詳解的最前面（「詳解：出處：… 難易度：…」），學生版與簡答版不印。',
@@ -2765,7 +2766,7 @@ function compute(){
   const ex=S.cfg.expectedTotal.trim();
   if(ex!==''&&num(ex)!==total)warn(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${ex} 分不符。`,{cfg:'cfg_expectedTotal'});
   if(!gs&&!S.cfg.schoolHide&&!cval(S.cfg.school)&&(S.cfg.titleMode!=='free'||String(S.cfg.titleText).includes('【學校】')))warn('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
-  if(nc&&noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))warn('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請到「提醒文字」修改。',{cfg:'',pane:'note',sel:'#noteTop'});
+  if(nc&&noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))warn('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請到「版頭與提醒」修改。',{cfg:'',pane:'head',sel:'#noteTop'});
   S.sections.forEach(x=>x.qs.forEach(q=>{if(q.inc!==false&&hasFigMark(q)&&!figsOf(q).length)warn(`有題目的題幹寫了【插圖】，但還沒有附圖（大題「${noBox(x.name)}」）。`,{q:q.id,f:'fig'});}));
   S.sections.forEach(x=>x.qs.forEach(q=>{if(q.inc===false||!hasFigMark(q)||!figsOf(q).length)return;const p=figPlan(q),at={q:q.id,f:'fig'};
     if(p.missing.length)warn(`題幹的插圖位置指定了第 ${[...new Set(p.missing)].join('、')} 張圖，但這題只附了 ${p.n} 張（大題「${noBox(x.name)}」）。`,at);
@@ -4271,6 +4272,9 @@ const TPL_KEY=STAGING?'exam-hd-templates-staging':'exam-hd-templates';
 const HDTIP_KEY=STAGING?'exam-hdtip-staging':'exam-hdtip';
 const TPL_STR=['school','titleMode','titleText','year','semester','yearMode','semMode','examType','grade','subject','titleSuffix','hdRows','pageFmt','frameStyle','frameW','frameColor','blankW'];
 const TPL_BOOL=['schoolHide','schoolUser','yearUser','semUser','examCustom','gradeCustom','subjectCustom','suffixCustom','recycle','hdRepeat','frameOn'];
+const TPL_FMT_STR=['lineSpacing','secBefore','secAfter','choiceSkip','fillSkip','stemSkip','paraSkip','bodyPt','circStyle','vecStyle','ansColor','optStyle','negPos','pmPos'];
+const TPL_FMT_BOOL=['flexLine','keepQ','minusSlot'];
+const TPL_FONT_KEYS=['sans','sansBold','serif','serifBold','latin','math'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 
@@ -4287,6 +4291,13 @@ function cleanTpl(d){
   TPL_STR.forEach(k=>{if(typeof d[k]==='string')o[k]=d[k].slice(0,5000);});
   TPL_BOOL.forEach(k=>{if(typeof d[k]==='boolean')o[k]=d[k];});
   if(isObj(d.hf)){o.hf={onePage:d.hf.onePage===true};HF_SLOTS.forEach(([k])=>{o.hf[k]=typeof d.hf[k]==='string'?d.hf[k].slice(0,500):'';});}
+  if(isObj(d.fmt)){
+    const f={};
+    TPL_FMT_STR.forEach(k=>{const v=d.fmt[k];if(typeof v==='string')f[k]=v.slice(0,200);else if(typeof v==='number'&&isFinite(v))f[k]=String(v);});
+    TPL_FMT_BOOL.forEach(k=>{if(typeof d.fmt[k]==='boolean')f[k]=d.fmt[k];});
+    if(isObj(d.fmt.fonts)){f.fonts={};TPL_FONT_KEYS.forEach(k=>{if(typeof d.fmt.fonts[k]==='string')f.fonts[k]=d.fmt.fonts[k].slice(0,200);});}
+    o.fmt=f;
+  }
   if(Array.isArray(d.top))o.top=cleanBlocks(d.top);else if('noticeMode' in d)o.top=legacyTop(d,S.cfg.card);
   if(Array.isArray(d.end))o.end=cleanBlocks(d.end);
   if('endPos' in d)o.endPos=cleanPos(d.endPos);
@@ -4304,6 +4315,7 @@ function currentTpl(){
   const C=S.cfg;if(C.hdStyle==='custom')getCust();
   const d={hdStyle:C.hdStyle,hf:clone(getHF(C)),top:cleanBlocks(C.top),end:cleanBlocks(C.end),endPos:cleanPos(C.endPos)};
   [...TPL_STR,...TPL_BOOL].forEach(k=>{if(C[k]!=null)d[k]=C[k];});
+  {const f={};TPL_FMT_STR.forEach(k=>{if(C[k]!=null)f[k]=String(C[k]);});TPL_FMT_BOOL.forEach(k=>{if(C[k]!=null)f[k]=!!C[k];});f.fonts=Object.assign({},C.fonts||{});d.fmt=f;}
   if(GS_ST(C.hdStyle))d.gsat=clone(getGs());
   if(C.hdStyle==='quiz')d.quiz=clone(getQuiz());
   if(!GS_ST(C.hdStyle))d.sheet=clone(getSheet());
@@ -4325,14 +4337,15 @@ function freeName(list,name){let n=name,i=2;while(list.some(x=>x.name===n))n=`${
 
 function putTpl(data){
   const d=cleanTpl(data);if(!d)return false;
-  const C=S.cfg;Object.assign(C,d);
+  const C=S.cfg,{fmt,...base}=d;Object.assign(C,base);
+  if(fmt){const {fonts,...rest}=fmt;Object.assign(C,rest);if(fonts)C.fonts=Object.assign({},C.fonts,fonts);}
   if(C.yearMode==='auto')C.year=String(autoYear());
   if(C.semMode==='auto')C.semester=autoSem();
   return true;
 }
 
 function swapHead(fn,msg){
-  const keys=['hdStyle','custom','customDrafts','gsat','quiz','sheet','card','cardMix','numCont','paper','optStyle','ex2Prev','hf','top','end','endPos',...TPL_STR,...TPL_BOOL],before={};
+  const keys=['hdStyle','custom','customDrafts','gsat','quiz','sheet','card','cardMix','numCont','paper','optStyle','ex2Prev','hf','top','end','endPos',...TPL_STR,...TPL_BOOL,...TPL_FMT_STR,...TPL_FMT_BOOL,'fonts'],before={};
   keys.forEach(k=>{if(S.cfg[k]!==undefined)before[k]=clone(S.cfg[k]);});
   if(fn()===false)return false;
   const redraw=()=>{settingsBuilt=false;rerender();drawHdEdit();};
@@ -4393,7 +4406,7 @@ function myTplBox(close){
   const draw=()=>{
     const T2=readTpls();
     $x.disabled=!T2.list.length;
-    if(!T2.list.length){mine.replaceChildren(h('div',{class:'hint'},'還沒有存過版型。把版頭調好之後，在下面取個名字存起來，下次就能直接叫出來。'));return;}
+    if(!T2.list.length){mine.replaceChildren(h('div',{class:'hint'},'還沒有存過版型。把版頭、版面與樣式調好之後，在下面取個名字存起來，下次就能直接叫出來。'));return;}
     mine.replaceChildren(...T2.list.map(x=>{
       const isDef=T2.def===x.id;
       const title=h('div',{class:'tplname'},h('b',{},x.name),isDef?h('span',{class:'tpldef'},'預設'):null);
@@ -4443,8 +4456,8 @@ function myTplBox(close){
   });
   const $x=h('button',{type:'button',class:'btn small',id:'tplExport',onclick:()=>exportTpls(readTpls().list,'我的版型.json')},'匯出全部版型檔');
   draw();
-  return h('section',{id:'smMine'},h('h3',{},'我的版型'),h('div',{class:'hint'},'套用我的版型只換版頭設定，題目保留。'),mine,
-    h('div',{class:'tplsave'},h('div',{class:'hint'},'把目前這份考卷的版頭（含校名、頁首頁尾、試卷邊線、試卷提醒與卷尾提醒）存起來：'),h('div',{class:'tplrow'},nameIn,saveBtn),msg),
+  return h('section',{id:'smMine'},h('h3',{},'我的版型'),h('div',{class:'hint'},'套用我的版型會換版頭、提醒、版面與樣式設定，題目保留。'),mine,
+    h('div',{class:'tplsave'},h('div',{class:'hint'},'把目前這份考卷的版頭與樣式（含校名、頁首頁尾、各種框線、試卷提醒與卷尾提醒、行距與間距、字級與字型、答案卡格式、解答顏色、箭頭與圈號樣式）存起來；題目、配分和圖庫不會存：'),h('div',{class:'tplrow'},nameIn,saveBtn),msg),
     h('div',{class:'tplrow'},$x,h('button',{type:'button',class:'btn small',id:'tplImport',onclick:()=>file.click()},'匯入版型檔'),file),
     h('div',{class:'hint'},'版型存在這台電腦的這個瀏覽器；換電腦或清除瀏覽資料就看不到，請用匯出／匯入帶過去（也可以分享給同事）。'));
 }
@@ -4643,15 +4656,17 @@ function buildSettings(){
   $('#setNote').replaceChildren(h('div',{class:'tip',id:'descTip'},'各大題的說明（印在大題標題括號內或下方方框）請到「作答與配分」修改。',h('button',{type:'button',class:'btn small',style:'margin-left:6px',onclick:()=>openCfg('opt')},'開啟大題說明')),noteEditor(C,'top'),noteEditor(C,'end'),h('div',{class:'tip',id:'boxTipHead'}));
   $('#boxTipHead').innerHTML='想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。';
   $('#setOpt').replaceChildren(
-    sgroup('選項與題型',
+    sgroup('選項與答案卡格式',
       field('選項標示',bindInput(C,'optStyle',{id:'cfg_optStyle',type:'select',options:[['auto','自動（數學卡用 (1)(2)…，一般卡用 (A)(B)…）'],['number','一律 (1)(2)…'],['letter','一律 (A)(B)…']],after:()=>{changed();}})),
+      field('選填題：算式中間的減號（如 2x−4 的 −）是否佔答案卡一格',bindInput(C,'minusSlot',{id:'cfg_minusSlot',type:'select',options:[['false','預設不佔格'],['true','預設佔一格']],after:()=>{C.minusSlot=($('#cfg_minusSlot').value==='true');changed();rerender();}}),'佔格時會自動在減號格前面補一個 +（2x−4 印成 2x＋□□）。每一題也可以在題目裡單獨改。數字前面的負號一律佔格。'),
+      field('選填題：分數前面的負號（如 −3/7）答案卡格子放哪裡',bindInput(C,'negPos',{id:'cfg_negPos',type:'select',options:[['','預設放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{rerender();changed();}}),'只影響解答是「負號＋分數」的選填題，例如 -\\dfrac{3\\sqrt{7}}{7}。每一題也可以在題目的「更多設定與調整」單獨改。'),
+      field('選填題：分數前面的 ± 答案卡格子放哪裡',bindInput(C,'pmPos',{id:'cfg_pmPos',type:'select',options:[['','預設放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{rerender();changed();}}),'只影響解答是「±＋分數」的選填題，例如 \\pm\\dfrac{1}{2}。每一題也可以單獨改。')));
+  $('#setOpt2').replaceChildren(
+    sgroup('題型名稱與預設值',
       h('div',{class:'grid2'},
       field('多選題預設選項數',bindInput(C,'multiN',{id:'cfg_multiN',type:'number',int:true,min:2,max:9,after:changed})),
       field('單選題預設選項數',bindInput(C,'singleN',{id:'cfg_singleN',type:'number',int:true,min:2,max:9,after:changed}))),
-      field('填空題的大題名稱',bindInput(C,'fillName',{id:'cfg_fillName',type:'select',options:[['填充題','填充題'],['選填題','選填題']],after:()=>{S.sections.forEach(s=>{if(s.type==='fill'&&(s.name==='填充題'||s.name==='選填題'))s.name=C.fillName;});rerender(true);}}),'填空題型的名稱（「本試卷題型」的勾選項與浮動按鈕也會一起改）；已加入的填空題型區塊會一起改名。'),
-      field('選填題：算式中間的減號（如 2x−4 的 −）是否佔答案卡一格',bindInput(C,'minusSlot',{id:'cfg_minusSlot',type:'select',options:[['false','預設不佔格'],['true','預設佔一格']],after:()=>{C.minusSlot=($('#cfg_minusSlot').value==='true');changed();rerender();}}),'佔格時會自動在減號格前面補一個 +（2x−4 印成 2x＋□□）。每一題也可以在題目裡單獨改。數字前面的負號一律佔格。')),
-      field('選填題：分數前面的負號（如 −3/7）答案卡格子放哪裡',bindInput(C,'negPos',{id:'cfg_negPos',type:'select',options:[['','預設放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{rerender();changed();}}),'只影響解答是「負號＋分數」的選填題，例如 -\\dfrac{3\\sqrt{7}}{7}。每一題也可以在題目的「更多設定與調整」單獨改。'),
-      field('選填題：分數前面的 ± 答案卡格子放哪裡',bindInput(C,'pmPos',{id:'cfg_pmPos',type:'select',options:[['','預設放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{rerender();changed();}}),'只影響解答是「±＋分數」的選填題，例如 \\pm\\dfrac{1}{2}。每一題也可以單獨改。'),
+      field('填空題的大題名稱',bindInput(C,'fillName',{id:'cfg_fillName',type:'select',options:[['填充題','填充題'],['選填題','選填題']],after:()=>{S.sections.forEach(s=>{if(s.type==='fill'&&(s.name==='填充題'||s.name==='選填題'))s.name=C.fillName;});rerender(true);}}),'填空題型的名稱（「本試卷題型」的勾選項與浮動按鈕也會一起改）；已加入的填空題型區塊會一起改名。')),
     sgroup('全卷滿分檢查',
       field('全卷滿分（選填）',(()=>{const i=bindInput(C,'expectedTotal',{id:'cfg_expectedTotal',placeholder:'例如 100'});i.dataset.ascii='math';return i;})(),'配分合計不等於這個數字時，上方會提醒。')));
   $('#setOut').replaceChildren(
@@ -5691,9 +5706,8 @@ function descPosPicker(sec){
 // © math.epi
 const CFG_WINS={
   type:{tab:'本試卷題型',title:'本試卷題型（勾選要出的題型）'},
-  head:{tab:'版頭',title:'版頭設定'},
+  head:{tab:'版頭與提醒',title:'版頭與提醒（版頭、試卷提醒、卷尾提醒）'},
   page:{tab:'版面與間距',title:'版面與間距（紙張、邊線、行距、頁首頁尾）'},
-  note:{tab:'提醒文字',title:'試卷提醒與卷尾提醒'},
   opt:{tab:'作答與配分',title:'作答與配分（作答方式、題型名稱、配分、大題說明、選項、滿分檢查）'},
   out:{tab:'解答與樣式',title:'解答版本與樣式（預設版本、解答顏色、箭頭與圈號）'},
   text:{tab:'文字與字型',title:'內文字級、題目文字自動處理與字型'},
@@ -5786,7 +5800,7 @@ function initPvClick(){
     clearTimeout(navT);
     const r=e.target.closest('.pvq[data-pq],.pvcalc[data-pq]'),sec=r?null:e.target.closest('[data-ps]'),hd=(r||sec)?null:e.target.closest('[data-ph]');
     const pn=e.target.closest('[data-pn]');
-    if(pn){const id=pn.dataset.pn==='top'?'noteTop':'noteEnd';openCfg('note');setTimeout(()=>{const x=document.getElementById(id);if(x)x.scrollIntoView({block:'start'});},60);return;}
+    if(pn){const id=pn.dataset.pn==='top'?'noteTop':'noteEnd';openCfg('head');setTimeout(()=>{const x=document.getElementById(id);if(x)x.scrollIntoView({block:'start'});},60);return;}
     const qid=r?Number(r.dataset.pq):null,sid=sec?Number(sec.dataset.ps):null;
     if(!r&&!sec&&!hd)return;
 
@@ -14101,7 +14115,7 @@ const TOUR=(function(){
     {title:'選「本試卷題型」',at:()=>[tab('type'),'在「考卷設定」這一列，按一下「本試卷題型」。'],click:'type'},
     {title:'勾選題型',open:'type',at:()=>win('type')?[vis(q('#typePick')),'勾選這份考卷要出的題型（例如單選題、填充題），勾好按「下一步」。']:[tab('type'),'按「本試卷題型」打開視窗，勾選要出的題型。']},
     {title:'設定作答與配分',at:()=>win('opt')?[win('opt'),'選作答方式、填每題配分；填好按「下一步」。']:[tab('opt'),'按「作答與配分」，設定作答方式和配分。']},
-    {title:'設定版頭',at:()=>win('head')?[win('head'),'填學校、考試名稱、年級科目等；填好按「下一步」。']:[tab('head'),'按「版頭」，填考卷最上方的學校與考試名稱。想換整種版面，用上方閃爍中的「版型」。',q('#btnReset')]},
+    {title:'設定版頭',at:()=>win('head')?[win('head'),'填學校、考試名稱、年級科目等；填好按「下一步」。']:[tab('head'),'按「版頭與提醒」，填考卷最上方的學校與考試名稱。想換整種版面，用上方閃爍中的「版型」。',q('#btnReset')]},
     {title:'輸入題目',at:()=>{
       const card=vis(q('#sections [data-qid]'))||vis(q('#sections [data-sid]'));
       return card?[card,'在題目區打題幹、選項和答案。填充題要學生作答的地方，按「＋空格」插入。']:[tab('type'),'題目區還是空的：先按「本試卷題型」勾選題型，這裡就會出現輸入欄位。'];}},
