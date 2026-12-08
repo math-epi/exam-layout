@@ -1054,7 +1054,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 22:40';
+const APP_BUILD='2026-12-08 22:55';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1068,7 +1068,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
-    '新增「行內數學式遇到行尾」設定（版面與間距，每題可在「更多設定與調整」單獨改）：不斷行（整段數學式移到下一行，預設）、彈性斷行（不斷在等號與不等號前後，＋－×÷ 之後可斷）、LaTeX 原本的斷法。完整數字本來就不會被切開。注意：舊考卷重新編譯時，預設的「不斷行」會讓原本斷在等號後的算式改成整段移到下一行。網頁預覽只依全卷設定近似呈現。',
+    '新增「行內數學式遇到行尾」設定（版面與間距，每題可在「更多設定與調整」單獨改）：LaTeX 原本的斷法（預設，舊考卷輸出不變）、不斷行（整段數學式移到下一行）、彈性斷行（不斷在等號與不等號前後，＋－×÷ 之後可斷）。完整數字本來就不會被切開。網頁預覽只依全卷設定近似呈現。',
     '每一題的「附圖／表格」移到解答（答案）的下面、「出處、難易度與詳解」的上面，輸入順序變成：題目、答案、表格與附圖、出處與詳解，出題比較順。',
     '新增「方框與文字外框」設定（版面與間距）：大題說明方框、用「框」按鈕加的文字外框、試卷提醒的方框，現在可以選單線／雙線／虛線、細／中／粗與黑色／藍色；先設全卷預設，三種方框也能各自指定。預設仍是單線細線，舊考卷輸出不變。設定會跟著「我的版型」一起存。',
     '設定視窗重新整理，把「題目內容」和「版面樣式」分開：「提醒文字」併進「版頭與提醒」（版頭、試卷提醒、卷尾提醒放在同一個視窗）；「作答與配分」依用途分成「作答方式、選項與答案卡格式」與「題型與配分、題型名稱與預設值、滿分檢查」兩半。所有框線（試卷邊線、自訂版型的框線）的線型、粗細、顏色設定都保留。',
@@ -1344,9 +1344,9 @@ const HD_TYPES=[['title','大標題'],['free','自己打字'],['scope','命題�
 const LINE_STYLES=[['solid','單線'],['double','雙線'],['dashed','虛線']];
 const LINE_WIDTHS=[['thin','細'],['mid','中'],['thick','粗']];
 const LINE_COLORS=[['blue','藍色'],['black','黑色']];
-const MB_OPTS=[['none','不斷行：整段數學式移到下一行（預設）'],['flex','彈性斷行：不斷在等號、不等號前後'],['tex','LaTeX 原本的斷法（舊版行為）']];
-const mbOf=q=>pickOf(MB_OPTS,(q&&q.mathBreak)||S.cfg.mathBreak,'none');
-const qpT=(q,t)=>((q.mathBreak&&String(t||'').trim()&&q.mathBreak!==pickOf(MB_OPTS,S.cfg.mathBreak,'none'))?`\\ExamMB{${q.mathBreak}}`:'')+qp(q,t);
+const MB_OPTS=[['tex','LaTeX 原本的斷法（預設，可能斷在等號後面）'],['none','不斷行：整段數學式移到下一行'],['flex','彈性斷行：不斷在等號、不等號前後']];
+const mbOf=q=>pickOf(MB_OPTS,(q&&q.mathBreak)||S.cfg.mathBreak,'tex');
+const qpT=(q,t)=>((q.mathBreak&&String(t||'').trim()&&q.mathBreak!==pickOf(MB_OPTS,S.cfg.mathBreak,'tex'))?`\\ExamMB{${q.mathBreak}}`:'')+qp(q,t);
 const BOX_C=[['','黑色（預設）'],['blue','藍色']];
 const BOX_W=[['thin','細（預設）'],['mid','中'],['thick','粗']],BOX_PT={thin:'0.6pt',mid:'1pt',thick:'1.6pt'};
 function applyBoxVars(){
@@ -3802,7 +3802,7 @@ function genTex(){
     const U=getCust();
     st.push('  header-style = custom,',`  header-line-style = ${pickOf(LINE_STYLES,U.style,'solid')},`,`  header-line-width = ${LINE_PT[U.width]||'1pt'},`,`  header-line-color = ${pickOf(LINE_COLORS,U.color,'blue')},`,`  custom-header = {${customTex()}},`);
   }
-  st.push(`  math-break = ${pickOf(MB_OPTS,C.mathBreak,'none')},`);
+  {const mb=pickOf(MB_OPTS,C.mathBreak,'tex');if(mb!=='tex')st.push(`  math-break = ${mb},`);}
   {const bs=pickOf(LINE_STYLES,C.boxStyle,'solid'),bw=pickOf(LINE_WIDTHS,C.boxW,'thin');
     if(bs!=='solid')st.push(`  box-style = ${bs},`);if(bw!=='thin')st.push(`  box-width = ${BOX_PT[bw]},`);
     [['D','desc'],['T','text'],['N','note']].forEach(([K,n])=>{const a=C['boxStyle'+K],b=C['boxW'+K];if(LINE_STYLES.some(x=>x[0]===a))st.push(`  ${n}-box-style = ${a},`);if(b&&BOX_PT[b])st.push(`  ${n}-box-width = ${BOX_PT[b]},`);const c=C['boxColor'+K];if(c==='black'||c==='blue')st.push(`  ${n}-box-color = ${c},`);});
