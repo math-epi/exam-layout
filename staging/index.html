@@ -109,9 +109,14 @@ input.mono{font-family:var(--font-mono);font-size:13.5px}
 .grip{cursor:grab;color:var(--muted);user-select:none;padding:0 4px;font-size:16px}
 .q{border:1.5px solid var(--l-b3bed1);border-radius:10px;background:var(--panel)}
 
-.q:focus-within,.q.ins-after{--vv:#2F80ED;border-color:var(--vv);background:color-mix(in srgb,var(--vv) 3%,var(--panel));box-shadow:inset 0 0 0 1px var(--vv),inset 3px 0 0 var(--vv),0 0 0 1px color-mix(in srgb,var(--vv) 85%,transparent),0 0 8px 1px color-mix(in srgb,var(--vv) 55%,transparent),0 0 22px 4px color-mix(in srgb,var(--vv) 24%,transparent)}
-
-.q:focus-within .q-h,.q.ins-after .q-h{background:color-mix(in srgb,var(--vv) 6%,transparent);border-radius:9px 9px 0 0}
+.q:focus-within,.q.ins-after,.fcsample{--ar:var(--act-rgb,2,132,199);--ai:var(--act-int,1);border-color:rgba(var(--ar),.9);background-color:color-mix(in srgb,rgb(var(--ar)) 3%,var(--panel));box-shadow:0 0 0 calc(1px*var(--ai)) rgba(var(--ar),calc(.35*var(--ai))),0 0 calc(16px*var(--ai)) calc(-2px*var(--ai)) rgba(var(--ar),calc(.45*var(--ai)))}
+.q:focus-within .q-h,.q.ins-after .q-h{background-image:linear-gradient(90deg,transparent,rgba(var(--ar),1) 50%,transparent),radial-gradient(ellipse at 50% 0,rgba(var(--ar),calc(.3*var(--ai))),transparent 70%);background-size:70% calc(2.5px*var(--ai)),80% calc(16px*var(--ai));background-position:50% 0,50% 0;background-repeat:no-repeat;border-radius:9px 9px 0 0}
+html[data-fo=off] .q:focus-within,html[data-fo=off] .q.ins-after{border-color:var(--l-b3bed1);background-color:var(--panel);box-shadow:none}
+html[data-fo=off] .q:focus-within .q-h,html[data-fo=off] .q.ins-after .q-h{background-image:none}
+.fcsample{border:1.5px solid var(--l-b3bed1);border-radius:10px;padding:10px 14px;margin-top:8px;font-size:13px;background:var(--panel)}
+html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
+.fcdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.fcbtn[aria-pressed=true]{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
 .q:focus-within .qbadge,.q.ins-after .qbadge{background:var(--tc,var(--accent));border-color:var(--tc,var(--accent));color:#fff}
 
 .q .q-h .chip{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:28px;height:28px;padding:0 6px;border-radius:999px;font-size:13px;font-weight:700;line-height:1;background:color-mix(in srgb,var(--tc,var(--accent)) 12%,#fff);color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--accent)));border:1.5px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent);transition:background .25s,color .25s,box-shadow .25s,border-color .25s}
@@ -880,6 +885,13 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 <div id="sysDlg" hidden role="dialog" aria-label="系統設定"><div class="sys-box">
   <div class="sys-h"><div><b>系統設定</b><div class="hint">只影響這台電腦的這個瀏覽器，不會改變考卷印出來的樣子。</div></div><button type="button" class="btn small" id="sysClose">關閉</button></div>
   <section><h4>外觀</h4><span class="themeseg" id="themeSeg" role="group" aria-label="外觀"><button type="button" data-th="light" title="淺色外觀" aria-label="淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span>淺色</span></button><button type="button" data-th="dark" title="深色外觀" aria-label="深色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6z"/></svg><span>深色</span></button><button type="button" data-th="auto" title="跟隨系統：跟著電腦或瀏覽器的深淺色設定" aria-label="跟隨系統"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8.5 20.5h7M12 16.8v3.4"/></svg><span>跟隨系統</span></button></span></section>
+  <section id="sysFocus"><h4>目前這題的提示光條</h4>
+  <div class="hint">在左邊輸入時，正在編輯的那一題外框會亮起光條。顏色與強度可以自己調。</div>
+  <div id="fcColors" role="group" aria-label="光條顏色" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><button type="button" class="btn small fcbtn" data-fc="blue"><i class="fcdot" style="background:#0284c7"></i>藍（預設）</button><button type="button" class="btn small fcbtn" data-fc="orange"><i class="fcdot" style="background:#d97706"></i>橘</button><button type="button" class="btn small fcbtn" data-fc="green"><i class="fcdot" style="background:#059669"></i>綠</button><button type="button" class="btn small fcbtn" data-fc="purple"><i class="fcdot" style="background:#6366f1"></i>紫</button></div>
+  <div class="swrow"><span style="flex:0 0 auto"><b>發光強度</b></span><input type="range" id="fcInt" min="0.4" max="1.8" step="0.1" value="1" style="flex:1 1 140px;max-width:260px" aria-label="發光強度"><span id="fcIntVal" style="min-width:3em;font-variant-numeric:tabular-nums">1.0x</span></div>
+  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="fcOn" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示提示光條</b>：關閉後，目前這題只用底部的綠色提示條與題號標示。</span></label>
+  <div class="fcsample" id="fcSample">這是「目前這題」亮起來的樣子</div>
+  </section>
   <section><h4>打字畫面</h4>
   <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="rtToggle" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示排版後的數學式</b>：左邊欄位沒在編輯時，以排版後的樣子顯示（點公式可用數學式編輯器修改，點文字回到輸入）；關閉則顯示原始文字。</span></label>
   <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>編輯方式</b>：打題目、選項、詳解和考卷提醒時，數學式和文字格式怎麼顯示。</span><select id="edMode" style="width:auto;flex:none"><option value="rich">直接顯示排版後的數學式與文字格式（建議）</option><option value="tok">收成〔數學式1〕，下方即時預覽</option><option value="raw">顯示 LaTeX 原始碼</option></select></div>
@@ -1036,12 +1048,23 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 15:43';
+const APP_BUILD='2026-12-08 16:40';
+// © math.epi
+(function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};let st={c:'blue',i:1,off:false};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
+const apply=()=>{const r=document.documentElement;r.style.setProperty('--act-rgb',COL[st.c]);r.style.setProperty('--act-int',String(st.i));if(st.off)r.setAttribute('data-fo','off');else r.removeAttribute('data-fo');};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};apply();
+const wire=()=>{const sec=document.getElementById('sysFocus');if(!sec)return;const bs=[...sec.querySelectorAll('.fcbtn')],sl=sec.querySelector('#fcInt'),vl=sec.querySelector('#fcIntVal'),on=sec.querySelector('#fcOn'),sm=sec.querySelector('#fcSample');
+const sync=()=>{bs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fc===st.c)));sl.value=String(st.i);vl.textContent=st.i.toFixed(1)+'x';on.checked=!st.off;sl.disabled=st.off;bs.forEach(b=>{b.disabled=st.off;});if(sm)sm.style.opacity=st.off?'.6':'1';};
+bs.forEach(b=>b.addEventListener('click',()=>{st.c=b.dataset.fc;apply();save();sync();}));
+sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));apply();save();sync();});
+on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '「目前這題」的提示光條改成儀表板風格的細框發光（貼邊不外溢、上緣有漸淡亮線），顏色預設藍，可到右上角「系統設定」的「目前這題的提示光條」改成橘、綠、紫，也能調發光強度或關閉。',
     '快速鍵可以自己改：到右上角「系統設定」的「快速鍵」，可以改「開啟數學式編輯器」（原本 Alt+M，Mac 是 Option+M），也新增填充題「＋空格」的快速鍵（預設 Alt+B，Mac 是 Option+B；游標在填充題的題目欄位時按下就會插入空格）。按「變更」後直接按想用的組合，會擋掉和瀏覽器、系統或數學符號快速鍵衝突的組合，也可以一鍵還原預設。設定只存在這台電腦的瀏覽器。',
-    '正在編輯的題目更明顯：左邊輸入時，該題的整張卡片會有淡淡的題型色底、發光的色框（外側與內側都有光暈）與左側粗色條，左上角的題號圓圈變成實心，右上角的題號圓燈像燈泡一樣亮起來，浮動的「目前在第 N 題」標籤也加上亮燈圓點（微微呼吸）與發光外框，一眼就看得出目前在哪一題。',
-    '向量圖可以另存成影像檔：圖庫每張向量圖多了「另存 SVG」「另存 PNG」（PNG 為白底），可放進 Word、簡報或別的文件。',
+        '向量圖可以另存成影像檔：圖庫每張向量圖多了「另存 SVG」「另存 PNG」（PNG 為白底），可放進 Word、簡報或別的文件。',
     '圖庫可以另存：每張圖有「另存圖檔」（向量圖與表格存成 .json，圖片存回原圖檔），上方有「另存全部圖庫」。存出的檔案在別的考卷用「選擇檔案…」加回來，就能重複使用；存圖庫檔不會被當成考卷檔存檔。',
     '「內文字級」從「版面與間距」移到「文字與字型」（放在最上面），和字型放在一起；「版面與間距」的行距區加了提示。字型說明補上 Windows 常見字型的英文名稱。',
     '深色模式的專注出題浮動預覽（懸浮、科技樣式）：圖原本是黑線透明底，落在深色玻璃上看不清楚；現在圖後面會墊白底。淺色模式與標準樣式不變。',
