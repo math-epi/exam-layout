@@ -1054,7 +1054,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-09 06:35';
+const APP_BUILD='2026-12-09 06:51';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1068,7 +1068,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
-    '數學式編輯器的「根號」「n 次方根」按鈕：沒有反白時，會插入空的方框、游標停在裡面讓你輸入根號裡的數字（和 MathType 一樣），不再把前面已經打的數字抓進根號裡（例如先打 3 再按根號，現在是 3√□，不是 √3）；有反白時仍然包住反白的內容。',
+    '數學式編輯器的「根號」「n 次方根」「分數」按鈕：沒有反白時，會插入空的方框、游標停在裡面讓你輸入根號裡的數字（和 MathType 一樣），不再把前面已經打的數字抓進去（例如先打 3 再按根號，現在是 3√□，不是 √3；先打 3 再按分數，現在是 3 後面接空的分數，不是 3 當分子）；有反白時仍然包住反白的內容。',
     '選填題左邊的解答欄預覽，括號大小也跟著「答案裡的括號 ( ) 大小」設定走，和右邊的答案卡一致（只改顯示，不動輸入的原文）。',
     '新增「選填題答案裡的括號 ( ) 大小」設定（全卷與每題）：一般大小（預設）、或含分數的括號隨內容放大。選填題答案轉成答案卡時，預設改成一般大小括號（拿掉 \\left \\right）。',
     '選填題答案裡的括號維持一般大小：用數學式編輯器輸入括號時產生的 \\left( \\right) 會讓括號隨分數放大，現在轉成答案卡時改回一般括號（例如數對 (2/5, 4/15)）。',
@@ -12221,7 +12221,7 @@ const MM_SUBSUP={'^{§}':'^{#?}','_{§}':'_{#?}','_{§}^{}':'_{#?}^{#?}'};
 // © math.epi
 const MM_OVER=/\\(?:vv|overline|overleftrightarrow|overrightarrow|widehat)\{§\}/;
 // © math.epi
-const MM_RAD=/^\\sqrt(?:\[§\])?\{/;
+const MM_RAD=/^\\(?:sqrt(?:\[§\])?|d?frac)\{/;
 
 function mmFieldPick(){
   const ta=lastTa;
@@ -12248,7 +12248,7 @@ function mmInsertVis(it,disp){
   mmRecent=[it.k].concat(mmRecent.filter(x=>x!==it.k)).slice(0,16);
   try{localStorage.setItem('handout-mm-recent',JSON.stringify(mmRecent));}catch(err){}
   if(over){mmPrev();mmMsg(empty?'已加到公式：'+it.n+'。在方框裡打英文字母，打完按 → 跳出來。':'已把「'+it.n+'」加在反白的字母上。');return;}
-  if(rad&&empty){mmPrev();mmMsg('已加到公式：'+it.n+'。直接在方框裡輸入，打完按 → 跳出根號。');return;}
+  if(rad&&empty){mmPrev();mmMsg('已加到公式：'+it.n+'。直接在方框裡輸入，打完按 → 跳出來，Tab 換下一格。');return;}
   mmPrev();mmMsg('已加到公式：'+it.n+(sub?'。先在大框填底數，按 Tab 或 → 到小框填'+(it.t==='_{§}'?'下標':it.t==='^{§}'?'次方':'下標、次方')+'。':'。直接在方框裡輸入，Tab 或方向鍵換格。'));
 }
 
