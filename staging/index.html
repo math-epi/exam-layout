@@ -1051,7 +1051,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 20:50';
+const APP_BUILD='2026-12-08 20:53';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -4096,7 +4096,7 @@ let pvSeq=0;
 function refreshUnitLabels(){
   document.querySelectorAll('[data-unitlbl]').forEach(e=>{
     const s=S.sections.find(x=>String(x.id)===e.dataset.unitlbl);if(!s)return;
-    const t=e.dataset.unitq?(perBlankSec(s)?'這題每格配分（留空＝用大題的）':'這題配分（留空＝用大題的）'):`每${ptsUnit(s)}配分`;
+    const t=e.dataset.unitq?(perBlankSec(s)?'這題每格配分（留空＝用大題的設定）':'這題配分（留空＝用大題的設定）'):`每${ptsUnit(s)}配分`;
     const n=[...e.childNodes].find(x=>x.nodeType===3)||e.querySelector('label,span,b');
     if(n&&n.textContent!==t)n.textContent=t;
   });
@@ -5068,7 +5068,7 @@ function qCard(s,q){
     ans.dataset.ascii='ans';
     ansIn=ans;ans.dataset.warn='ans';
     b.append(solAfter=h('div',{class:'grid2'},field('解答（正確選項）',ans,q.kind==='multi'?'填選項編號，多個用逗號隔開；一般卡可填 B,D。':'填選項編號。'),
-      field('這題配分（留空＝用大題的）',ptsInput(q))));
+      field('這題配分（留空＝用大題的設定）',ptsInput(q))));
     moreBox.append(
       field('選項排成幾欄（0＝接續排）',bindInput(q,'cols',{type:'number',int:true,min:0,max:5,after:changed})),
       field('選項圖寬（占版面寬 %，5～60）',bindInput(q,'optFigW',{type:'number',int:true,min:5,max:60,after:changed}),'只影響選項附的圖片；向量圖用圖庫的縮放。'));
@@ -5110,7 +5110,7 @@ function qCard(s,q){
     solAfter=conv;
     const mSel=bindInput(q,'minus',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.minusSlot?'佔一格':'不佔格')+'）'],['no','不佔格'],['yes','佔一格']],after:()=>{updateSlotInfo();changed();}});
     const sec0=S.sections.find(x=>x.qs.includes(q));
-    const pf=field(sec0&&perBlankSec(sec0)?'這題每格配分（留空＝用大題的）':'這題配分（留空＝用大題的）',ptsInput(q));
+    const pf=field(sec0&&perBlankSec(sec0)?'這題每格配分（留空＝用大題的設定）':'這題配分（留空＝用大題的設定）',ptsInput(q));
     if(sec0){pf.dataset.unitlbl=sec0.id;pf.dataset.unitq='1';}
     b.append(h('div',{class:'grid2'},pf));
     if(!lineFill())moreBox.append(field('算式中間的減號（如 2x−4 的 −）要不要佔答案卡一格',mSel,'只管算式「中間」的減號；佔格時會自動在前面補一個 +（2x−4 印成 2x＋□□）。數字前面的負號（如 −56/7、(−3,2)）一律佔格。'));
@@ -5119,11 +5119,11 @@ function qCard(s,q){
   if(q.kind==='calc'){
     if(q.rows==null)q.rows=String(S.cfg.calcRows||6);
     const rowsIn=bindInput(q,'rows',{type:'text',placeholder:String(S.cfg.calcRows||6),after:changed});rowsIn.inputMode='numeric';
-    b.append(solAfter=h('div',{class:'grid2'},field('這題配分（留空＝用大題的）',ptsInput(q)),
+    b.append(solAfter=h('div',{class:'grid2'},field('這題配分（留空＝用大題的設定）',ptsInput(q)),
       field('學生書寫空間（列數，預設 6）',rowsIn,'1 列約等於一行文字的高度。')));
   }
   if(q.kind==='open'){
-    b.append(solAfter=h('div',{class:'grid2'},field('這題配分（留空＝用大題的）',ptsInput(q)),field('作答留白高度（pt）',bindInput(q,'space',{type:'text',after:changed}))));
+    b.append(solAfter=h('div',{class:'grid2'},field('這題配分（留空＝用大題的設定）',ptsInput(q)),field('作答留白高度（pt）',bindInput(q,'space',{type:'text',after:changed}))));
   }
   if((q.kind==='open'||q.kind==='calc')&&sheetOn()){
     if(q.asRows==null)q.asRows='';
