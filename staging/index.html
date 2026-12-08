@@ -109,7 +109,7 @@ input.mono{font-family:var(--font-mono);font-size:13.5px}
 .grip{cursor:grab;color:var(--muted);user-select:none;padding:0 4px;font-size:16px}
 .q{border:1.5px solid var(--l-b3bed1);border-radius:10px;background:var(--panel)}
 
-.q:focus-within,.q.ins-after{--vv:#4FB6F2;border-color:var(--vv);background:color-mix(in srgb,var(--vv) 3%,var(--panel));box-shadow:inset 0 0 0 1px var(--vv),inset 3px 0 0 var(--vv),0 0 0 1px color-mix(in srgb,var(--vv) 85%,transparent),0 0 8px 1px color-mix(in srgb,var(--vv) 55%,transparent),0 0 22px 4px color-mix(in srgb,var(--vv) 24%,transparent)}
+.q:focus-within,.q.ins-after{--vv:#2F80ED;border-color:var(--vv);background:color-mix(in srgb,var(--vv) 3%,var(--panel));box-shadow:inset 0 0 0 1px var(--vv),inset 3px 0 0 var(--vv),0 0 0 1px color-mix(in srgb,var(--vv) 85%,transparent),0 0 8px 1px color-mix(in srgb,var(--vv) 55%,transparent),0 0 22px 4px color-mix(in srgb,var(--vv) 24%,transparent)}
 
 .q:focus-within .q-h,.q.ins-after .q-h{background:color-mix(in srgb,var(--vv) 6%,transparent);border-radius:9px 9px 0 0}
 .q:focus-within .qbadge,.q.ins-after .qbadge{background:var(--tc,var(--accent));border-color:var(--tc,var(--accent));color:#fff}
@@ -1029,7 +1029,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 15:35';
+const APP_BUILD='2026-12-08 15:50';
 const APP_LOG=[
   {v:'2.5',items:[
     '正在編輯的題目更明顯：左邊輸入時，該題的整張卡片會有淡淡的題型色底、發光的色框（外側與內側都有光暈）與左側粗色條，左上角的題號圓圈變成實心，右上角的題號圓燈像燈泡一樣亮起來，浮動的「目前在第 N 題」標籤也加上亮燈圓點（微微呼吸）與發光外框，一眼就看得出目前在哪一題。',
