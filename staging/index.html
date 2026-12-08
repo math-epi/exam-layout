@@ -343,6 +343,7 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .psol{margin:.35em 0 .1em;padding:.25em .6em;border-left:3px solid var(--l-e8a0a0);background:var(--b-fdf6f6);font-size:.96em}
 .psol .sli .slm{display:inline-block;text-indent:0;white-space:nowrap}
 .psol .sli mjx-container{text-indent:0}
+.psol .psmeta{color:var(--muted,#667);font-size:.9em;margin-left:.3em}
 .psol .pslb{color:var(--t-dd0000);font-weight:700;font-family:'Noto Sans TC','PingFang TC',sans-serif}
 .pvq .fig{flex:none;width:26%;margin-left:1em;border:1px dashed #aaa;font-size:.7em;color:var(--t-888888);text-align:center;padding:1em .3em;align-self:flex-start}
 .pvq.fillq{margin-bottom:1.3em}
@@ -1050,7 +1051,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 20:19';
+const APP_BUILD='2026-12-08 20:50';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1064,6 +1065,8 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '每題多了「出處」（自己打字）與「難易度」（易、中偏易、中、中偏難、難），和詳解一起收在「出處、難易度與詳解」裡。輸出「詳解版」時，有填的話會印在詳解的最前面（「詳解：出處：… 難易度：…」），學生版與簡答版不印。',
+    '題目卡再縮短：填充題答案列拿掉「＋分數」「＋±」（分數直接打 3/5、-56/7，± 打 +- 會自動轉換）；減號佔格、答案卷作答列數、選項分欄、自訂題號與自動修正等設定，收進每題的「更多設定與調整」。',
     '左邊題目卡變短一點：「詳解」改放在答案的正下方（填充題在答案與提示列下面、選擇題在答案與配分下面、計算題與非選擇題在配分下面），不用再捲到卡片最底才看到。',
     '「目前這題」的提示光條改成儀表板風格的細框發光（貼邊不外溢、上緣有漸淡亮線；深色模式下改用更亮的色階與外圍光暈），顏色預設藍，可到右上角「系統設定」的「目前這題的提示光條」改成橘、綠、紫，也能調發光強度或關閉。',
     '快速鍵可以自己改：到右上角「系統設定」的「快速鍵」，可以改「開啟數學式編輯器」（原本 Alt+M，Mac 是 Option+M），也新增填充題「＋空格」的快速鍵（預設 Alt+B，Mac 是 Option+B；游標在填充題的題目欄位時按下就會插入空格）。按「變更」後直接按想用的組合，會擋掉和瀏覽器、系統或數學符號快速鍵衝突的組合，也可以一鍵還原預設。設定只存在這台電腦的瀏覽器。',
@@ -2840,6 +2843,10 @@ function solBlocks(s,q){
   return out;
 }
 
+const metaText=q=>[String(q.src||'').trim()?'出處：'+String(q.src).trim().replace(/\s+/g,' '):'',q.diff?'難易度：'+q.diff:''].filter(Boolean).join('　');
+const solMetaHtml=q=>{const t=metaText(q);return t?'<span class="psmeta">'+esc(t)+'</span><br>':'';};
+const META_TEX={'\\':'\\textbackslash{}','&':'\\&','%':'\\%','$':'\\$','#':'\\#','_':'\\_','{':'\\{','}':'\\}','~':'\\textasciitilde{}','^':'\\textasciicircum{}'};
+const solMetaTex=q=>{const t=metaText(q);return t?'{\\small '+t.replace(/[\\&%$#_{}~^]/g,m=>META_TEX[m])+'}\\par ':'';};
 function solHtml(s,q){
   let html='';
   solBlocks(s,q).forEach((b,i)=>{
@@ -3115,7 +3122,7 @@ function buildPreview(){
         if(inStem)box.append(top);
         else if(figBelow(q)){box.append(top,qFigEl(q));}
         else{const fe=qFigEl(q);if(fe)top.append(fe);box.append(top);}
-        if(solOn(q)){const sd=h('div',{class:'psol',style:'margin-left:1.6em'});sd.innerHTML='<span class="pslb">詳解：</span>'+solHtml(q.sol,q);box.append(sd);}
+        if(solOn(q)){const sd=h('div',{class:'psol',style:'margin-left:1.6em'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol,q);box.append(sd);}
         else{const rows=calcRows(q);if(rows>0)box.append(h('div',{class:'cspace',style:`height:calc(${rows} * var(--lh,1.75) * 1em)`}));}
         grid.append(box);
         if(q.pbAfter)pend=true;
@@ -3163,7 +3170,7 @@ function buildPreview(){
         b.innerHTML=richHtml(qp(q,q.stem),()=>'');
         const sp=num(q.space);if(sp>0&&!solOn(q))b.append(h('span',{class:'sp-pt',style:`height:${sp/BP}em`}));
       }
-      if(solOn(q)){const sd=h('div',{class:'psol'});sd.innerHTML='<span class="pslb">詳解：</span>'+solHtml(q.sol,q);b.append(sd);}
+      if(solOn(q)){const sd=h('div',{class:'psol'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol,q);b.append(sd);}
       row.append(h('span',{class:'n'},qi.label),...(parEl?[parEl]:[]),b);
       if(putFigAtMark(q,b)){}
       else if(figBelow(q)){
@@ -3851,7 +3858,7 @@ function genTex(){
         if(q.pts!=='')o.push(`pts=${q.pts}`);
         if(q.cols>0)o.push(`cols=${q.cols}`);
         pushFig(q,o);
-        if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
+        if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
 
         L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n'))}}`);
         q.opts.forEach((x,i)=>{const ft=optFigTex(q,i);const tx=rawEsc(qp(q,x).trim());L.push(`  {${tx}${ft?(tx?'\\quad ':'')+ft:''}}`);});
@@ -3862,12 +3869,12 @@ function genTex(){
         else if(q.pts!=='')o.push(`pts=${q.pts}`);
         if(lf&&qzWidth(q.blankW)){const w=qzWidth(q.blankW);o.push(`blank=${w==='line'?'line':w+'cm'}`);}
         pushFig(q,o);
-        if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
+        if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
         L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()))}}`,`  {${normAns(q.ans,minusOf(q)).trim()}}`,'');
       }else if(q.kind==='open'){
         if(q.pts!=='')o.push(`pts=${q.pts}`);
         if(num(q.space)>0&&!solOn(q))o.push(`space=${num(q.space)}pt`);
-        if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
+        if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
         pushFig(q,o);
         L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()))}}`,'');
       }else if(q.kind==='calc'){
@@ -3876,7 +3883,7 @@ function genTex(){
         {const figs=figsOf(q),k=calcColsOf(s)===1?1:0.5;
           if(figs.length===1&&!figBelow(q)){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figOneTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
           else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
-        if(solOn(q))L.push(`\\examsol{${solTex(q.sol,q)}}`);
+        if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
         L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()),calcColsOf(s)===1?1:0.5)}}`,'');
       }else if(q.kind==='group'){
         pushFig(q,o);
@@ -4991,6 +4998,9 @@ function qCard(s,q){
   makeDrag(card,grip,s.qs,q);
   const b=h('div',{class:'q-b'});
   let solAfter=null;
+  if(q.src==null)q.src='';
+  const moreBox=h('div',{class:'card-b',style:'padding:8px 0 0'});
+  const moreDet=h('details',{class:'morebox'},h('summary',{class:'hint',style:'cursor:pointer'},'更多設定與調整'),moreBox);
   const after=()=>{const e=card.querySelector('[data-sum]');if(e)e.textContent=summary(q);changed();};
   const stemLabel={single:'題目',multi:'題目',fill:'題目（要填答案的地方按「＋空格」）',open:'題目',calc:'題目（題號與題目會印在方格左上角）',group:'共用題幹'}[q.kind];
   if(q.stem)q.stem=figClean(q.stem);
@@ -5059,11 +5069,9 @@ function qCard(s,q){
     ansIn=ans;ans.dataset.warn='ans';
     b.append(solAfter=h('div',{class:'grid2'},field('解答（正確選項）',ans,q.kind==='multi'?'填選項編號，多個用逗號隔開；一般卡可填 B,D。':'填選項編號。'),
       field('這題配分（留空＝用大題的）',ptsInput(q))));
-    const more=h('details',{},h('summary',{class:'hint',style:'cursor:pointer'},'更多：選項分欄排列'),
-      h('div',{class:'card-b',style:'padding:8px 0 0'},
-        field('選項排成幾欄（0＝接續排）',bindInput(q,'cols',{type:'number',int:true,min:0,max:5,after:changed})),
-        field('選項圖寬（占版面寬 %，5～60）',bindInput(q,'optFigW',{type:'number',int:true,min:5,max:60,after:changed}),'只影響選項附的圖片；向量圖用圖庫的縮放。')));
-    b.append(more);
+    moreBox.append(
+      field('選項排成幾欄（0＝接續排）',bindInput(q,'cols',{type:'number',int:true,min:0,max:5,after:changed})),
+      field('選項圖寬（占版面寬 %，5～60）',bindInput(q,'optFigW',{type:'number',int:true,min:5,max:60,after:changed}),'只影響選項附的圖片；向量圖用圖庫的縮放。'));
   }
   if(q.kind==='fill'){
     const ans=bindInput(q,'ans',{type:'text',mono:true,mm:true,after:()=>{updateSlotInfo();changed();},placeholder:'例如 (3,2)、-56/7、\\sqrt{27}'});
@@ -5096,9 +5104,7 @@ function qCard(s,q){
     };
     card._slot=updateSlotInfo;
     const bar=h('div',{class:'tools'},
-      h('button',{class:'btn small',type:'button',title:'插入分數，分子分母各自佔答案卡格子',onclick:()=>insertAtEl(ans,'\\dfrac{}{}',3)},'＋分數'),
       h('button',{class:'btn small',type:'button',onclick:()=>insertAtEl(ans,'\\sqrt{}',1)},'＋根號'),
-      h('button',{class:'btn small',type:'button',onclick:()=>insertAtEl(ans,'\\pm ')},'＋±'),
       h('button',{class:'btn small',type:'button',title:'題目有多個空格時，用分號分隔每個空格的答案',onclick:()=>insertAtEl(ans,'；')},'＋下一個空格的答案（；）'),ocrIconBtn(q,'ans','手寫／拍照辨識，放進解答欄'));
     b.append(field('解答',ans,'直接輸入答案，也可用右下角「∑ 數學式編輯器」插入根號、分數。'+(lineFill()?'例如 -56/7、\\sqrt{27}、(3,2)。':'數字和負號會自動變成答案卡格子，例如 -56/7、\\sqrt{27}、(3,2)。')+'題目有兩個空格時，兩個答案用分號 ； 隔開。'),dtip,bar,info,conv);
     solAfter=conv;
@@ -5106,8 +5112,8 @@ function qCard(s,q){
     const sec0=S.sections.find(x=>x.qs.includes(q));
     const pf=field(sec0&&perBlankSec(sec0)?'這題每格配分（留空＝用大題的）':'這題配分（留空＝用大題的）',ptsInput(q));
     if(sec0){pf.dataset.unitlbl=sec0.id;pf.dataset.unitq='1';}
-    b.append(h('div',{class:'grid2'},pf,
-      lineFill()?'':field('算式中間的減號（如 2x−4 的 −）要不要佔答案卡一格',mSel,'只管算式「中間」的減號；佔格時會自動在前面補一個 +（2x−4 印成 2x＋□□）。數字前面的負號（如 −56/7、(−3,2)）一律佔格。')));
+    b.append(h('div',{class:'grid2'},pf));
+    if(!lineFill())moreBox.append(field('算式中間的減號（如 2x−4 的 −）要不要佔答案卡一格',mSel,'只管算式「中間」的減號；佔格時會自動在前面補一個 +（2x−4 印成 2x＋□□）。數字前面的負號（如 −56/7、(−3,2)）一律佔格。'));
     setTimeout(updateSlotInfo,0);
   }
   if(q.kind==='calc'){
@@ -5122,7 +5128,7 @@ function qCard(s,q){
   if((q.kind==='open'||q.kind==='calc')&&sheetOn()){
     if(q.asRows==null)q.asRows='';
     const e=bindInput(q,'asRows',{type:'text',id:'asRows_'+q.id,placeholder:'自動',after:changed});e.inputMode='numeric';e.classList.add('asrows');
-    b.append(field('答案卷作答列數（留空＝用全卷的設定）',e,'只影響答案卷上這一題的框高，每列約 8 mm（2～28）。'));
+    moreBox.append(field('答案卷作答列數（留空＝用全卷的設定）',e,'只影響答案卷上這一題的框高，每列約 8 mm（2～28）。'));
   }
   {
     const strip=h('div',{class:'procstrip',style:'display:flex;flex-direction:column;gap:6px;margin:6px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--b-fafbfd)'});
@@ -5183,7 +5189,7 @@ function qCard(s,q){
     const afc=h('input',{type:'checkbox'});afc.checked=q.autoFixCjk!==false;
     afc.addEventListener('change',()=>{q.autoFixCjk=afc.checked;changed();});
     const afcRow=h('label',{class:'chk',style:'font-size:13px;flex-wrap:wrap'},afc,'離開欄位或貼上時，直接修正輸入的文字（數學式裡的中文與全形字元、沒加 $ 的 x、y、數字）');
-    strip.append(mcRow,afcRow,fracRow,amRow);
+    strip.append(afcRow,fracRow,amRow);
     card._proc=()=>{
       const mi=mathCjkInfo(q);
       mcRow.hidden=!(mi.n||mcPrev);
@@ -5202,10 +5208,11 @@ function qCard(s,q){
       amInfo.textContent=inf.hits.length?`（本題 ${inf.hits.length} 處：${u.slice(0,8).join('、')}${u.length>8?'…':''}）`:'';
     };
     card._proc();
-    b.append(strip);
+    moreBox.append(strip);
+    b.append(mcRow,moreDet);
   }
   if(q.kind!=='group'){
-    const sumTxt=()=>'詳解（選填）'+(q.sol&&q.sol.trim()?'　✓ 已填':'');
+    const sumTxt=()=>'出處、難易度與詳解'+(((q.sol&&q.sol.trim())||(q.src&&q.src.trim())||q.diff)?'　✓ 已填':'');
     const dsum=h('summary',{class:'hint',style:'cursor:pointer'},sumTxt());
     const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.textContent=sumTxt();changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+gkLabel('open')+'）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
     gkBind(solTa,'open',(t,el)=>{const v=(el.placeholder||'').replace(/（[^（）]*）。換行/,'（'+t+'）。換行');el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
@@ -5225,8 +5232,10 @@ function qCard(s,q){
       dsum.textContent=sumTxt();det.open=true;card.dispatchEvent(new Event('input'));
       if(card._slot)card._slot();changed();
     })},'✨ AI 詳解'),h('span',{class:'hint'},'請你自己的 AI 計算，貼回後確認再填入。')):null;
-    const det=h('details',{class:'solbox'},dsum,h('div',{class:'card-b',style:'padding:8px 0 0'},aiRow,field('詳解（輸出「詳解版」時，印在這題下方）',solTa)));
-    if(q.sol&&q.sol.trim())det.open=true;
+    const srcIn=bindInput(q,'src',{type:'text',after:()=>{dsum.textContent=sumTxt();changed();},placeholder:'例如 112 學測、○○高中 113 段考、自編'});
+    const diffSel=bindInput(q,'diff',{type:'select',options:[['','（未設定）'],['易','易'],['中偏易','中偏易'],['中','中'],['中偏難','中偏難'],['難','難']],after:()=>{dsum.textContent=sumTxt();changed();}});
+    const det=h('details',{class:'solbox'},dsum,h('div',{class:'card-b',style:'padding:8px 0 0'},h('div',{class:'grid2'},field('出處',srcIn),field('難易度',diffSel)),aiRow,field('詳解（輸出「詳解版」時，印在這題下方）',solTa)));
+    if((q.sol&&q.sol.trim())||(q.src&&q.src.trim())||q.diff)det.open=true;
     if(solAfter&&solAfter.parentNode===b)solAfter.after(det);else b.append(det);
   }
   b.append(figPicker(q,card));
