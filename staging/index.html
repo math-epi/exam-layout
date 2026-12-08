@@ -1055,7 +1055,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 21:12';
+const APP_BUILD='2026-12-08 21:24';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1069,6 +1069,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '帶負號或 ± 的分數答案，答案卡的符號格可以選放哪裡：每題「更多設定與調整」裡有「分數前面的負號」（預設放在分子最前面）與「分數前面的 ±」（預設放在整個分數左邊）兩個選項，各題可分別改。',
     '答案是帶負號的分數（例如 -\\dfrac{3\\sqrt{7}}{7}）時，答案卡上的負號格改放到分子的最前面（原本在整個分數的左邊），和手寫習慣一致；格子編號順序不變。',
     '每題多了「出處」（自己打字）與「難易度」（易、中偏易、中、中偏難、難），和詳解一起收在「出處、難易度與詳解」裡，標題旁用三格進度條（出處、難易度、詳解）顯示填了哪幾項。輸出「詳解版」時，有填的話會印在詳解的最前面（「詳解：出處：… 難易度：…」），學生版與簡答版不印。',
     '題目卡再縮短：填充題答案列拿掉「＋分數」「＋±」（分數直接打 3/5、-56/7，± 打 +- 會自動轉換）；減號佔格、答案卷作答列數、選項分欄、自訂題號與自動修正等設定，收進每題的「更多設定與調整」。',
@@ -2581,7 +2582,9 @@ function ansCjk(a){
   return a.split(/(\\(?:text[a-z]{0,2}|mbox|mathrm)\s*\{(?:[^{}]|\{[^{}]*\})*\})/).map((x,i)=>i%2?x:x.replace(ANS_CJK,m=>'\\text{'+m.replace(/　/g,' ')+'}')).join('');
 }
 
-function normAns(a,minus){
+const sgnPos=q=>({neg:(q&&q.negPos)||'num',pm:(q&&q.pmPos)||'front'});
+function normAns(a,minus,pos){
+  pos=pos||{neg:'num',pm:'front'};
   a=String(a||'').replace(/\$/g,'');
   if(/\\sn\{/.test(a))return ansCjk(a);
 
@@ -2595,6 +2598,7 @@ function normAns(a,minus){
     if(s.startsWith('\\ansep')){out+='\\ansep';i+=6;prev='';continue;}
     if(m=s.match(/^\\d?frac\{\s*([-−]?\d+)\s*\}\{\s*(\d+)\s*\}/)){out+='\\sn{'+m[1].replace('−','-')+'/'+m[2]+'}';i+=m[0].length;prev='0';continue;}
     if(m=s.match(/^\\(text|mathrm|textbf)\{[^{}]*\}/)){out+=m[0];i+=m[0].length;prev='t';continue;}
+    if(pos.pm==='num'&&(m=s.match(/^(?:\\pm(?![a-zA-Z])|±)\s*(\\[dt]?frac)\s*\{/))){out+=m[1]+'{\\sn{±}';i+=m[0].length;prev='{';continue;}
     if(m=s.match(/^\\pm(?![a-zA-Z])/)){out+='\\sn{±}';i+=m[0].length;prev='±';continue;}
     if(m=s.match(/^\\[a-zA-Z]+/)){out+=m[0];i+=m[0].length;prev='\\';opCmd=OP_CMD.test(m[0]);continue;}
     if(c==='\\'){out+=s.slice(0,2);i+=2;continue;}
@@ -2606,8 +2610,8 @@ function normAns(a,minus){
       prev='^';continue;
     }
     if((c==='-'||c==='−')&&signCtx()){
-      if(m=s.match(/^[-−]\s*(\d+)\s*\/\s*(\d+)/)){out+='\\sn{-'+m[1]+'/'+m[2]+'}';i+=m[0].length;prev='0';continue;}
-      if(m=s.match(/^[-−]\s*(\\[dt]?frac)\s*\{/)){out+=m[1]+'{\\sn{-}';i+=m[0].length;prev='{';continue;}
+      if(m=s.match(/^[-−]\s*(\d+)\s*\/\s*(\d+)/)){out+=pos.neg==='front'?'\\sn{-}\\sn{'+m[1]+'/'+m[2]+'}':'\\sn{-'+m[1]+'/'+m[2]+'}';i+=m[0].length;prev='0';continue;}
+      if(pos.neg!=='front'&&(m=s.match(/^[-−]\s*(\\[dt]?frac)\s*\{/))){out+=m[1]+'{\\sn{-}';i+=m[0].length;prev='{';continue;}
       out+='\\sn{-}';i++;prev='-';continue;
     }
     if((c==='-'||c==='−')&&minus){
@@ -2720,7 +2724,7 @@ function compute(){
         else if(q.kind==='single'&&idx.length>1)warn(`${chNm()}是單選題，解答有多個選項。`,{q:q.id,f:'ans'});
       }else if(q.kind==='fill'){
         fl++;qi.label=fillLetter(fl)+'.';count++;sum+=ptsOf(q,s);
-        const items=splitAns(normAns(q.ans,minusOf(q)));let used=0;items.forEach(it=>used+=slotCount(it));
+        const items=splitAns(normAns(q.ans,minusOf(q),sgnPos(q)));let used=0;items.forEach(it=>used+=slotCount(it));
         const nb=blankCount(q.stem),nm=own?`大題「${noBox(s.name)}」第 ${sn+1} 題`:cont?`第 ${gn} 題`:mix?`第 ${qn+1} 題`:`選填題 ${fillLetter(fl)} `;
         if(nb===0)warn(`${nm}的題目裡沒有空格（用「＋空格」插入 \\blank）。`,{q:q.id,f:'stem'});
         else if(nb!==items.length)warn(`${nm}有 ${nb} 個空格，但解答欄有 ${items.length} 段（多個空格的答案請用分號 ； 分隔）。`,{q:q.id,f:'ans'});
@@ -3829,7 +3833,7 @@ function genTex(){
   }
   if(lf){const w=qzBlankDef();st.push(`  blank-width = {${w==='line'?'line':w+'cm'}},`);}
   L.push('%!TEX program = xelatex','% 由「考卷排版工作台」產生。請與 examsheet.cls 放在同一個資料夾（Overleaf 同一個專案），用 XeLaTeX 編譯兩次。',
-    '\\documentclass{examsheet}',...(S.sections.some(x=>x.qs.some(q=>q.inc!==false&&solOn(q)&&solBlocks(q.sol,q).some(b=>b.item)))?[SOL_ITEM_TEX]:[]),...(S.sections.some(x=>x.qs.some(q=>q.kind==='fill'&&normAns(q.ans,minusOf(q)).includes('\\snplus')))?['\\providecommand{\\snplus}{+} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),'',...(sheet?['\\providecommand{\\AsAns}[2]{\\underline{\\makebox[#1][c]{#2}}} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),...(sheet&&hasSheetBody(comp)?['\\ExamHasAnswerSheet']:[]),...(lf?['\\ExamFillLine',sheet?'\\ExamFillLetters':'\\ExamChoiceParen']:[]),...(mix?['\\ExamCardChoicesOnly']:[]),'\\ExamSetup{',...st,'}',...(gs?[gsSetupTex()]:[]),'','\\begin{document}',...(gs?(getGs().cover?gsCoverTex():[]):['\\examheader']),'');
+    '\\documentclass{examsheet}',...(S.sections.some(x=>x.qs.some(q=>q.inc!==false&&solOn(q)&&solBlocks(q.sol,q).some(b=>b.item)))?[SOL_ITEM_TEX]:[]),...(S.sections.some(x=>x.qs.some(q=>q.kind==='fill'&&normAns(q.ans,minusOf(q),sgnPos(q)).includes('\\snplus')))?['\\providecommand{\\snplus}{+} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),'',...(sheet?['\\providecommand{\\AsAns}[2]{\\underline{\\makebox[#1][c]{#2}}} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),...(sheet&&hasSheetBody(comp)?['\\ExamHasAnswerSheet']:[]),...(lf?['\\ExamFillLine',sheet?'\\ExamFillLetters':'\\ExamChoiceParen']:[]),...(mix?['\\ExamCardChoicesOnly']:[]),'\\ExamSetup{',...st,'}',...(gs?[gsSetupTex()]:[]),'','\\begin{document}',...(gs?(getGs().cover?gsCoverTex():[]):['\\examheader']),'');
   {const tn=noteList('top');if(tn.length)L.push('\\ExamTopNote{%',...noteTex(tn).map(x=>x+'%'),'}','');}
   const gsFirst=s=>{const mm=gsMinOf(s);return mm&&s.qs.some(q=>q.inc!==false)?mm:0;};
   let pend=false,inCalc=false;const flushPb=()=>{if(pend){if(inCalc)L.push('\\calcflush');L.push(...(quiz&&qzTwo()?['\\ExamNoteFlush']:[]),'\\newpage','');pend=false;}};
@@ -3876,7 +3880,7 @@ function genTex(){
         if(lf&&qzWidth(q.blankW)){const w=qzWidth(q.blankW);o.push(`blank=${w==='line'?'line':w+'cm'}`);}
         pushFig(q,o);
         if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
-        L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()))}}`,`  {${normAns(q.ans,minusOf(q)).trim()}}`,'');
+        L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qp(q,q.stem).trim()))}}`,`  {${normAns(q.ans,minusOf(q),sgnPos(q)).trim()}}`,'');
       }else if(q.kind==='open'){
         if(q.pts!=='')o.push(`pts=${q.pts}`);
         if(num(q.space)>0&&!solOn(q))o.push(`space=${num(q.space)}pt`);
@@ -5100,7 +5104,7 @@ function qCard(s,q){
     const conv=h('div',{class:'hint',style:'font-family:var(--font-mono);word-break:break-all'});
     const updateSlotInfo=()=>{
       const comp=compute(),qi=comp.info[q.id];
-      conv.textContent=q.ans.trim()?'系統轉換為：'+normAns(q.ans,minusOf(q)):'';
+      conv.textContent=q.ans.trim()?'系統轉換為：'+normAns(q.ans,minusOf(q),sgnPos(q)):'';
       if(lineFill()){info.className='slotinfo';info.textContent=sheetOn()?'直接作答：題目卷印底線與 (A)(B)… 編號，答案卷自動產生對應的答案格。':'不畫卡：題目卷印底線讓學生直接寫；簡答版、詳解版會把答案印在線上。';return;}
       if(S.cfg.card!=='math'){info.className='slotinfo';info.textContent='目前不是數學卡，答案不會產生答案卡格子，題目裡只留底線空格。';return;}
       if(qi&&qi.off){info.className='slotinfo';info.textContent='這題未排進考卷，不佔答案卡格子。';return;}
@@ -5119,6 +5123,11 @@ function qCard(s,q){
     const pf=field(sec0&&perBlankSec(sec0)?'這題每格配分（留空＝用大題的設定）':'這題配分（留空＝用大題的設定）',ptsInput(q));
     if(sec0){pf.dataset.unitlbl=sec0.id;pf.dataset.unitq='1';}
     b.append(h('div',{class:'grid2'},pf));
+    if(!lineFill()){
+      const nSel=bindInput(q,'negPos',{type:'select',options:[['','預設（放在分子最前面）'],['num','放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{updateSlotInfo();changed();}});
+      const pSel=bindInput(q,'pmPos',{type:'select',options:[['','預設（放在整個分數的左邊）'],['front','放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{updateSlotInfo();changed();}});
+      moreBox.append(field('分數前面的負號（如 −3/7）答案卡格子放哪裡',nSel,'只影響答案是「負號＋分數」的題目，例如 -\\dfrac{3\\sqrt{7}}{7}；格子編號順序不變。'),field('分數前面的 ± 答案卡格子放哪裡',pSel,'只影響答案是「±＋分數」的題目，例如 \\pm\\dfrac{1}{2}。'));
+    }
     if(!lineFill())moreBox.append(field('算式中間的減號（如 2x−4 的 −）要不要佔答案卡一格',mSel,'只管算式「中間」的減號；佔格時會自動在前面補一個 +（2x−4 印成 2x＋□□）。數字前面的負號（如 −56/7、(−3,2)）一律佔格。'));
     setTimeout(updateSlotInfo,0);
   }
