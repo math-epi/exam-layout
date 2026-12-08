@@ -1054,7 +1054,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 23:40';
+const APP_BUILD='2026-12-08 23:55';
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&v.c in COL)st.c=v.c;const n=+v.i;if(n>=.4&&n<=1.8)st.i=n;st.off=!!(v&&v.off);}catch(e){}
@@ -1068,6 +1068,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '選填題左邊的解答欄預覽，括號大小也跟著「答案裡的括號 ( ) 大小」設定走，和右邊的答案卡一致（只改顯示，不動輸入的原文）。',
     '新增「選填題答案裡的括號 ( ) 大小」設定（全卷與每題）：一般大小（預設）、或含分數的括號隨內容放大。選填題答案轉成答案卡時，預設改成一般大小括號（拿掉 \\left \\right）。',
     '選填題答案裡的括號維持一般大小：用數學式編輯器輸入括號時產生的 \\left( \\right) 會讓括號隨分數放大，現在轉成答案卡時改回一般括號（例如數對 (2/5, 4/15)）。',
     '修正：選填題答案裡寫了 \\; 這類小空白（例如 \\left(\\frac{2}{5},\\;\\frac{4}{15}\\right)），預覽會出現「Extra \\left or missing \\right」：其中的分號被誤當成「下一個空格」的分隔，把括號切成兩半。現在跟在反斜線後面的分號不再當分隔。',
@@ -5199,7 +5200,7 @@ function qCard(s,q){
     if(!lineFill()){
       const nSel=bindInput(q,'negPos',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.negPos==='front'?'整個分數的左邊':'分子最前面')+'）'],['num','放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{updateSlotInfo();changed();}});
       const pSel=bindInput(q,'pmPos',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.pmPos==='num'?'分子最前面':'整個分數的左邊')+'）'],['front','放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{updateSlotInfo();changed();}});
-      const prSel=bindInput(q,'parenSz',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.parenSz==='big'?'隨內容放大':'一般大小')+'）'],['small','一般大小'],['big','含分數的括號隨內容放大']],after:()=>{updateSlotInfo();changed();}});
+      const prSel=bindInput(q,'parenSz',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.parenSz==='big'?'隨內容放大':'一般大小')+'）'],['small','一般大小'],['big','含分數的括號隨內容放大']],after:()=>{updateSlotInfo();changed();const ai=card.querySelector('[data-warn="ans"]');if(ai&&typeof rtRender==='function')rtRender(ai);}});
       moreBox.append(field('答案裡的括號 ( ) 大小',prSel,'只影響這題選填題答案欄裡的圓括號與方括號。'));
       moreBox.append(field('分數前面的負號（如 −3/7）答案卡格子放哪裡',nSel,'只影響答案是「負號＋分數」的題目，例如 -\\dfrac{3\\sqrt{7}}{7}；格子編號順序不變。'),field('分數前面的 ± 答案卡格子放哪裡',pSel,'只影響答案是「±＋分數」的題目，例如 \\pm\\dfrac{1}{2}。'));
     }
@@ -12847,6 +12848,14 @@ const rtGO=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.fo
 
 function rtOff(ta){if(richOn(ta))return;ta.classList.remove('rt-hid');if(ta._rtv)ta._rtv.hidden=true;rtGrow(ta);}
 
+// 解答欄預覽的括號：跟答案卡一樣，依全卷／該題的「答案括號大小」顯示
+function ansParenView(ta,body){
+  try{
+    const id=Number((ta.closest('[data-qid]')||{dataset:{}}).dataset.qid);let q=null;
+    S.sections.forEach(x=>x.qs.forEach(y=>{if(y.id===id)q=y;}));
+    return (q&&q.parenSz||S.cfg.parenSz)==='big'?bigParens(body):body.replace(/\\(?:left|right)\s*(?=[()\[\]])/g,'');
+  }catch(e){return body;}
+}
 function rtRender(ta){
   const rv=ta._rtv;if(!rv)return;
   if(richOn(ta)){richRender(ta);return;}
@@ -12860,7 +12869,7 @@ function rtRender(ta){
   const hh=ta.classList.contains('rt-hid')?(ta._rth||0):ta.offsetHeight;if(hh)ta._rth=hh;
   rv.replaceChildren(...segs.map(g=>g.t==='text'
     ?h('span',{class:'rts','data-s':g.s},v.slice(g.s,g.e))
-    :h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),'data-s':g.s,'data-e':g.e,title:nd?'點一下，用數學式編輯器修改這一段答案':'點一下，用數學式編輯器修改這個公式'},nd?'\\(\\displaystyle '+g.body.replace(/\\snplus ?/g,'').replace(/\\sn\{/g,'{').replace(/\\ansep/g,';')+'\\)':(g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)'))));
+    :h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),'data-s':g.s,'data-e':g.e,title:nd?'點一下，用數學式編輯器修改這一段答案':'點一下，用數學式編輯器修改這個公式'},nd?'\\(\\displaystyle '+ansParenView(ta,g.body).replace(/\\snplus ?/g,'').replace(/\\sn\{/g,'{').replace(/\\ansep/g,';')+'\\)':(g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)'))));
   rv.style.minHeight=(ta.tagName==='TEXTAREA'?Math.min(Math.max(ta._rth||0,104),300):0)+'px';
   rv._typ=0;rv.hidden=false;ta.classList.add('rt-hid');
   if(rtIO)rtIO.observe(rv);else{rv._typ=1;typeset(rv);}
