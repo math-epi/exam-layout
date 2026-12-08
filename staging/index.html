@@ -344,6 +344,9 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .pvq.pcur,.pvq.pcur:hover,.pvcalc.pcur,.pvcalc.pcur:hover{background:color-mix(in srgb,var(--tt,var(--b-e4eefb)) 85%,transparent);box-shadow:-5px 0 0 var(--tc,#1F5FAF),0 0 0 2px color-mix(in srgb,var(--tc,#1F5FAF) 40%,transparent)}
 .pv-sec[data-ps]:hover{background:rgba(0,0,0,.04)}
 .wtag{position:fixed;z-index:34;pointer-events:none;max-width:min(480px,90vw);padding:4px 13px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--t-333344)));background:color-mix(in srgb,var(--tt,var(--b-e9edf5)) 80%,transparent);border:1px solid color-mix(in srgb,var(--tc,var(--l-333344)) 35%,transparent);box-shadow:0 1px 8px rgba(0,0,0,.08);backdrop-filter:blur(2px)}
+
+.wtag{padding:4px 15px 4px 12px;background:color-mix(in srgb,var(--tc,var(--accent)) 12%,color-mix(in srgb,var(--panel) 90%,transparent));border:1.5px solid color-mix(in srgb,var(--tc,var(--accent)) 42%,#fff);box-shadow:0 0 0 1px color-mix(in srgb,var(--tc,var(--accent)) 25%,transparent),0 0 10px 2px color-mix(in srgb,var(--tc,var(--accent)) 45%,#fff),0 0 24px 4px color-mix(in srgb,var(--tc,var(--accent)) 25%,transparent)}
+.wtag::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px;background:radial-gradient(circle at 35% 30%,#fff 0,color-mix(in srgb,var(--tc,var(--accent)) 55%,#fff) 40%,var(--tc,var(--accent)) 100%);box-shadow:0 0 6px 2px color-mix(in srgb,var(--tc,var(--accent)) 60%,#fff),0 0 14px 4px color-mix(in srgb,var(--tc,var(--accent)) 35%,transparent)}
 .pvq.g{margin-bottom:.2em}
 .dghost{position:relative}.dgl{min-height:var(--lh,1.75em)}.dgblock{display:flex;align-items:flex-start;margin:0}.dgside{display:flex;align-items:flex-start;gap:1em}.dgcol{flex:1;min-width:0}
 .dgfig{position:relative;flex:none;text-align:center;line-height:1.3;min-width:0}.dgfig table td,.dgfig table th{height:2.1em;padding-top:0;padding-bottom:0}
@@ -1020,10 +1023,10 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-08 14:30';
+const APP_BUILD='2026-12-08 14:50';
 const APP_LOG=[
   {v:'2.5',items:[
-    '正在編輯的題目更明顯：左邊輸入時，該題的整張卡片會有淡淡的題型色底、發光的色框（外側與內側都有光暈）與左側粗色條，左上角的題號圓圈變成實心，右上角的題號圓燈像燈泡一樣亮起來，一眼就看得出目前在哪一題。',
+    '正在編輯的題目更明顯：左邊輸入時，該題的整張卡片會有淡淡的題型色底、發光的色框（外側與內側都有光暈）與左側粗色條，左上角的題號圓圈變成實心，右上角的題號圓燈像燈泡一樣亮起來，浮動的「目前在第 N 題」標籤也加上亮燈圓點與發光外框，一眼就看得出目前在哪一題。',
     '向量圖可以另存成影像檔：圖庫每張向量圖多了「另存 SVG」「另存 PNG」（PNG 為白底），可放進 Word、簡報或別的文件。',
     '圖庫可以另存：每張圖有「另存圖檔」（向量圖與表格存成 .json，圖片存回原圖檔），上方有「另存全部圖庫」。存出的檔案在別的考卷用「選擇檔案…」加回來，就能重複使用；存圖庫檔不會被當成考卷檔存檔。',
     '「內文字級」從「版面與間距」移到「文字與字型」（放在最上面），和字型放在一起；「版面與間距」的行距區加了提示。字型說明補上 Windows 常見字型的英文名稱。',
