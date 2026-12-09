@@ -1055,7 +1055,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-09 12:38';
+const APP_BUILD='2026-12-09 16:10';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1792,7 +1792,7 @@ function noteEditor(C,k){
       t.style.top=p+'%';t.style.transform=`translateY(-${p}%)`;
       const fit=()=>{if(t.offsetHeight)t.parentNode.style.height=Math.max(110,t.offsetHeight+16)+'px';};
       fit();requestAnimationFrame(fit);
-      if(n.length&&mmReady&&t.textContent.includes('\\('))typeset(t),mjQ=mjQ.then(fit);
+      if(n.length&&MathEditor.isReady()&&t.textContent.includes('\\('))typeset(t),mjQ=mjQ.then(fit);
     }
     if(!isTop){
       const r=h('input',{type:'range',id:'note_endpos',min:0,max:100,step:5,value:cleanPos(C.endPos),'aria-label':'卷尾提醒上下位置'});
@@ -5091,13 +5091,13 @@ function qCard(s,q){
   const after=()=>{const e=card.querySelector('[data-sum]');if(e)e.textContent=summary(q);changed();};
   const stemLabel={single:'題目',multi:'題目',fill:'題目（要填答案的地方按「＋空格」）',open:'題目',calc:'題目（題號與題目會印在方格左上角）',group:'共用題幹'}[q.kind];
   if(q.stem)q.stem=figClean(q.stem);
-  const stem=bindInput(q,'stem',{type:'textarea',rows:q.kind==='group'?3:3,mm:true,after,placeholder:'直接打文字；數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+gkLabel('open')+'）'});
+  const stem=bindInput(q,'stem',{type:'textarea',rows:q.kind==='group'?3:3,mm:true,after,placeholder:'直接打文字；數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+MathEditor.hotkeyLabel('open')+'）'});
   stem.dataset.warn='stem';
   if(q.kind==='fill')stem.dataset.fillStem='1';
-  gkBind(stem,'open',(t,el)=>{const v='直接打文字；數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+t+'）';el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
+  MathEditor.bindHotkey(stem,'open',(t,el)=>{const v='直接打文字；數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+t+'）';el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
   {
     const bar=h('div',{class:'tools fmtbar'});
-    if(q.kind==='fill')bar.append(gkBind(h('button',{class:'btn small',type:'button',onclick:()=>insertAtEl(stem,' \\blank ')},'＋空格 \\blank'),'blank',(t,el)=>{el.title='快速鍵 '+t+'（游標在這一題的題目欄位時）';}));
+    if(q.kind==='fill')bar.append(MathEditor.bindHotkey(h('button',{class:'btn small',type:'button',onclick:()=>insertAtEl(stem,' \\blank ')},'＋空格 \\blank'),'blank',(t,el)=>{el.title='快速鍵 '+t+'（游標在這一題的題目欄位時）';}));
     if(q.kind==='fill'&&lineFill())bar.append(qzPicker(q));
     const nlBox=h('input',{type:'checkbox'});nlBox.checked=!!q.nl;nlBox.onchange=()=>{q.nl=nlBox.checked;changed();};
     b.append(field(stemLabel,stem),bar,h('label',{class:'chk nlchk',title:'關閉時沿用舊排法：要換行請打 \\\\ 或空一行'},nlBox,'按 Enter 就換行'));
@@ -5314,8 +5314,8 @@ function qCard(s,q){
       return ['出處、難易度與詳解',h('span',{class:'solprog',title:n?'已填 '+n+'／3：'+got.join('、'):'三項都還沒填'},...f.map(x=>h('i',{class:x?'on':''})),h('em',{},n+'/3'))];
     };
     const dsum=h('summary',{class:'hint',style:'cursor:pointer'},...sumNodes());
-    const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.replaceChildren(...sumNodes());changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+gkLabel('open')+'）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
-    gkBind(solTa,'open',(t,el)=>{const v=(el.placeholder||'').replace(/（[^（）]*）。換行/,'（'+t+'）。換行');el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
+    const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.replaceChildren(...sumNodes());changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+MathEditor.hotkeyLabel('open')+'）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
+    MathEditor.bindHotkey(solTa,'open',(t,el)=>{const v=(el.placeholder||'').replace(/（[^（）]*）。換行/,'（'+t+'）。換行');el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
 
     const aiPut=(el,v)=>{
       if(el._tok&&el._tok.on)el._tok.commit();
@@ -11528,7 +11528,7 @@ const UPD=(function(){
     const t=target._rteTa||target;
     if(t.dataset&&t.dataset.ascii)return t.dataset.ascii;
     if(t.id==='mmDraft')return inText(t.value,t.selectionStart)?'':'math';
-    if(target===t&&isTarget(t)&&inMathAt(t.value,t.selectionStart)&&!inText(t.value,t.selectionStart))return 'math';
+    if(target===t&&MathEditor.isField(t)&&MathEditor.inMath(t.value,t.selectionStart)&&!inText(t.value,t.selectionStart))return 'math';
     return '';
   }
 
@@ -11634,7 +11634,38 @@ window.MathEditorConfig={
   onMathReady:()=>{rtAll();if(outTab==='preview')renderOut();}
 };
 
-const MM_VER='1.1.0';
+const IS_MAC=/Mac|iPhone|iPad/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
+
+/*! 數學式編輯器 math-editor v1.3.0
+ * mathedu.tw @math.epi 提供　© 2026 math.epi　版權所有
+ * 使用規則：可內嵌到任何網頁程式使用，但必須標示來源「mathedu.tw @math.epi 提供」（編輯器頁尾會固定顯示，請勿移除）；
+ * 不得營利或商業使用，不得複製後當作自己的作品。程式碼裡標有「© math.epi」的註解請保留。
+ * 第三方：MathLive（MIT，Arno Gourdol）執行時由 CDN 載入；MathJax（Apache-2.0）與 Compute Engine（MIT，驗算功能）亦由 CDN 載入，授權聲明見各專案。
+ * 用法：先設 window.MathEditorConfig（選用），再載入本檔；輸入欄加上 class="mm-target"（可用 fieldClass 改）；window.MathEditor.open(欄位) 開啟。
+ */
+(function(){
+'use strict';
+
+// © math.epi
+const $=(s,r=document)=>r.querySelector(s);
+
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  for(const k in (attrs||{})){
+    const v=attrs[k];if(v==null||v===false)continue;
+    if(k==='class')e.className=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else if(k==='value'||k==='checked'||k==='disabled')e[k]=v;
+    else e.setAttribute(k,v===true?'':v);
+  }
+  for(const c of kids.flat(2)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}
+  return e;
+}
+(function(){const st=document.createElement('style');st.id='mm-base-style';st.textContent=".mm,.mk-ov,.mm-launch{--b-22d3ee:#22D3EE;--b-2d6bd0:#2D6BD0;--b-3b82f6:#3B82F6;--b-edf1f8:#EDF1F8;--b-f7f9fc:#F7F9FC;--b-ffffff:#fff;--l-1e407c:#1E407C;--l-1e4a95:#1E4A95;--l-2e3b57:#2E3B57;--l-34528a:#34528A;--l-8fb4f0:#8FB4F0;--l-9db3d6:#9DB3D6;--l-b8c4d8:#B8C4D8;--l-d8dee8:#D8DEE8;--t-111111:#111;--t-17663a:#17663A;--t-1a2233:#1A2233;--t-53607a:#53607A;--t-a4332a:#A4332A;--font-ui:system-ui,-apple-system,'Segoe UI','PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif}\n.mm,.mm *,.mk-ov,.mk-ov *,.mm-launch{box-sizing:border-box}\n.mm,.mk-ov,.mm-launch{font-family:var(--font-ui);font-size:15px;line-height:1.6}\n.mm button,.mm input,.mm select,.mm textarea,.mk-ov button,.mk-ov input,.mk-ov select,.mk-ov textarea,.mm-launch{font:inherit;color:inherit}\n.mm button,.mk-ov button,.mm-launch{cursor:pointer}\n.mm .btn,.mk-ov .btn,.mm-launch.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#D8DEE8);background:var(--panel,#fff);color:var(--ink,#1A2233);padding:6px 12px;border-radius:7px}\n.mm .btn:hover,.mk-ov .btn:hover,.mm-launch.btn:hover{border-color:var(--accent,#1E407C);background:var(--soft,#EDF1F8)}\n.mm .btn.primary,.mk-ov .btn.primary,.mm-launch.btn.primary{background:var(--accent,#1E407C);color:var(--accent-ink,#fff);border-color:var(--accent,#1E407C);font-weight:500}\n.mm .btn.small,.mk-ov .btn.small{padding:3px 9px;font-size:12.5px}\n.mm .btn.danger,.mk-ov .btn.danger{color:var(--danger,#A4332A)}\n.mm .btn[aria-pressed=\"true\"],.mk-ov .btn[aria-pressed=\"true\"]{background:var(--accent,#1E407C);color:#fff;border-color:var(--accent,#1E407C)}\n.mm .hint,.mk-ov .hint{font-size:12.5px;color:var(--muted,#586379)}\n.mm .copybtn{border:0;background:transparent;padding:2px 4px;font:inherit;font-size:12px;color:var(--t-6b7690,#6B7690);letter-spacing:.03em;cursor:pointer;border-radius:6px}\n.mm .copybtn:hover,.mm .copybtn:focus-visible{color:var(--t-1e407c,#1E407C);text-decoration:underline}\n.mk-ov{--bg:#F4F6F9;--panel:#FFFFFF;--ink:#1A2233;--muted:#586379;--line:#D8DEE8;--accent:#1E407C;--accent-ink:#FFFFFF;--soft:#EDF1F8;--danger:#A4332A}\n";(document.head||document.documentElement).appendChild(st);})();
+
+// © math.epi
+
+const MM_VER='1.3.0';
 const MEC=Object.assign({
   fieldClass:'mm-target',
   store:'exam-mm-',
@@ -11658,8 +11689,12 @@ const MEC=Object.assign({
   onFieldChange:()=>{},
   onMathReady:()=>{},
   launcher:true,
-  onToggle:()=>{}
+  onToggle:()=>{},
+  delimiters:'dollar',
+  onInsert:()=>{}
 },window.MathEditorConfig||{});
+const MM_PAREN=MEC.delimiters==='paren';
+const mmWrapOf=w=>w==='$'?(MM_PAREN?['\\(','\\)']:['$','$']):w==='$$'?(MM_PAREN?['\\[','\\]']:['$$','$$']):['',''];
 if(!/math\.epi/.test(MEC.footerText||''))MEC.footerText='mathedu.tw @math.epi 提供';
 const isTarget=el=>!!el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&el.type==='text'))&&el.id!=='mmDraft'&&(typeof MEC.isField==='function'?!!MEC.isField(el):el.classList.contains(MEC.fieldClass));
 const MM_RAW=String.raw`
@@ -11903,7 +11938,7 @@ function inMathAt(v,pos){
   let st=0;
   for(let i=0;i<pos;i++){
     const c=v[i];
-    if(c==='\\'){i++;continue;}
+    if(c==='\\'){const n=v[i+1];if(n==='('&&i+1<pos)st=1;else if(n==='['&&i+1<pos)st=2;else if((n===')'||n===']')&&i+1<pos)st=0;i++;continue;}
     if(c==='$'){
       if(v[i+1]==='$'&&i+1<pos){st=st===2?0:(st===0?2:st);i++;}
       else st=st===1?0:(st===0?1:st);
@@ -12061,12 +12096,21 @@ function mathRangeAt(v,pos){
   let i=0;
   while(i<v.length){
     const c=v[i];
-    if(c==='\\'){i+=2;continue;}
+    if(c==='\\'){
+      const n=v[i+1];
+      if(n==='('||n==='['){
+        const cl=n==='('?'\\)':'\\]',j=v.indexOf(cl,i+2);
+        if(j<0)return null;
+        if(pos>i&&pos<j+2)return {start:i,end:j+2,wo:'\\'+n,wc:cl,body:v.slice(i+2,j)};
+        i=j+2;continue;
+      }
+      i+=2;continue;
+    }
     if(c==='$'){
       const w=v[i+1]==='$'?2:1,open=i;let j=i+w,close=-1;
       while(j<v.length){if(v[j]==='\\'){j+=2;continue;}if(v[j]==='$'&&(w===1||v[j+1]==='$')){close=j;break;}j++;}
       if(close<0)return null;
-      if(pos>open&&pos<close+w)return {start:open,end:close+w,wrap:'$'.repeat(w),body:v.slice(open+w,close)};
+      if(pos>open&&pos<close+w)return {start:open,end:close+w,wo:'$'.repeat(w),wc:'$'.repeat(w),body:v.slice(open+w,close)};
       i=close+w;continue;
     }
     i++;
@@ -12341,8 +12385,9 @@ function mmCommit(close){
   const f=mmGet().trim();
   if(!f){mmMsg('公式還是空的，請先在上方輸入或按符號。',true);return;}
   if(mmEdit&&document.contains(mmEdit.ta)&&mmEdit.ta.value.slice(mmEdit.start,mmEdit.end)===mmEdit.orig){
-    const ed=mmEdit,ta0=ed.ta;ta0.focus();ta0.setRangeText(ed.wrap+f+ed.wrap,ed.start,ed.end,'end');
+    const ed=mmEdit,ta0=ed.ta;ta0.focus();ta0.setRangeText(ed.wo+f+ed.wc,ed.start,ed.end,'end');
     ta0.dispatchEvent(new Event('input',{bubbles:true}));
+    try{MEC.onInsert(ta0,f,{wrap:ed.wo+ed.wc,edited:true});}catch(e){}
     mmEdit=null;mmClearVal();mmDisp=false;mmPrev();mmMsg('已修改原本的公式。');
     if(close){closeMM();ta0.blur();}else mmFocus();return;
   }
@@ -12356,9 +12401,11 @@ function mmCommit(close){
   const inMath=inMathAt(v,s);let wrap='$';
   if(ta.dataset.nodollar||mode==='raw'||(mode==='auto'&&inMath&&!v.slice(s,e).includes('$')))wrap='';
   else if(mode==='display'||(mode==='auto'&&(mmDisp||f.includes('\n'))))wrap='$$';
-  const gap=(wrap&&s>0&&(v[s-1]==='$'||v[s-1]==='〕'))?' ':'';
-  ta.setRangeText(gap+wrap+f+wrap,s,e,'end');
+  const gap=(wrap&&s>0&&(v[s-1]==='$'||v[s-1]==='〕'||(MM_PAREN&&(v[s-1]===')'||v[s-1]===']')&&v[s-2]==='\\')))?' ':'';
+  const [wo,wc]=mmWrapOf(wrap);
+  ta.setRangeText(gap+wo+f+wc,s,e,'end');
   ta.dispatchEvent(new Event('input',{bubbles:true}));
+  try{MEC.onInsert(ta,f,{wrap:wo+wc,edited:false});}catch(e2){}
   mmClearVal();mmDisp=false;mmPrev();mmMsg('已插入到'+MEC.docWord+'。');
   if(close)closeMM();else mmFocus();
 }
@@ -12600,11 +12647,11 @@ function openMM(ta){
   if(ta&&ta._tok&&ta._tok.on)ta._tok.editAt(false);
   mmBox.hidden=false;$('#mmLaunch').hidden=true;MEC.onToggle(true);MEC.place();mmRender();
   const d=mmDraftEl();
-  if(ta&&d&&!mmGet().trim()&&ta.selectionStart!==ta.selectionEnd){mmSetVal(ta.value.slice(ta.selectionStart,ta.selectionEnd).trim().replace(/^\$\$?|\$\$?$/g,''));}
+  if(ta&&d&&!mmGet().trim()&&ta.selectionStart!==ta.selectionEnd){mmSetVal(ta.value.slice(ta.selectionStart,ta.selectionEnd).trim().replace(/^(\$\$?|\\[(\[])|(\$\$?|\\[)\]])$/g,''));}
   mmEdit=null;
   if(ta&&d&&!mmGet().trim()&&ta.selectionStart===ta.selectionEnd&&!ta.dataset.nodollar){
     const r=mathRangeAt(ta.value,ta.selectionStart);
-    if(r&&r.body.trim()){mmEdit={ta,start:r.start,end:r.end,wrap:r.wrap,orig:ta.value.slice(r.start,r.end)};mmSetVal(r.body.trim());mmMsg('正在修改游標所在的公式，按「插入並關閉」或「連續插入」會取代原本的；按「清除」則改成新增公式。');}
+    if(r&&r.body.trim()){mmEdit={ta,start:r.start,end:r.end,wo:r.wo,wc:r.wc,orig:ta.value.slice(r.start,r.end)};mmSetVal(r.body.trim());mmMsg('正在修改游標所在的公式，按「插入並關閉」或「連續插入」會取代原本的；按「清除」則改成新增公式。');}
   }
   mmPrev();mmFocus();
   if(!mlEl&&mlState!=='loading'){let pref='visual';try{pref=localStorage.getItem(MEC.store+'mode')||'visual';}catch(e){}if(pref==='visual')mmSetMode('visual',true);}
@@ -12665,7 +12712,7 @@ function initMM(){
 .mm .mm-2 button{color:var(--ink)}
 .mm-f{padding:9px 16px;font-size:11.5px}
 .mm #mmVisWrap math-field:focus,.mm #mmVisWrap math-field:focus-within,.mm textarea#mmDraft:focus{outline:2px solid var(--accent);outline-offset:1px}
-.mm{overflow-x:hidden}
+.mm{overflow-x:hidden}.mm[hidden],.mm-launch[hidden]{display:none!important}
 @media (max-width:460px){.mm .mm-act{flex-wrap:wrap}.mm .mm-act .btn.primary{flex:1 1 100%}.mm-act .mm-key{display:none}}
 
 .mm{--glow:rgba(47,128,237,.30);--dot:rgba(30,64,124,.13);right:12px;bottom:calc(var(--stagebar,0px) + 8px);width:min(376px,calc(100vw - 24px));height:min(640px,calc(100dvh - var(--stagebar,0px) - 16px));max-height:calc(100dvh - var(--stagebar,0px) - 16px);border-color:var(--l-9db3d6);border-radius:12px}
@@ -12779,7 +12826,7 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const hd=h('div',{class:'mm-h',title:'按住這一列可以拖曳移動'},h('span',{class:'mm-logo','aria-hidden':'true'},'Σ'),h('b',{},'數學式編輯器'),h('span',{class:'mm-sp'}),gkBind(h('span',{class:'mm-kbd'}),'open',(t,el)=>{el.textContent=t;}),h('button',{type:'button',id:'mmKeysBtn',title:'替常用符號設定快速鍵',onmousedown:e=>e.preventDefault(),onclick:()=>openKeyDlg()},'快速鍵'),themeBtn,close);
   const search=h('input',{type:'text',id:'mmSearch',placeholder:'搜尋：分數、根號、alpha','aria-label':'搜尋符號'});
   search.oninput=()=>{mmQuery=search.value;mmRender();};
-  const mode=h('select',{id:'mmMode','aria-label':'公式符號'},h('option',{value:'auto'},'自動加 $'),h('option',{value:'inline'},'行內 $…$'),h('option',{value:'display'},'獨立 $$…$$'),h('option',{value:'raw'},'不加 $'));
+  const mode=h('select',{id:'mmMode','aria-label':'公式符號'},h('option',{value:'auto'},MM_PAREN?'自動加 \\(…\\)':'自動加 $'),h('option',{value:'inline'},MM_PAREN?'行內 \\(…\\)':'行內 $…$'),h('option',{value:'display'},MM_PAREN?'獨立 \\[…\\]':'獨立 $$…$$'),h('option',{value:'raw'},MM_PAREN?'不加符號':'不加 $'));
   mode.title='插入時要不要加 $：\n自動加 $＝依游標位置判斷\n行內＝放在句子中間\n獨立＝單獨一行置中\n不加 $＝游標已在公式內';
   const draft=h('textarea',{id:'mmDraft',rows:2,spellcheck:false,placeholder:'在這裡輸入公式，例如 2x^2+y=1；也可以按下方符號。',oninput:mmDraftChanged});
   const pv=h('div',{id:'mmPrev',class:'mm-pv empty'},'（公式預覽會顯示在這裡）');
@@ -12849,6 +12896,82 @@ async function mmCheckUpdate(){
 }
 window.__mjReady=()=>{try{MathJax.startup.promise.then(()=>{mmReady=true;mmRender();mmPrev();MEC.onMathReady();});}catch(e){}};
 (function(){let n=0;const t=setInterval(()=>{n++;if(window.MathJax&&MathJax.tex2svg){clearInterval(t);if(!mmReady)window.__mjReady();}else if(n>200)clearInterval(t);},250);})();
+
+function mmMountHotkeys(box){
+  if(!box)return null;
+  const msg=h('div',{class:'gkmsg','aria-live':'polite'});
+  const say=(t,c)=>{msg.className='gkmsg '+(c||'');msg.textContent=t||'';};
+  const rows={};
+  const draw=()=>{for(const id in rows){const r=rows[id];r.kb.textContent=gkLabel(id);r.reset.disabled=gkMap[id]===GK_DEF[id];r.row.classList.toggle('rec',gkRec===id);r.chg.textContent=gkRec===id?'取消':'變更';}};
+  let off=null;
+  const stop=()=>{if(off){off();off=null;}gkRec=null;draw();};
+  const start=id=>{
+    if(gkRec===id){stop();say('');return;}
+    stop();gkRec=id;draw();
+    say('請按下「'+GK_NAME[id]+'」要用的按鍵組合（'+(IS_MAC?'建議 Option＋字母':'建議 Alt＋字母')+'；Esc 取消）。');
+    const onKey=e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop();say('');return;}
+      if(['Control','Alt','Shift','Meta','Tab','CapsLock','AltGraph'].includes(e.key))return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(e.repeat)return;
+      const cb=mkCombo(e),why=mkBlocked(e,id);
+      if(why){say((mkKeyName(e.code)?mkLabel(cb)+' 不能用：':'')+why+'請換一組。','bad');return;}
+      gkMap[id]=cb;gkSave();stop();gkRefresh();draw();
+      say('已設定：'+GK_NAME[id]+' → '+mkLabel(cb),'ok');
+    };
+    window.addEventListener('keydown',onKey,true);
+    off=()=>window.removeEventListener('keydown',onKey,true);
+  };
+  for(const id of Object.keys(GK_DEF)){
+    const kb=h('kbd'),chg=h('button',{type:'button',class:'btn small',onclick:()=>start(id)},'變更'),
+      reset=h('button',{type:'button',class:'btn small',onclick:()=>{stop();gkMap[id]=GK_DEF[id];gkSave();gkRefresh();draw();say('已還原預設：'+GK_NAME[id]+' → '+gkLabel(id),'ok');}},'還原預設');
+    const row=h('div',{class:'gkrow'},h('b',{},GK_NAME[id]),kb,chg,reset);
+    rows[id]={row,kb,chg,reset};box.append(row);
+  }
+  box.append(msg);gkStray();
+
+  gkBind(box,'open',()=>draw());
+  draw();
+  return {cancel:()=>{stop();say('');},redraw:draw};
+}
+
+window.MathEditor={
+  version:MM_VER,
+  config:MEC,
+
+  init:()=>{if(!mmBox)initMM();},
+  open:el=>{if(!mmBox)initMM();openMM(el||null);},
+  openFresh:el=>{if(!mmBox)initMM();mmEdit=null;mmClearVal();mmDisp=false;openMM(el||null);},
+
+  editRange:(el,start,end,msg)=>{
+    if(!mmBox)initMM();
+    mmEdit=null;mmClearVal();mmDisp=false;openMM(el);
+    mmEdit={ta:el,start:start,end:end,wo:'',wc:'',orig:el.value.slice(start,end)};
+    mmSetVal(el.value.slice(start,end));
+    mmMsg(msg||'正在修改這一段，按「插入並關閉」或「連續插入」會取代原本的；按「清除」則改成新增。');
+    mmPrev();mmFocus();
+  },
+  close:()=>{if(mmBox)closeMM();},
+  isOpen:()=>!!mmBox&&!mmBox.hidden,
+
+  isReady:()=>mmReady,
+  setMathReady:()=>{mmReady=true;if(mmBox){mmRender();mmPrev();}},
+
+  lastField:()=>lastTa,
+  setLastField:el=>{lastTa=el;},
+
+  isField:el=>isTarget(el),
+  inMath:(v,pos)=>inMathAt(v,pos),
+
+  preload:()=>{try{mmLoadML().catch(()=>{});}catch(e){}},
+
+  bindHotkey:(el,id,fn)=>gkBind(el,id,fn),
+  hotkeyLabel:id=>gkLabel(id),
+  mountHotkeys:box=>mmMountHotkeys(box)
+};
+// © math.epi
+(function(){const go=()=>{if(!mmBox)initMM();};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
+})();
 
 // © math.epi
 let rtOn=true;try{rtOn=localStorage.getItem('exam-rt')!=='off';}catch(e){}
@@ -12939,7 +13062,7 @@ function rtRender(ta){
   const v=ta.value;
   const nd=!!ta.dataset.nodollar;
   if(richPlain(ta)){rtOff(ta);return;}
-  if(!rtOn||!mmReady||document.activeElement===ta||(nd?!v.trim():v.indexOf('$')<0)){rtOff(ta);return;}
+  if(!rtOn||!MathEditor.isReady()||document.activeElement===ta||(nd?!v.trim():v.indexOf('$')<0)){rtOff(ta);return;}
   const segs=nd?rtSegsAns(v):rtSegs(v);
   if(!segs.some(g=>g.t==='math')){rtOff(ta);return;}
   const hh=ta.classList.contains('rt-hid')?(ta._rth||0):ta.offsetHeight;if(hh)ta._rth=hh;
@@ -13021,7 +13144,7 @@ function tokAttach(ta){
   T.hide=()=>{if(prev){prev.remove();prev=null;}clearTimeout(pt);};
   T.render=()=>{
     clearTimeout(pt);
-    if(!T.on||!Object.keys(T.map).length||!mmReady){if(prev){prev.hidden=true;}return;}
+    if(!T.on||!Object.keys(T.map).length||!MathEditor.isReady()){if(prev){prev.hidden=true;}return;}
     pt=setTimeout(()=>{
       if(document.activeElement!==ta||!T.on)return;
       const real=T.get(),segs=rtSegs(real);
@@ -13032,7 +13155,7 @@ function tokAttach(ta){
         ev.preventDefault();
         const st=+m.dataset.s;T.commit();
         const w=ta.value[st+1]==='$'?2:1;ta.setSelectionRange(st+w,st+w);
-        if(typeof openMM==='function'&&mmBox){mmEdit=null;mmClearVal();mmDisp=false;openMM(ta);}
+        MathEditor.openFresh(ta);
       });
       box.hidden=true;
       (prev?prev:ta._rtv||ta).after(box);
@@ -13065,7 +13188,7 @@ function tokAttach(ta){
   ta.addEventListener('compositionstart',()=>{T.comp=true;});
   ta.addEventListener('compositionend',()=>{T.comp=false;T.sync();});
   ta.addEventListener('click',snap);ta.addEventListener('keyup',e=>{if(e.key.startsWith('Arrow')||e.key==='Home'||e.key==='End')snap();});
-  ta.addEventListener('dblclick',()=>{if(T.editAt(true)&&typeof openMM==='function'&&mmBox){mmEdit=null;mmClearVal();mmDisp=false;openMM(ta);}});
+  ta.addEventListener('dblclick',()=>{if(T.editAt(true))MathEditor.openFresh(ta);});
 
   ta.addEventListener('keydown',e=>{
     if(!T.on||T.comp||e.isComposing||(e.key!=='Backspace'&&e.key!=='Delete')||ta.selectionStart!==ta.selectionEnd)return;
@@ -13212,7 +13335,7 @@ function richBuild(ta){
     const i=old.findIndex(c=>!used.has(c)&&c.dataset.raw===raw&&c.dataset.ok==='1');
     if(i>=0){used.add(old[i]);return old[i];}
     return h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),contenteditable:'false','data-raw':raw,title:'點一下，用數學式編輯器修改這個數學式'},
-      mmReady?(g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)'):raw);
+      MathEditor.isReady()?(g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)'):raw);
   };
   const isC=n=>!!(n&&n.classList&&n.classList.contains('rtm'));
   const isF=n=>!!(n&&n.classList&&n.classList.contains('rtf'));
@@ -13242,7 +13365,7 @@ function richBuild(ta){
   R_guard(ta,()=>rv.replaceChildren(...out));
   rv.classList.toggle('empty',!v);
   rv.dataset.rich='1';
-  if(mmReady&&richIO)richIO.observe(rv);
+  if(MathEditor.isReady()&&richIO)richIO.observe(rv);
   if(act)richSetSel(ta,a,b);
 }
 
@@ -13253,7 +13376,7 @@ function richInSync(ta){
   const v=ta.value;if(richSer(rv)!==v)return false;
   const want=richPlain(ta)?0:richMathN(richParse(v,0,v.length)),chips=[...rv.querySelectorAll('.rtm')];
   if(want!==chips.length||fmtGroups(v).length!==rv.querySelectorAll('.rtf').length)return false;
-  return !mmReady||chips.every(c=>c.dataset.ok==='1');
+  return !MathEditor.isReady()||chips.every(c=>c.dataset.ok==='1');
 }
 
 // © math.epi
@@ -13310,7 +13433,7 @@ function richInit(ta){
   rv.addEventListener('input',()=>{if(R.hold||R.batch)return;push();});
   rv.addEventListener('compositionstart',()=>{R.comp=true;});
   rv.addEventListener('compositionend',()=>{R.comp=false;push();});
-  rv.addEventListener('focus',()=>{if(!richPlain(ta))try{lastTa=ta;}catch(e){}ta.dispatchEvent(new Event('rtfocus'));});
+  rv.addEventListener('focus',()=>{if(!richPlain(ta))try{MathEditor.setLastField(ta);}catch(e){}ta.dispatchEvent(new Event('rtfocus'));});
   rv.addEventListener('blur',()=>{setTimeout(()=>afterPtr(()=>{if(document.activeElement!==rv){R.comp=false;
     const v=dropEmptyFmt(ta.value);
     if(v!==ta.value){ta.value=v;ta.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -13362,7 +13485,7 @@ function richInit(ta){
     const st=richOff(rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m));
     const w=ta.value[st+1]==='$'?2:1;
     ta.setSelectionRange(st+w,st+w);
-    if(typeof openMM==='function'&&mmBox){mmEdit=null;mmClearVal();mmDisp=false;openMM(ta);}
+    MathEditor.openFresh(ta);
   });
 
   ta.addEventListener('focus',()=>{
@@ -13402,16 +13525,12 @@ function rtAttach(ta){
       const st=+m.dataset.s;
       if(ta.dataset.nodollar){
         const en=+m.dataset.e;
-        if(typeof openMM==='function'&&mmBox){
-          mmEdit=null;mmClearVal();mmDisp=false;openMM(ta);
-          mmEdit={ta,start:st,end:en,wrap:'',orig:ta.value.slice(st,en)};mmSetVal(ta.value.slice(st,en));
-          mmMsg('正在修改這一段答案，按「插入並關閉」或「連續插入」會取代原本的；按「清除」則改成新增。');mmPrev();mmFocus();
-        }
+        MathEditor.editRange(ta,st,en,'正在修改這一段答案，按「插入並關閉」或「連續插入」會取代原本的；按「清除」則改成新增。');
         return;
       }
       const w=ta.value[st+1]==='$'?2:1;
       ta.setSelectionRange(st+w,st+w);
-      if(typeof openMM==='function'&&mmBox){mmEdit=null;mmClearVal();mmDisp=false;openMM(ta);}
+      MathEditor.openFresh(ta);
       return;
     }
     const pos=rtCaret(e,ta);
@@ -13661,7 +13780,7 @@ var FX=(()=>{
       const list=[],B=bounds(),a=document.activeElement;
       if(a&&edit.contains(a)&&isText(a))field=a;
 
-      else if(mmBox&&!mmBox.hidden&&lastTa&&edit.contains(lastTa))field=visible(lastTa)?lastTa:lastTa._rtv;
+      else if(MathEditor.isOpen()&&MathEditor.lastField()&&edit.contains(MathEditor.lastField()))field=visible(MathEditor.lastField())?MathEditor.lastField():MathEditor.lastField()._rtv;
       if(field&&!(edit.contains(field)&&visible(field)))field=null;
       let act=null;
       if(field){
@@ -13906,7 +14025,7 @@ var FX=(()=>{
   let rt=0;addEventListener('resize',()=>{if(!X.on)return;clearTimeout(rt);rt=setTimeout(()=>{if(FL)FL.resize();X.preview();},250);});
 
   document.addEventListener('keydown',e=>{
-    if(!X.on||e.key!=='Escape'||cfgOpen||WD.open||(mmBox&&!mmBox.hidden))return;
+    if(!X.on||e.key!=='Escape'||cfgOpen||WD.open||(MathEditor.isOpen()))return;
     if(document.activeElement&&document.activeElement!==document.body)return;
     if(document.querySelector('.ocr-modal,#texDlg,#pdfDlg,#saveDlg,#sampleDlg'))return;
     X.close();
@@ -13956,7 +14075,7 @@ var HIST=(function(){
     const win=cfgOpen;
     try{
       if(win)closeCfg();
-      if(mmBox&&!mmBox.hidden)closeMM();
+      if(MathEditor.isOpen())MathEditor.close();
       closeOcr();document.querySelectorAll('.toast').forEach(n=>n.remove());
       S=parse(t);
       S.sections.forEach(s=>{if(fold.has('s'+s.id))s.collapsed=fold.get('s'+s.id);s.qs.forEach(q=>{if(fold.has(q.id))q.collapsed=fold.get(q.id);});});
@@ -14121,40 +14240,8 @@ $('#btnBackups').onclick=()=>openBackupDlg();
 
 function initGkRows(){
   const box=$('#gkRows');if(!box)return;
-  const msg=h('div',{class:'gkmsg','aria-live':'polite'});
-  const say=(t,c)=>{msg.className='gkmsg '+(c||'');msg.textContent=t||'';};
-  const rows={};
-  const draw=()=>{for(const id in rows){const r=rows[id];r.kb.textContent=gkLabel(id);r.reset.disabled=gkMap[id]===GK_DEF[id];r.row.classList.toggle('rec',gkRec===id);r.chg.textContent=gkRec===id?'取消':'變更';}};
-  let off=null;
-  const stop=()=>{if(off){off();off=null;}gkRec=null;draw();};
-  const start=id=>{
-    if(gkRec===id){stop();say('');return;}
-    stop();gkRec=id;draw();
-    say('請按下「'+GK_NAME[id]+'」要用的按鍵組合（'+(IS_MAC?'建議 Option＋字母':'建議 Alt＋字母')+'；Esc 取消）。');
-    const onKey=e=>{
-      if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop();say('');return;}
-      if(['Control','Alt','Shift','Meta','Tab','CapsLock','AltGraph'].includes(e.key))return;
-      e.preventDefault();e.stopImmediatePropagation();
-      if(e.repeat)return;
-      const cb=mkCombo(e),why=mkBlocked(e,id);
-      if(why){say((mkKeyName(e.code)?mkLabel(cb)+' 不能用：':'')+why+'請換一組。','bad');return;}
-      gkMap[id]=cb;gkSave();stop();gkRefresh();draw();
-      say('已設定：'+GK_NAME[id]+' → '+mkLabel(cb),'ok');
-    };
-    window.addEventListener('keydown',onKey,true);
-    off=()=>window.removeEventListener('keydown',onKey,true);
-  };
-  for(const id of Object.keys(GK_DEF)){
-    const kb=h('kbd'),chg=h('button',{type:'button',class:'btn small',onclick:()=>start(id)},'變更'),
-      reset=h('button',{type:'button',class:'btn small',onclick:()=>{stop();gkMap[id]=GK_DEF[id];gkSave();gkRefresh();draw();say('已還原預設：'+GK_NAME[id]+' → '+gkLabel(id),'ok');}},'還原預設');
-    const row=h('div',{class:'gkrow'},h('b',{},GK_NAME[id]),kb,chg,reset);
-    rows[id]={row,kb,chg,reset};box.append(row);
-  }
-  box.append(msg);gkStray();
-
-  new MutationObserver(()=>{if($('#sysDlg').hidden){stop();say('');}}).observe($('#sysDlg'),{attributes:true,attributeFilter:['hidden']});
-  gkBind(box,'open',()=>draw());
-  draw();
+  const gk=MathEditor.mountHotkeys(box);
+  new MutationObserver(()=>{if($('#sysDlg').hidden)gk.cancel();}).observe($('#sysDlg'),{attributes:true,attributeFilter:['hidden']});
 }
 
 // © math.epi
@@ -14163,8 +14250,8 @@ const firstVisit=demoItem?false:!load();
 if(demoItem)demoItem.run();else if(firstVisit)blankState();
 updateSaveStatus();setInterval(updateSaveStatus,30000);setTimeout(()=>{booted=true;},1000);
 buildSettings();settingsBuilt=true;buildFigLib();
-initAddBars();initPvClick();initPane();initMM();initCfgWin();
-setTimeout(()=>{try{mmLoadML().catch(()=>{});}catch(e){}},2500);
+initAddBars();initPvClick();initPane();MathEditor.init();initCfgWin();
+setTimeout(()=>MathEditor.preload(),2500);
 renderTabs();renderSections();renderOut();
 HIST.start();
 if(demoItem)initDemoBar(demoItem);
