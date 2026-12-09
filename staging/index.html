@@ -1055,7 +1055,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-09 12:27';
+const APP_BUILD='2026-12-09 12:38';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -11605,7 +11605,26 @@ window.addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setT
 
 // © math.epi
 
+function gkBlank(e,ctx){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.repeat)return;
+  const a0=document.activeElement,a=(a0&&a0._rteTa)||a0;
+  if(a&&a.dataset&&a.dataset.fillStem){
+    const g=ctx.hold();
+    insertAtEl(a,' \\blank ');
+    if(a._rtv)rtRender(a);
+
+    g.field=a;g.text=a.value;g.from=g.to=a.selectionStart;
+    return;
+  }
+  if(!ctx.inEditor(a0))toast('「＋空格」快速鍵（'+ctx.label('blank')+'）要先點填充題的題目欄位才能用。');
+}
 window.MathEditorConfig={
+  hostName:'工作台',
+  docWord:'考卷',
+  fieldWord:'考卷欄位',
+  where:'講義裡',
+  hotkeys:{blank:{def:'alt|KeyB',name:'填充題插入空格（＋空格）',run:gkBlank}},
   calc:FEATURES.mmCalc,
   footerText:COPY_LINE+'・使用聲明',
   onFooterClick:openCopyDlg,
@@ -11615,13 +11634,22 @@ window.MathEditorConfig={
   onMathReady:()=>{rtAll();if(outTab==='preview')renderOut();}
 };
 
+const MM_VER='1.0.0';
 const MEC=Object.assign({
   fieldClass:'mm-target',
   store:'exam-mm-',
+  gkeyKey:'exam-gkeys',
+  hostName:'網頁',
+  docWord:'輸入欄',
+  fieldWord:'輸入欄',
+  where:'網頁裡',
+  hotkeys:{},
   recentKey:'handout-mm-recent',
   mathLiveUrl:window.__ML_URL||'https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.mjs',
   fontsUrl:window.__ML_FONTS||'https://cdn.jsdelivr.net/npm/mathlive@0.111.4/fonts',
   computeEngineUrl:window.__CE_URL||'https://cdn.jsdelivr.net/npm/@cortex-js/compute-engine@0.210.1/dist/esm-min/compute-engine.js',
+  versionUrl:'https://cdn.jsdelivr.net/gh/math-epi/math-editor@main/version.json',
+  onUpdate:null,
   calc:false,
   footerText:'mathedu.tw @math.epi 提供',
   onFooterClick:null,
@@ -11820,12 +11848,13 @@ const KEY_ALT=IS_MAC?'Option':'Alt';
 
 // © math.epi
 
-const GK_DEF={open:'alt|KeyM',blank:'alt|KeyB'};
-const GK_NAME={open:'開啟數學式編輯器',blank:'填充題插入空格（＋空格）'};
+const GK_DEF={open:'alt|KeyM'},GK_NAME={open:'開啟數學式編輯器'};
+for(const id in MEC.hotkeys){GK_DEF[id]=MEC.hotkeys[id].def;GK_NAME[id]=MEC.hotkeys[id].name;}
+const MEC_XK=Object.keys(MEC.hotkeys);
 let gkMap={...GK_DEF};
-try{const v=JSON.parse(localStorage.getItem('exam-gkeys')||'{}');if(v&&typeof v==='object')for(const i in GK_DEF)if(typeof v[i]==='string'&&/^[a-z+]*\|[A-Za-z0-9]+$/.test(v[i]))gkMap[i]=v[i];}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(MEC.gkeyKey)||'{}');if(v&&typeof v==='object')for(const i in GK_DEF)if(typeof v[i]==='string'&&/^[a-z+]*\|[A-Za-z0-9]+$/.test(v[i]))gkMap[i]=v[i];}catch(e){}
 let gkRec=null;
-const gkSave=()=>{try{localStorage.setItem('exam-gkeys',JSON.stringify(gkMap));}catch(e){}};
+const gkSave=()=>{try{localStorage.setItem(MEC.gkeyKey,JSON.stringify(gkMap));}catch(e){}};
 
 const gkIs=(e,id)=>mkCombo(e)===gkMap[id];
 const gkLabel=id=>mkLabel(gkMap[id]);
@@ -11957,31 +11986,23 @@ function mmAltMEnd(){
   g.timers=[setTimeout(()=>mmAltClean(g),60),setTimeout(()=>{mmAltClean(g);if(mmAltM===g)mmAltM=null;},400)];
 }
 
-function gkBlank(e){
-  e.preventDefault();e.stopImmediatePropagation();
-  if(e.repeat)return;
-  const a0=document.activeElement,a=(a0&&a0._rteTa)||a0;
-  if(a&&a.dataset&&a.dataset.fillStem){
-    const g=mmAltM||(mmAltM=mmAltSnap());g.used=true;
-    insertAtEl(a,' \\blank ');
-    if(a._rtv)rtRender(a);
-
-    g.field=a;g.text=a.value;g.from=g.to=a.selectionStart;
-    return;
-  }
-  if(!(mmBox&&mmBox.contains(a0)))toast('「＋空格」快速鍵（'+gkLabel('blank')+'）要先點填充題的題目欄位才能用。');
+function gkRun(id,e){
+  MEC.hotkeys[id].run(e,{
+    hold:()=>{const g=mmAltM||(mmAltM=mmAltSnap());g.used=true;return g;},
+    inEditor:n=>!!(mmBox&&mmBox.contains(n)),
+    label:gkLabel
+  });
 }
 window.addEventListener('keydown',e=>{
   if(e.key==='Alt'){if(!e.repeat&&!mkDlg&&!gkRec)mmAltM=mmAltSnap();return;}
-  const isOpen=gkIs(e,'open'),isBlank=gkIs(e,'blank');
-  if(!isOpen&&!isBlank){
+  const isOpen=gkIs(e,'open'),xk=MEC_XK.find(id=>gkIs(e,id));
+  if(!isOpen&&!xk){
 
     if(mmAltM){mmAltM.timers.forEach(clearTimeout);mmAltM=null;}
     return;
   }
   if(mkDlg||gkRec)return;
-  if(isOpen&&isBlank&&!e.repeat){}
-  if(isBlank&&!isOpen){gkBlank(e);return;}
+  if(xk&&!isOpen){gkRun(xk,e);return;}
   e.preventDefault();e.stopImmediatePropagation();
   if(!mmBox||e.repeat)return;
   const g=mmAltM||(mmAltM=mmAltSnap());g.used=true;
@@ -11995,7 +12016,7 @@ window.addEventListener('keydown',e=>{
   }
   if(mmBox.hidden){openMM(isField?a:null);mmAltKeep(g);}else mmFocus();
 },true);
-window.addEventListener('keyup',e=>{if(e.code===gkCode('open')||e.code===gkCode('blank')||e.key==='Alt')mmAltMEnd();},true);
+window.addEventListener('keyup',e=>{if(e.code===gkCode('open')||MEC_XK.some(id=>e.code===gkCode(id))||e.key==='Alt')mmAltMEnd();},true);
 window.addEventListener('compositionend',()=>mmAltMEnd(),true);
 ['keypress','beforeinput','textInput'].forEach(type=>window.addEventListener(type,e=>{
   if(!mmAltM||!mmAltM.used)return;
@@ -12325,7 +12346,7 @@ function mmCommit(close){
   }
   mmEdit=null;
   const ta=lastTa;
-  if(!ta||!document.contains(ta)){mmMsg('請先點一下講義裡要插入的欄位，再按「插入並關閉」。',true);return;}
+  if(!ta||!document.contains(ta)){mmMsg('請先點一下'+MEC.where+'要插入的欄位，再按「插入並關閉」。',true);return;}
   const mode=mmBox.querySelector('#mmMode').value;
 
   ta.focus();
@@ -12336,7 +12357,7 @@ function mmCommit(close){
   const gap=(wrap&&s>0&&(v[s-1]==='$'||v[s-1]==='〕'))?' ':'';
   ta.setRangeText(gap+wrap+f+wrap,s,e,'end');
   ta.dispatchEvent(new Event('input',{bubbles:true}));
-  mmClearVal();mmDisp=false;mmPrev();mmMsg('已插入到考卷。');
+  mmClearVal();mmDisp=false;mmPrev();mmMsg('已插入到'+MEC.docWord+'。');
   if(close)closeMM();else mmFocus();
 }
 
@@ -12418,7 +12439,7 @@ function mkBlocked(e,own){
   if(!c&&!a&&!m)return '要同時按住 '+(IS_MAC?'Option 或 Control':'Alt')+'，否則一般打字就會觸發。';
   const code=e.code,cb=mkCombo(e);
   const gk=Object.keys(gkMap).find(i=>gkMap[i]===cb);
-  if(gk&&gk!==own)return '這是工作台「'+GK_NAME[gk]+'」的快速鍵。';
+  if(gk&&gk!==own)return '這是「'+GK_NAME[gk]+'」的快速鍵。';
   if(own){const sym=mkOwner(cb);if(sym)return '這一組已經指定給符號「'+mkName(sym)+'」，請換一組，或先到數學式編輯器的「快速鍵」移除它。';}
   if(IS_MAC){
     if(m&&own){
@@ -12431,16 +12452,16 @@ function mkBlocked(e,own){
     if(c&&!a&&!sh){
       if(/^Digit/.test(code))return 'macOS 用 Control＋數字切換桌面。';
       if('ABDEFHKNOPTVY'.includes(k))return 'macOS 在輸入框裡用這一組移動游標或刪字。';
-      if(code==='KeyU')return '這是工作台的「底線」快速鍵。';
+      if(code==='KeyU')return '這是'+MEC.hostName+'的「底線」快速鍵。';
     }
-    if(c&&!a&&(code==='KeyB'||code==='KeyU'))return '這是工作台的「粗體／底線」快速鍵。';
+    if(c&&!a&&(code==='KeyB'||code==='KeyU'))return '這是'+MEC.hostName+'的「粗體／底線」快速鍵。';
   }else{
     if(m)return 'Windows 鍵的組合是系統在用的。';
     if(c&&!a&&own){
       if(/^Digit/.test(code))return 'Ctrl＋數字是瀏覽器切換分頁用的。';
-      if((sh?'NTWQIJCRBOPADZ':'ACVXZYBUISPFNTWRLDHJOQG').includes(k))return 'Ctrl 這一組是瀏覽器或工作台在用的（例如複製、存檔、列印、粗體、分頁）。';
+      if((sh?'NTWQIJCRBOPADZ':'ACVXZYBUISPFNTWRLDHJOQG').includes(k))return 'Ctrl 這一組是瀏覽器或'+MEC.hostName+'在用的（例如複製、存檔、列印、粗體、分頁）。';
     }
-    else if(c&&!a)return 'Ctrl 的組合幾乎都被瀏覽器、輸入法或工作台使用（例如複製、存檔、列印、粗體）。';
+    else if(c&&!a)return 'Ctrl 的組合幾乎都被瀏覽器、輸入法或'+MEC.hostName+'使用（例如複製、存檔、列印、粗體）。';
     if(a&&!c&&!sh){
       if(code==='KeyD')return '瀏覽器用 Alt+D 跳到網址列。';
       if(code==='KeyE'||code==='KeyF')return '瀏覽器用 Alt+'+k+' 開啟選單。';
@@ -12501,7 +12522,7 @@ function openKeyDlg(preK){
   mkDlg=h('div',{class:'mk-ov',id:'mmKeyDlg',onmousedown:e=>{if(e.target===mkDlg)close();}},h('div',{class:'mk',role:'dialog','aria-modal':'true','aria-label':'自訂快速鍵'},
     h('div',{class:'mk-h'},h('b',{},'自訂快速鍵'),x),
     h('div',{class:'mk-b'},
-      h('p',{},'在考卷欄位打字時按下快速鍵，就會打開數學式編輯器並加入那個符號。設定只存在這台電腦的瀏覽器。'),
+      h('p',{},'在'+MEC.fieldWord+'打字時按下快速鍵，就會打開數學式編輯器並加入那個符號。設定只存在這台電腦的瀏覽器。'),
       h('h4',{},'① 選符號'),search,pick,
       h('h4',{},'② 按下按鍵'),rec,msg,
       h('p',{},'系統與瀏覽器常用的組合會擋下來。其他軟體或瀏覽器擴充功能占用的按鍵偵測不到：如果按了沒有反應，請換一組。'),
@@ -12679,7 +12700,7 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
 .mm-x{font-size:13.5px;line-height:1.25}.mm-t{font-size:11.5px}.mm-n{font-size:9.5px;line-height:1.15}
 .mm-grid .mm-b2{grid-column:span 3;min-height:88px}.mm-b2 .mm-x{min-height:56px;font-size:12px}.mm .mm-2 button{font-size:11px;padding:1px 7px}
 .mm-f{padding:4px 12px 5px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mm-copy{flex:none;display:flex;justify-content:flex-end;padding:0 8px 3px}.mm-copy .copybtn{font-size:10.5px;line-height:1.5;padding:0 4px;color:var(--muted)}.mm-copy .copybtn:hover{color:var(--accent)}
+.mm-copy{flex:none;display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:0 8px 3px}.mm-upd{font-size:10.5px;line-height:1.5;color:var(--accent);font-weight:700;cursor:help}.mm-copy .copybtn{font-size:10.5px;line-height:1.5;padding:0 4px;color:var(--muted)}.mm-copy .copybtn:hover{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.mm-b{transition:none}button.mm-b:hover{transform:none}}
 @media (max-width:460px){.mm-ed .mm-vc{position:static;margin-top:5px}.mm-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.mm-grid .mm-b2{grid-column:span 5}.mm .mm-act .btn.primary{flex:1 1 auto}.mm .mm-act{flex-wrap:nowrap}.mm-h .mm-kbd{display:none}}
 
@@ -12786,7 +12807,7 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const ed=h('div',{class:'mm-ed'},h('div',{class:'mm-edl'},'公式輸入框（不用打 $）'),modes,visWrap,draft,pv,er,h('div',{class:'mm-act'},ins,ins2,clr));
   mmBox=h('div',{id:'mm',class:'mm',hidden:true,role:'dialog','aria-label':'數學式編輯器'},hd,ed,h('div',{class:'mm-quick',role:'tablist','aria-label':'快速取用'}),h('div',{class:'mm-c'},h('span',{class:'mm-find'},search),mode),h('div',{class:'mm-tabs',role:'tablist'}),h('div',{class:'mm-grid'}),
     h('div',{class:'mm-f',title:'視覺輸入時，打 x^2、1/3、sqrt 也會自動排好。'+KEY_ALT+'+M 開啟；'+(IS_MAC?'⌘':'Ctrl')+'+Enter 插入並關閉；'+KEY_ALT+'+Enter 連續插入；Esc 關閉。'},'點考卷欄位 → 選符號或輸入 → 插入　·　右鍵：我的面板、快速鍵'),
-    h('div',{class:'mm-copy'},h('button',{type:'button',class:'copybtn',id:'mmCopyBtn',onclick:()=>{if(MEC.onFooterClick)MEC.onFooterClick();}},MEC.footerText)));
+    h('div',{class:'mm-copy'},h('span',{class:'mm-upd',id:'mmUpd',hidden:true}),h('button',{type:'button',class:'copybtn',id:'mmCopyBtn',onclick:()=>{if(MEC.onFooterClick)MEC.onFooterClick();}},MEC.footerText)));
   hd.addEventListener('pointerdown',e=>{
     if(e.target.closest('button'))return;
     const r=mmBox.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
@@ -12804,6 +12825,25 @@ button.mm-b:hover::before,button.mm-b:focus-visible::before{border-color:#22D3EE
   const syncTheme=()=>{const v=ownTheme();setTheme(v?v==='dark':document.documentElement.classList.contains('dark'),false);};
   window.addEventListener('apptheme',syncTheme);syncTheme();
   mmCat=mmPanelItems(0).length?'p1':mmRecent.length?'recent':'c0';
+  setTimeout(mmCheckUpdate,3000);
+}
+
+function mmVerCmp(a,b){
+  const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);
+  for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}
+  return 0;
+}
+
+async function mmCheckUpdate(){
+  if(!MEC.versionUrl||!window.fetch)return;
+  try{
+    const r=await fetch(MEC.versionUrl,{cache:'no-store'});if(!r.ok)return;
+    const j=await r.json();
+    if(!j||!/^\d+\.\d+\.\d+$/.test(j.version||'')||mmVerCmp(j.version,MM_VER)<=0)return;
+    const u=mmBox&&mmBox.querySelector('#mmUpd');
+    if(u){u.hidden=false;u.textContent='有新版 v'+j.version;u.title='數學式編輯器有新版本 v'+j.version+(j.note?'：'+j.note:'')+'（目前 v'+MM_VER+'）。'+(j.how||'');}
+    if(typeof MEC.onUpdate==='function')MEC.onUpdate(j);
+  }catch(e){}
 }
 window.__mjReady=()=>{try{MathJax.startup.promise.then(()=>{mmReady=true;mmRender();mmPrev();MEC.onMathReady();});}catch(e){}};
 (function(){let n=0;const t=setInterval(()=>{n++;if(window.MathJax&&MathJax.tex2svg){clearInterval(t);if(!mmReady)window.__mjReady();}else if(n>200)clearInterval(t);},250);})();
@@ -14102,7 +14142,7 @@ function initGkRows(){
     window.addEventListener('keydown',onKey,true);
     off=()=>window.removeEventListener('keydown',onKey,true);
   };
-  for(const id of ['open','blank']){
+  for(const id of Object.keys(GK_DEF)){
     const kb=h('kbd'),chg=h('button',{type:'button',class:'btn small',onclick:()=>start(id)},'變更'),
       reset=h('button',{type:'button',class:'btn small',onclick:()=>{stop();gkMap[id]=GK_DEF[id];gkSave();gkRefresh();draw();say('已還原預設：'+GK_NAME[id]+' → '+gkLabel(id),'ok');}},'還原預設');
     const row=h('div',{class:'gkrow'},h('b',{},GK_NAME[id]),kb,chg,reset);
