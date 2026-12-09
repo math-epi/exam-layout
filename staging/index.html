@@ -93,7 +93,7 @@ input.mono{font-family:var(--font-mono);font-size:13.5px}
 .sec.collapsed .sec-b{display:none}
 .sec-title{font-weight:700;flex:1;min-width:120px;color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--ink)));font-size:15px}
 .q.ins-after::after{content:'▼ 新題會加在這題之後。要新增題目，請到畫面最下方，按「新增題目 →」右邊的按鈕。';display:block;padding:3px 10px;font-size:12px;color:#fff;background:var(--tc,var(--accent));border-radius:0 0 9px 9px}
-.q.ins-before::before{content:'▲ 新題會加在這一大題的最前面。要新增題目，請到畫面最下方，按「新增題目 →」右邊的按鈕。';display:block;padding:3px 10px;font-size:12px;color:#fff;background:var(--tc,var(--accent));border-radius:9px 9px 0 0}
+.q.ins-before::before{content:'▲ 新題會加在這題之前。要新增題目，請到畫面最下方，按「新增題目 →」右邊的按鈕。';display:block;padding:3px 10px;font-size:12px;color:#fff;background:var(--tc,var(--accent));border-radius:9px 9px 0 0}
 .contentbar{position:sticky;top:var(--toph,0px);z-index:30;box-shadow:0 4px 10px rgba(0,0,0,.12);transition:transform .22s ease,opacity .22s ease}
 .contentbar.navhide{transform:translateY(calc(-100% - 14px));opacity:0;pointer-events:none;box-shadow:none}
 @media print{.contentbar.navhide{transform:none;opacity:1}}
@@ -109,21 +109,21 @@ input.mono{font-family:var(--font-mono);font-size:13.5px}
 .grip{cursor:grab;color:var(--muted);user-select:none;padding:0 4px;font-size:16px}
 .q{border:1.5px solid var(--l-b3bed1);border-radius:10px;background:var(--panel)}
 
-.q:focus-within,.q.ins-after,.fcsample{--ar:var(--act-rgb,2,132,199);--ai:var(--act-int,1);border-color:rgb(var(--ar));background-color:color-mix(in srgb,rgb(var(--ar)) 4%,var(--panel));box-shadow:0 0 0 calc(1.5px*var(--ai)) rgba(var(--ar),calc(.5*var(--ai))),0 0 calc(22px*var(--ai)) calc(-1px*var(--ai)) rgba(var(--ar),calc(.6*var(--ai))),0 0 calc(44px*var(--ai)) calc(-8px*var(--ai)) rgba(var(--ar),calc(.28*var(--ai)))}
-.q:focus-within .q-h,.q.ins-after .q-h{background-image:linear-gradient(90deg,transparent,rgb(var(--ar)) 50%,transparent),radial-gradient(ellipse at 50% 0,rgba(var(--ar),calc(.38*var(--ai))),transparent 70%);background-size:70% calc(3px*var(--ai)),85% calc(22px*var(--ai));background-position:50% 0,50% 0;background-repeat:no-repeat;border-radius:9px 9px 0 0}
-html.dark .q:focus-within,html.dark .q.ins-after,html.dark .fcsample{--ar:var(--act-rgb-d,56,189,248);background-color:color-mix(in srgb,rgb(var(--ar)) 7%,var(--panel));box-shadow:0 0 0 calc(1.5px*var(--ai)) rgba(var(--ar),calc(.6*var(--ai))),0 0 calc(14px*var(--ai)) calc(1px*var(--ai)) rgba(var(--ar),calc(.8*var(--ai))),0 0 calc(36px*var(--ai)) calc(4px*var(--ai)) rgba(var(--ar),calc(.42*var(--ai))),inset 0 0 calc(24px*var(--ai)) rgba(var(--ar),calc(.2*var(--ai)))}
-html.dark .q:focus-within .q-h,html.dark .q.ins-after .q-h{background-image:linear-gradient(90deg,transparent,rgb(var(--ar)) 50%,transparent),radial-gradient(ellipse at 50% 0,rgba(var(--ar),calc(.55*var(--ai))),transparent 70%)}
+.q:focus-within,.q.ins-after,.q.ins-before,.fcsample{--ar:var(--act-rgb,2,132,199);--ai:var(--act-int,1);border-color:rgb(var(--ar));background-color:color-mix(in srgb,rgb(var(--ar)) 4%,var(--panel));box-shadow:0 0 0 calc(1.5px*var(--ai)) rgba(var(--ar),calc(.5*var(--ai))),0 0 calc(22px*var(--ai)) calc(-1px*var(--ai)) rgba(var(--ar),calc(.6*var(--ai))),0 0 calc(44px*var(--ai)) calc(-8px*var(--ai)) rgba(var(--ar),calc(.28*var(--ai)))}
+.q:focus-within .q-h,.q.ins-after .q-h,.q.ins-before .q-h{background-image:linear-gradient(90deg,transparent,rgb(var(--ar)) 50%,transparent),radial-gradient(ellipse at 50% 0,rgba(var(--ar),calc(.38*var(--ai))),transparent 70%);background-size:70% calc(3px*var(--ai)),85% calc(22px*var(--ai));background-position:50% 0,50% 0;background-repeat:no-repeat;border-radius:9px 9px 0 0}
+html.dark .q:focus-within,html.dark .q.ins-after,html.dark .q.ins-before,html.dark .fcsample{--ar:var(--act-rgb-d,56,189,248);background-color:color-mix(in srgb,rgb(var(--ar)) 7%,var(--panel));box-shadow:0 0 0 calc(1.5px*var(--ai)) rgba(var(--ar),calc(.6*var(--ai))),0 0 calc(14px*var(--ai)) calc(1px*var(--ai)) rgba(var(--ar),calc(.8*var(--ai))),0 0 calc(36px*var(--ai)) calc(4px*var(--ai)) rgba(var(--ar),calc(.42*var(--ai))),inset 0 0 calc(24px*var(--ai)) rgba(var(--ar),calc(.2*var(--ai)))}
+html.dark .q:focus-within .q-h,html.dark .q.ins-after .q-h,.q.ins-before .q-h{background-image:linear-gradient(90deg,transparent,rgb(var(--ar)) 50%,transparent),radial-gradient(ellipse at 50% 0,rgba(var(--ar),calc(.55*var(--ai))),transparent 70%)}
 
-html[data-fo=off] .q:focus-within,html[data-fo=off] .q.ins-after{border-color:var(--l-b3bed1);background-color:var(--panel);box-shadow:none}
-html[data-fo=off] .q:focus-within .q-h,html[data-fo=off] .q.ins-after .q-h{background-image:none}
+html[data-fo=off] .q:focus-within,html[data-fo=off] .q.ins-after,html[data-fo=off] .q.ins-before{border-color:var(--l-b3bed1);background-color:var(--panel);box-shadow:none}
+html[data-fo=off] .q:focus-within .q-h,html[data-fo=off] .q.ins-after .q-h,.q.ins-before .q-h{background-image:none}
 .fcsample{border:1.5px solid var(--l-b3bed1);border-radius:10px;padding:10px 14px;margin-top:8px;font-size:13px;background:var(--panel)}
 html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .fcdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .fcbtn[aria-pressed=true]{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
-.q:focus-within .qbadge,.q.ins-after .qbadge{background:var(--tc,var(--accent));border-color:var(--tc,var(--accent));color:#fff}
+.q:focus-within .qbadge,.q.ins-after .qbadge,.q.ins-before .qbadge{background:var(--tc,var(--accent));border-color:var(--tc,var(--accent));color:#fff}
 
 .q .q-h .chip{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:28px;height:28px;padding:0 6px;border-radius:999px;font-size:13px;font-weight:700;line-height:1;background:color-mix(in srgb,var(--tc,var(--accent)) 12%,#fff);color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--accent)));border:1.5px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent);transition:background .25s,color .25s,box-shadow .25s,border-color .25s}
-.q:not(.off):focus-within .q-h .chip,.q:not(.off).ins-after .q-h .chip{background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--tc,var(--accent)) 55%,#fff) 0,color-mix(in srgb,var(--tc,var(--accent)) 85%,#fff) 45%,var(--tc,var(--accent)) 100%);color:#fff;text-shadow:0 0 4px rgba(0,0,0,.35);border-color:color-mix(in srgb,var(--tc,var(--accent)) 40%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--tc,var(--accent)) 25%,transparent),0 0 10px 3px color-mix(in srgb,var(--tc,var(--accent)) 60%,#fff),0 0 22px 6px color-mix(in srgb,var(--tc,var(--accent)) 35%,transparent)}
+.q:not(.off):focus-within .q-h .chip,.q:not(.off).ins-after .q-h .chip,.q:not(.off).ins-before .q-h .chip{background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--tc,var(--accent)) 55%,#fff) 0,color-mix(in srgb,var(--tc,var(--accent)) 85%,#fff) 45%,var(--tc,var(--accent)) 100%);color:#fff;text-shadow:0 0 4px rgba(0,0,0,.35);border-color:color-mix(in srgb,var(--tc,var(--accent)) 40%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--tc,var(--accent)) 25%,transparent),0 0 10px 3px color-mix(in srgb,var(--tc,var(--accent)) 60%,#fff),0 0 22px 6px color-mix(in srgb,var(--tc,var(--accent)) 35%,transparent)}
 .q-h{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid transparent;flex-wrap:wrap}
 .q:not(.collapsed) .q-h{border-bottom-color:var(--line)}
 .q-b{padding:10px;display:flex;flex-direction:column;gap:10px}
@@ -1055,7 +1055,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-09 21:58';
+const APP_BUILD='2026-12-09 22:25';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1070,6 +1070,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
+    '最下方「新增題目 →」那一排新增「前面／後面」開關：老師自己選新題要加在目前這題的前面還是後面（預設後面，加完自動回到後面），不再依畫面捲到哪裡自動判斷。目前這題以最後點進去的那題為準，稍微捲動不會換題；綠色提示列（▲／▼）會跟著開關出現在那題的上方或下方。',
     '目前這題旁的綠色提示列改成先說新題會加在哪裡（這題之後，或這一大題的最前面），再說「要新增題目，請到畫面最下方，按『新增題目 →』右邊的按鈕」。原本寫「按＋新增題目」，但畫面上沒有這個按鈕。',
     '圖庫貼上完整的 TikZ 程式碼（從別的軟體複製、含 \\documentclass、\\usepackage、\\usetikzlibrary、\\begin{document}、\\begin{tikzpicture} 的整份文件）現在能直接加入：外層包裝自動拿掉，tikzpicture 的 scale 變成圖的縮放，用到的額外 TikZ 函式庫會寫進 main.tex 開頭；用到版型沒載入的套件（例如 tkz-euclide）會提醒。預覽看不懂的語法（calc 座標、\\tikzset 等）改顯示「預覽不支援，編譯後顯示」，編譯照常。',
     '圖庫每張向量圖的「TikZ 程式碼」下方新增「複製完整 TikZ」（含 documentclass、套件、函式庫，整份貼到 Overleaf 或別的 TikZ 軟體就能編譯）、「複製 tikzpicture」與「另存 .tex」。原本框裡只有 tikzpicture 的內部，複製出去缺少外層包裝。',
@@ -5586,7 +5587,7 @@ function buildSettingsIfNeeded(){if(!settingsBuilt){buildSettings();settingsBuil
 const TYPE_ORDER=['single','multi','fill','mixed','calc','custom'];
 const TYPE_HINT={single:'共用連續題號',multi:'共用連續題號',fill:'字母編號、答案卡格子',mixed:'可放單選、多選、填充、非選擇、題組',calc:'每題一個框線方格，下方留書寫空間（1 題整行寬、2 題以上各半行寬）',custom:'自己命名，可放任何小題'};
 const typeLabel=t=>t==='fill'?(S.cfg.fillName||'選填題'):TYPE_INFO[t].name;
-let typeArm=null,typeArmTimer=0,lastFocusQ=null,userScrolled=true,progAt=0,floatKey='',floatWhere=null,updPartialUI=()=>{};
+let typeArm=null,typeArmTimer=0,lastFocusQ=null,userScrolled=true,progAt=0,floatKey='',floatWhere=null,insSide='after',updPartialUI=()=>{};
 const markProg=()=>{progAt=Date.now();};
 
 function addSection(type){
@@ -5696,12 +5697,25 @@ function whereNow(){
   for(const q of secEl.querySelectorAll('[data-qid]')){if(q.getBoundingClientRect().top<=line)qid=Number(q.dataset.qid);else break;}
   return {sid:Number(secEl.dataset.sid),qid};
 }
+/* © math.epi：新增題目的位置由老師用「前面／後面」開關決定，不再依捲動位置自動判斷前後 */
+
+function insWhere(){
+  if(lastFocusQ!=null){
+    const el=document.querySelector(`#sections [data-qid="${lastFocusQ}"]`);
+    if(el){const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){const sec=el.closest('[data-sid]');return {sid:Number(sec.dataset.sid),qid:lastFocusQ};}}
+  }
+  return whereNow();
+}
+
+const insTarget=(w,s)=>w.qid!=null?w.qid:(s.qs.length?s.qs[0].id:null);
 
 function addQuestionHere(kind){
-  const w=floatWhere||whereNow();if(!w)return;
+  const w=floatWhere||insWhere();if(!w)return;
   const s=S.sections.find(x=>x.id===w.sid);if(!s)return;
-  const q=newQ(kind);q.nl=true;const i=w.qid!=null?s.qs.findIndex(x=>x.id===w.qid):-1;
-  if(i>=0)s.qs.splice(i+1,0,q);else if(w.qid==null&&s.qs.length)s.qs.unshift(q);else s.qs.push(q);
+  const tid=insTarget(w,s),i=tid!=null?s.qs.findIndex(x=>x.id===tid):-1;
+  const q=newQ(kind);q.nl=true;
+  if(i>=0)s.qs.splice(insSide==='before'?i:i+1,0,q);else s.qs.push(q);
+  insSide='after';
   s.collapsed=false;lastFocusQ=q.id;userScrolled=false;markProg();floatKey='';rerender();focusQ(q.id);
 }
 let lastPvQ=null;
@@ -5892,23 +5906,27 @@ function updateFloat(){
   const fl=$('#floatAdd');
   document.querySelectorAll('.q.ins-after,.q.ins-before').forEach(e=>e.classList.remove('ins-after','ins-before'));
   if(!S.sections.length){fl.hidden=true;floatWhere=null;return;}
-  const w=whereNow();floatWhere=w;if(!w){fl.hidden=true;return;}
+  const w=insWhere();floatWhere=w;if(!w){fl.hidden=true;return;}
   const s=S.sections.find(x=>x.id===w.sid);if(!s){fl.hidden=true;return;}
   const comp=compute();
   document.querySelectorAll('.sec.cur,.navchip.cur').forEach(e=>e.classList.remove('cur'));
   const se=document.querySelector(`[data-sid="${s.id}"]`);if(se)se.classList.add('cur');
   const nv=document.querySelector(`[data-nav="${s.id}"]`);if(nv)nv.classList.add('cur');
-  const qe=w.qid!=null?document.querySelector(`[data-qid="${w.qid}"]`):null;
-  const first=w.qid==null&&s.qs.length?document.querySelector(`[data-qid="${s.qs[0].id}"]`):null;
-  if(qe)qe.classList.add('ins-after');else if(first)first.classList.add('ins-before');
+  const tid=insTarget(w,s);
+  const qe=tid!=null?document.querySelector(`[data-qid="${tid}"]`):null;
+  if(qe)qe.classList.add(insSide==='before'?'ins-before':'ins-after');
   fl.hidden=!secVisible;
-  const qi=w.qid!=null?comp.info[w.qid]:null;
-  const where=qi?`（接在第 ${(qi.label||'題組').replace(/\.$/,'')} 題之後）`:(s.qs.length?'（加在最前面）':'（這個區塊還沒有題目）');
-  const key=[s.id,s.name,s.type,w.qid,where,S.cfg.fillName].join('|');
+  const qi=tid!=null?comp.info[tid]:null;
+  const lab=qi?(qi.label||'題組').replace(/\.$/,''):'';
+  const key=[s.id,s.name,s.type,tid,lab,insSide,S.cfg.fillName].join('|');
   if(key===floatKey)return;floatKey=key;
   fl.style.cssText=tcStyle(s.type);
+
+  const seg=(txt,side)=>h('button',{class:'btn small',type:'button','aria-pressed':insSide===side?'true':'false',
+    style:insSide===side?'color:var(--ink);border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc);font-weight:700;background:color-mix(in srgb,var(--tc) 16%,var(--panel))':'',
+    onclick:()=>{insSide=side;floatKey='';updateFloat();}},txt);
   fl.replaceChildren(h('span',{class:'hint'},'新增題目 →'),h('span',{class:'where'},`${comp.secs[s.id]?comp.secs[s.id].no+'. ':''}${noBox(s.name)}`),
-    h('span',{class:'hint'},where),
+    ...(qi?[h('span',{class:'hint'},`新題加在第 ${lab} 題的`),seg('前面','before'),seg('後面','after')]:[h('span',{class:'hint'},'（這個區塊還沒有題目）')]),
     ...TYPE_INFO[s.type].kinds.map(k=>h('button',{class:'btn small primary',type:'button',style:'background:var(--tc);border-color:var(--tc)',onclick:()=>addQuestionHere(k)},'＋ '+kn(k))));
 }
 let secVisible=true;
