@@ -92,8 +92,8 @@ input.mono{font-family:var(--font-mono);font-size:13.5px}
 .sec-b{padding:10px 12px;display:flex;flex-direction:column;gap:10px}
 .sec.collapsed .sec-b{display:none}
 .sec-title{font-weight:700;flex:1;min-width:120px;color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--ink)));font-size:15px}
-.q.ins-after::after{content:'▼ 新題會加在這題之後：請按畫面最下方「新增題目 →」那一排的按鈕';display:block;padding:3px 10px;font-size:12px;color:#fff;background:var(--tc,var(--accent));border-radius:0 0 9px 9px}
-.q.ins-before::before{content:'▲ 新題會加在這題之前：請按畫面最下方「新增題目 →」那一排的按鈕';display:block;padding:3px 10px;font-size:12px;color:#fff;background:var(--tc,var(--accent));border-radius:9px 9px 0 0}
+.q.ins-after::after{content:'▼ 新題會加在這題之後。要新增題目，請到畫面最下方，按「新增題目 →」右邊的按鈕。';display:block;padding:3px 10px;font-size:12px;color:#fff;background:var(--tc,var(--accent));border-radius:0 0 9px 9px}
+.q.ins-before::before{content:'▲ 新題會加在這一大題的最前面。要新增題目，請到畫面最下方，按「新增題目 →」右邊的按鈕。';display:block;padding:3px 10px;font-size:12px;color:#fff;background:var(--tc,var(--accent));border-radius:9px 9px 0 0}
 .contentbar{position:sticky;top:var(--toph,0px);z-index:30;box-shadow:0 4px 10px rgba(0,0,0,.12);transition:transform .22s ease,opacity .22s ease}
 .contentbar.navhide{transform:translateY(calc(-100% - 14px));opacity:0;pointer-events:none;box-shadow:none}
 @media print{.contentbar.navhide{transform:none;opacity:1}}
@@ -1055,7 +1055,7 @@ const APP_VER='2.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-09 21:55';
+const APP_BUILD='2026-12-09 21:58';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1070,7 +1070,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.5',items:[
-    '目前這題下方的綠色提示列改成「新題會加在這題之後：請按畫面最下方「新增題目 →」那一排的按鈕」，和畫面底部實際的按鈕名稱對得上（原本寫「按＋新增題目」，但畫面上沒有這個按鈕）。',
+    '目前這題旁的綠色提示列改成先說新題會加在哪裡（這題之後，或這一大題的最前面），再說「要新增題目，請到畫面最下方，按『新增題目 →』右邊的按鈕」。原本寫「按＋新增題目」，但畫面上沒有這個按鈕。',
     '圖庫貼上完整的 TikZ 程式碼（從別的軟體複製、含 \\documentclass、\\usepackage、\\usetikzlibrary、\\begin{document}、\\begin{tikzpicture} 的整份文件）現在能直接加入：外層包裝自動拿掉，tikzpicture 的 scale 變成圖的縮放，用到的額外 TikZ 函式庫會寫進 main.tex 開頭；用到版型沒載入的套件（例如 tkz-euclide）會提醒。預覽看不懂的語法（calc 座標、\\tikzset 等）改顯示「預覽不支援，編譯後顯示」，編譯照常。',
     '圖庫每張向量圖的「TikZ 程式碼」下方新增「複製完整 TikZ」（含 documentclass、套件、函式庫，整份貼到 Overleaf 或別的 TikZ 軟體就能編譯）、「複製 tikzpicture」與「另存 .tex」。原本框裡只有 tikzpicture 的內部，複製出去缺少外層包裝。',
     '數學式編輯器的符號按鈕（根號、n 次方根、分數、組合數、括號、絕對值、三角函數、對數、極限、求和、積分、矩陣、集合、機率…）：沒有反白時，會插入空的方框、游標停在裡面讓你輸入根號裡的數字（和 MathType 一樣），不再把前面已經打的數字抓進去（階乘、補集、指數 e、導數、粗體、中文文字維持原狀）（例如先打 3 再按根號，現在是 3√□，不是 √3；先打 3 再按分數，現在是 3 後面接空的分數，不是 3 當分子）；有反白時仍然包住反白的內容。',
