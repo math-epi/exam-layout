@@ -11634,7 +11634,7 @@ window.MathEditorConfig={
   onMathReady:()=>{rtAll();if(outTab==='preview')renderOut();}
 };
 
-const MM_VER='1.0.0';
+const MM_VER='1.0.1';
 const MEC=Object.assign({
   fieldClass:'mm-target',
   store:'exam-mm-',
@@ -11659,7 +11659,7 @@ const MEC=Object.assign({
   onMathReady:()=>{}
 },window.MathEditorConfig||{});
 if(!/math\.epi/.test(MEC.footerText||''))MEC.footerText='mathedu.tw @math.epi 提供';
-const isTarget=el=>!!el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&el.type==='text'))&&el.classList.contains(MEC.fieldClass)&&el.id!=='mmDraft';
+const isTarget=el=>!!el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&el.type==='text'))&&el.id!=='mmDraft'&&(typeof MEC.isField==='function'?!!MEC.isField(el):el.classList.contains(MEC.fieldClass));
 const MM_RAW=String.raw`
 ## 常用
 分數 :: \dfrac{§}{}
