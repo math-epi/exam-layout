@@ -1104,7 +1104,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 21:34';
+const APP_BUILD='2026-12-10 21:45';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1846,7 +1846,7 @@ function hdfHide(){if(hdfEl){hdfEl.remove();hdfEl=null;}hdSel=null;hdfHd=null;hd
 var PEEK={tgt:null,snap:null,r:null,t1:0,t2:0,shown:false};
 const peekRender=()=>{const r=PEEK.r;if(r){r();return;}const a=document.activeElement;if(a&&a.classList&&a.classList.contains('hde'))a.blur();scheduleOutput();};   // 正在打字的欄位先收起來，預覽才會重畫（和按下按鈕時一樣）
 function peekData(){
-  clearTimeout(PEEK.t1);
+  clearTimeout(PEEK.t1);PEEK.t1=0;
   if(!PEEK.snap)return false;
   const t=PEEK.tgt;PEEK.snap.forEach(([k,v,has])=>{if(has)t[k]=v;else delete t[k];});
   PEEK.snap=null;PEEK.tgt=null;return true;
@@ -1856,16 +1856,16 @@ function peekCancel(){
   if(PEEK.shown){PEEK.shown=false;document.body.classList.remove('peeking');peekRender();}
 }
 function peekIn(pk){
-  clearTimeout(PEEK.t2);clearTimeout(PEEK.t1);
+  clearTimeout(PEEK.t2);clearTimeout(PEEK.t1);PEEK.t1=0;
   const go=()=>{
-    peekData();
+    PEEK.t1=0;peekData();
     const t=pk.t;PEEK.tgt=t;PEEK.snap=pk.k.map(k=>[k,t[k]===undefined?undefined:JSON.parse(JSON.stringify(t[k])),k in t]);
     PEEK.r=pk.r||null;pk.f();PEEK.shown=true;document.body.classList.add('peeking');peekRender();
   };
   if(PEEK.shown)go();else PEEK.t1=setTimeout(go,150);
 }
 function peekOut(){
-  clearTimeout(PEEK.t1);clearTimeout(PEEK.t2);
+  clearTimeout(PEEK.t1);PEEK.t1=0;clearTimeout(PEEK.t2);
   PEEK.t2=setTimeout(()=>{if(!PEEK.shown)return;peekData();PEEK.shown=false;document.body.classList.remove('peeking');peekRender();},60);
 }
 document.addEventListener('pointerover',e=>{if((PEEK.shown||PEEK.t1)&&e.pointerType==='mouse'&&!(e.target.closest&&e.target.closest('#hdFloat')))peekOut();},true);
