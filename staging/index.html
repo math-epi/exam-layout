@@ -1109,7 +1109,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 22:58';
+const APP_BUILD='2026-12-10 23:08';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -3059,8 +3059,8 @@ function hintSync(){
     const papr=main.querySelector('.paper');
     if(papr){
       const tf=papr.querySelector('.hde[data-hde-key="title"]');
-      if(tf&&C.titleMode==='free'&&!cval(freeTitle(C))&&document.activeElement!==tf)
-        want.push({key:'title',a:tf,text:'大標題還沒填，印出來這一行是空的',act:()=>h('button',{type:'button',class:'sug-go',title:'把依今天日期產生的範例變成真正的文字，再自己修改'},'帶入範例'),
+      if(tf&&C.titleMode==='free'&&!cval(freeTitle(C)))
+        want.push({key:'title',a:tf,below:true,text:'大標題還沒填，印出來這一行是空的',act:()=>h('button',{type:'button',class:'sug-go',title:'把依今天日期產生的範例變成真正的文字，再自己修改'},'帶入範例'),
           go(){HIST.commit();C.titleText=titleExample(C);C.titleMode='free';hdeStale=false;changed();}});
       S.sections.forEach(sc=>{
         const on=sc.qs.filter(q=>q.inc!==false&&q.kind!=='group'),has=v=>cval(v)!=='';
@@ -3076,7 +3076,7 @@ function hintSync(){
   const sel=(typeof hdfAnchor==='function'&&hdfEl)?hdfAnchor():null;
   const keep=new Set();
   want.forEach(w=>{
-    if(hintOff.has(w.key)||(sel&&(sel===w.a||sel.contains(w.a)||w.a.contains(sel))))return;
+    if(hintOff.has(w.key)||(!w.below&&sel&&(sel===w.a||sel.contains(w.a)||w.a.contains(sel))))return;
     keep.add(w.key);
     let el=cur.get(w.key);
     if(!el){
@@ -3095,7 +3095,7 @@ function hintSync(){
     }
     const r=w.a.getBoundingClientRect(),m=main.getBoundingClientRect(),pw=el.offsetWidth,ph=el.offsetHeight;
     if(w.side==='r'){el.style.left=Math.max(m.left+4,Math.min(r.right-pw,m.right-pw-4))+'px';el.style.top=Math.max(m.top+2,r.top+(r.height-ph)/2)+'px';}
-    else{el.style.left=Math.max(m.left+4,Math.min(r.left,m.right-pw-4))+'px';el.style.top=Math.max(m.top+2,r.top-ph-4)+'px';}
+    else{el.style.left=Math.max(m.left+4,Math.min(r.left,m.right-pw-4))+'px';el.style.top=Math.max(m.top+2,(w.below&&sel?r.bottom+4:r.top-ph-4))+'px';}
     el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
   });
   cur.forEach((e,k)=>{if(!keep.has(k))e.remove();});
