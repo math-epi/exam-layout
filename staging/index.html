@@ -1093,7 +1093,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 18:55';
+const APP_BUILD='2026-12-10 19:10';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1682,35 +1682,6 @@ function drawHdEdit(){
   try{typeset(el);}catch(e){}
 }
 
-// © math.epi
-function hdEditor(){
-  const U=getCust();
-  const sel=(list,val,fn,id,label)=>{const e=h('select',{id,'aria-label':label},list.map(x=>h('option',{value:x[0]},x[1])));e.value=val;e.addEventListener('change',()=>fn(e.value));return e;};
-  const lab=(t,e)=>h('label',{},t,e);
-  const quick=(base,name)=>h('button',{type:'button',class:'btn small','data-base':base,onclick:()=>{U.base=base;U.over={};changed();}},name);
-  const counts=n=>Array.from({length:n},(_,i)=>[String(i+1),String(i+1)]);
-  const setRows=n=>{
-    while(U.rows.length>n)U.spare.push(U.rows.pop());
-    while(U.rows.length<n)U.rows.push(U.spare.pop()||{id:U.nid++,cells:[{id:U.nid++,type:'free',w:100,align:'l',size:'M',bold:false,text:''}],spare:[]});
-    rebuildHead();
-  };
-  const setCells=(row,n)=>{
-    const before=row.cells.length;
-    while(row.cells.length>n)row.spare.push(row.cells.pop());
-    while(row.cells.length<n)row.cells.push(row.spare.pop()||{id:U.nid++,type:'free',w:0,align:'l',size:'M',bold:false,text:''});
-    if(n!==before)evenRow(row);
-    rebuildHead();
-  };
-  const move=(i,d)=>{const j=i+d;if(j<0||j>=U.rows.length)return;[U.rows[i],U.rows[j]]=[U.rows[j],U.rows[i]];U.over={};rebuildHead();};
-  const start=([src,name])=>h('button',{type:'button',class:'btn small'+(U.src===src?' cur':''),'data-start':src,'aria-pressed':String(U.src===src),onclick:()=>{switchCust(src);rebuildHead();}},name);
-  const reset=h('button',{type:'button',class:'btn small',id:'cu_reset',title:'只把目前選的這一個回到剛開始的樣子'},'這一個重新開始');
-  twoClick(reset,()=>{S.cfg.custom=newCust(U.src);rebuildHead();},'清掉目前這一個的修改？再按一次');
-  return h('div',{class:'hdedit',id:'hdEdit','data-bc':'violet'},
-    h('b',{},'自訂版頭'),
-    h('div',{class:'hint'},'直接在右邊考卷上方的版頭操作：點任一格，旁邊會浮出調整列（內容、對齊、字級、欄寬、增減欄列、框線都在那裡）；版頭上的字直接點進去打。'),
-    h('div',{class:'bar'},...CU_SRC.map(start),reset),
-    h('div',{class:'hint'},'上面三個起點可以來回切換，各自保留你改過的內容；考卷印的是目前選到的那一個。'));
-}
 const EXAM_TYPES=['第一次段考','第二次段考','第三次段考','第一次月考','第二次月考','第三次月考','第一次定期考','第二次定期考','第三次定期考','期初考','期中考','期末考','補考'];
 const GRADES=['一年級','二年級','三年級'];
 const SUBJECTS=['數學','數學科','數學A','數學B','選修數學甲','選修數學乙'];
@@ -1899,6 +1870,11 @@ function hdfBar(){
       hdfG('列',hdfBtn('＋','在這一列下面加一列',()=>custAddRow(ri),false,U.rows.length>=MAX_ROWS),hdfBtn('－','刪掉這一列',()=>custDelRow(ri),false,U.rows.length<2),
         hdfBtn('↑','這一列往上移',()=>custMoveRow(ri,-1),false,ri===0),hdfBtn('↓','這一列往下移',()=>custMoveRow(ri,1),false,ri===U.rows.length-1))));
     const base=[['all','全部有框'],['none','不要框線'],['outer','只留外框'],['hline','只留橫線']];
+    const rs=h('button',{type:'button',class:'hdf-b',title:'只把目前選的這一個回到剛開始的樣子'},'重新開始');
+    rs.addEventListener('mousedown',e=>e.preventDefault());
+    twoClick(rs,()=>{HIST.commit();S.cfg.custom=newCust(U.src);rebuildHead();redrawCustPv();},'清掉這個起點的修改？再按一次');
+    rows.push(h('div',{class:'hdf-r'},
+      hdfG('起點（可來回切換，各自保留）',...CU_SRC.map(([v,n])=>hdfBtn(n.replace('套用',''),'',()=>{HIST.commit();switchCust(v);rebuildHead();redrawCustPv();},U.src===v)),rs)));
     rows.push(h('div',{class:'hdf-r'},
       hdfG('框線',...base.map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{U.base=v;U.over={};}),U.base===v&&!Object.keys(U.over||{}).length))),
       hdfG('線型',hdfSel(LINE_STYLES,U.style,v=>fmt(()=>{U.style=v;}),'框線線型')),
@@ -4991,11 +4967,10 @@ function buildSettings(){
   head.replaceChildren(
     sgroup('版型',
       h('div',{class:'hint',id:'cfg_hdOwn'},'這裡的版頭設定屬於這份考卷，會一起存進考卷檔。'),
-      field('版型',bindInput(C,'hdStyle',{id:'cfg_hdStyle',type:'select',options:HD_STYLES,after:()=>{rerender();rebuildHead();}}),C.hdStyle==='exam2'?'沒有框線的兩列版頭：第一行標題、（共 n 頁），靠右班級、座號、姓名。左上框起的科目與右上頁次在「版面與間距」的頁首頁尾修改。':C.hdStyle==='quiz'?'兩行版頭：第一行標題，第二行靠右的班級、座號、姓名。填空只印底線。':solo?'大標題下面是靠右的班級、座號、姓名，沒有框線。':cust?'列數、欄數、內容與框線都自己決定（在下面的「自訂版頭」）。':'版頭固定三列、有框線。'),
+      field('版型',bindInput(C,'hdStyle',{id:'cfg_hdStyle',type:'select',options:HD_STYLES,after:()=>{rerender();rebuildHead();}}),C.hdStyle==='exam2'?'沒有框線的兩列版頭：第一行標題、（共 n 頁），靠右班級、座號、姓名。左上框起的科目與右上頁次在「版面與間距」的頁首頁尾修改。':C.hdStyle==='quiz'?'兩行版頭：第一行標題，第二行靠右的班級、座號、姓名。填空只印底線。':solo?'大標題下面是靠右的班級、座號、姓名，沒有框線。':cust?'列數、欄數、內容與框線都自己決定（直接點右邊考卷上方的版頭，旁邊會浮出調整列）。':'版頭固定三列、有框線。'),
       h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn small',id:'cfg_hdPick',onclick:()=>openSampleDlg('mine')},'存為我的版型／叫出…'),
         cust?null:h('button',{type:'button',class:'btn small',id:'cfg_toCustom',onclick:tuneAsCustom},'要改欄位或框線 → 用自訂版型調整'))),
-    ...(cust?[hdEditor()]:[]),
-    sgroup('標題文字',...titleFields(C)),
+    cust?null:sgroup('標題文字',...titleFields(C)),
     sgroup('題目卷回收',
       h('div',{class:'grid2'},
         field('是否回收題目卷',h('label',{class:'chk',style:'padding:6px 0'},bindInput(C,'recycle',{id:'cfg_recycle',type:'check'}),'回收')))),
