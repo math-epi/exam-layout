@@ -308,6 +308,23 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .hdedit .hit{position:absolute;z-index:5;padding:0;border:0;background:transparent;cursor:pointer}
 .hdedit .hit:hover,.hdedit .hit:focus-visible{background:rgba(31,95,175,.28)}
 .hdedit .hit.drag{cursor:col-resize;touch-action:none}
+#outMain .paper .hd.cust .hit{position:absolute;z-index:5;padding:0;border:0;background:transparent;cursor:pointer}
+#outMain .paper .hd.cust .hit:hover,#outMain .paper .hd.cust .hit:focus-visible{background:rgba(31,95,175,.28)}
+#outMain .paper .hd.cust .hit.drag{cursor:col-resize;touch-action:none}
+#outMain .paper .hd.cust .hit.drag::after{content:'';position:absolute;left:3px;top:50%;width:6px;height:16px;margin-top:-8px;border-radius:3px;background:#3B6E8F;opacity:.55}
+.hd.cust .cc.hsel{background:rgba(58,88,150,.07);box-shadow:inset 0 0 0 2px rgba(58,88,150,.35)}
+#hdFloat{position:fixed;z-index:40;background:#fff;color:#1A2233;border:1px solid #C9D0DC;border-radius:12px;box-shadow:0 8px 28px rgba(20,30,60,.22);padding:8px 10px;font:13px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;flex-direction:column;gap:6px;max-width:min(560px,calc(100vw - 16px))}
+#hdFloat .hdf-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+#hdFloat .hdf-g{display:flex;align-items:center;gap:3px}
+#hdFloat .hdf-n{font-size:11.5px;color:#586379;margin-right:2px;white-space:nowrap}
+#hdFloat .hdf-b{border:1px solid #C9D0DC;background:#fff;color:inherit;border-radius:6px;padding:2px 8px;min-width:28px;height:26px;font:inherit;font-size:12.5px;cursor:pointer}
+#hdFloat .hdf-b:hover{background:#EDF1F8}
+#hdFloat .hdf-b.on{background:#1E407C;color:#fff;border-color:#1E407C}
+#hdFloat .hdf-b:disabled{opacity:.4;cursor:default}
+#hdFloat select{height:26px;border:1px solid #C9D0DC;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:12.5px;padding:0 4px}
+#hdFloat input[type=range]{width:110px;vertical-align:middle}
+#hdFloat .hdf-v{font-size:11.5px;color:#586379;min-width:2.6em}
+@media print{#hdFloat{display:none!important}}
 .hdedit .hit.drag::after{content:'';position:absolute;left:3px;top:50%;width:6px;height:16px;margin-top:-8px;border-radius:3px;background:#3B6E8F;opacity:.55}
 .hdedit .freebox{flex-basis:100%;display:flex;flex-direction:column;gap:4px}.hdedit .freebox textarea{width:100%}
 .hdedit button[data-start].cur{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
@@ -1065,7 +1082,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 12:20';
+const APP_BUILD='2026-12-10 13:10';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1081,6 +1098,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 const APP_LOG=[
   {v:'2.6',items:[
     '版頭直接在預覽上填寫（點版頭只會輸入文字，不會再跳到版型；要換版型請按右上角「版型」）：三列、兩列、段考、小考、自訂版頭、學測模擬考，都不用再到左邊設定欄打字——直接點預覽上的大標題、命題範圍、備註、班級座號姓名（自訂版頭的純文字欄位、學測封面與頁首的文字也一樣）就能輸入。沒填的地方顯示灰色提示字，不會印出。打字時預覽不會重畫，所以注音選字不會被打斷；離開那一格後才更新排版。Enter 或 Esc 結束輸入，Tab 跳到下一格。',
+    '版頭旁邊會自動浮出調整列：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。點別處就消失。',
     '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
     '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
     '位置不夠用時，按「自由調整…」會轉成自訂版頭，並先照目前選的位置排好，再用格線調整；不滿意可按「復原」。三列版型的位置固定，要調也請用「自由調整」。',
@@ -1541,7 +1559,7 @@ function customHdEl(editable,onToggle){
   const hd=h('div',{class:'hd cust'});
   const rows=U.rows.map((row,ri)=>{
     const sp=rowSpans(row);
-    const el=h('div',{class:'cr'},row.cells.map((c,j)=>h('div',{class:`cc s${c.size}${c.bold?' bd':''}${c.type==='pages'?' pgc':''}`,style:`width:${(sp[j][1]-sp[j][0])*100}%;text-align:${c.align==='c'?'center':c.align==='r'?'right':'left'}`},...cellNodes(c,ri,j))));
+    const el=h('div',{class:'cr'},row.cells.map((c,j)=>h('div',{class:`cc s${c.size}${c.bold?' bd':''}${c.type==='pages'?' pgc':''}`,'data-ri':ri,'data-cj':j,style:`width:${(sp[j][1]-sp[j][0])*100}%;text-align:${c.align==='c'?'center':c.align==='r'?'right':'left'}`},...cellNodes(c,ri,j))));
     hd.append(el);return el;
   });
   const dbl=U.style==='double',w=dbl?(U.width==='thick'?2:1):(LINE_PX[U.width]||2),tw=dbl?w*3:w,col=LINE_HEX[U.color]||'#000';
@@ -1583,7 +1601,7 @@ function dragBoundary(e,btn,r,j,rowEl){
     if(!moved&&Math.abs(ev.clientX-x0)<4)return;
     moved=true;ev.preventDefault();btn.dataset.dragged='1';
     moveBoundary(U.rows[r],j,snapX(U,r,j,start+(ev.clientX-x0)/rect.width));
-    drawHdEdit();
+    drawHdEdit();redrawCustPv(true);
   };
   const up=()=>{
     removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
@@ -1805,6 +1823,142 @@ function titleFill(el,C,quiz){
     const r=document.createRange();r.selectNodeContents(f);r.collapse(false);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
   });
   return el;
+}
+
+// © math.epi
+// 版頭旁邊的浮動工具列：選到欄位或儲存格才出現，點別處消失
+let hdSel=null,hdfEl=null,hdfHd=null;
+const custToggle=g=>{getCust().over[g.key]=!g.on;changed();redrawCustPv();};
+const MAX_ROWS=6;
+function redrawCustPv(noFloat){
+  const old=document.querySelector('#outMain .paper .hd.cust');
+  if(!old||S.cfg.hdStyle!=='custom')return;
+  let nh;HDE=true;try{nh=customHdEl(true,custToggle);}finally{HDE=false;}
+  nh.dataset.ph='1';old.replaceWith(nh);
+  if(!noFloat)hdFloatSync();else{hdfHd=nh;hdfMark();}
+}
+function hdfMark(){
+  document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));
+  if(hdSel&&hdSel.k==='cell'){const c=document.querySelector(`#outMain .paper .hd.cust .cc[data-ri="${hdSel.ri}"][data-cj="${hdSel.cj}"]`);if(c)c.classList.add('hsel');}
+  hdfPlace();
+}
+function hdfPlace(){
+  const el=hdfEl,hd=document.querySelector('#outMain .paper .hd');
+  if(!el||!hd)return;
+  const r=hd.getBoundingClientRect(),m=document.getElementById('outMain').getBoundingClientRect(),w=el.offsetWidth,hh=el.offsetHeight;
+  let top=r.top-hh-8;if(top<m.top+4)top=r.bottom+8;
+  let left=r.left+r.width/2-w/2;left=Math.max(m.left+4,Math.min(left,Math.min(innerWidth,m.right)-w-4));
+  el.style.top=top+'px';el.style.left=left+'px';
+  el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
+}
+function hdfHide(){if(hdfEl){hdfEl.remove();hdfEl=null;}hdSel=null;hdfHd=null;document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));}
+function hdfBtn(label,title,fn,on,dis){
+  const b=h('button',{type:'button',class:'hdf-b'+(on?' on':''),title:title||'','aria-pressed':on?'true':'false'},label);
+  if(dis)b.disabled=true;
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  b.addEventListener('click',()=>{if(!b.disabled)fn();});
+  return b;
+}
+const hdfG=(name,...els)=>h('div',{class:'hdf-g'},name?h('span',{class:'hdf-n'},name):null,...els);
+function hdfSel(list,val,fn,label){
+  const e=h('select',{'aria-label':label},list.map(x=>h('option',{value:x[0]},x[1])));e.value=val;
+  e.addEventListener('change',()=>fn(e.value));return e;
+}
+// 自訂版頭的結構操作（版頭設定欄與預覽共用同一份資料）
+function custAfter(sel){if(sel)hdSel=Object.assign({k:'cell'},sel);rebuildHead();redrawCustPv();}
+function custNewCell(U){return {id:U.nid++,type:'free',w:0,align:'l',size:'M',bold:false,text:''};}
+function custAddCol(ri,cj){const U=getCust(),row=U.rows[ri];if(row.cells.length>=MAX_COLS)return;row.cells.splice(cj+1,0,custNewCell(U));evenRow(row);custAfter({ri,cj:cj+1});}
+function custDelCol(ri,cj){const U=getCust(),row=U.rows[ri];if(row.cells.length<2)return;(row.spare=row.spare||[]).push(row.cells.splice(cj,1)[0]);evenRow(row);custAfter({ri,cj:Math.min(cj,row.cells.length-1)});}
+function custAddRow(ri){const U=getCust();if(U.rows.length>=MAX_ROWS)return;const c=custNewCell(U);c.w=100;U.rows.splice(ri+1,0,{id:U.nid++,cells:[c],spare:[]});U.over={};custAfter({ri:ri+1,cj:0});}
+function custDelRow(ri){const U=getCust();if(U.rows.length<2)return;U.spare.push(U.rows.splice(ri,1)[0]);U.over={};custAfter({ri:Math.min(ri,U.rows.length-1),cj:0});}
+function custMoveRow(ri,d){const U=getCust(),j=ri+d;if(j<0||j>=U.rows.length)return;[U.rows[ri],U.rows[j]]=[U.rows[j],U.rows[ri]];U.over={};custAfter({ri:j,cj:hdSel?hdSel.cj:0});}
+const ID_POS_SHORT={r2:'靠右',c2:'置中',l2:'靠左',same:'同一列',none:'不印'};
+function hdfBar(){
+  const C=S.cfg,rows=[];
+  if(hdSel.k==='cell'){
+    const U=getCust(),ri=Math.min(hdSel.ri,U.rows.length-1),row=U.rows[ri],cj=Math.min(hdSel.cj,row.cells.length-1),c=row.cells[cj];
+    hdSel.ri=ri;hdSel.cj=cj;
+    const fmt=(fn)=>{fn();rebuildHead();redrawCustPv();};
+    const sp=rowSpans(row)[cj],wv=Math.round((sp[1]-sp[0])*100);
+    const slider=h('input',{type:'range',min:8,max:92,step:1,value:Math.min(92,Math.max(8,wv)),'aria-label':'欄寬'});
+    const wl=h('span',{class:'hdf-v'},wv+'%');
+    slider.disabled=row.cells.length<2;
+    slider.addEventListener('input',()=>{
+      const v=+slider.value/100,s2=rowSpans(row)[cj];
+      if(cj<row.cells.length-1)moveBoundary(row,cj+1,s2[0]+v);else if(cj>0)moveBoundary(row,cj,s2[1]-v);
+      wl.textContent=slider.value+'%';save();redrawCustPv(true);
+    });
+    slider.addEventListener('change',()=>{rebuildHead();redrawCustPv();});
+    rows.push(h('div',{class:'hdf-r'},
+      hdfG('內容',hdfSel(HD_TYPES,c.type,v=>fmt(()=>{c.type=v;}),'這一格的內容')),
+      hdfG('對齊',...[['l','靠左'],['c','置中'],['r','靠右']].map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{c.align=v;}),c.align===v))),
+      hdfG('字級',...[['L','大'],['M','中'],['S','小']].map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{c.size=v;}),c.size===v))),
+      hdfBtn('粗體','',()=>fmt(()=>{c.bold=!c.bold;}),c.bold)));
+    rows.push(h('div',{class:'hdf-r'},
+      hdfG('欄寬',slider,wl),
+      hdfG('欄',hdfBtn('＋','在這格右邊加一欄',()=>custAddCol(ri,cj),false,row.cells.length>=MAX_COLS),hdfBtn('－','刪掉這一欄',()=>custDelCol(ri,cj),false,row.cells.length<2),
+        hdfBtn('均分','這一列的欄寬平均分配',()=>fmt(()=>evenRow(row)),false,row.cells.length<2)),
+      hdfG('列',hdfBtn('＋','在這一列下面加一列',()=>custAddRow(ri),false,U.rows.length>=MAX_ROWS),hdfBtn('－','刪掉這一列',()=>custDelRow(ri),false,U.rows.length<2),
+        hdfBtn('↑','這一列往上移',()=>custMoveRow(ri,-1),false,ri===0),hdfBtn('↓','這一列往下移',()=>custMoveRow(ri,1),false,ri===U.rows.length-1))));
+    const base=[['all','全部有框'],['none','不要框線'],['outer','只留外框'],['hline','只留橫線']];
+    rows.push(h('div',{class:'hdf-r'},
+      hdfG('框線',...base.map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{U.base=v;U.over={};}),U.base===v&&!Object.keys(U.over||{}).length))),
+      hdfG('線型',hdfSel(LINE_STYLES,U.style,v=>fmt(()=>{U.style=v;}),'框線線型')),
+      hdfG('粗細',hdfSel(LINE_WIDTHS,U.width,v=>fmt(()=>{U.width=v;}),'框線粗細')),
+      hdfG('顏色',hdfSel(LINE_COLORS,U.color,v=>fmt(()=>{U.color=v;}),'框線顏色'))));
+    if(c.type==='title')rows.push(h('div',{class:'hdf-r'},hdfBtn('帶入範例大標題','把依今天日期產生的範例變成真正的文字',()=>{C.titleText=titleExample(C);C.titleMode='free';rebuildHead();redrawCustPv();})));
+    rows.push(h('div',{class:'hdf-r'},h('span',{class:'hdf-n'},'點框線可開關；左右拖拉欄與欄之間的界線可調欄寬。')));
+  }else{
+    const key=hdSel.key;
+    if(key==='title')rows.push(h('div',{class:'hdf-r'},hdfG('標題',hdfBtn('帶入範例','把依今天日期產生的範例變成真正的文字',()=>{
+      const t=titleExample(C),f=document.querySelector('#outMain .paper .hde[data-hde-key="title"]');
+      C.titleText=t;C.titleMode='free';if(f)f.textContent=t;hdeStale=true;changed();}))));
+    if((key==='title'||key==='id')&&ID_STYLES.includes(C.hdStyle)){
+      rows.push(h('div',{class:'hdf-r'},hdfG('班級座號姓名位置',...idPosList(C).map(([v])=>hdfBtn(ID_POS_SHORT[v]||v,'',()=>{
+        const a=document.activeElement;if(a&&a.blur)a.blur();C.idPos=v;rebuildHead();},idPosOf(C)===v)))));
+    }
+    if((key==='title'||key==='id')&&C.hdStyle!=='quiz'&&(ID_STYLES.includes(C.hdStyle)||C.hdStyle==='three'))
+      rows.push(h('div',{class:'hdf-r'},hdfBtn('自由調整版頭…','轉成自訂版頭，用格線自己排（可按「復原」）',()=>{const a=document.activeElement;if(a&&a.blur)a.blur();hdfHide();tuneAsCustom();})));
+  }
+  return rows;
+}
+function hdFloatSync(){
+  const hd=document.querySelector('#outMain .paper .hd');
+  if(!hdSel||!hd||outTab!=='preview'){if(!hd||outTab!=='preview')hdfHide();return;}
+  if(hdfEl&&hdfHd===hd){hdfMark();return;}
+  const rows=hdfBar();
+  if(!rows.length){if(hdfEl){hdfEl.remove();hdfEl=null;}hdfHd=hd;return;}
+  if(!hdfEl){hdfEl=h('div',{id:'hdFloat',role:'toolbar','aria-label':'版頭調整'});document.body.append(hdfEl);}
+  hdfEl.replaceChildren(...rows);hdfHd=hd;
+  hdfMark();
+}
+function hdfPick(sel){
+  hdSel=sel;hdfHd=null;hdFloatSync();
+}
+function initHdFloat(){
+  if(initHdFloat.done)return;initHdFloat.done=true;
+  const main=document.getElementById('outMain');
+  main.addEventListener('focusin',e=>{
+    if(outTab!=='preview')return;
+    const f=e.target.closest&&e.target.closest('.hde');if(!f||!f.closest('.paper .hd'))return;
+    const cc=f.closest('.cc');
+    if(cc&&cc.dataset.ri!=null)hdfPick({k:'cell',ri:+cc.dataset.ri,cj:+cc.dataset.cj});
+    else if(f.dataset.hdeKey==='title'||f.dataset.hdeKey==='id')hdfPick({k:'fixed',key:f.dataset.hdeKey});
+    else hdfHide();
+  });
+  main.addEventListener('click',e=>{
+    if(outTab!=='preview')return;
+    const cc=e.target.closest&&e.target.closest('.hd.cust .cc');
+    if(cc&&!e.target.closest('.hit')&&cc.dataset.ri!=null&&(!hdSel||hdSel.k!=='cell'||hdSel.ri!==+cc.dataset.ri||hdSel.cj!==+cc.dataset.cj))hdfPick({k:'cell',ri:+cc.dataset.ri,cj:+cc.dataset.cj});
+  });
+  document.addEventListener('pointerdown',e=>{
+    if(!hdfEl&&!hdSel)return;
+    if(e.target.closest&&(e.target.closest('#hdFloat')||e.target.closest('#outMain .paper .hd')))return;
+    hdfHide();
+  },true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hdfEl&&!e.defaultPrevented)hdfHide();});
+  main.addEventListener('scroll',()=>hdfPlace(),{passive:true});
+  addEventListener('resize',()=>hdfPlace());
 }
 
 // © math.epi
@@ -3321,7 +3475,7 @@ function buildPreview(){
     h('div',{class:'c',style:'flex:1'}));
   if(HDE)r3.lastChild.replaceChildren('備註：',hdeNote(C));else r3.lastChild.innerHTML='備註：'+plainField(C.note);
   if(solo){hd.classList.add('solo');const te=h('div',{class:'c t'});titleFill(te,C);hd.replaceChildren(...idCompose(C,te,idEl(C,'p')).filter(Boolean));}else hd.append(r2,r3);
-  const hdUse=gs?(getGs().cover?gsCoverEl():gsHeadEl(1,1)):C.hdStyle==='custom'?customHdEl(false):quiz?quizHeadEl():ex2?ex2HeadEl():hd;
+  const hdUse=gs?(getGs().cover?gsCoverEl():gsHeadEl(1,1)):C.hdStyle==='custom'?customHdEl(HDE,HDE?custToggle:undefined):quiz?quizHeadEl():ex2?ex2HeadEl():hd;
   hdUse.dataset.ph='1';root.append(hdUse);
   if(gs){root.classList.add('gsat');if(getGs().cover)root.append(h('div',{class:'pv-pb'},'換頁'),gsHeadEl(1,1));}
   applyFrame(root,{'--frt':'.35em','--frs':'1.4em','--frb':'.6em'});
@@ -5973,6 +6127,7 @@ function updateTag(){
 let pvHold=false;
 
 function markPv(){
+  try{if(hdSel)hdFloatSync();}catch(e){}
   const main=$('#outMain');if(!main||outTab!=='preview'||pvHold)return;
   let qid=null;
   if(S.sections.length){const w=whereNow();if(w)qid=w.qid;}
@@ -6097,6 +6252,7 @@ function initCfgWin(){
 }
 
 function initPvClick(){
+  initHdFloat();
   let navT=0;const main=$('#outMain');
   const noSel=()=>{const sel=window.getSelection&&window.getSelection();return !(sel&&String(sel).trim());};
   main.addEventListener('dblclick',()=>clearTimeout(navT));
