@@ -268,6 +268,7 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .hde.hde-legacy{cursor:pointer}
 .pvn-in.hde:empty{display:inline-block;min-width:12em}
 .pv-notice.pv-empty{height:0;margin:0;padding:0;position:relative;overflow:visible;clear:both}
+.pv-sec.hsel{outline:2px solid rgba(31,95,175,.35);outline-offset:2px;border-radius:4px}
 .pvn-add{position:absolute;left:50%;top:-.7em;transform:translateX(-50%);width:62%;height:1.4em;padding:0;border:1px dashed transparent;border-radius:6px;background:transparent;color:transparent;font:inherit;font-size:.78em;cursor:pointer;z-index:4;transition:opacity .15s,background .15s,color .15s,border-color .15s}
 .pvn-add:hover,.pvn-add:focus-visible{background:rgba(31,95,175,.10);border-color:rgba(31,95,175,.55);color:#1F5FAF}
 @media(hover:none){.pvn-add{border-color:rgba(31,95,175,.35);color:#1F5FAF}}
@@ -329,6 +330,8 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 #hdFloat .hdf-b:disabled{opacity:.4;cursor:default}
 #hdFloat select{height:26px;border:1px solid #C9D0DC;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:12.5px;padding:0 4px}
 #hdFloat input[type=range]{width:110px;vertical-align:middle}
+#hdFloat input[type=text],#hdFloat textarea{border:1px solid #C9D0DC;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:12.5px;padding:3px 6px;box-sizing:border-box}
+#hdFloat textarea{resize:vertical;line-height:1.4}
 #hdFloat .hdf-v{font-size:11.5px;color:#586379;min-width:2.6em}
 @media print{#hdFloat,#hdBub,.hdx{display:none!important}}
 #hdFloat{animation:hdfin .16s ease-out}
@@ -1099,7 +1102,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 20:35';
+const APP_BUILD='2026-12-10 21:10';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1117,6 +1120,7 @@ const APP_LOG=[
     '版頭直接在預覽上填寫（點版頭只會輸入文字，不會再跳到版型；要換版型請按右上角「版型」）：三列、兩列、段考、小考、自訂版頭、學測模擬考，都不用再到左邊設定欄打字——直接點預覽上的大標題、命題範圍、備註、班級座號姓名（自訂版頭的純文字欄位、學測封面與頁首的文字也一樣）就能輸入。沒填的地方顯示灰色提示字，不會印出。打字時預覽不會重畫，所以注音選字不會被打斷；離開那一格後才更新排版。Enter 或 Esc 結束輸入，Tab 跳到下一格。',
     '版頭旁邊會自動浮出調整列（滑過欄與欄的界線、列的左下角會浮出「＋」直接加欄加列；拖拉界線時顯示左右欄寬的百分比，靠近 1/2、1/3、1/4… 會自動對齊）：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。選自訂版型後，設定欄只留三個起點的切換，其餘都在預覽版頭旁邊調整。上一步／下一步只改版頭時會更快。浮動列最右邊有「↶ 上一步」「↷ 下一步」，改壞了馬上可以退回。點別處就消失。',
     '試卷提醒、卷尾提醒也直接在預覽上編輯：滑到版頭和第一大題之間（或最後一題下面）會浮出「＋ 試卷提醒」，點進去直接打字，Enter 換行；旁邊浮出調整列（靠左／置中／靠右、字級、粗體、底線、外框、增減與移動段落、插入劃卡提醒範例；卷尾提醒另有印出時的上下位置）。選取幾個字後，浮動列的「選取文字」可以加粗體、底線、雙底線、波浪線、著重點、外框（也可按 Ctrl/⌘＋B、U）。點預覽上的提醒不會再跳到設定視窗，「版頭與提醒」視窗裡原本的提醒編輯區已改成說明。',
+    '點預覽上的大題標題（例如「一. 單選題（每題 6 分…）」），旁邊浮出調整列：直接改題型名稱、每題配分、大題說明（可選取文字加粗體、底線）、說明印在標題括號內或下方方框；多選題另有「答錯給分」。改的就是「作答與配分」裡同一份資料，不用再開設定視窗。',
     '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
     '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
     '位置不夠用時，按「自由調整…」會轉成自訂版頭，並先照目前選的位置排好，再用格線調整；不滿意可按「復原」。三列版型的位置固定，要調也請用「自由調整」。',
@@ -1802,7 +1806,7 @@ function titleFill(el,C,quiz){
 
 // © math.epi
 // 版頭旁邊的浮動工具列：選到欄位或儲存格才出現，點別處消失
-let hdSel=null,hdfEl=null,hdfHd=null;
+let hdSel=null,hdfEl=null,hdfHd=null,hdfBuiltKey=null;
 const custToggle=g=>{getCust().over[g.key]=!g.on;changed();redrawCustPv();};
 const MAX_ROWS=6;
 function redrawCustPv(noFloat){
@@ -1813,11 +1817,13 @@ function redrawCustPv(noFloat){
   if(!noFloat)hdFloatSync();else{hdfHd=nh;hdfMark();}
 }
 function hdfMark(){
+  document.querySelectorAll('#outMain .paper .pv-sec.hsel').forEach(e=>{if(!hdSel||hdSel.k!=='sec'||e.dataset.ps!==String(hdSel.id))e.classList.remove('hsel');});
+  if(hdSel&&hdSel.k==='sec'){const e=document.querySelector(`#outMain .paper .pv-sec[data-ps="${hdSel.id}"]`);if(e)e.classList.add('hsel');}
   document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));
   if(hdSel&&hdSel.k==='cell'){const c=document.querySelector(`#outMain .paper .hd.cust .cc[data-ri="${hdSel.ri}"][data-cj="${hdSel.cj}"]`);if(c)c.classList.add('hsel');}
   hdfPlace();
 }
-const hdfAnchor=()=>hdSel&&hdSel.k==='note'?document.querySelector(`#outMain .paper .pv-notice[data-pn="${hdSel.list}"]`):document.querySelector('#outMain .paper .hd');
+const hdfAnchor=()=>hdSel&&hdSel.k==='sec'?document.querySelector(`#outMain .paper .pv-sec[data-ps="${hdSel.id}"]:not(.gs)`):hdSel&&hdSel.k==='note'?document.querySelector(`#outMain .paper .pv-notice[data-pn="${hdSel.list}"]`):document.querySelector('#outMain .paper .hd');
 function hdfPlace(){
   let hd=hdfAnchor();const el=hdfEl;
   if(hd&&hdSel&&hdSel.k==='note'){const f=hd.querySelector(`.hde[data-hde-key="note:${hdSel.list}:${hdSel.i}"]`);if(f)hd=f.closest('.pvn')||f;}
@@ -1828,7 +1834,7 @@ function hdfPlace(){
   el.style.top=top+'px';el.style.left=left+'px';
   el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
 }
-function hdfHide(){if(hdfEl){hdfEl.remove();hdfEl=null;}hdSel=null;hdfHd=null;document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));}
+function hdfHide(){if(hdfEl){hdfEl.remove();hdfEl=null;}hdSel=null;hdfHd=null;hdfBuiltKey=null;document.querySelectorAll('#outMain .paper .pv-sec.hsel').forEach(e=>e.classList.remove('hsel'));document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));}
 function hdfBtn(label,title,fn,on,dis){
   const b=h('button',{type:'button',class:'hdf-b'+(on?' on':''),title:title||'','aria-pressed':on?'true':'false'},label);
   if(dis)b.disabled=true;
@@ -1891,6 +1897,36 @@ function hdfBar(){
       hdfG('顏色',hdfSel(LINE_COLORS,U.color,v=>fmt(()=>{U.color=v;}),'框線顏色'))));
     if(c.type==='title')rows.push(h('div',{class:'hdf-r'},hdfBtn('帶入範例大標題','把依今天日期產生的範例變成真正的文字',()=>{HIST.commit();C.titleText=titleExample(C);C.titleMode='free';rebuildHead();redrawCustPv();})));
     rows.push(h('div',{class:'hdf-r'},h('span',{class:'hdf-n'},'點框線可開關；左右拖拉欄與欄之間的界線可調欄寬。')));
+  }else if(hdSel.k==='sec'){
+    const s=S.sections.find(x=>x.id===hdSel.id);
+    if(!s||isGsat())return rows;
+    const field=(val,set,o)=>{
+      const i=h('input',{type:'text',value:val==null?'':val,placeholder:o.ph||'','aria-label':o.label,style:`width:${o.w||'8em'}`});
+      if(o.ascii)i.dataset.ascii='math';
+      i.addEventListener('input',()=>{set(i.value);changed();if(o.live)o.live();});
+      i.addEventListener('change',()=>{try{renderTypePicker();}catch(e){}});
+      i.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();i.blur();}});
+      return i;
+    };
+    const redo=fn=>{HIST.commit();fn();changed();try{renderTypePicker();}catch(e){}hdfBuiltKey=null;hdfHd=null;hdFloatSync();};
+    rows.push(h('div',{class:'hdf-r'},
+      hdfG('題型名稱',field(s.name,v=>{s.name=v;},{label:'題型名稱',w:'9em'})),
+      hdfG(`每${ptsUnit(s)}配分`,field(s.pts,v=>{s.pts=v;},{label:'每題配分',ph:'各題不同可留空',w:'7em',ascii:true}),h('span',{class:'hdf-v'},'分'))));
+    const ta=h('textarea',{rows:1,'aria-label':'大題說明',placeholder:s.type==='multi'?'留空＝依下方「答錯給分」自動產生':'例如：答案若為分數，請化為最簡分數',style:'width:30em'});
+    ta.value=s.desc||'';ta.dataset.fmt='1';
+    ta.addEventListener('input',()=>{s.desc=ta.value;changed();});
+    ta.addEventListener('change',()=>{try{renderTypePicker();}catch(e){}});
+    ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!descBoxed(s))e.preventDefault();});
+    const fb=fmtButtons(ta).slice(1,4);
+    rows.push(h('div',{class:'hdf-r'},hdfG('大題說明',ta)));
+    rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',...fb),
+      hdfG('說明印在',hdfBtn('標題括號內','說明接在標題的括號裡',()=>redo(()=>{delete s.descPos;}),!descBoxed(s)),hdfBtn('標題下方方框','說明放在標題下面的方框，可分段',()=>redo(()=>{s.descPos='box';}),descBoxed(s)))));
+    if(s.type==='multi'){
+      const au=C.multiN===5?partialAuto(s):null;
+      const pi=(k,ph)=>field(C[k],v=>{C[k]=v;},{label:'答錯給分',ph:ph,w:'3.2em',ascii:true,live:()=>{}});
+      rows.push(h('div',{class:'hdf-r'},hdfG('答錯給分','只錯一個選項',pi('multiP1',au?fmt(au.p1):''),'分，錯兩個',pi('multiP2',au?fmt(au.p2):''),'分，錯三個以上',pi('multiP3','0'),'分'),
+        h('span',{class:'hdf-n'},'留空＝依大考規則自動算')));
+    }
   }else if(hdSel.k==='note'){
     const k=hdSel.list,L=C[k]||[];
     if(!L.length)return rows;
@@ -1935,11 +1971,11 @@ function hdfBar(){
 function hdFloatSync(){
   const hd=hdfAnchor();
   if(!hdSel||!hd||outTab!=='preview'){if(!hd||outTab!=='preview')hdfHide();return;}
-  if(hdfEl&&hdfHd===hd){hdfMark();return;}
+  if(hdfEl&&(hdfHd===hd||(hdSel.k==='sec'&&hdfBuiltKey==='sec'+hdSel.id))){hdfHd=hd;hdfMark();return;}
   const rows=hdfBar();
   if(!rows.length){if(hdfEl){hdfEl.remove();hdfEl=null;}hdfHd=hd;return;}
   if(!hdfEl){hdfEl=h('div',{id:'hdFloat',role:'toolbar','aria-label':'版頭調整'});document.body.append(hdfEl);}
-  hdfEl.replaceChildren(...rows);hdfHd=hd;
+  hdfEl.replaceChildren(...rows);hdfHd=hd;hdfBuiltKey=hdSel.k==='sec'?'sec'+hdSel.id:null;
   hdfMark();
 }
 function hdfPick(sel){
@@ -1960,12 +1996,14 @@ function initHdFloat(){
   });
   main.addEventListener('click',e=>{
     if(outTab!=='preview')return;
+    const ps=e.target.closest&&e.target.closest('.pv-sec[data-ps]');
+    if(ps&&!ps.classList.contains('gs')&&!e.target.closest('.hde')){if(!hdSel||hdSel.k!=='sec'||hdSel.id!==+ps.dataset.ps)hdfPick({k:'sec',id:+ps.dataset.ps});return;}
     const cc=e.target.closest&&e.target.closest('.hd.cust .cc');
     if(cc&&!e.target.closest('.hit')&&cc.dataset.ri!=null&&(!hdSel||hdSel.k!=='cell'||hdSel.ri!==+cc.dataset.ri||hdSel.cj!==+cc.dataset.cj))hdfPick({k:'cell',ri:+cc.dataset.ri,cj:+cc.dataset.cj});
   });
   document.addEventListener('pointerdown',e=>{
     if(!hdfEl&&!hdSel)return;
-    if(e.target.closest&&(e.target.closest('#hdFloat')||e.target.closest('#outMain .paper .hd')||e.target.closest('#outMain .paper .pv-notice')))return;
+    if(e.target.closest&&(e.target.closest('#hdFloat')||e.target.closest('#outMain .paper .hd')||e.target.closest('#outMain .paper .pv-notice')||e.target.closest('#outMain .paper .pv-sec')))return;
     hdfHide();
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hdfEl&&!e.defaultPrevented)hdfHide();});
@@ -14702,7 +14740,7 @@ var HIST=(function(){
       if(win)closeCfg();
       if(MathEditor.isOpen())MathEditor.close();
       closeOcr();document.querySelectorAll('.toast').forEach(n=>n.remove());
-      S=parse(t);
+      S=parse(t);hdfBuiltKey=null;
       S.sections.forEach(s=>{if(fold.has('s'+s.id))s.collapsed=fold.get('s'+s.id);s.qs.forEach(q=>{if(fold.has(q.id))q.collapsed=fold.get(q.id);});});
       pvVerFor=S;pvVer=pv;lastFocusQ=null;settingsBuilt=false;
       if(headerOnly(prevS,S)){buildSettingsIfNeeded();renderOut();save();if(window.syncBulkBtns)syncBulkBtns();}else rerender();
