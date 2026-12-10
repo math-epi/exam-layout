@@ -1093,7 +1093,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 19:10';
+const APP_BUILD='2026-12-10 19:30';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -4767,6 +4767,16 @@ function hdBar(width){
     h('button',{type:'button',class:'btn small primary',id:'pvHdBtn',onclick:openHdDlg},'版型'));
 }
 
+// 選了自訂版型：關掉設定視窗，直接在預覽的版頭開始（第一格浮出調整列）
+function focusCustomHead(){
+  try{closeCfg();}catch(e){}
+  setTimeout(()=>{
+    const hd=document.querySelector('#outMain .paper .hd.cust');
+    if(!hd)return;
+    try{hd.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}
+    setTimeout(()=>hdfPick({k:'cell',ri:0,cj:0}),250);
+  },250);
+}
 function pickHd(k){
   if(S.cfg.hdStyle!==k)swapHead(()=>{
 
@@ -4776,7 +4786,7 @@ function pickHd(k){
     if(k==='custom'&&!S.cfg.custom){S.cfg.custom=newCust('own');S.cfg.custom.rows.forEach(evenRow);}
   },k==='exam2'?'已套用段考版型：紙張 B4、不讀卡、選項用 (A)(B)、附答案卷。題目沒有變動。':`已套用「${HD_STYLES.find(x=>x[0]===k)[1]}」版頭，題目沒有變動。`);
   else flashMsg('目前已經是這個版型。');
-  if(k==='custom'){openCfg('head');setTimeout(()=>{const e=document.querySelector('.hdedit');if(e)e.scrollIntoView({block:'start'});},60);}
+  if(k==='custom')focusCustomHead();
 }
 
 function hdMini(cls,rows){return h('div',{class:'mini'+cls},rows.map(r=>h('div',{},r.map(t=>h('span',{},t)))));}
@@ -4967,10 +4977,10 @@ function buildSettings(){
   head.replaceChildren(
     sgroup('版型',
       h('div',{class:'hint',id:'cfg_hdOwn'},'這裡的版頭設定屬於這份考卷，會一起存進考卷檔。'),
-      field('版型',bindInput(C,'hdStyle',{id:'cfg_hdStyle',type:'select',options:HD_STYLES,after:()=>{rerender();rebuildHead();}}),C.hdStyle==='exam2'?'沒有框線的兩列版頭：第一行標題、（共 n 頁），靠右班級、座號、姓名。左上框起的科目與右上頁次在「版面與間距」的頁首頁尾修改。':C.hdStyle==='quiz'?'兩行版頭：第一行標題，第二行靠右的班級、座號、姓名。填空只印底線。':solo?'大標題下面是靠右的班級、座號、姓名，沒有框線。':cust?'列數、欄數、內容與框線都自己決定（直接點右邊考卷上方的版頭，旁邊會浮出調整列）。':'版頭固定三列、有框線。'),
+      field('版型',bindInput(C,'hdStyle',{id:'cfg_hdStyle',type:'select',options:HD_STYLES,after:()=>{rerender();rebuildHead();if(C.hdStyle==='custom')focusCustomHead();}}),C.hdStyle==='exam2'?'沒有框線的兩列版頭：第一行標題、（共 n 頁），靠右班級、座號、姓名。左上框起的科目與右上頁次在「版面與間距」的頁首頁尾修改。':C.hdStyle==='quiz'?'兩行版頭：第一行標題，第二行靠右的班級、座號、姓名。填空只印底線。':solo?'大標題下面是靠右的班級、座號、姓名，沒有框線。':cust?'列數、欄數、內容與框線都自己決定（直接點右邊考卷上方的版頭，旁邊會浮出調整列）。':'版頭固定三列、有框線。'),
       h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn small',id:'cfg_hdPick',onclick:()=>openSampleDlg('mine')},'存為我的版型／叫出…'),
         cust?null:h('button',{type:'button',class:'btn small',id:'cfg_toCustom',onclick:tuneAsCustom},'要改欄位或框線 → 用自訂版型調整'))),
-    cust?null:sgroup('標題文字',...titleFields(C)),
+    ...(cust?[]:[sgroup('標題文字',...titleFields(C))]),
     sgroup('題目卷回收',
       h('div',{class:'grid2'},
         field('是否回收題目卷',h('label',{class:'chk',style:'padding:6px 0'},bindInput(C,'recycle',{id:'cfg_recycle',type:'check'}),'回收')))),
