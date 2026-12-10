@@ -1093,7 +1093,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 16:45';
+const APP_BUILD='2026-12-10 18:55';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1109,7 +1109,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 const APP_LOG=[
   {v:'2.6',items:[
     '版頭直接在預覽上填寫（點版頭只會輸入文字，不會再跳到版型；要換版型請按右上角「版型」）：三列、兩列、段考、小考、自訂版頭、學測模擬考，都不用再到左邊設定欄打字——直接點預覽上的大標題、命題範圍、備註、班級座號姓名（自訂版頭的純文字欄位、學測封面與頁首的文字也一樣）就能輸入。沒填的地方顯示灰色提示字，不會印出。打字時預覽不會重畫，所以注音選字不會被打斷；離開那一格後才更新排版。Enter 或 Esc 結束輸入，Tab 跳到下一格。',
-    '版頭旁邊會自動浮出調整列（滑過欄與欄的界線、列的左下角會浮出「＋」直接加欄加列；拖拉界線時顯示左右欄寬的百分比，靠近 1/2、1/3、1/4… 會自動對齊）：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。浮動列最右邊有「↶ 上一步」「↷ 下一步」，改壞了馬上可以退回。點別處就消失。',
+    '版頭旁邊會自動浮出調整列（滑過欄與欄的界線、列的左下角會浮出「＋」直接加欄加列；拖拉界線時顯示左右欄寬的百分比，靠近 1/2、1/3、1/4… 會自動對齊）：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。選自訂版型後，設定欄只留三個起點的切換，其餘都在預覽版頭旁邊調整。上一步／下一步只改版頭時會更快。浮動列最右邊有「↶ 上一步」「↷ 下一步」，改壞了馬上可以退回。點別處就消失。',
     '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
     '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
     '位置不夠用時，按「自由調整…」會轉成自訂版頭，並先照目前選的位置排好，再用格線調整；不滿意可按「復原」。三列版型的位置固定，要調也請用「自由調整」。',
@@ -1707,44 +1707,9 @@ function hdEditor(){
   twoClick(reset,()=>{S.cfg.custom=newCust(U.src);rebuildHead();},'清掉目前這一個的修改？再按一次');
   return h('div',{class:'hdedit',id:'hdEdit','data-bc':'violet'},
     h('b',{},'自訂版頭'),
+    h('div',{class:'hint'},'直接在右邊考卷上方的版頭操作：點任一格，旁邊會浮出調整列（內容、對齊、字級、欄寬、增減欄列、框線都在那裡）；版頭上的字直接點進去打。'),
     h('div',{class:'bar'},...CU_SRC.map(start),reset),
-    h('div',{class:'hint'},'三個可以來回切換，各自保留你改過的內容；考卷印的是目前選到的那一個。'),
-    h('div',{class:'hint'},'點線段可單獨加上或取消（灰色點線代表沒有線，印出來是空白）；按住欄與欄之間的界線左右拖拉可調整欄寬；版頭上的字照打的印；讀卡方式在「作答方式」選。'),
-    h('div',{class:'stage',id:'hdStage'}),
-    h('div',{class:'bar'},h('span',{},'框線：'),quick('all','全部有框'),quick('none','不要框線'),quick('outer','只留外框'),quick('hline','只留橫線')),
-    h('div',{class:'bar'},
-      lab('線型',sel(LINE_STYLES,U.style,v=>{U.style=v;changed();},'cu_style','框線線型')),
-      lab('粗細',sel(LINE_WIDTHS,U.width,v=>{U.width=v;changed();},'cu_width','框線粗細')),
-      lab('顏色',sel(LINE_COLORS,U.color,v=>{U.color=v;changed();},'cu_color','框線顏色')),
-      lab('列數',sel(counts(5),String(U.rows.length),v=>setRows(+v),'cu_rows','版頭列數'))),
-    ...U.rows.map((row,i)=>h('div',{class:'row'},
-      h('div',{class:'bar'},h('b',{},`第 ${i+1} 列`),
-        lab('欄數',sel(counts(MAX_COLS),String(row.cells.length),v=>setCells(row,+v),`cu_n${i}`,`第 ${i+1} 列欄數`)),
-        h('button',{type:'button',class:'btn small',id:`cu_add${i}`,disabled:row.cells.length>=MAX_COLS,title:`在這一列右邊加一欄，加完先均分（最多 ${MAX_COLS} 欄）`,onclick:()=>{setCells(row,row.cells.length+1);$(`#cu_add${i}`)?.focus();}},'＋增加欄'),
-        row.cells.length>1?h('button',{type:'button',class:'btn small',id:`cu_even${i}`,onclick:()=>{evenRow(row);rebuildHead();}},'均分此列'):null,
-        h('button',{type:'button',class:'btn small','aria-label':'這一列往上移',onclick:()=>move(i,-1)},'↑'),
-        h('button',{type:'button',class:'btn small','aria-label':'這一列往下移',onclick:()=>move(i,1)},'↓')),
-      ...row.cells.map((c,j)=>{
-        const id=`cu_${i}_${j}`,pre=`第 ${i+1} 列第 ${j+1} 欄`;
-        const wid=h('input',{type:'number',id:id+'_w',min:1,max:100,step:'any',value:Math.round(c.w*10)/10,'aria-label':pre+'寬度'});
-        wid.addEventListener('input',()=>{if(num(wid.value)>0){c.w=num(wid.value);changed();}});
-        const bold=h('input',{type:'checkbox',id:id+'_b'});bold.checked=!!c.bold;bold.addEventListener('change',()=>{c.bold=bold.checked;changed();});
-        let txt=null;
-        if(c.type==='free'){
-          const ta=h('textarea',{id:id+'_x',rows:2,placeholder:'這一欄要印的文字，例如：命題教師：　　審題教師：','aria-label':pre+'文字'});ta.value=c.text||'';ta.dataset.box='1';ta.dataset.fmt='1';ta.addEventListener('input',()=>{c.text=ta.value;changed();});
-          const ins=(label,str,fid,tip)=>h('button',{type:'button',class:'btn small',id:fid,title:tip,onclick:()=>{
-            const p=ta.selectionStart??ta.value.length,q=ta.selectionEnd??p;
-            ta.value=ta.value.slice(0,p)+str+ta.value.slice(q);c.text=ta.value;changed();ta.focus();ta.setSelectionRange(p+str.length,p+str.length);}},label);
-          txt=h('div',{class:'freebox'},ta,h('div',{class:'bar'},ins('插入【讀卡方式】',CARD_TOKEN,id+'_ins','印出「數學卡、一般卡、不讀卡」三個方框；'+CARD_TIP),ins('插入 □',' □',id+'_box0','空白方框'),ins('插入 ■',' ■',id+'_box1','塗黑方框')),h('div',{class:'fmtbar tools'},...fmtButtons(ta)));
-        }
-        return h('div',{class:'cell'},h('span',{class:'hint'},`第 ${j+1} 欄`),
-          sel(HD_TYPES,c.type,v=>{c.type=v;rebuildHead();},id+'_t',pre+'內容'),
-          sel([['l','靠左'],['c','置中'],['r','靠右']],c.align,v=>{c.align=v;changed();},id+'_a',pre+'對齊'),
-          sel([['L','大字'],['M','中字'],['S','小字']],c.size,v=>{c.size=v;changed();},id+'_s',pre+'字級'),
-          lab('粗體',bold),
-          row.cells.length>1?lab('寬度比例',wid):null,
-          txt,null);
-      }))));
+    h('div',{class:'hint'},'上面三個起點可以來回切換，各自保留你改過的內容；考卷印的是目前選到的那一個。'));
 }
 const EXAM_TYPES=['第一次段考','第二次段考','第三次段考','第一次月考','第二次月考','第三次月考','第一次定期考','第二次定期考','第三次定期考','期初考','期中考','期末考','補考'];
 const GRADES=['一年級','二年級','三年級'];
@@ -1925,7 +1890,8 @@ function hdfBar(){
       hdfG('內容',hdfSel(HD_TYPES,c.type,v=>fmt(()=>{c.type=v;}),'這一格的內容')),
       hdfG('對齊',...[['l','靠左'],['c','置中'],['r','靠右']].map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{c.align=v;}),c.align===v))),
       hdfG('字級',...[['L','大'],['M','中'],['S','小']].map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{c.size=v;}),c.size===v))),
-      hdfBtn('粗體','',()=>fmt(()=>{c.bold=!c.bold;}),c.bold)));
+      hdfBtn('粗體','',()=>fmt(()=>{c.bold=!c.bold;}),c.bold),
+      c.type==='free'?hdfBtn('插入【讀卡方式】','在這一格文字最後加上【讀卡方式】，印出時會自動塗黑選到的方框',()=>fmt(()=>{const t=c.text||'';if(!t.includes(CARD_TOKEN))c.text=t+CARD_TOKEN;}),String(c.text||'').includes(CARD_TOKEN)):null));
     rows.push(h('div',{class:'hdf-r'},
       hdfG('欄寬',slider,wl),
       hdfG('欄',hdfBtn('＋','在這格右邊加一欄',()=>custAddCol(ri,cj),false,row.cells.length>=MAX_COLS),hdfBtn('－','刪掉這一欄',()=>custDelCol(ri,cj),false,row.cells.length<2),
@@ -14595,6 +14561,20 @@ var FX=(()=>{
 $('#btnFocus').onclick=()=>FX.open();
 
 // © math.epi
+// 上一步／下一步時，如果只有版頭相關的設定不同，就不用重畫整份題目清單（會快很多）
+const HD_KEYS=new Set(['titleText','titleMode','idText','idPos','hdStyle','custom','school','schoolHide','year','semester','examType','grade','subject','titleSuffix','scope','note','recycle','hdRows','hdRepeat']);
+function headerOnly(a,b){
+  try{
+    if(!a||!b||!a.cfg||!b.cfg)return false;
+    const rep=(k,v)=>typeof v==='string'&&v.length>=2000?v.length+':'+v.slice(0,64)+v.slice(-64):v;
+    const st=x=>JSON.stringify(x,rep);
+    const ks=new Set([...Object.keys(a),...Object.keys(b)]);
+    for(const k of ks){if(k==='cfg')continue;if(st(a[k])!==st(b[k]))return false;}
+    const cs=new Set([...Object.keys(a.cfg),...Object.keys(b.cfg)]);
+    for(const k of cs){if(st(a.cfg[k])!==st(b.cfg[k])&&!HD_KEYS.has(k))return false;}
+    return true;
+  }catch(e){return false;}
+}
 var HIST=(function(){
   const MAX=100,MAX_CHARS=30e6,blobs=[],ids=new Map();
   let past=[],future=[],cur=null,timer=0,busy=false;
@@ -14630,7 +14610,7 @@ var HIST=(function(){
   function apply(t){
     const fold=new Map();
     S.sections.forEach(s=>{fold.set('s'+s.id,s.collapsed);s.qs.forEach(q=>fold.set(q.id,q.collapsed));});
-    const pv=pvVerOf();
+    const pv=pvVerOf(),prevS=S;
     busy=true;
     const win=cfgOpen;
     try{
@@ -14640,7 +14620,8 @@ var HIST=(function(){
       S=parse(t);
       S.sections.forEach(s=>{if(fold.has('s'+s.id))s.collapsed=fold.get('s'+s.id);s.qs.forEach(q=>{if(fold.has(q.id))q.collapsed=fold.get(q.id);});});
       pvVerFor=S;pvVer=pv;lastFocusQ=null;settingsBuilt=false;
-      rerender();drawHdEdit();
+      if(headerOnly(prevS,S)){buildSettingsIfNeeded();renderOut();save();if(window.syncBulkBtns)syncBulkBtns();}else rerender();
+      drawHdEdit();
       if(win)openCfg(win);
     }finally{busy=false;}
     cur=snap();draw();
