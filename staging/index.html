@@ -1093,7 +1093,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 16:30';
+const APP_BUILD='2026-12-10 16:45';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1938,11 +1938,12 @@ function hdfBar(){
       hdfG('線型',hdfSel(LINE_STYLES,U.style,v=>fmt(()=>{U.style=v;}),'框線線型')),
       hdfG('粗細',hdfSel(LINE_WIDTHS,U.width,v=>fmt(()=>{U.width=v;}),'框線粗細')),
       hdfG('顏色',hdfSel(LINE_COLORS,U.color,v=>fmt(()=>{U.color=v;}),'框線顏色'))));
-    if(c.type==='title')rows.push(h('div',{class:'hdf-r'},hdfBtn('帶入範例大標題','把依今天日期產生的範例變成真正的文字',()=>{C.titleText=titleExample(C);C.titleMode='free';rebuildHead();redrawCustPv();})));
+    if(c.type==='title')rows.push(h('div',{class:'hdf-r'},hdfBtn('帶入範例大標題','把依今天日期產生的範例變成真正的文字',()=>{HIST.commit();C.titleText=titleExample(C);C.titleMode='free';rebuildHead();redrawCustPv();})));
     rows.push(h('div',{class:'hdf-r'},h('span',{class:'hdf-n'},'點框線可開關；左右拖拉欄與欄之間的界線可調欄寬。')));
   }else{
     const key=hdSel.key;
     if(key==='title')rows.push(h('div',{class:'hdf-r'},hdfG('標題',hdfBtn('帶入範例','把依今天日期產生的範例變成真正的文字',()=>{
+      HIST.commit();
       const t=titleExample(C),f=document.querySelector('#outMain .paper .hde[data-hde-key="title"]');
       C.titleText=t;C.titleMode='free';if(f)f.textContent=t;hdeStale=true;changed();}))));
     if((key==='title'||key==='id')&&ID_STYLES.includes(C.hdStyle)){
@@ -4680,7 +4681,7 @@ function titleFields(C){
     ?'大標題、命題範圍、備註：直接點右邊預覽上的版頭就能輸入。灰色字只是提示，不會印出。'
     :'大標題：直接點右邊預覽上的版頭就能輸入。灰色字只是提示，不會印出。')];
   if(free){
-    out.push(h('div',{},h('button',{type:'button',class:'btn small',id:'cfg_titleSample',onclick:()=>{C.titleText=ex;changed();}},'帶入範例大標題')));
+    out.push(h('div',{},h('button',{type:'button',class:'btn small',id:'cfg_titleSample',onclick:()=>{HIST.commit();C.titleText=ex;changed();}},'帶入範例大標題')));
   }else{
     out.push(h('div',{class:'hint',id:'cfg_legacyHint'},'這份考卷的大標題是舊的「填空式」：點預覽上的大標題，就會轉成直接輸入。要繼續用填空式，可在下面修改。'));
     const school=bindInput(C,'school',{id:'cfg_school',placeholder:'○○高級中學（請輸入學校名稱）'});
