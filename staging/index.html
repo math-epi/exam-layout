@@ -322,9 +322,9 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .hd.cust .cc.hsel{background:rgba(58,88,150,.07);box-shadow:inset 0 0 0 2px rgba(58,88,150,.35)}
 #hdFloat{position:fixed;z-index:40;background:#fff;color:#1A2233;border:1px solid #C9D0DC;border-radius:12px;box-shadow:0 8px 28px rgba(20,30,60,.22);padding:8px 10px;font:13px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;flex-direction:column;gap:6px;max-width:min(560px,calc(100vw - 16px))}
 #hdFloat .hdf-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
-#hdFloat .hdf-g{display:flex;align-items:center;gap:3px}
+#hdFloat .hdf-g{display:flex;flex-wrap:wrap;align-items:center;gap:4px 3px}
 #hdFloat .hdf-n{font-size:11.5px;color:#586379;margin-right:2px;white-space:nowrap}
-#hdFloat .hdf-b{border:1px solid #C9D0DC;background:#fff;color:inherit;border-radius:6px;padding:2px 8px;min-width:28px;height:26px;font:inherit;font-size:12.5px;cursor:pointer}
+#hdFloat .hdf-b{border:1px solid #C9D0DC;background:#fff;color:inherit;border-radius:6px;padding:2px 8px;min-width:28px;height:26px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 #hdFloat .hdf-b:hover{background:#EDF1F8}
 #hdFloat .hdf-b.on{background:#1E407C;color:#fff;border-color:#1E407C}
 #hdFloat .hdf-b:disabled{opacity:.4;cursor:default}
@@ -1104,7 +1104,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 21:45';
+const APP_BUILD='2026-12-10 21:54';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1844,7 +1844,7 @@ function hdfHide(){if(hdfEl){hdfEl.remove();hdfEl=null;}hdSel=null;hdfHd=null;hd
 // 滑過預告：滑鼠停在按鈕上，預覽先顯示「按下去會變成什麼樣子」，移開就還原；沒按下去就不會進「上一步」、不會存檔。
 // peek＝{t:被改的物件, k:會動到的欄位名稱, f:改的動作}；只在滑鼠上有用（觸控沒有滑過）。
 var PEEK={tgt:null,snap:null,r:null,t1:0,t2:0,shown:false};
-const peekRender=()=>{const r=PEEK.r;if(r){r();return;}const a=document.activeElement;if(a&&a.classList&&a.classList.contains('hde'))a.blur();scheduleOutput();};   // 正在打字的欄位先收起來，預覽才會重畫（和按下按鈕時一樣）
+const peekRender=()=>{const r=PEEK.r;if(r){r();return;}const a=document.activeElement;if(a&&a.classList&&a.classList.contains('hde'))a.blur();scheduleOutput(true);};   // 正在打字的欄位先收起來，預覽才會重畫（和按下按鈕時一樣）
 function peekData(){
   clearTimeout(PEEK.t1);PEEK.t1=0;
   if(!PEEK.snap)return false;
@@ -4566,11 +4566,11 @@ document.addEventListener('pointerdown',e=>{if(e.button===0||e.pointerType==='to
 ['pointerup','pointercancel','dragend'].forEach(t=>document.addEventListener(t,ptrFlush,true));
 window.addEventListener('blur',ptrFlush);
 let outTok=0;
-function scheduleOutput(){
+function scheduleOutput(now){
   clearTimeout(outT);const tok=++outTok;
   outTyped=outPend?(outTyped&&pvTyping):pvTyping;outPend=true;
   const run=()=>{if(tok!==outTok)return;if(outTab==='preview'&&hdeBusy()){outPend=false;outTyped=false;hdeStale=true;return;}hdeStale=false;const t=outTyped;outPend=false;outTyped=false;pvDiff=t;try{renderOut();}finally{pvDiff=false;}};
-  outT=setTimeout(()=>afterPtr(run),150);
+  outT=now?setTimeout(run,30):setTimeout(()=>afterPtr(run),150);   // now＝滑過預告：不等「滑鼠是否還按著」，馬上畫
 }
 
 function pvSign(paper){[...paper.children].forEach(c=>{c._sig=c.outerHTML;});return paper;}
