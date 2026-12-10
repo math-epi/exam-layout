@@ -326,6 +326,15 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!important}
 .hd.cust .cc.cdrop{background:rgba(232,137,12,.18);box-shadow:inset 0 0 0 2px #E8890C}
 @media print{.cgrip{display:none!important}}
+#cmdp{position:fixed;left:50%;top:14vh;transform:translateX(-50%);width:min(520px,92vw);z-index:9500;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 44px rgba(24,30,46,.32);overflow:hidden;font-size:14px}
+#cmdp input{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);padding:13px 16px;font:inherit;font-size:15px;background:transparent;color:var(--ink);outline:none}
+#cmdpList{max-height:min(48vh,360px);overflow:auto;padding:6px}
+.cmdp-it{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.cmdp-it.on{background:color-mix(in srgb,#2F5EA8 14%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,#2F5EA8 45%,transparent)}
+.cmdp-g{font-size:12px;color:var(--muted);flex:none}
+.cmdp-none{padding:14px 12px;color:var(--muted)}
+.cmdp-foot{border-top:1px solid var(--line);padding:6px 14px;font-size:12px;color:var(--muted)}
+@media print{#cmdp{display:none!important}}
 #hdFloat{position:fixed;z-index:40;background:#fff;color:#1A2233;border:1px solid #C9D0DC;border-radius:12px;box-shadow:0 8px 28px rgba(20,30,60,.22);padding:8px 10px;font:13px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;flex-direction:column;gap:6px;max-width:min(560px,calc(100vw - 16px))}
 #hdFloat .hdf-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 #hdFloat .hdf-g{display:flex;flex-wrap:wrap;align-items:center;gap:4px 3px}
@@ -915,6 +924,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   完成後按「<b>列印 / 存檔</b>」，選「<b>編譯成 PDF（建議）</b>」；想之後接著改，就選「存成考卷檔」。
   <div class="tip" id="boxTipMain">想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。</div>
   <div class="tip">想改版頭、大題標題、試卷提醒？直接點右邊預覽上的那一塊，打字就能改，旁邊會浮出調整列（對齊、字級、配分、版式…）；滑過調整列的按鈕，預覽會先顯示按下去的樣子，沒按下去就會還原。</div>
+  <div class="tip">不知道功能在哪？按鍵盤的 <b>/</b>（或 <b>Ctrl／⌘＋K</b>），打幾個字，例如「分頁」「配分」「列印」，用 ↑↓ 選、Enter 執行。在打字欄位裡按 / 只會打出 /，不會跳出面板。</div>
   <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--t-1e407c);font-weight:600">更多說明</summary>
   <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：選題型、用大畫面輸入，這一題的排版會顯示在畫面上的預覽窗；打完再回到工作台調整版面。</div>
   <div style="margin-top:6px">按「列印 / 存檔」再選「存成考卷檔」，可存成考卷檔（下次用「開啟舊檔」接著改）；熟悉 LaTeX 的老師可以下載 <b>Overleaf 專案 zip</b>（含 main.tex 與 examsheet.cls，上傳後用 <b>XeLaTeX</b> 編譯兩次）。
@@ -1120,7 +1130,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-11 01:20';
+const APP_BUILD='2026-12-11 01:55';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1135,6 +1145,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6',items:[
+    '指令面板：按 / 或 Ctrl／⌘＋K，打幾個字就能找到要做的事（新增大題、在目前位置加題、開設定視窗、切換預覽版本、放大縮小、上一步、列印、專注出題等，共三十多項），↑↓ 選、Enter 執行、Esc 關閉；在打字欄位裡按 / 只會打出 /。',
     '版頭調整列的按鈕換成圖示：對齊（靠左、置中、靠右）、字級（大、中、小）、粗體、刪除段落都改畫圖，滑過會顯示文字說明；其他需要看文字才懂的按鈕仍用文字。',
     '第一次使用的小提示：預覽上的版頭、大題標題旁，會各浮出一次「可以直接點、直接打字」的提示氣泡，按「知道了」或實際點過就不再出現。同時更新了用法說明、操作導覽（版頭改成直接點預覽填寫）與使用手冊（考卷設定七個按鈕、大題標題四種版式、題幹敘述、預覽上的調整列）。',
     '自訂版頭可以拖整格換位置：點選一格，右上角會出現小把手「⠿」，按住拖到另一格再放開，兩格的內容互換（欄寬留在原位置，可按「上一步」還原）。',
@@ -15567,6 +15578,119 @@ function initTips(){
 
   new MutationObserver(()=>{if(el&&!el.isConnected)release();}).observe(document.body,{childList:true,subtree:true});
 }
+
+// ===== 指令面板：按 / 或 Ctrl／⌘＋K，打幾個字找到想做的事 =====
+// © math.epi
+const CMDP=(function(){
+  let box=null,inp=null,list=null,items=[],shown=[],act=0,prevFocus=null;
+  const btn=id=>({ok:()=>{const b=$(id);return !!(b&&!b.hidden&&!b.disabled);},run:()=>{const b=$(id);if(b&&!b.disabled)b.click();}});
+  const SECS=[['multi','多選題'],['single','單選題'],['fill','選填題'],['mixed','混合題'],['calc','計算證明題']];
+  function build(){
+    const L=[],add=(g,label,kw,run,ok)=>L.push({g,label,kw:(kw||'')+' '+label,run,ok:ok||(()=>true)});
+    // 新增（依目前所在的大題）
+    try{
+      const w=floatWhere||insWhere(),s=w&&S.sections.find(x=>x.id===w.sid);
+      if(s&&TYPE_INFO[s.type])TYPE_INFO[s.type].kinds.forEach(k=>add('新增','在目前位置新增「'+kn(k)+'」題目','加題 新增題目 插入',()=>addQuestionHere(k)));
+    }catch(e){}
+    SECS.forEach(([t,n])=>add('新增','新增大題：'+n,'加大題 新增大題 題型',()=>addSection(t)));
+    // 設定視窗
+    Object.keys(CFG_WINS).forEach(k=>add('設定','開啟「'+CFG_WINS[k].tab+'」設定',CFG_WINS[k].title+' 設定 視窗',()=>openCfg(k)));
+    // 預覽與檢視
+    VERS.forEach(([v,n])=>add('檢視','預覽改看'+n,'預覽 版本 '+({student:'學生 題目卷 空白卷',answer:'簡答 答案 解答 紅字',solution:'詳解 解析 詳細'})[v],()=>{pvVerOf();pvVer=v;renderOut();}));
+    add('檢視','預覽放大','縮放 放大 zoom',()=>setPvZoom(pvZoom*1.15));
+    add('檢視','預覽縮小','縮放 縮小 zoom',()=>setPvZoom(pvZoom/1.15));
+    add('檢視','預覽恢復 100%','縮放 還原 zoom 100',()=>setPvZoom(1));
+    add('檢視','全部收合／展開題目卡','收合 展開 摺疊',btn('#btnCollapse').run,btn('#btnCollapse').ok);
+    // 編輯
+    add('編輯','上一步（復原）','復原 undo 回上一步',btn('#btnUndo').run,btn('#btnUndo').ok);
+    add('編輯','下一步（重做）','重做 redo',btn('#btnRedo').run,btn('#btnRedo').ok);
+    add('編輯','清除自訂分頁','換頁 分頁 取消換頁',btn('#btnClearPb').run,btn('#btnClearPb').ok);
+    add('編輯','標題自動縮小成一行（開／關）','大標題 標題 縮小 一行 自動縮小 版頭',()=>{HIST.commit();S.cfg.titleFit=!S.cfg.titleFit;changed();},()=>S.cfg.hdStyle==='three'||S.cfg.hdStyle==='title');
+    add('編輯','檢查提醒','警告 檢查 提醒 問題',btn('#btnWarn').run,btn('#btnWarn').ok);
+    // 檔案與其他
+    [['#btnPrint','列印／存成 PDF／存檔','列印 存檔 輸出 pdf word tex overleaf 下載'],['#btnFocus','專注出題','大畫面 專心 打題目'],['#btnNew','新考卷','新增考卷 清空 重新開始'],
+     ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnReset','版型','換版型 版頭樣式'],
+     ['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
+    ].forEach(([id,n,kw])=>add('其他',n,kw,btn(id).run,btn(id).ok));
+    return L;
+  }
+  function norm(s){return String(s).toLowerCase();}
+  function filter(q){
+    const ts=norm(q).split(/\s+/).filter(Boolean);
+    return items.filter(it=>{try{if(!it.ok())return false;}catch(e){return false;}const hay=norm(it.kw+' '+it.g);return ts.every(t=>hay.includes(t));});
+  }
+  function draw(){
+    shown=filter(inp.value);if(act>=shown.length)act=Math.max(0,shown.length-1);
+    list.replaceChildren();
+    if(!shown.length){const d=document.createElement('div');d.className='cmdp-none';d.textContent='找不到符合的動作，換個關鍵字試試（例如：分頁、配分、列印）';list.append(d);inp.removeAttribute('aria-activedescendant');return;}
+    shown.forEach((it,i)=>{
+      const r=document.createElement('div');r.className='cmdp-it'+(i===act?' on':'');r.id='cmdpi'+i;r.setAttribute('role','option');r.setAttribute('aria-selected',i===act?'true':'false');
+      const a=document.createElement('span');a.textContent=it.label;const g=document.createElement('span');g.className='cmdp-g';g.textContent=it.g;
+      r.append(a,g);
+      r.addEventListener('mousemove',()=>{if(act!==i){act=i;mark();}});
+      r.addEventListener('mousedown',e=>e.preventDefault());
+      r.addEventListener('click',()=>run(i));
+      list.append(r);
+    });
+    inp.setAttribute('aria-activedescendant','cmdpi'+act);
+  }
+  function mark(){
+    [...list.children].forEach((r,i)=>{r.classList.toggle('on',i===act);r.setAttribute('aria-selected',i===act?'true':'false');});
+    const r=list.children[act];if(r){inp.setAttribute('aria-activedescendant',r.id);r.scrollIntoView({block:'nearest'});}
+  }
+  function close(restore){
+    if(!box)return;box.remove();box=null;document.removeEventListener('pointerdown',out,true);document.removeEventListener('focusin',keep,true);
+    if(restore!==false&&prevFocus&&document.contains(prevFocus)&&prevFocus.focus)try{prevFocus.focus({preventScroll:true});}catch(e){}
+    prevFocus=null;
+  }
+  function keep(e){if(box&&inp&&!box.contains(e.target))inp.focus({preventScroll:true});}   // 別處延遲搶走焦點時，拉回輸入框
+  function out(e){if(box&&!box.contains(e.target))close(false);}
+  function run(i){
+    const it=shown[i];if(!it)return;
+    close(true);
+    setTimeout(()=>{try{it.run();}catch(e){console.error(e);}},0);
+  }
+  function blocked(){
+    if([...document.querySelectorAll('.ocr-modal,#texDlg,#pdfDlg,#saveDlg,#sysDlg,#saveAsDlg')].some(e=>!e.hidden&&e.getClientRects().length))return true;
+    try{if(TOUR.running())return true;}catch(e){}
+    return false;
+  }
+  function open(){
+    if(box){inp.focus();return;}
+    if(blocked())return;
+    try{hdfHide();}catch(e){}
+    prevFocus=document.activeElement;
+    items=build();act=0;
+    box=document.createElement('div');box.id='cmdp';box.setAttribute('role','dialog');box.setAttribute('aria-label','指令面板');
+    inp=document.createElement('input');inp.type='text';inp.id='cmdpIn';inp.placeholder='想做什麼？打幾個字，例如：分頁、配分、列印';inp.autocomplete='off';inp.spellcheck=false;
+    inp.setAttribute('role','combobox');inp.setAttribute('aria-expanded','true');inp.setAttribute('aria-controls','cmdpList');
+    list=document.createElement('div');list.id='cmdpList';list.setAttribute('role','listbox');
+    const foot=document.createElement('div');foot.className='cmdp-foot';foot.textContent='↑↓ 選擇　Enter 執行　Esc 關閉';
+    box.append(inp,list,foot);document.body.append(box);
+    inp.addEventListener('input',()=>{act=0;draw();});
+    inp.addEventListener('keydown',e=>{
+      if(e.isComposing)return;
+      if(e.key==='ArrowDown'){e.preventDefault();if(shown.length){act=(act+1)%shown.length;mark();}}
+      else if(e.key==='ArrowUp'){e.preventDefault();if(shown.length){act=(act-1+shown.length)%shown.length;mark();}}
+      else if(e.key==='Enter'){e.preventDefault();run(act);}
+      else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);}
+      else if(e.key==='Tab'){e.preventDefault();}
+      e.stopPropagation();
+    });
+    document.addEventListener('pointerdown',out,true);document.addEventListener('focusin',keep,true);
+    draw();inp.focus();
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.isComposing)return;
+    const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable||(t.closest&&t.closest('math-field')));
+    const slash=e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!typing;
+    const ck=(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k';
+    if(!slash&&!ck)return;
+    if(box&&box.contains(t))return;
+    e.preventDefault();open();
+  });
+  return {open,close:()=>close(true),isOpen:()=>!!box};
+})();
 
 function initVersion(){const b=$('#verBtn');if(!b)return;b.textContent=verLabel();b.addEventListener('click',openVerDlg);}
 figFromHash();
