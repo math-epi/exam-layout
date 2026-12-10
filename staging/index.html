@@ -335,10 +335,11 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 #hdFloat .hdf-v{font-size:11.5px;color:#586379;min-width:2.6em}
 @media print{#hdFloat,#hdBub,.hdx{display:none!important}}
 #hdFloat{animation:hdfin .16s ease-out}
-#hdSug{position:fixed;z-index:39;background:#FFF7E6;border:1px solid #E8B65C;color:#7A4B00;border-radius:10px;box-shadow:0 4px 14px rgba(20,30,60,.18);padding:4px 5px 4px 10px;font:12.5px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;align-items:center;gap:8px;animation:hdfin .16s ease-out}
-#hdSug button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #D9A441;background:#fff;color:#7A4B00;padding:1px 8px;height:24px}
-#hdSug .sug-go{background:#E8890C;border-color:#E8890C;color:#fff}
-#hdSug .sug-x{border-color:transparent;background:transparent;padding:0 6px;font-size:15px}
+#hdSug,.pvhint{position:fixed;z-index:39;background:#FFF7E6;border:1px solid #E8B65C;color:#7A4B00;border-radius:10px;box-shadow:0 4px 14px rgba(20,30,60,.18);padding:4px 5px 4px 10px;font:12.5px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;align-items:center;gap:8px;animation:hdfin .16s ease-out}
+#hdSug button,.pvhint button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #D9A441;background:#fff;color:#7A4B00;padding:1px 8px;height:24px}
+#hdSug .sug-go,.pvhint .sug-go{background:#E8890C;border-color:#E8890C;color:#fff}
+#hdSug .sug-x,.pvhint .sug-x{border-color:transparent;background:transparent;padding:0 6px;font-size:15px}
+.pvhint input{font:inherit;width:3.6em;height:24px;border:1px solid #D9A441;border-radius:6px;padding:0 5px;text-align:center;background:#fff;color:#4a2f00}
 body.peeking #outMain .paper{outline:2px dashed #E8890C;outline-offset:3px}
 body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display:block;font-size:12px;color:#B3650A;text-align:center;margin-top:2px}
 @keyframes hdfin{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
@@ -1108,7 +1109,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 22:36';
+const APP_BUILD='2026-12-10 22:58';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1123,6 +1124,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6',items:[
+    '輸出前的檢查貼在問題旁邊：大標題還沒填，標題上方浮出「帶入範例」；大題還沒配分，那一行右邊浮出「每題 □ 分」，直接填、按 Enter 就好（可上一步）。不想處理按 ×；其他檢查仍在上方「檢查提醒」。',
     '三列、兩列版頭的大標題太長換成兩行時，標題旁會浮出「自動縮小成一行」的建議，按一下就縮成一行（印出的 LaTeX 也一樣）；點標題旁調整列的「標題自動縮小成一行」可隨時開關，滑過去會先預覽。',
     '版頭直接在預覽上填寫（點版頭只會輸入文字，不會再跳到版型；要換版型請按右上角「版型」）：三列、兩列、段考、小考、自訂版頭、學測模擬考，都不用再到左邊設定欄打字——直接點預覽上的大標題、命題範圍、備註、班級座號姓名（自訂版頭的純文字欄位、學測封面與頁首的文字也一樣）就能輸入。沒填的地方顯示灰色提示字，不會印出。打字時預覽不會重畫，所以注音選字不會被打斷；離開那一格後才更新排版。Enter 或 Esc 結束輸入，Tab 跳到下一格。',
     '版頭旁邊會自動浮出調整列（滑過欄與欄的界線、列的左下角會浮出「＋」直接加欄加列；拖拉界線時顯示左右欄寬的百分比，靠近 1/2、1/3、1/4… 會自動對齊）：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。選自訂版型後，設定欄只留三個起點的切換，其餘都在預覽版頭旁邊調整。上一步／下一步只改版頭時會更快。浮動列最右邊有「↶ 上一步」「↷ 下一步」，改壞了馬上可以退回。點別處就消失。',
@@ -3048,7 +3050,58 @@ function fitHdTitle(t){
 }
 // 標題換成兩行時，在標題旁邊建議「自動縮小成一行」
 var sugOff=null;
+// 輸出前檢查貼在問題旁：標題沒填、大題沒配分，直接在預覽的那個位置浮出提示和修正（其他檢查仍在上方「檢查提醒」）
+var hintOff=new Set();
+function hintSync(){
+  const C=S.cfg,main=document.getElementById('outMain');
+  const want=[];
+  if(main&&outTab==='preview'&&!isGsat()&&!PEEK.shown){
+    const papr=main.querySelector('.paper');
+    if(papr){
+      const tf=papr.querySelector('.hde[data-hde-key="title"]');
+      if(tf&&C.titleMode==='free'&&!cval(freeTitle(C))&&document.activeElement!==tf)
+        want.push({key:'title',a:tf,text:'大標題還沒填，印出來這一行是空的',act:()=>h('button',{type:'button',class:'sug-go',title:'把依今天日期產生的範例變成真正的文字，再自己修改'},'帶入範例'),
+          go(){HIST.commit();C.titleText=titleExample(C);C.titleMode='free';hdeStale=false;changed();}});
+      S.sections.forEach(sc=>{
+        const on=sc.qs.filter(q=>q.inc!==false&&q.kind!=='group'),has=v=>cval(v)!=='';
+        const none=on.filter(q=>!has(q.pts)&&!has(sc.pts));
+        if(!none.length||(isQuiz()&&none.length===on.length))return;
+        const a=papr.querySelector(`.pv-sec[data-ps="${sc.id}"]:not(.gs)`);if(!a)return;
+        want.push({key:'pts'+sc.id,a,text:`這大題有 ${none.length} 題還沒有配分　每${ptsUnit(sc)}`,input:true,side:'r',unit:'分',
+          go(v){if(!cval(v))return;HIST.commit();sc.pts=cval(v);changed();}});
+      });
+    }
+  }
+  const cur=new Map([...document.querySelectorAll('.pvhint')].map(e=>[e.dataset.k,e]));
+  const sel=(typeof hdfAnchor==='function'&&hdfEl)?hdfAnchor():null;
+  const keep=new Set();
+  want.forEach(w=>{
+    if(hintOff.has(w.key)||(sel&&(sel===w.a||sel.contains(w.a)||w.a.contains(sel))))return;
+    keep.add(w.key);
+    let el=cur.get(w.key);
+    if(!el){
+      el=h('div',{class:'pvhint',role:'status','data-k':w.key},h('span',{},w.text));
+      let inp=null;
+      if(w.input){inp=h('input',{type:'text',inputmode:'decimal','aria-label':'每題配分'});el.append(inp,h('span',{},w.unit));}
+      const ok=h('button',{type:'button',class:'sug-go'},w.input?'填入':'');
+      if(w.act){el.append(w.act());}else el.append(ok);
+      const x=h('button',{type:'button',class:'sug-x','aria-label':'先不用',title:'先不用'},'×');el.append(x);
+      const doit=()=>{w.go(inp?inp.value:null);};
+      el.querySelectorAll('.sug-go').forEach(b=>b.addEventListener('click',doit));
+      if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doit();}e.stopPropagation();});
+      x.addEventListener('click',()=>{hintOff.add(w.key);el.remove();});
+      el.addEventListener('mousedown',e=>{if(e.target.tagName!=='INPUT')e.preventDefault();});
+      document.body.append(el);
+    }
+    const r=w.a.getBoundingClientRect(),m=main.getBoundingClientRect(),pw=el.offsetWidth,ph=el.offsetHeight;
+    if(w.side==='r'){el.style.left=Math.max(m.left+4,Math.min(r.right-pw,m.right-pw-4))+'px';el.style.top=Math.max(m.top+2,r.top+(r.height-ph)/2)+'px';}
+    else{el.style.left=Math.max(m.left+4,Math.min(r.left,m.right-pw-4))+'px';el.style.top=Math.max(m.top+2,r.top-ph-4)+'px';}
+    el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
+  });
+  cur.forEach((e,k)=>{if(!keep.has(k))e.remove();});
+}
 function hdSugSync(){
+  try{hintSync();}catch(e){console.warn(e);}
   let el=document.getElementById('hdSug');
   const C=S.cfg,main=document.getElementById('outMain');
   const t=(outTab==='preview'&&main&&!isGsat())?main.querySelector('.paper .hd .c.t'):null;
