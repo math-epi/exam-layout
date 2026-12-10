@@ -1099,7 +1099,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 20:10';
+const APP_BUILD='2026-12-10 20:35';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1116,7 +1116,7 @@ const APP_LOG=[
   {v:'2.6',items:[
     '版頭直接在預覽上填寫（點版頭只會輸入文字，不會再跳到版型；要換版型請按右上角「版型」）：三列、兩列、段考、小考、自訂版頭、學測模擬考，都不用再到左邊設定欄打字——直接點預覽上的大標題、命題範圍、備註、班級座號姓名（自訂版頭的純文字欄位、學測封面與頁首的文字也一樣）就能輸入。沒填的地方顯示灰色提示字，不會印出。打字時預覽不會重畫，所以注音選字不會被打斷；離開那一格後才更新排版。Enter 或 Esc 結束輸入，Tab 跳到下一格。',
     '版頭旁邊會自動浮出調整列（滑過欄與欄的界線、列的左下角會浮出「＋」直接加欄加列；拖拉界線時顯示左右欄寬的百分比，靠近 1/2、1/3、1/4… 會自動對齊）：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。選自訂版型後，設定欄只留三個起點的切換，其餘都在預覽版頭旁邊調整。上一步／下一步只改版頭時會更快。浮動列最右邊有「↶ 上一步」「↷ 下一步」，改壞了馬上可以退回。點別處就消失。',
-    '試卷提醒、卷尾提醒也直接在預覽上編輯：滑到版頭和第一大題之間（或最後一題下面）會浮出「＋ 試卷提醒」，點進去直接打字，Enter 換行；旁邊浮出調整列（靠左／置中／靠右、字級、粗體、底線、外框、增減與移動段落、插入劃卡提醒範例；卷尾提醒另有印出時的上下位置）。點預覽上的提醒不會再跳到設定視窗。',
+    '試卷提醒、卷尾提醒也直接在預覽上編輯：滑到版頭和第一大題之間（或最後一題下面）會浮出「＋ 試卷提醒」，點進去直接打字，Enter 換行；旁邊浮出調整列（靠左／置中／靠右、字級、粗體、底線、外框、增減與移動段落、插入劃卡提醒範例；卷尾提醒另有印出時的上下位置）。選取幾個字後，浮動列的「選取文字」可以加粗體、底線、雙底線、波浪線、著重點、外框（也可按 Ctrl/⌘＋B、U）。點預覽上的提醒不會再跳到設定視窗，「版頭與提醒」視窗裡原本的提醒編輯區已改成說明。',
     '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
     '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
     '位置不夠用時，按「自由調整…」會轉成自訂版頭，並先照目前選的位置排好，再用格線調整；不滿意可按「復原」。三列版型的位置固定，要調也請用「自由調整」。',
@@ -1902,6 +1902,8 @@ function hdfBar(){
       hdfBtn('粗體','整段粗體',()=>op(()=>{b.bold=!b.bold;}),b.bold),
       hdfBtn('底線','整段加底線',()=>op(()=>{b.under=!b.under;}),b.under),
       hdfBtn('外框','整段加外框',()=>op(()=>{b.box=!b.box;}),b.box)));
+    const fb=(key,html,tip)=>{const x=h('button',{type:'button',class:'hdf-b',title:tip});x.innerHTML=html;x.addEventListener('mousedown',e=>e.preventDefault());x.addEventListener('click',()=>noteFmt(key));return x;};
+    rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',fb('b','<b>B</b>','粗體（Ctrl/⌘＋B）'),fb('u','<span class="fu">U</span>','底線（Ctrl/⌘＋U）'),fb('d','<span class="fd">U</span>','雙底線（Ctrl/⌘＋Shift＋U）'),fb('w','<span class="fw">U</span>','波浪線'),fb('e','<span class="fe">點</span>','著重點'),fb('f','<span class="fb">框</span>','加外框（再按一次取消）'),fb('x','清除','清除選取範圍內的格式'))));
     const mv=j=>op(()=>{const t=L[i];L[i]=L[j];L[j]=t;hdSel.i=j;});
     rows.push(h('div',{class:'hdf-r'},
       hdfG('段落',hdfBtn('＋','在這一段下面新增一段',()=>{const a=document.activeElement;if(a&&a.blur)a.blur();noteAdd(k,i+1);},false,L.length>=12),
@@ -2053,6 +2055,12 @@ function noteBlockEl(C,k,i){
     ph:k==='top'?'輸入試卷提醒（這行灰字不會印）':'輸入卷尾提醒（這行灰字不會印）',
     get:()=>b.t||'',set:v=>{b.t=v;},onDone:()=>{buildSettings();},
     render:el=>{if(!String(b.t||'').trim())return;noteLines(b.t).forEach(x=>{const e=h('div',{});const v=richHtml(x,()=>'＿＿＿');e.innerHTML=v.replace(/<[^>]*>/g,'').trim()?(b.under?'<span class="fu">'+v+'</span>':v):'&nbsp;';el.append(e);});}});
+  f.addEventListener('keydown',e=>{
+    if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing)return;
+    const k2=e.key.toLowerCase();
+    if(k2==='b'){e.preventDefault();noteFmt('b');}
+    else if(k2==='u'){e.preventDefault();noteFmt(e.shiftKey?'d':'u');}
+  });
   f.style.cssText=`font-size:${NOTE_PVSIZE[b.size]}em;font-weight:${b.bold?700:400};text-align:${al}`;
   return h('div',{class:'pvn',style:`text-align:${al}`},f);
 }
@@ -2071,6 +2079,32 @@ function redrawNotes(k,focusI){
   try{typeset(nb);}catch(e){}
   if(focusI!=null){const f=nb.querySelector(`.hde[data-hde-key="note:${k}:${focusI}"]`);if(f){f.focus();return;}}
   hdfHd=null;hdFloatSync();
+}
+// 選取文字的格式（粗體、底線…）：借用題目欄位用的 applyFmt，在隱藏的 textarea 上套用後寫回
+function noteSelOffsets(el){
+  const sel=getSelection();if(!sel.rangeCount)return null;
+  const r=sel.getRangeAt(0);if(!el.contains(r.startContainer)||!el.contains(r.endContainer))return null;
+  const at=(node,off)=>{const x=document.createRange();x.selectNodeContents(el);x.setEnd(node,off);return x.toString().length;};
+  return [at(r.startContainer,r.startOffset),at(r.endContainer,r.endOffset)];
+}
+function noteSetSel(el,a,b){
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n,pos=0,sn=null,so=0,en=null,eo=0;
+  while((n=w.nextNode())){const l=n.nodeValue.length;if(!sn&&a<=pos+l){sn=n;so=a-pos;}if(!en&&b<=pos+l){en=n;eo=b-pos;break;}pos+=l;}
+  if(!sn||!en){const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s2=getSelection();s2.removeAllRanges();s2.addRange(r);return;}
+  const r=document.createRange();r.setStart(sn,so);r.setEnd(en,eo);const s2=getSelection();s2.removeAllRanges();s2.addRange(r);
+}
+function noteFmt(key){
+  const f=document.activeElement;
+  if(!f||!f.classList||!f.classList.contains('hde-multi')){toast('請先點進提醒文字，選取要套用格式的文字。');return;}
+  const off=noteSelOffsets(f);if(!off)return;
+  const ta=h('textarea',{style:'position:fixed;left:-9999px;top:0;opacity:0',tabindex:'-1'});
+  ta.value=String(f.textContent).replace(/\u00a0/g,' ');ta.focus=()=>{};
+  document.body.append(ta);
+  let out,sa,sb;
+  try{ta.setSelectionRange(off[0],off[1]);applyFmt(ta,key);out=ta.value;sa=ta.selectionStart;sb=ta.selectionEnd;}finally{ta.remove();}
+  if(out===undefined||out===String(f.textContent))return;
+  f.textContent=out;noteSetSel(f,sa,sb);
+  f.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function noteAdd(k,at){
   const C=S.cfg;HIST.commit();
@@ -3187,7 +3221,7 @@ function compute(){
   if(ex!==''&&num(ex)!==total)warn(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${ex} 分不符。`,{cfg:'cfg_expectedTotal'});
   if(!gs&&!S.cfg.schoolHide&&!cval(S.cfg.school)&&(S.cfg.titleMode!=='free'||String(S.cfg.titleText).includes('【學校】')))S.cfg.titleMode==='free'?warn('大標題用了【學校】標記，但還沒有填學校名稱，目前會印「○○高級中學」（到「版頭」把大標題輸入方式改成「填空式」，填學校名稱）。',{cfg:'cfg_titleText'}):warn('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
   if(!gs&&S.cfg.titleMode==='free'&&!cval(freeTitle(S.cfg))&&(S.cfg.hdStyle!=='custom'||getCust().rows.some(r=>r.cells.some(c=>c.type==='title'))))warn('大標題是空的，列印時這一行不會印出任何字。',{cfg:'cfg_titleText'});
-  if(nc&&noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))warn('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請到「版頭與提醒」修改。',{cfg:'',pane:'head',sel:'#noteTop'});
+  if(nc&&noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))warn('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請直接在預覽上修改試卷提醒。',{cfg:'',pane:'head',sel:'#noteTop'});
   S.sections.forEach(x=>x.qs.forEach(q=>{if(q.inc!==false&&hasFigMark(q)&&!figsOf(q).length)warn(`有題目的題幹寫了【插圖】，但還沒有附圖（大題「${noBox(x.name)}」）。`,{q:q.id,f:'fig'});}));
   S.sections.forEach(x=>x.qs.forEach(q=>{if(q.inc===false||!hasFigMark(q)||!figsOf(q).length)return;const p=figPlan(q),at={q:q.id,f:'fig'};
     if(p.missing.length)warn(`題幹的插圖位置指定了第 ${[...new Set(p.missing)].join('、')} 張圖，但這題只附了 ${p.n} 張（大題「${noBox(x.name)}」）。`,at);
@@ -5143,7 +5177,7 @@ function buildSettings(){
       field('填充題、一般題整題不拆頁',h('label',{class:'chk',style:'padding:6px 0'},bindInput(C,'keepQ',{id:'cfg_keepQ',type:'check'}),'同一題不跨頁，放不下就整題移到下一頁（建議開啟）'),'選擇題一直都是整題不拆。取消勾選時，填充題與一般題可以在行與行之間分頁；計算證明題、題組本來就不套用。頁尾可能因此留白，頁數可能增加。'),
       h('span',{class:'hint'},'全部留空＝預設（行距 1.5、大題 14／8、選擇題 10、填空題 26、其餘 0）。數字越大空白越多；填空題留比較大是給學生計算。預覽是近似的，以 PDF／Overleaf 編譯結果為準。')),
     hfEditor(C));
-  $('#setNote').replaceChildren(h('div',{class:'tip',id:'descTip'},'各大題的說明（印在大題標題括號內或下方方框）請到「作答與配分」修改。',h('button',{type:'button',class:'btn small',style:'margin-left:6px',onclick:()=>openCfg('opt')},'開啟大題說明')),noteEditor(C,'top'),noteEditor(C,'end'),h('div',{class:'tip',id:'boxTipHead'}));
+  $('#setNote').replaceChildren(h('div',{class:'tip',id:'descTip'},'各大題的說明（印在大題標題括號內或下方方框）請到「作答與配分」修改。',h('button',{type:'button',class:'btn small',style:'margin-left:6px',onclick:()=>openCfg('opt')},'開啟大題說明')),h('div',{class:'tip',id:'noteTop'},'試卷提醒（版頭和第一大題之間）、卷尾提醒（最後一題之後）：直接在右邊預覽上點進去打字。滑到版頭和第一大題之間、或最後一題下面，會浮出「＋ 試卷提醒」「＋ 卷尾提醒」；點進文字後，旁邊會浮出對齊、字級、粗體、底線、外框和選取文字的格式。'),h('div',{class:'tip',id:'boxTipHead'}));
   $('#boxTipHead').innerHTML='想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。';
   $('#setOpt').replaceChildren(
     sgroup('選項與答案卡格式',
