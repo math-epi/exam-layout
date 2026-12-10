@@ -1102,7 +1102,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 23:05';
+const APP_BUILD='2026-12-10 21:16';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1122,6 +1122,7 @@ const APP_LOG=[
     '試卷提醒、卷尾提醒也直接在預覽上編輯：滑到版頭和第一大題之間（或最後一題下面）會浮出「＋ 試卷提醒」，點進去直接打字，Enter 換行；旁邊浮出調整列（靠左／置中／靠右、字級、粗體、底線、外框、增減與移動段落、插入劃卡提醒範例；卷尾提醒另有印出時的上下位置）。選取幾個字後，浮動列的「選取文字」可以加粗體、底線、雙底線、波浪線、著重點、外框（也可按 Ctrl/⌘＋B、U）。點預覽上的提醒不會再跳到設定視窗，「版頭與提醒」視窗裡原本的提醒編輯區已改成說明。',
     '點預覽上的大題標題（例如「一. 單選題（每題 6 分…）」），旁邊浮出調整列：直接改題型名稱、每題配分、大題說明（可選取文字加粗體、底線）、說明印在標題括號內或下方方框；多選題另有「答錯給分」。改的就是「作答與配分」裡同一份資料，不用再開設定視窗。',
     '大題標題的版式四選一，範例圖就是印出來的樣子：全部在括號內／分數在括號內說明在方框／說明在括號內分數在方框／全部在方框（同一個方框，分數在上、說明在下）。點大題標題旁的浮動列，或「作答與配分」裡都能改；編譯用的版型檔新增 pts-box 選項。',
+    '大題說明放在方框時，可以選「說明列點」：無／• 項目符號／1. 2. 3. 編號（點大題標題旁的調整列，或「作答與配分」視窗）。說明每換一行算一條，自己已經打「1.」「(1)」「・」的行不會重複加，「每題幾分，共幾分」那一行也不會被編號；預覽、LaTeX、Word 都一樣。',
     '點預覽上的圖，旁邊的工具列新增「這張圖」一行：換成圖庫裡的另一張圖（位置大小不變）、從這一題移除、一題多圖時切換圖號顯示。原本的拖曳、縮放、排成一列照舊。',
     '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
     '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
@@ -1924,6 +1925,8 @@ function hdfBar(){
     rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',...fb)));
     rows.push(h('div',{class:'hdf-r'},
       hdfG('標題版式',...HEAD_LAYOUTS.map(l=>hdfBtn(l.name,l.tip,()=>redo(()=>{setHeadLayout(s,l);}),l===headLayoutOf(s))))));
+    if(descBoxed(s))rows.push(h('div',{class:'hdf-r'},
+      hdfG('說明列點',...DESC_LISTS.map(l=>hdfBtn(l.name,l.tip,()=>redo(()=>{setDescList(s,l.k);}),l.k===descListOf(s))))));
     if(s.type==='multi'){
       const au=C.multiN===5?partialAuto(s):null;
       const pi=(k,ph)=>field(C[k],v=>{C[k]=v;},{label:'答錯給分',ph:ph,w:'3.2em',ascii:true,live:()=>{}});
@@ -3169,7 +3172,7 @@ function partialText(s){
 }
 
 function secDesc(s){
-  if((s.desc||'').trim()!=='')return descBoxed(s)?s.desc.trim():descFlat(s.desc);
+  if((s.desc||'').trim()!=='')return descBoxed(s)?descListify(s,s.desc.trim()):descFlat(s.desc);
   return partialText(s);
 }
 
@@ -3187,6 +3190,19 @@ function descTex(t){
   return L.map(l=>l.label?`\\ExamDescItem{${plainEsc(l.label)}}{${plainEsc(l.text)}}`:`\\ExamDescLine{${plainEsc(l.text)}}`).join('');
 }
 
+// 方框內的說明可以自動列點：none＝照原樣；bul＝每行加「•」；num＝每行編「1. 2. 3.」（自己已打「1.」「(1)」「・」的行不動、也不佔號碼）
+const DESC_LISTS=[
+  {k:'',name:'無',tip:'說明照原樣，不自動加符號'},
+  {k:'bul',name:'• 項目符號',tip:'說明每換一行就加一個圓點'},
+  {k:'num',name:'1. 2. 3. 編號',tip:'說明每換一行就自動編號'}
+];
+const descListOf=s=>s.descList==='num'||s.descList==='bul'?s.descList:'';
+function descListify(s,t){
+  const mode=descListOf(s);if(!mode)return t;
+  let n=0;
+  return noteLines(t).map(x=>x.trim()).filter(Boolean).map(x=>{if(DESC_ITEM.test(x))return x;n++;return (mode==='num'?n+'. ':'• ')+x;}).join('\n');
+}
+function setDescList(s,k){if(k)s.descList=k;else delete s.descList;}
 function descBoxed(s){return s.descPos==='box'&&!isGsat();}
 function ptsBoxed(s){return s.ptsPos==='box'&&!isGsat();}
 // 標題括號內／標題下方方框各放什麼：pts＝「每題 N 分，共 M 分」，d＝大題說明
@@ -6155,7 +6171,7 @@ function renderTypePicker(){
           field('題型名稱',bindInput(sec,'name',{type:'text',after:changed})),
           (()=>{const f=field(`每${ptsUnit(sec)}配分`,(()=>{const i=bindInput(sec,'pts',{id:'cfg_secpts_'+sec.id,type:'text',placeholder:'各題不同可留空',after:()=>{changed();updPartialUI();}});i.dataset.ascii='math';return i;})());f.dataset.unitlbl=sec.id;return f;})()),
         (()=>{const f=field('大題說明',desc);f.append(h('div',{class:'fmtbar'},...fmtButtons(desc)));return f;})(),
-        isGsat()?null:descPosPicker(sec),sec.type==='calc'?calcColsPicker(sec):null));
+        isGsat()?null:descPosPicker(sec),isGsat()?null:descListPicker(sec),sec.type==='calc'?calcColsPicker(sec):null));
     });
     if(list.length){wrap.style.cssText=tcStyle(t);wrap.prepend(h('div',{class:'cfgdetail-t'},typeLabel(t)));}
     if(t==='multi'&&list.length>0){
@@ -6310,10 +6326,29 @@ function descPosPicker(sec){
     const r=h('input',{type:'radio',name:'headLay_'+sec.id,id:`cfg_hlay_${l.k}_${sec.id}`,value:l.k});
     r.checked=l===cur;
     const lab=h('label',{class:r.checked?'on':'',title:l.tip},r,' '+l.name,h('span',{class:'demo','aria-hidden':'true'},...headLayoutDemo(sec,l)));
-    r.addEventListener('change',()=>{setHeadLayout(sec,l);box.querySelectorAll('label').forEach(x=>x.classList.toggle('on',x===lab));changed();});
+    r.addEventListener('change',()=>{setHeadLayout(sec,l);box.querySelectorAll('label').forEach(x=>x.classList.toggle('on',x===lab));document.querySelectorAll('[data-dlist="'+sec.id+'"]').forEach(w=>w._redraw&&w._redraw());changed();});
     box.append(lab);
   });
   return h('div',{class:'f'},h('label',{},'「每題幾分，共幾分」和說明印在哪裡'),box,h('span',{class:'hint'},'方框裡的說明欄可以按 Enter 分段；開頭打「1.」「(1)」或「・」會排成條列。說明放括號內時會接成一段。'));
+}
+function descListPicker(sec){
+  const wrap=h('div',{class:'f'});wrap.dataset.dlist=sec.id;
+  const draw=()=>{
+    wrap.replaceChildren();
+    if(!descBoxed(sec))return;
+    const box=h('div',{class:'dpos',role:'radiogroup','aria-label':'方框內說明的列點方式'});
+    DESC_LISTS.forEach(l=>{
+      const r=h('input',{type:'radio',name:'descList_'+sec.id,id:`cfg_dlist_${l.k||'none'}_${sec.id}`,value:l.k});
+      r.checked=l.k===descListOf(sec);
+      const lab=h('label',{class:r.checked?'on':'',title:l.tip},r,' '+l.name);
+      r.addEventListener('change',()=>{setDescList(sec,l.k);box.querySelectorAll('label').forEach(x=>x.classList.toggle('on',x===lab));changed();});
+      box.append(lab);
+    });
+    wrap.append(h('label',{},'方框內的說明要不要列點'),box,h('span',{class:'hint'},'每換一行（Enter）算一條。自己已打「1.」「(1)」「・」的行不會重複加，「每題幾分，共幾分」那一行也不會被編號。'));
+  };
+  draw();
+  wrap._redraw=draw;
+  return wrap;
 }
 // © math.epi
 const CFG_WINS={
