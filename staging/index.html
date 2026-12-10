@@ -924,7 +924,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   完成後按「<b>列印 / 存檔</b>」，選「<b>編譯成 PDF（建議）</b>」；想之後接著改，就選「存成考卷檔」。
   <div class="tip" id="boxTipMain">想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。</div>
   <div class="tip">想改版頭、大題標題、試卷提醒？直接點右邊預覽上的那一塊，打字就能改，旁邊會浮出調整列（對齊、字級、配分、版式…）；滑過調整列的按鈕，預覽會先顯示按下去的樣子，沒按下去就會還原。</div>
-  <div class="tip">不知道功能在哪？按鍵盤的 <b>/</b>（或 <b>Ctrl／⌘＋K</b>），打幾個字，例如「分頁」「配分」「列印」，用 ↑↓ 選、Enter 執行。在打字欄位裡按 / 只會打出 /，不會跳出面板。</div>
+  <div class="tip">不知道功能在哪？（實驗功能，要先到「更多 → 系統設定」打開「指令面板」）按鍵盤的 <b>/</b>（或 <b>Ctrl／⌘＋K</b>），打幾個字，例如「分頁」「配分」「列印」，用 ↑↓ 選、Enter 執行。在打字欄位裡按 / 只會打出 /，不會跳出面板。</div>
   <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--t-1e407c);font-weight:600">更多說明</summary>
   <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：選題型、用大畫面輸入，這一題的排版會顯示在畫面上的預覽窗；打完再回到工作台調整版面。</div>
   <div style="margin-top:6px">按「列印 / 存檔」再選「存成考卷檔」，可存成考卷檔（下次用「開啟舊檔」接著改）；熟悉 LaTeX 的老師可以下載 <b>Overleaf 專案 zip</b>（含 main.tex 與 examsheet.cls，上傳後用 <b>XeLaTeX</b> 編譯兩次）。
@@ -978,6 +978,8 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="rtToggle" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示排版後的數學式</b>：左邊欄位沒在編輯時，以排版後的樣子顯示（點公式可用數學式編輯器修改，點文字回到輸入）；關閉則顯示原始文字。</span></label>
   <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>編輯方式</b>：打題目、選項、詳解和考卷提醒時，數學式和文字格式怎麼顯示。</span><select id="edMode" style="width:auto;flex:none"><option value="rich">直接顯示排版後的數學式與文字格式（建議）</option><option value="tok">收成〔數學式1〕，下方即時預覽</option><option value="raw">顯示 LaTeX 原始碼</option></select></div>
   </section>
+  <section id="sysCmdp"><h4>指令面板（實驗功能）</h4>
+  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="cmdpOn" class="sw"><span class="swstate" aria-hidden="true"></span><span><b>啟用指令面板</b>：打開後，按 <b>/</b>（不在打字時）或 <b>Ctrl／⌘＋K</b> 會跳出搜尋框，打幾個字就能找到要做的事（新增大題、開設定、切換預覽版本、列印…）。預設關閉。</span></label></section>
   <section id="sysKeys"><h4>快速鍵</h4>
   <div class="hint">按「變更」後，直接按下想用的按鍵組合（Esc 取消）。只存在這台電腦的瀏覽器；數學符號的快速鍵，請到數學式編輯器的「快速鍵」按鈕設定。</div>
   <div id="gkRows"></div></section>
@@ -1130,7 +1132,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-11 01:55';
+const APP_BUILD='2026-12-11 02:10';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1145,7 +1147,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6',items:[
-    '指令面板：按 / 或 Ctrl／⌘＋K，打幾個字就能找到要做的事（新增大題、在目前位置加題、開設定視窗、切換預覽版本、放大縮小、上一步、列印、專注出題等，共三十多項），↑↓ 選、Enter 執行、Esc 關閉；在打字欄位裡按 / 只會打出 /。',
+    '指令面板（實驗功能，預設關閉，要到系統設定打開）：按 / 或 Ctrl／⌘＋K，打幾個字就能找到要做的事（新增大題、在目前位置加題、開設定視窗、切換預覽版本、放大縮小、上一步、列印、專注出題等，共三十多項），↑↓ 選、Enter 執行、Esc 關閉；在打字欄位裡按 / 只會打出 /。',
     '版頭調整列的按鈕換成圖示：對齊（靠左、置中、靠右）、字級（大、中、小）、粗體、刪除段落都改畫圖，滑過會顯示文字說明；其他需要看文字才懂的按鈕仍用文字。',
     '第一次使用的小提示：預覽上的版頭、大題標題旁，會各浮出一次「可以直接點、直接打字」的提示氣泡，按「知道了」或實際點過就不再出現。同時更新了用法說明、操作導覽（版頭改成直接點預覽填寫）與使用手冊（考卷設定七個按鈕、大題標題四種版式、題幹敘述、預覽上的調整列）。',
     '自訂版頭可以拖整格換位置：點選一格，右上角會出現小把手「⠿」，按住拖到另一格再放開，兩格的內容互換（欄寬留在原位置，可按「上一步」還原）。',
@@ -15582,6 +15584,8 @@ function initTips(){
 // ===== 指令面板：按 / 或 Ctrl／⌘＋K，打幾個字找到想做的事 =====
 // © math.epi
 const CMDP=(function(){
+  let on=false;try{on=localStorage.getItem('exam-cmdp')==='on';}catch(e){}
+  setTimeout(()=>{const c=document.getElementById('cmdpOn');if(c){c.checked=on;c.addEventListener('change',()=>{on=c.checked;try{localStorage.setItem('exam-cmdp',on?'on':'off');}catch(e){}if(!on)close(false);});}},0);
   let box=null,inp=null,list=null,items=[],shown=[],act=0,prevFocus=null;
   const btn=id=>({ok:()=>{const b=$(id);return !!(b&&!b.hidden&&!b.disabled);},run:()=>{const b=$(id);if(b&&!b.disabled)b.click();}});
   const SECS=[['multi','多選題'],['single','單選題'],['fill','選填題'],['mixed','混合題'],['calc','計算證明題']];
@@ -15656,6 +15660,7 @@ const CMDP=(function(){
     return false;
   }
   function open(){
+    if(!on)return;
     if(box){inp.focus();return;}
     if(blocked())return;
     try{hdfHide();}catch(e){}
@@ -15681,7 +15686,7 @@ const CMDP=(function(){
     draw();inp.focus();
   }
   document.addEventListener('keydown',e=>{
-    if(e.defaultPrevented||e.isComposing)return;
+    if(!on||e.defaultPrevented||e.isComposing)return;
     const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable||(t.closest&&t.closest('math-field')));
     const slash=e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!typing;
     const ck=(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k';
