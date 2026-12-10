@@ -1102,7 +1102,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 22:20';
+const APP_BUILD='2026-12-10 23:05';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1121,7 +1121,7 @@ const APP_LOG=[
     '版頭旁邊會自動浮出調整列（滑過欄與欄的界線、列的左下角會浮出「＋」直接加欄加列；拖拉界線時顯示左右欄寬的百分比，靠近 1/2、1/3、1/4… 會自動對齊）：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。選自訂版型後，設定欄只留三個起點的切換，其餘都在預覽版頭旁邊調整。上一步／下一步只改版頭時會更快。浮動列最右邊有「↶ 上一步」「↷ 下一步」，改壞了馬上可以退回。點別處就消失。',
     '試卷提醒、卷尾提醒也直接在預覽上編輯：滑到版頭和第一大題之間（或最後一題下面）會浮出「＋ 試卷提醒」，點進去直接打字，Enter 換行；旁邊浮出調整列（靠左／置中／靠右、字級、粗體、底線、外框、增減與移動段落、插入劃卡提醒範例；卷尾提醒另有印出時的上下位置）。選取幾個字後，浮動列的「選取文字」可以加粗體、底線、雙底線、波浪線、著重點、外框（也可按 Ctrl/⌘＋B、U）。點預覽上的提醒不會再跳到設定視窗，「版頭與提醒」視窗裡原本的提醒編輯區已改成說明。',
     '點預覽上的大題標題（例如「一. 單選題（每題 6 分…）」），旁邊浮出調整列：直接改題型名稱、每題配分、大題說明（可選取文字加粗體、底線）、說明印在標題括號內或下方方框；多選題另有「答錯給分」。改的就是「作答與配分」裡同一份資料，不用再開設定視窗。',
-    '大題標題的位置可以分開選：「每題幾分，共幾分」和「大題說明」各自選要印在標題括號內，或印在標題下方的方框（兩個都選方框時放同一個方框，分數在上、說明在下）。點大題標題旁的浮動列，或「作答與配分」裡都能改；編譯用的版型檔新增 pts-box 選項。',
+    '大題標題的版式四選一，範例圖就是印出來的樣子：全部在括號內／分數在括號內說明在方框／說明在括號內分數在方框／全部在方框（同一個方框，分數在上、說明在下）。點大題標題旁的浮動列，或「作答與配分」裡都能改；編譯用的版型檔新增 pts-box 選項。',
     '點預覽上的圖，旁邊的工具列新增「這張圖」一行：換成圖庫裡的另一張圖（位置大小不變）、從這一題移除、一題多圖時切換圖號顯示。原本的拖曳、縮放、排成一列照舊。',
     '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
     '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
@@ -1921,9 +1921,9 @@ function hdfBar(){
     ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!descBoxed(s))e.preventDefault();});
     const fb=fmtButtons(ta).slice(1,4);
     rows.push(h('div',{class:'hdf-r'},hdfG('大題說明',ta)));
-    rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',...fb),
-      hdfG('大題說明印在',hdfBtn('標題括號內','說明接在標題的括號裡',()=>redo(()=>{delete s.descPos;}),!descBoxed(s)),hdfBtn('標題下方方框','說明放在標題下面的方框，可分段',()=>redo(()=>{s.descPos='box';}),descBoxed(s))),
-      hdfG('「每題幾分，共幾分」印在',hdfBtn('標題括號內','接在標題的括號裡',()=>redo(()=>{delete s.ptsPos;}),!ptsBoxed(s)),hdfBtn('標題下方方框','放在標題下面的方框（和大題說明共用同一個方框）',()=>redo(()=>{s.ptsPos='box';}),ptsBoxed(s)))));
+    rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',...fb)));
+    rows.push(h('div',{class:'hdf-r'},
+      hdfG('標題版式',...HEAD_LAYOUTS.map(l=>hdfBtn(l.name,l.tip,()=>redo(()=>{setHeadLayout(s,l);}),l===headLayoutOf(s))))));
     if(s.type==='multi'){
       const au=C.multiN===5?partialAuto(s):null;
       const pi=(k,ph)=>field(C[k],v=>{C[k]=v;},{label:'答錯給分',ph:ph,w:'3.2em',ascii:true,live:()=>{}});
@@ -6155,7 +6155,7 @@ function renderTypePicker(){
           field('題型名稱',bindInput(sec,'name',{type:'text',after:changed})),
           (()=>{const f=field(`每${ptsUnit(sec)}配分`,(()=>{const i=bindInput(sec,'pts',{id:'cfg_secpts_'+sec.id,type:'text',placeholder:'各題不同可留空',after:()=>{changed();updPartialUI();}});i.dataset.ascii='math';return i;})());f.dataset.unitlbl=sec.id;return f;})()),
         (()=>{const f=field('大題說明',desc);f.append(h('div',{class:'fmtbar'},...fmtButtons(desc)));return f;})(),
-        isGsat()?null:descPosPicker(sec),isGsat()?null:ptsPosPicker(sec),sec.type==='calc'?calcColsPicker(sec):null));
+        isGsat()?null:descPosPicker(sec),sec.type==='calc'?calcColsPicker(sec):null));
     });
     if(list.length){wrap.style.cssText=tcStyle(t);wrap.prepend(h('div',{class:'cfgdetail-t'},typeLabel(t)));}
     if(t==='multi'&&list.length>0){
@@ -6288,29 +6288,32 @@ function goQ(id){
   focusQ(id);
 }
 
-function descPosPicker(sec){
-  const box=h('div',{class:'dpos',role:'radiogroup','aria-label':'大題說明的位置'});
-  [['paren','標題括號內',[h('span',{},'一. '+(sec.name||'填充題')+'（每題 5 分，共 25 分。說明文字）')]],
-   ['box','標題下方的方框',[h('span',{},'一. '+(sec.name||'填充題')+'（每題 5 分，共 25 分）'),h('i',{},'說明文字')]]].forEach(([v,name,demo])=>{
-    const r=h('input',{type:'radio',name:'descPos_'+sec.id,id:`cfg_dpos_${v}_${sec.id}`,value:v});
-    r.checked=(sec.descPos==='box'?'box':'paren')===v;
-    const lab=h('label',{class:r.checked?'on':''},r,' '+name,h('span',{class:'demo','aria-hidden':'true'},...demo));
-    r.addEventListener('change',()=>{if(v==='box')sec.descPos='box';else delete sec.descPos;box.querySelectorAll('label').forEach(x=>x.classList.toggle('on',x===lab));changed();});
-    box.append(lab);
-  });
-  return h('div',{class:'f'},h('label',{},'說明印在哪裡'),box,h('span',{class:'hint'},'選方框時，說明欄可以按 Enter 分段；開頭打「1.」「(1)」或「・」會排成條列。改回括號內會接成一段。'));
+// 大題標題的版式：「每題幾分，共幾分」和「大題說明」各自放括號內或標題下方方框，合成四選一
+const HEAD_LAYOUTS=[
+  {k:'pp',name:'全部在括號內',pb:false,db:false,tip:'分數和說明都接在標題的括號裡'},
+  {k:'pd',name:'分數在括號內，說明在方框',pb:false,db:true,tip:'說明放在標題下面的方框，可分段、可條列'},
+  {k:'dp',name:'說明在括號內，分數在方框',pb:true,db:false,tip:'分數放在標題下面的方框'},
+  {k:'dd',name:'全部在方框',pb:true,db:true,tip:'標題只留題型名稱，分數和說明放同一個方框（分數在上、說明在下）'}
+];
+const headLayoutOf=s=>HEAD_LAYOUTS.find(l=>l.pb===ptsBoxed(s)&&l.db===descBoxed(s))||HEAD_LAYOUTS[0];
+function setHeadLayout(s,l){if(l.pb)s.ptsPos='box';else delete s.ptsPos;if(l.db)s.descPos='box';else delete s.descPos;}
+function headLayoutDemo(sec,l){
+  const nm=sec.name||'填充題',ptxt='每題 5 分，共 25 分',d='說明文字';
+  const inner=[l.pb?'':ptxt,l.db?'':d].filter(Boolean).join(l.pb||l.db?'，':'，');
+  const boxT=[l.pb?ptxt:'',l.db?d:''].filter(Boolean);
+  return [h('span',{},'一. '+nm+(inner?'（'+inner+'）':'')),...(boxT.length?[h('i',{},...boxT.flatMap((t,i)=>i?[h('br'),t]:[t]))]:[])];
 }
-function ptsPosPicker(sec){
-  const box=h('div',{class:'dpos',role:'radiogroup','aria-label':'每題幾分、共幾分的位置'});
-  [['paren','標題括號內',[h('span',{},'一. '+(sec.name||'填充題')+'（每題 5 分，共 25 分）')]],
-   ['box','標題下方方框',[h('span',{},'一. '+(sec.name||'填充題')),h('i',{},'每題 5 分，共 25 分')]]].forEach(([v,name,demo])=>{
-    const r=h('input',{type:'radio',name:'ptsPos_'+sec.id,id:`cfg_ppos_${v}_${sec.id}`,value:v});
-    r.checked=(sec.ptsPos==='box'?'box':'paren')===v;
-    const lab=h('label',{class:r.checked?'on':''},r,' '+name,h('span',{class:'demo','aria-hidden':'true'},...demo));
-    r.addEventListener('change',()=>{if(v==='box')sec.ptsPos='box';else delete sec.ptsPos;box.querySelectorAll('label').forEach(x=>x.classList.toggle('on',x===lab));changed();});
+function descPosPicker(sec){
+  const box=h('div',{class:'dpos',role:'radiogroup','aria-label':'大題標題的版式'});
+  const cur=headLayoutOf(sec);
+  HEAD_LAYOUTS.forEach(l=>{
+    const r=h('input',{type:'radio',name:'headLay_'+sec.id,id:`cfg_hlay_${l.k}_${sec.id}`,value:l.k});
+    r.checked=l===cur;
+    const lab=h('label',{class:r.checked?'on':'',title:l.tip},r,' '+l.name,h('span',{class:'demo','aria-hidden':'true'},...headLayoutDemo(sec,l)));
+    r.addEventListener('change',()=>{setHeadLayout(sec,l);box.querySelectorAll('label').forEach(x=>x.classList.toggle('on',x===lab));changed();});
     box.append(lab);
   });
-  return h('div',{class:'f'},h('label',{},'「每題幾分，共幾分」印在哪裡'),box,h('span',{class:'hint'},'和大題說明可以分開放：全部在括號內、一個在括號內一個在方框、或兩個都在方框（同一個方框，分數在上、說明在下）。'));
+  return h('div',{class:'f'},h('label',{},'「每題幾分，共幾分」和說明印在哪裡'),box,h('span',{class:'hint'},'方框裡的說明欄可以按 Enter 分段；開頭打「1.」「(1)」或「・」會排成條列。說明放括號內時會接成一段。'));
 }
 // © math.epi
 const CFG_WINS={
