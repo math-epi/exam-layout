@@ -1104,7 +1104,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 21:54';
+const APP_BUILD='2026-12-10 22:02';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -4569,6 +4569,7 @@ let outTok=0;
 function scheduleOutput(now){
   clearTimeout(outT);const tok=++outTok;
   outTyped=outPend?(outTyped&&pvTyping):pvTyping;outPend=true;
+  if(now)outTyped=true;   // 滑過預告：只換有變的那幾塊（和打字時一樣），不整份重排數學式，才不會等好幾秒
   const run=()=>{if(tok!==outTok)return;if(outTab==='preview'&&hdeBusy()){outPend=false;outTyped=false;hdeStale=true;return;}hdeStale=false;const t=outTyped;outPend=false;outTyped=false;pvDiff=t;try{renderOut();}finally{pvDiff=false;}};
   outT=now?setTimeout(run,30):setTimeout(()=>afterPtr(run),150);   // now＝滑過預告：不等「滑鼠是否還按著」，馬上畫
 }
