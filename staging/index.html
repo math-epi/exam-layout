@@ -324,7 +324,18 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 #hdFloat select{height:26px;border:1px solid #C9D0DC;border-radius:6px;background:#fff;color:inherit;font:inherit;font-size:12.5px;padding:0 4px}
 #hdFloat input[type=range]{width:110px;vertical-align:middle}
 #hdFloat .hdf-v{font-size:11.5px;color:#586379;min-width:2.6em}
-@media print{#hdFloat{display:none!important}}
+@media print{#hdFloat,#hdBub,.hdx{display:none!important}}
+#hdFloat{animation:hdfin .16s ease-out}
+@keyframes hdfin{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+.hdx{position:absolute;z-index:7;width:20px;height:20px;padding:0;border-radius:50%;border:1.5px solid #1E407C;background:#fff;color:#1E407C;font:700 15px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(.5);opacity:0;pointer-events:none;cursor:pointer;transition:opacity .15s,transform .15s,background .12s,color .12s;box-shadow:0 2px 6px rgba(20,30,60,.25)}
+.cr:hover>.hdx{opacity:.8;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.cr>.hdx:hover{opacity:1;background:#1E407C;color:#fff;transform:translate(-50%,-50%) scale(1.15)}
+.hdedit .hdx{display:none}
+#hdBub{position:fixed;z-index:60;transform:translateX(-50%);background:#1A2233;color:#fff;font:600 12px/1 system-ui,'Noto Sans TC',sans-serif;padding:6px 10px;border-radius:999px;pointer-events:none;white-space:pre;box-shadow:0 4px 14px rgba(20,30,60,.3);transition:background .12s}
+#hdBub.snap{background:#1E6B4C}
+.hd.cust .cc.hsel{animation:hdpulse .45s ease-out}
+@keyframes hdpulse{from{background:rgba(58,88,150,.28)}to{background:rgba(58,88,150,.07)}}
+@media (prefers-reduced-motion:reduce){#hdFloat,.hd.cust .cc.hsel{animation:none}.hdx{transition:none}}
 .hdedit .hit.drag::after{content:'';position:absolute;left:3px;top:50%;width:6px;height:16px;margin-top:-8px;border-radius:3px;background:#3B6E8F;opacity:.55}
 .hdedit .freebox{flex-basis:100%;display:flex;flex-direction:column;gap:4px}.hdedit .freebox textarea{width:100%}
 .hdedit button[data-start].cur{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
@@ -1082,7 +1093,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 13:10';
+const APP_BUILD='2026-12-10 14:40';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1098,7 +1109,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 const APP_LOG=[
   {v:'2.6',items:[
     '版頭直接在預覽上填寫（點版頭只會輸入文字，不會再跳到版型；要換版型請按右上角「版型」）：三列、兩列、段考、小考、自訂版頭、學測模擬考，都不用再到左邊設定欄打字——直接點預覽上的大標題、命題範圍、備註、班級座號姓名（自訂版頭的純文字欄位、學測封面與頁首的文字也一樣）就能輸入。沒填的地方顯示灰色提示字，不會印出。打字時預覽不會重畫，所以注音選字不會被打斷；離開那一格後才更新排版。Enter 或 Esc 結束輸入，Tab 跳到下一格。',
-    '版頭旁邊會自動浮出調整列：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。點別處就消失。',
+    '版頭旁邊會自動浮出調整列（滑過欄與欄的界線、列的左下角會浮出「＋」直接加欄加列；拖拉界線時顯示左右欄寬的百分比，靠近 1/2、1/3、1/4… 會自動對齊）：點自訂版頭的任一格，旁邊出現內容類型、靠左／置中／靠右、字級、粗體、欄寬拉桿、欄與列的增減與移動、框線（全部有框、不要框線、只留外框、只留橫線）、線型、粗細、顏色；點預覽上的框線可開關，左右拖拉欄與欄之間的界線可調欄寬。固定版型（三列、兩列、段考、小考）不增減列欄，點大標題或班級座號姓名時浮出「帶入範例」、班級座號姓名位置、「自由調整版頭…」。點別處就消失。',
     '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
     '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
     '位置不夠用時，按「自由調整…」會轉成自訂版頭，並先照目前選的位置排好，再用格線調整；不滿意可按「復原」。三列版型的位置固定，要調也請用「自由調整」。',
@@ -1447,6 +1458,7 @@ function moveBoundary(row,j,x){
 
 function snapX(U,r,j,x){
   const marks=[j/U.rows[r].cells.length];
+  for(let n=2;n<=6;n++)for(let k=1;k<n;k++)marks.push(k/n);
   U.rows.forEach((row,i)=>{if(i!==r)rowSpans(row).slice(1).forEach(p=>marks.push(p[0]));});
   let best=x,d=0.012;marks.forEach(m=>{if(Math.abs(m-x)<d){d=Math.abs(m-x);best=m;}});
   return best;
@@ -1590,9 +1602,26 @@ function customHdEl(editable,onToggle){
       row.append(b);
     }
   });
+  if(editable){
+    rows.forEach((row,ri)=>{
+      const sp=rowSpans(U.rows[ri]),n=U.rows[ri].cells.length;
+      const af=(cls,st,tip,fn)=>{const b=h('button',{type:'button',class:'hdx '+cls,style:st,title:tip,'aria-label':tip},'+');b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',e=>{e.stopPropagation();fn();});row.append(b);};
+      if(n<MAX_COLS)for(let j=1;j<=n;j++)af('hdx-c',`left:${(j<n?sp[j][0]:1)*100}%;top:0`,'在這裡加一欄',()=>custAddCol(ri,j-1));
+      if(R<MAX_ROWS)af('hdx-r','left:0;top:100%','在下面加一列',()=>custAddRow(ri));
+    });
+  }
   return hd;
 }
 
+function hdBubble(x,top,sp,j,snapped){
+  let b=document.getElementById('hdBub');
+  if(x==null){if(b)b.remove();return;}
+  if(!b){b=h('div',{id:'hdBub'});document.body.append(b);}
+  const l=sp[j-1],r2=sp[j];
+  b.textContent=`${Math.round((l[1]-l[0])*100)}%  ｜  ${Math.round((r2[1]-r2[0])*100)}%`+(snapped?'　✓ 對齊':'');
+  b.classList.toggle('snap',!!snapped);
+  b.style.left=x+'px';b.style.top=Math.max(8,top-34)+'px';
+}
 function dragBoundary(e,btn,r,j,rowEl){
   if(e.button!==0)return;
   const U=getCust(),rect=rowEl.getBoundingClientRect(),x0=e.clientX,start=rowSpans(U.rows[r])[j][0];
@@ -1600,11 +1629,14 @@ function dragBoundary(e,btn,r,j,rowEl){
   const move=ev=>{
     if(!moved&&Math.abs(ev.clientX-x0)<4)return;
     moved=true;ev.preventDefault();btn.dataset.dragged='1';
-    moveBoundary(U.rows[r],j,snapX(U,r,j,start+(ev.clientX-x0)/rect.width));
+    const raw=start+(ev.clientX-x0)/rect.width,sx=snapX(U,r,j,raw);
+    moveBoundary(U.rows[r],j,sx);
     drawHdEdit();redrawCustPv(true);
+    hdBubble(ev.clientX,rect.top,rowSpans(U.rows[r]),j,Math.abs(sx-raw)>1e-9);
   };
   const up=()=>{
     removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    hdBubble();
     if(moved)rebuildHead();
   };
   addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',up);addEventListener('pointercancel',up);
