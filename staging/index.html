@@ -1104,7 +1104,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 22:02';
+const APP_BUILD='2026-12-10 22:11';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1852,7 +1852,7 @@ function peekData(){
   PEEK.snap=null;PEEK.tgt=null;return true;
 }
 function peekCancel(){
-  clearTimeout(PEEK.t2);peekData();
+  peekCur=null;clearTimeout(PEEK.t2);peekData();
   if(PEEK.shown){PEEK.shown=false;document.body.classList.remove('peeking');peekRender();}
 }
 function peekIn(pk){
@@ -1868,16 +1868,24 @@ function peekOut(){
   clearTimeout(PEEK.t1);PEEK.t1=0;clearTimeout(PEEK.t2);
   PEEK.t2=setTimeout(()=>{if(!PEEK.shown)return;peekData();PEEK.shown=false;document.body.classList.remove('peeking');peekRender();},60);
 }
-document.addEventListener('pointerover',e=>{if((PEEK.shown||PEEK.t1)&&e.pointerType==='mouse'&&!(e.target.closest&&e.target.closest('#hdFloat')))peekOut();},true);
+// 用滑鼠移動事件判斷停在哪顆按鈕上（比 pointerenter 可靠：工具列剛好出現在滑鼠底下、或瀏覽器漏發 enter 時也會動）
+var PEEK_BTN=new WeakMap(),peekCur=null;
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
+  const b=e.target.closest?e.target.closest('.hdf-b'):null;
+  const pk=b&&PEEK_BTN.get(b)||null;
+  const nb=pk?b:null;
+  if(nb===peekCur)return;
+  const had=peekCur;peekCur=nb;
+  if(nb)peekIn(pk);else if(had)peekOut();
+},true);
+document.addEventListener('pointerleave',e=>{if(peekCur&&e.pointerType==='mouse'&&e.target===document){peekCur=null;peekOut();}},true);
 function hdfBtn(label,title,fn,on,dis,peek){
   const b=h('button',{type:'button',class:'hdf-b'+(on?' on':''),title:title||'','aria-pressed':on?'true':'false'},label);
   if(dis)b.disabled=true;
   b.addEventListener('mousedown',e=>e.preventDefault());
   b.addEventListener('click',()=>{if(!b.disabled)fn();});
-  if(peek&&!on&&!dis){
-    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')peekIn(peek);});
-    b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')peekOut();});
-  }
+  if(peek&&!on&&!dis)PEEK_BTN.set(b,peek);
   return b;
 }
 const hdfG=(name,...els)=>h('div',{class:'hdf-g'},name?h('span',{class:'hdf-n'},name):null,...els);
