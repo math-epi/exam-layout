@@ -320,6 +320,12 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 #outMain .paper .hd.cust .hit.drag{cursor:col-resize;touch-action:none}
 #outMain .paper .hd.cust .hit.drag::after{content:'';position:absolute;left:3px;top:50%;width:6px;height:16px;margin-top:-8px;border-radius:3px;background:#3B6E8F;opacity:.55}
 .hd.cust .cc.hsel{background:rgba(58,88,150,.07);box-shadow:inset 0 0 0 2px rgba(58,88,150,.35)}
+.hd.cust .cgrip{position:absolute;top:3px;z-index:6;width:18px;height:18px;border-radius:5px;background:#3B6E8F;opacity:.85;cursor:grab;touch-action:none;display:flex;user-select:none}
+.hd.cust .cgrip::before{content:'⠿';color:#fff;font-size:13px;line-height:1;margin:auto}
+.hd.cust .cgrip:hover{opacity:1}.hd.cust .cgrip.on{pointer-events:none;opacity:.5}
+body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!important}
+.hd.cust .cc.cdrop{background:rgba(232,137,12,.18);box-shadow:inset 0 0 0 2px #E8890C}
+@media print{.cgrip{display:none!important}}
 #hdFloat{position:fixed;z-index:40;background:#fff;color:#1A2233;border:1px solid #C9D0DC;border-radius:12px;box-shadow:0 8px 28px rgba(20,30,60,.22);padding:8px 10px;font:13px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;flex-direction:column;gap:6px;max-width:min(560px,calc(100vw - 16px))}
 #hdFloat .hdf-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 #hdFloat .hdf-g{display:flex;flex-wrap:wrap;align-items:center;gap:4px 3px}
@@ -1109,7 +1115,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 23:26';
+const APP_BUILD='2026-12-10 23:52';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1124,6 +1130,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6',items:[
+    '自訂版頭可以拖整格換位置：點選一格，右上角會出現小把手「⠿」，按住拖到另一格再放開，兩格的內容互換（欄寬留在原位置，可按「上一步」還原）。',
     '混合題：新增混合題大題時，最前面會先放一個空的「題幹敘述」讓老師直接填；原本的「題組說明」改名「題幹敘述」，印出來和預覽都不再出現「【題組】」三個字（沒填內容的題幹敘述不會印）。題目後面還要再接一段敘述，就再按「＋ 題幹敘述」。',
     '輸出前的檢查貼在問題旁邊：大標題還沒填，標題上方浮出「帶入範例」；大題還沒配分，那一行右邊浮出「每題 □ 分」，直接填、按 Enter 就好（可上一步）。不想處理按 ×；其他檢查仍在上方「檢查提醒」。',
     '三列、兩列版頭的大標題太長換成兩行時，標題旁會浮出「自動縮小成一行」的建議，按一下就縮成一行（印出的 LaTeX 也一樣）；點標題旁調整列的「標題自動縮小成一行」可隨時開關，滑過去會先預覽。',
@@ -1834,7 +1841,50 @@ function hdfMark(){
   if(hdSel&&hdSel.k==='sec'){const e=document.querySelector(`#outMain .paper .pv-sec[data-ps="${hdSel.id}"]`);if(e)e.classList.add('hsel');}
   document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));
   if(hdSel&&hdSel.k==='cell'){const c=document.querySelector(`#outMain .paper .hd.cust .cc[data-ri="${hdSel.ri}"][data-cj="${hdSel.cj}"]`);if(c)c.classList.add('hsel');}
+  try{cgripSync();}catch(e){}
   hdfPlace();
+}
+// 拖整格換位置：選取的格子右上角有一個小把手，按住拖到另一格再放開，兩格內容互換（欄寬留在原位置）
+var CGD=null;
+function cgripSync(){
+  if(CGD)return;
+  document.querySelectorAll('#outMain .paper .hd.cust .cgrip').forEach(e=>e.remove());
+  if(!hdSel||hdSel.k!=='cell')return;
+  const c=document.querySelector(`#outMain .paper .hd.cust .cc[data-ri="${hdSel.ri}"][data-cj="${hdSel.cj}"]`);
+  if(!c||!c.parentNode)return;
+  const U=getCust();if(U.rows.length<2&&U.rows[0].cells.length<2)return;
+  const sp=rowSpans(U.rows[hdSel.ri])[hdSel.cj];
+  const g=h('span',{class:'cgrip',title:'按住拖到另一格，兩格互換位置','aria-label':'拖曳這一格換位置',role:'button'});
+  g.style.left=`calc(${sp[1]*100}% - 21px)`;
+  g.addEventListener('pointerdown',cgripDown);
+  g.addEventListener('mousedown',e=>e.preventDefault());
+  c.parentNode.append(g);
+}
+function custSwapCells(a,b){
+  const U=getCust(),ra=U.rows[a.ri],rb=U.rows[b.ri];if(!ra||!rb)return;
+  const ca=ra.cells[a.cj],cb=rb.cells[b.cj];if(!ca||!cb||ca===cb)return;
+  const w=ca.w;ca.w=cb.w;cb.w=w;ra.cells[a.cj]=cb;rb.cells[b.cj]=ca;
+  custAfter({ri:b.ri,cj:b.cj});
+}
+function cgripDown(e){
+  if(e.button!==0&&e.pointerType==='mouse')return;
+  const g=e.currentTarget,from={ri:hdSel.ri,cj:hdSel.cj};
+  e.preventDefault();e.stopPropagation();
+  try{g.setPointerCapture(e.pointerId);}catch(_){}
+  CGD={from,to:null};g.classList.add('on');document.body.classList.add('cdragging');
+  const at=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY),c=el&&el.closest?el.closest('#outMain .paper .hd.cust .cc'):null;
+    return c&&c.dataset.ri!=null?{ri:+c.dataset.ri,cj:+c.dataset.cj,el:c}:null;};
+  const mark=t=>{document.querySelectorAll('#outMain .paper .hd.cust .cc.cdrop').forEach(x=>x.classList.remove('cdrop'));
+    if(t&&!(t.ri===from.ri&&t.cj===from.cj))t.el.classList.add('cdrop');};
+  const mv=ev=>{const t=at(ev);CGD.to=t;mark(t);};
+  const end=ev=>{
+    g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',end);g.removeEventListener('pointercancel',cancel);
+    const t=ev&&ev.type==='pointerup'?at(ev):null;
+    mark(null);document.body.classList.remove('cdragging');CGD=null;
+    if(t&&!(t.ri===from.ri&&t.cj===from.cj)){HIST.commit();custSwapCells(from,t);}else cgripSync();
+  };
+  const cancel=()=>end(null);
+  g.addEventListener('pointermove',mv);g.addEventListener('pointerup',end);g.addEventListener('pointercancel',cancel);
 }
 const hdfAnchor=()=>hdSel&&hdSel.k==='sec'?document.querySelector(`#outMain .paper .pv-sec[data-ps="${hdSel.id}"]:not(.gs)`):hdSel&&hdSel.k==='note'?document.querySelector(`#outMain .paper .pv-notice[data-pn="${hdSel.list}"]`):document.querySelector('#outMain .paper .hd');
 function hdfPlace(){
@@ -1848,7 +1898,7 @@ function hdfPlace(){
   el.style.top=top+'px';el.style.left=left+'px';
   el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
 }
-function hdfHide(){if(hdfEl){hdfEl.remove();hdfEl=null;try{hdSugSync();}catch(e){}}hdSel=null;hdfHd=null;hdfBuiltKey=null;document.querySelectorAll('#outMain .paper .pv-sec.hsel').forEach(e=>e.classList.remove('hsel'));document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));}
+function hdfHide(){document.querySelectorAll('#outMain .paper .hd.cust .cgrip').forEach(e=>e.remove());if(hdfEl){hdfEl.remove();hdfEl=null;try{hdSugSync();}catch(e){}}hdSel=null;hdfHd=null;hdfBuiltKey=null;document.querySelectorAll('#outMain .paper .pv-sec.hsel').forEach(e=>e.classList.remove('hsel'));document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));}
 // 滑過預告：滑鼠停在按鈕上，預覽先顯示「按下去會變成什麼樣子」，移開就還原；沒按下去就不會進「上一步」、不會存檔。
 // peek＝{t:被改的物件, k:會動到的欄位名稱, f:改的動作}；只在滑鼠上有用（觸控沒有滑過）。
 var PEEK={tgt:null,snap:null,r:null,t1:0,t2:0,shown:false};
@@ -3060,7 +3110,7 @@ function hintSync(){
     const papr=main.querySelector('.paper');
     if(papr){
       const tf=papr.querySelector('.hde[data-hde-key="title"]');
-      if(tf&&C.titleMode==='free'&&!cval(freeTitle(C)))
+      if(tf&&C.titleMode==='free'&&!cval(freeTitle(C))&&!(hdSel&&hdSel.k==='cell'))
         want.push({key:'title',a:tf,below:true,text:'大標題還沒填，印出來這一行是空的',act:()=>h('button',{type:'button',class:'sug-go',title:'把依今天日期產生的範例變成真正的文字，再自己修改'},'帶入範例'),
           go(){HIST.commit();C.titleText=titleExample(C);C.titleMode='free';hdeStale=false;changed();}});
       S.sections.forEach(sc=>{
