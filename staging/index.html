@@ -335,6 +335,8 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 #hdFloat .hdf-v{font-size:11.5px;color:#586379;min-width:2.6em}
 @media print{#hdFloat,#hdBub,.hdx{display:none!important}}
 #hdFloat{animation:hdfin .16s ease-out}
+body.peeking #outMain .paper{outline:2px dashed #E8890C;outline-offset:3px}
+body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display:block;font-size:12px;color:#B3650A;text-align:center;margin-top:2px}
 @keyframes hdfin{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
 .hdx{position:absolute;z-index:7;width:20px;height:20px;padding:0;border-radius:50%;border:1.5px solid #1E407C;background:#fff;color:#1E407C;font:700 15px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(.5);opacity:0;pointer-events:none;cursor:pointer;transition:opacity .15s,transform .15s,background .12s,color .12s;box-shadow:0 2px 6px rgba(20,30,60,.25)}
 .cr:hover>.hdx{opacity:.8;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
@@ -1102,7 +1104,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 21:21';
+const APP_BUILD='2026-12-10 21:34';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1122,6 +1124,7 @@ const APP_LOG=[
     '試卷提醒、卷尾提醒也直接在預覽上編輯：滑到版頭和第一大題之間（或最後一題下面）會浮出「＋ 試卷提醒」，點進去直接打字，Enter 換行；旁邊浮出調整列（靠左／置中／靠右、字級、粗體、底線、外框、增減與移動段落、插入劃卡提醒範例；卷尾提醒另有印出時的上下位置）。選取幾個字後，浮動列的「選取文字」可以加粗體、底線、雙底線、波浪線、著重點、外框（也可按 Ctrl/⌘＋B、U）。點預覽上的提醒不會再跳到設定視窗，「版頭與提醒」視窗裡原本的提醒編輯區已改成說明。',
     '點預覽上的大題標題（例如「一. 單選題（每題 6 分…）」），旁邊浮出調整列：直接改題型名稱、每題配分、大題說明（可選取文字加粗體、底線）、說明印在標題括號內或下方方框；多選題另有「答錯給分」。改的就是「作答與配分」裡同一份資料，不用再開設定視窗。',
     '大題標題的版式四選一，範例圖就是印出來的樣子：全部在括號內／分數在括號內說明在方框／說明在括號內分數在方框／全部在方框（同一個方框，分數在上、說明在下）。點大題標題旁的浮動列，或「作答與配分」裡都能改；編譯用的版型檔新增 pts-box 選項。',
+    '滑鼠停在調整列的按鈕上，預覽會先顯示「按下去會變成什麼樣子」（外框變橘色虛線、旁邊寫「預覽中」），移開就還原，沒按下去不會存檔、也不會進「上一步」。目前支援：大題標題版式四個按鈕、版頭格子的對齊／字級／粗體、班級座號姓名位置。',
     '點預覽上的圖，旁邊的工具列新增「這張圖」一行：換成圖庫裡的另一張圖（位置大小不變）、從這一題移除、一題多圖時切換圖號顯示。原本的拖曳、縮放、排成一列照舊。',
     '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
     '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
@@ -1827,6 +1830,7 @@ function hdfMark(){
 }
 const hdfAnchor=()=>hdSel&&hdSel.k==='sec'?document.querySelector(`#outMain .paper .pv-sec[data-ps="${hdSel.id}"]:not(.gs)`):hdSel&&hdSel.k==='note'?document.querySelector(`#outMain .paper .pv-notice[data-pn="${hdSel.list}"]`):document.querySelector('#outMain .paper .hd');
 function hdfPlace(){
+  if(PEEK.shown||PEEK.t1)return;   // 滑過預告時工具列不跟著跑，免得滑鼠一下子離開按鈕
   let hd=hdfAnchor();const el=hdfEl;
   if(hd&&hdSel&&hdSel.k==='note'){const f=hd.querySelector(`.hde[data-hde-key="note:${hdSel.list}:${hdSel.i}"]`);if(f)hd=f.closest('.pvn')||f;}
   if(!el||!hd)return;
@@ -1837,11 +1841,43 @@ function hdfPlace(){
   el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
 }
 function hdfHide(){if(hdfEl){hdfEl.remove();hdfEl=null;}hdSel=null;hdfHd=null;hdfBuiltKey=null;document.querySelectorAll('#outMain .paper .pv-sec.hsel').forEach(e=>e.classList.remove('hsel'));document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));}
-function hdfBtn(label,title,fn,on,dis){
+// 滑過預告：滑鼠停在按鈕上，預覽先顯示「按下去會變成什麼樣子」，移開就還原；沒按下去就不會進「上一步」、不會存檔。
+// peek＝{t:被改的物件, k:會動到的欄位名稱, f:改的動作}；只在滑鼠上有用（觸控沒有滑過）。
+var PEEK={tgt:null,snap:null,r:null,t1:0,t2:0,shown:false};
+const peekRender=()=>{const r=PEEK.r;if(r){r();return;}const a=document.activeElement;if(a&&a.classList&&a.classList.contains('hde'))a.blur();scheduleOutput();};   // 正在打字的欄位先收起來，預覽才會重畫（和按下按鈕時一樣）
+function peekData(){
+  clearTimeout(PEEK.t1);
+  if(!PEEK.snap)return false;
+  const t=PEEK.tgt;PEEK.snap.forEach(([k,v,has])=>{if(has)t[k]=v;else delete t[k];});
+  PEEK.snap=null;PEEK.tgt=null;return true;
+}
+function peekCancel(){
+  clearTimeout(PEEK.t2);peekData();
+  if(PEEK.shown){PEEK.shown=false;document.body.classList.remove('peeking');peekRender();}
+}
+function peekIn(pk){
+  clearTimeout(PEEK.t2);clearTimeout(PEEK.t1);
+  const go=()=>{
+    peekData();
+    const t=pk.t;PEEK.tgt=t;PEEK.snap=pk.k.map(k=>[k,t[k]===undefined?undefined:JSON.parse(JSON.stringify(t[k])),k in t]);
+    PEEK.r=pk.r||null;pk.f();PEEK.shown=true;document.body.classList.add('peeking');peekRender();
+  };
+  if(PEEK.shown)go();else PEEK.t1=setTimeout(go,150);
+}
+function peekOut(){
+  clearTimeout(PEEK.t1);clearTimeout(PEEK.t2);
+  PEEK.t2=setTimeout(()=>{if(!PEEK.shown)return;peekData();PEEK.shown=false;document.body.classList.remove('peeking');peekRender();},60);
+}
+document.addEventListener('pointerover',e=>{if((PEEK.shown||PEEK.t1)&&e.pointerType==='mouse'&&!(e.target.closest&&e.target.closest('#hdFloat')))peekOut();},true);
+function hdfBtn(label,title,fn,on,dis,peek){
   const b=h('button',{type:'button',class:'hdf-b'+(on?' on':''),title:title||'','aria-pressed':on?'true':'false'},label);
   if(dis)b.disabled=true;
   b.addEventListener('mousedown',e=>e.preventDefault());
   b.addEventListener('click',()=>{if(!b.disabled)fn();});
+  if(peek&&!on&&!dis){
+    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')peekIn(peek);});
+    b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')peekOut();});
+  }
   return b;
 }
 const hdfG=(name,...els)=>h('div',{class:'hdf-g'},name?h('span',{class:'hdf-n'},name):null,...els);
@@ -1876,9 +1912,9 @@ function hdfBar(){
     slider.addEventListener('change',()=>{rebuildHead();redrawCustPv();});
     rows.push(h('div',{class:'hdf-r'},
       hdfG('內容',hdfSel(HD_TYPES,c.type,v=>fmt(()=>{c.type=v;}),'這一格的內容')),
-      hdfG('對齊',...[['l','靠左'],['c','置中'],['r','靠右']].map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{c.align=v;}),c.align===v))),
-      hdfG('字級',...[['L','大'],['M','中'],['S','小']].map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{c.size=v;}),c.size===v))),
-      hdfBtn('粗體','',()=>fmt(()=>{c.bold=!c.bold;}),c.bold),
+      hdfG('對齊',...[['l','靠左'],['c','置中'],['r','靠右']].map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{c.align=v;}),c.align===v,false,{t:c,k:['align'],f:()=>{c.align=v;},r:()=>redrawCustPv(true)}))),
+      hdfG('字級',...[['L','大'],['M','中'],['S','小']].map(([v,n])=>hdfBtn(n,'',()=>fmt(()=>{c.size=v;}),c.size===v,false,{t:c,k:['size'],f:()=>{c.size=v;},r:()=>redrawCustPv(true)}))),
+      hdfBtn('粗體','',()=>fmt(()=>{c.bold=!c.bold;}),c.bold,false,{t:c,k:['bold'],f:()=>{c.bold=!c.bold;},r:()=>redrawCustPv(true)}),
       c.type==='free'?hdfBtn('插入【讀卡方式】','在這一格文字最後加上【讀卡方式】，印出時會自動塗黑選到的方框',()=>fmt(()=>{const t=c.text||'';if(!t.includes(CARD_TOKEN))c.text=t+CARD_TOKEN;}),String(c.text||'').includes(CARD_TOKEN)):null));
     rows.push(h('div',{class:'hdf-r'},
       hdfG('欄寬',slider,wl),
@@ -1923,7 +1959,7 @@ function hdfBar(){
     rows.push(h('div',{class:'hdf-r'},hdfG('大題說明',ta)));
     rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',...fb)));
     rows.push(h('div',{class:'hdf-r'},
-      hdfG('標題版式',...HEAD_LAYOUTS.map(l=>hdfBtn(l.name,l.tip,()=>redo(()=>{setHeadLayout(s,l);}),l===headLayoutOf(s))))));
+      hdfG('標題版式',...HEAD_LAYOUTS.map(l=>hdfBtn(l.name,l.tip,()=>redo(()=>{setHeadLayout(s,l);}),l===headLayoutOf(s),false,{t:s,k:['ptsPos','descPos'],f:()=>setHeadLayout(s,l)})))));
     if(s.type==='multi'){
       const au=C.multiN===5?partialAuto(s):null;
       const pi=(k,ph)=>field(C[k],v=>{C[k]=v;},{label:'答錯給分',ph:ph,w:'3.2em',ascii:true,live:()=>{}});
@@ -1960,7 +1996,7 @@ function hdfBar(){
       C.titleText=t;C.titleMode='free';if(f)f.textContent=t;hdeStale=true;changed();}))));
     if((key==='title'||key==='id')&&ID_STYLES.includes(C.hdStyle)){
       rows.push(h('div',{class:'hdf-r'},hdfG('班級座號姓名位置',...idPosList(C).map(([v])=>hdfBtn(ID_POS_SHORT[v]||v,'',()=>{
-        const a=document.activeElement;if(a&&a.blur)a.blur();C.idPos=v;rebuildHead();},idPosOf(C)===v)))));
+        const a=document.activeElement;if(a&&a.blur)a.blur();C.idPos=v;rebuildHead();},idPosOf(C)===v,false,{t:C,k:['idPos'],f:()=>{C.idPos=v;}})))));
     }
     if((key==='title'||key==='id')&&C.hdStyle!=='quiz'&&(ID_STYLES.includes(C.hdStyle)||C.hdStyle==='three'))
       rows.push(h('div',{class:'hdf-r'},hdfBtn('自由調整版頭…','轉成自訂版頭，用格線自己排（可按「復原」）',()=>{const a=document.activeElement;if(a&&a.blur)a.blur();hdfHide();tuneAsCustom();})));
@@ -1972,6 +2008,7 @@ function hdfBar(){
   return rows;
 }
 function hdFloatSync(){
+  if(PEEK.shown){hdfMark();return;}   // 滑過預告時工具列不重建（重建會讓滑鼠下的按鈕消失）
   const hd=hdfAnchor();
   if(!hdSel||!hd||outTab!=='preview'){if(!hd||outTab!=='preview')hdfHide();return;}
   if(hdfEl&&(hdfHd===hd||(hdSel.k==='sec'&&hdfBuiltKey==='sec'+hdSel.id))){hdfHd=hd;hdfMark();return;}
@@ -2382,7 +2419,7 @@ function save(){
   if(DEMO){updateSaveStatus();return;}
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
-    try{localStorage.setItem(LS_KEY,JSON.stringify(S));localStorage.setItem(LS_CHG,String(lastChange));$('#saveWarn').hidden=true;autoOk=true;lastAuto=Date.now();}
+    try{peekData();localStorage.setItem(LS_KEY,JSON.stringify(S));localStorage.setItem(LS_CHG,String(lastChange));$('#saveWarn').hidden=true;autoOk=true;lastAuto=Date.now();}
     catch(e){autoOk=false;const w=$('#saveWarn');w.hidden=false;w.textContent='瀏覽器無法儲存（可能被停用或已滿）。請定期按「列印 / 存檔」→「存成考卷檔」另存。';}
     updateSaveStatus();
   },300);
@@ -14766,7 +14803,7 @@ var HIST=(function(){
   };
 
   function commit(){
-    clearTimeout(timer);timer=0;
+    peekCancel();clearTimeout(timer);timer=0;
     if(cur===null||busy)return;
     const t=snap();
     if(core(t)!==core(cur)){
