@@ -341,10 +341,12 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 #hdFloat .hdf-v{font-size:11.5px;color:#586379;min-width:2.6em}
 @media print{#hdFloat,#hdBub,.hdx{display:none!important}}
 #hdFloat{animation:hdfin .16s ease-out}
-#hdSug,.pvhint{position:fixed;z-index:39;background:#FFF7E6;border:1px solid #E8B65C;color:#7A4B00;border-radius:10px;box-shadow:0 4px 14px rgba(20,30,60,.18);padding:4px 5px 4px 10px;font:12.5px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;align-items:center;gap:8px;animation:hdfin .16s ease-out}
-#hdSug button,.pvhint button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #D9A441;background:#fff;color:#7A4B00;padding:1px 8px;height:24px}
-#hdSug .sug-go,.pvhint .sug-go{background:#E8890C;border-color:#E8890C;color:#fff}
+#hdSug,.pvhint,.pvbub{position:fixed;z-index:39;background:#FFF7E6;border:1px solid #E8B65C;color:#7A4B00;border-radius:10px;box-shadow:0 4px 14px rgba(20,30,60,.18);padding:4px 5px 4px 10px;font:12.5px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;align-items:center;gap:8px;animation:hdfin .16s ease-out}
+#hdSug button,.pvhint button,.pvbub button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #D9A441;background:#fff;color:#7A4B00;padding:1px 8px;height:24px}
+#hdSug .sug-go,.pvhint .sug-go,.pvbub .sug-go{background:#E8890C;border-color:#E8890C;color:#fff}
 #hdSug .sug-x,.pvhint .sug-x{border-color:transparent;background:transparent;padding:0 6px;font-size:15px}
+.pvbub{background:#EEF4FF;border-color:#9DB8E8;color:#1F3F7A;max-width:340px;padding:6px 6px 6px 10px}
+.pvbub .sug-go{background:#3A5896;border-color:#3A5896;color:#fff;flex:none}
 .pvhint input{font:inherit;width:3.6em;height:24px;border:1px solid #D9A441;border-radius:6px;padding:0 5px;text-align:center;background:#fff;color:#4a2f00}
 body.peeking #outMain .paper{outline:2px dashed #E8890C;outline-offset:3px}
 body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display:block;font-size:12px;color:#B3650A;text-align:center;margin-top:2px}
@@ -910,6 +912,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   左邊填題目，右邊看預覽；要換版型，按上方「<b>版型</b>」，選「<b>套用版型</b>」（題目不會不見），也可以再細部調整（作答方式是「附答案卷」時，答案卷會依題目自動產生）。<br>
   完成後按「<b>列印 / 存檔</b>」，選「<b>編譯成 PDF（建議）</b>」；想之後接著改，就選「存成考卷檔」。
   <div class="tip" id="boxTipMain">想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。</div>
+  <div class="tip">想改版頭、大題標題、試卷提醒？直接點右邊預覽上的那一塊，打字就能改，旁邊會浮出調整列（對齊、字級、配分、版式…）；滑過調整列的按鈕，預覽會先顯示按下去的樣子，沒按下去就會還原。</div>
   <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--t-1e407c);font-weight:600">更多說明</summary>
   <div style="margin-top:6px">想先專心打題目，按上方「<b>專注出題</b>」：選題型、用大畫面輸入，這一題的排版會顯示在畫面上的預覽窗；打完再回到工作台調整版面。</div>
   <div style="margin-top:6px">按「列印 / 存檔」再選「存成考卷檔」，可存成考卷檔（下次用「開啟舊檔」接著改）；熟悉 LaTeX 的老師可以下載 <b>Overleaf 專案 zip</b>（含 main.tex 與 examsheet.cls，上傳後用 <b>XeLaTeX</b> 編譯兩次）。
@@ -1115,7 +1118,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 23:52';
+const APP_BUILD='2026-12-11 00:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1130,6 +1133,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6',items:[
+    '第一次使用的小提示：預覽上的版頭、大題標題旁，會各浮出一次「可以直接點、直接打字」的提示氣泡，按「知道了」或實際點過就不再出現。同時更新了用法說明、操作導覽（版頭改成直接點預覽填寫）與使用手冊（考卷設定七個按鈕、大題標題四種版式、題幹敘述、預覽上的調整列）。',
     '自訂版頭可以拖整格換位置：點選一格，右上角會出現小把手「⠿」，按住拖到另一格再放開，兩格的內容互換（欄寬留在原位置，可按「上一步」還原）。',
     '混合題：新增混合題大題時，最前面會先放一個空的「題幹敘述」讓老師直接填；原本的「題組說明」改名「題幹敘述」，印出來和預覽都不再出現「【題組】」三個字（沒填內容的題幹敘述不會印）。題目後面還要再接一段敘述，就再按「＋ 題幹敘述」。',
     '輸出前的檢查貼在問題旁邊：大標題還沒填，標題上方浮出「帶入範例」；大題還沒配分，那一行右邊浮出「每題 □ 分」，直接填、按 Enter 就好（可上一步）。不想處理按 ×；其他檢查仍在上方「檢查提醒」。',
@@ -2088,6 +2092,7 @@ function hdFloatSync(){
   try{hdSugSync();}catch(e){}
 }
 function hdfPick(sel){
+  try{if(sel&&sel.k)bubbleSeen(sel.k==='sec'?'sec':'hd');}catch(e){}
   hdSel=sel;hdfHd=null;hdFloatSync();
 }
 function initHdFloat(){
@@ -3151,8 +3156,36 @@ function hintSync(){
   });
   cur.forEach((e,k)=>{if(!keep.has(k))e.remove();});
 }
+// 第一次使用的小提示氣泡：一次只出現一個，按「知道了」或實際點過那個地方就不再出現（記在這個瀏覽器）
+const BUB_KEY=STAGING?'exam-bubbles-staging':'exam-bubbles';
+var BUB={seen:null};
+function bubbleSeenSet(){if(!BUB.seen){try{BUB.seen=new Set(JSON.parse(localStorage.getItem(BUB_KEY)||'[]'));}catch(e){BUB.seen=new Set();}}return BUB.seen;}
+function bubbleSeen(k){const st=bubbleSeenSet();if(st.has(k))return;st.add(k);try{localStorage.setItem(BUB_KEY,JSON.stringify([...st]));}catch(e){}document.querySelectorAll('.pvbub').forEach(e=>e.remove());}
+function bubbleSync(){
+  const main=document.getElementById('outMain'),st=bubbleSeenSet();
+  const off=()=>document.querySelectorAll('.pvbub').forEach(e=>e.remove());
+  if(DEMO||!main||outTab!=='preview'||isGsat()||PEEK.shown||hdfEl||(typeof FX!=='undefined'&&FX.on)||(()=>{try{return TOUR.running();}catch(e){return false;}})()||document.querySelector('#cfgWin:not([hidden])')&&cfgOpen){off();return;}
+  const papr=main.querySelector('.paper');if(!papr){off();return;}
+  let want=null;
+  if(!st.has('hd')){const a=papr.querySelector('.hd');if(a)want={k:'hd',a,text:'版頭可以直接點、直接打字：點大標題、命題範圍、備註就能輸入，旁邊會浮出調整列。'};}
+  else if(!st.has('sec')){const a=papr.querySelector('.pv-sec:not(.gs)');if(a)want={k:'sec',a,text:'點大題標題（例如「一. 單選題…」），旁邊會浮出調整列：改題型名稱、每題配分、說明和標題版式。'};}
+  document.querySelectorAll('.pvbub').forEach(e=>{if(!want||e.dataset.k!==want.k)e.remove();});
+  if(!want)return;
+  let el=document.querySelector('.pvbub');
+  if(!el){
+    el=h('div',{class:'pvbub',role:'status','data-k':want.k},h('span',{},'💡 '+want.text),h('button',{type:'button',class:'sug-go'},'知道了'));
+    el.querySelector('button').addEventListener('click',()=>bubbleSeen(want.k));
+    el.addEventListener('mousedown',e=>e.preventDefault());
+    document.body.append(el);
+  }
+  const r=want.a.getBoundingClientRect(),m=main.getBoundingClientRect(),pw=el.offsetWidth,ph=el.offsetHeight;
+  el.style.left=Math.max(m.left+4,Math.min(r.left+8,m.right-pw-4))+'px';
+  el.style.top=Math.max(m.top+2,Math.min(r.bottom+6,m.bottom-ph-4))+'px';
+  el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
+}
 function hdSugSync(){
   try{hintSync();}catch(e){console.warn(e);}
+  try{bubbleSync();}catch(e){console.warn(e);}
   let el=document.getElementById('hdSug');
   const C=S.cfg,main=document.getElementById('outMain');
   const t=(outTab==='preview'&&main&&!isGsat())?main.querySelector('.paper .hd .c.t'):null;
@@ -15265,11 +15298,11 @@ const TOUR=(function(){
     {title:'選「本試卷題型」',at:()=>[tab('type'),'在「考卷設定」這一列，按一下「本試卷題型」。'],click:'type'},
     {title:'勾選題型',open:'type',at:()=>win('type')?[vis(q('#typePick')),'勾選這份考卷要出的題型（例如單選題、填充題），勾好按「下一步」。']:[tab('type'),'按「本試卷題型」打開視窗，勾選要出的題型。']},
     {title:'設定作答與配分',at:()=>win('opt')?[win('opt'),'選作答方式、填每題配分；填好按「下一步」。']:[tab('opt'),'按「作答與配分」，設定作答方式和配分。']},
-    {title:'設定版頭',at:()=>win('head')?[win('head'),'填學校、考試名稱、年級科目等；填好按「下一步」。']:[tab('head'),'按「版頭與提醒」，填考卷最上方的學校與考試名稱。想換整種版面，用上方閃爍中的「版型」。',q('#btnReset')]},
+    {title:'填寫版頭',at:()=>[vis(q('#outMain .paper .hd'))||vis(q('.rpane')),'直接點右邊預覽上的版頭，就能輸入大標題、命題範圍、備註（灰色字只是提示，不會印出）；點了旁邊會浮出調整列。想換整種版面，用上方閃爍中的「版型」。',q('#btnReset')]},
     {title:'輸入題目',at:()=>{
       const card=vis(q('#sections [data-qid]'))||vis(q('#sections [data-sid]'));
       return card?[card,'在題目區打題幹、選項和答案。填充題要學生作答的地方，按「＋空格」插入。']:[tab('type'),'題目區還是空的：先按「本試卷題型」勾選題型，這裡就會出現輸入欄位。'];}},
-    {title:'看右邊的預覽',at:()=>[vis(q('.rpane')),'打好的內容會即時排版在這裡，可以隨時檢查考卷的樣子。']},
+    {title:'看右邊的預覽',at:()=>[vis(q('.rpane')),'打好的內容會即時排版在這裡。版頭、大題標題、試卷提醒也可以直接點這裡修改，旁邊會浮出調整列。']},
     {title:'專注出題',at:()=>[vis(q('#btnFocus')),'想用大畫面專心打題目，按「專注出題」。']},
     {title:'列印 / 存檔',at:()=>[vis(q('#btnPrint')),'完成後按這裡：可編譯成 PDF、存成考卷檔（下次接著改）或 Word 檔。']},
     {title:'隨時可以再看一次',more:true,at:()=>[vis(q('#btnTour'))||vis(q('#btnMore')),'上方「更多」裡有「操作導覽」，可重看這段教學；更詳細的說明在閃爍中的「使用手冊」。',q('#lnkManual')]}
@@ -15392,13 +15425,14 @@ const TOUR=(function(){
     if(DEMO)return;
     if(FX.on)return;
     if(!els)build();
-    on=true;mark('running');els.root.hidden=false;window.scrollTo(0,0);go(0);
+    on=true;document.querySelectorAll('.pvbub').forEach(e=>e.remove());mark('running');els.root.hidden=false;window.scrollTo(0,0);go(0);
     cancelAnimationFrame(raf);tick();els.next.focus({preventScroll:true});
   }
   function end(){
     if(!on)return;
     on=false;cancelAnimationFrame(raf);els.root.hidden=true;mark('done');
     moreShow(false);if(cfgOpen)closeCfg();
+    setTimeout(()=>{try{hdSugSync();}catch(e){}},50);
   }
 
   document.addEventListener('click',e=>{
@@ -15408,7 +15442,7 @@ const TOUR=(function(){
 
   document.addEventListener('keydown',e=>{if(on&&e.key==='Escape'&&!e.defaultPrevented&&!cfgOpen&&!blocked()){e.preventDefault();end();}});
   $('#btnTour').addEventListener('click',()=>{closeCfg();start();});
-  return {start,end};
+  return {start,end,running:()=>on};
 })();
 
 if(DEMO)$('#btnTour').hidden=true;
