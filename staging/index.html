@@ -261,6 +261,13 @@ textarea.mm-target{min-height:104px;overflow-y:hidden}
 .hd.solo{border:0}.hd.solo .t{padding:.3em}.hd.solo .nm{text-align:right;font-size:1.08em;padding:.15em .35em .35em}.hd .tail{display:inline-block;width:6em}
 .hd .ph{color:#9AA3B2}
 @media print{.hd .ph{display:none!important}}
+.hde{white-space:pre-wrap;cursor:text;border-radius:3px;outline:none;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hde:hover{background:rgba(58,88,150,.08);box-shadow:0 0 0 2px rgba(58,88,150,.08)}
+.hde:focus{background:rgba(58,88,150,.12);box-shadow:0 0 0 2px rgba(58,88,150,.4)}
+.hde:empty::before{content:attr(data-hde-ph);color:#9AA3B2;font-weight:400;pointer-events:none}
+.hde.hde-legacy{cursor:pointer}
+.hd.cust .hde-free:empty{display:inline-block;min-width:3em}
+@media print{.hde:empty::before{content:none!important}.hde,.hde:hover,.hde:focus{background:none!important;box-shadow:none!important}}
 #hdDlg{position:fixed;inset:0;z-index:9000;background:rgba(20,30,50,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 #sampleDlg .box{background:var(--b-ffffff);color:var(--t-1b2333);border-radius:12px;padding:20px;width:min(720px,100%);max-height:92vh;overflow:auto}
 #sampleDlg h3{margin:0 0 4px;font-size:17px}
@@ -1060,7 +1067,7 @@ const APP_VER='2.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true};
-const APP_BUILD='2026-12-10 10:45';
+const APP_BUILD='2026-12-10 11:52';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1075,11 +1082,11 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6',items:[
-    '大標題改成兩種輸入方式，二選一、只顯示選中的那一種：「自行輸入」（新考卷的預設）只有一個大標題框，框裡的灰色字是依今天日期產生的範例（例如「115 學年度第一學期 期末考 數學科 試題」），不會印出；旁邊的「帶入範例」按鈕可以直接把範例變成真正的文字再改。「填空式」才會出現學校、學年度、學期、考試類別、年級、科目、卷別這些欄位。兩種方式的內容都會保留，切換不會清掉。舊考卷檔與舊版型維持原本的方式，不會被改掉。【學年度】這類標記收進「進階：插入標記」。',
-    '自行輸入的大標題空白時，預覽會顯示灰色「請輸入大標題」（不會印出），「檢查提醒」也會提醒大標題是空的。',
-    '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字也可以自己寫，空白就印預設的填寫處。',
+    '版頭直接在預覽上填寫：三列、兩列、段考、小考、自訂版頭、學測模擬考，都不用再到左邊設定欄打字——直接點預覽上的大標題、命題範圍、備註、班級座號姓名（自訂版頭的純文字欄位、學測封面與頁首的文字也一樣）就能輸入。沒填的地方顯示灰色提示字，不會印出。打字時預覽不會重畫，所以注音選字不會被打斷；離開那一格後才更新排版。Enter 或 Esc 結束輸入，Tab 跳到下一格。',
+    '大標題只有一種輸入方式（新考卷的預設是空白，灰色字是依今天日期產生的範例，不會印出；設定欄的「帶入範例大標題」可以把範例變成真正的文字再改）。舊考卷檔與舊版型的「填空式」大標題照舊顯示，點預覽上的大標題一下，會把現在看到的文字轉成直接輸入。大標題空白時預覽顯示灰色提示（不會印出），「檢查提醒」也會提醒大標題是空的。',
+    '班級、座號、姓名的位置可以選：第二列靠右（預設）、置中、靠左，或「與標題同一列」（標題置中、班級座號姓名靠右，標題太長會先往左讓、再縮小），也可以選「不印」。兩列版型、段考版型都有；小考版型有靠右、置中、靠左、不印。預覽、LaTeX、Word 匯出的位置一致。這一格的文字直接點預覽上的班級座號姓名修改，沒改就印預設的填寫處。',
     '位置不夠用時，按「自由調整…」會轉成自訂版頭，並先照目前選的位置排好，再用格線調整；不滿意可按「復原」。三列版型的位置固定，要調也請用「自由調整」。',
-    '版型與版頭合一：「我的版型」現在存「版面＋版頭」，新增班級座號姓名的文字與位置、大標題輸入方式；存的時候可以勾「連同大標題文字一起存」（預設不勾，因為每次考試標題不同）。套用時，版型有大標題文字就換成版型的，沒有就保留目前的，並會在提示裡說明。舊版型照樣能用；版型檔（匯出／匯入）也包含這些。',
+    '版型與版頭合一：「我的版型」現在存「版面＋版頭」，新增班級座號姓名的文字與位置；存的時候可以勾「連同大標題文字一起存」（預設不勾，因為每次考試標題不同）。套用時，版型有大標題文字就換成版型的，沒有就保留目前的，並會在提示裡說明。舊版型照樣能用；版型檔（匯出／匯入）也包含這些。',
     '存檔、版型的說明文字：存檔視窗的每個按鈕下面說明存的是什麼（考卷檔存整份考卷、Overleaf 專案給 Overleaf 用、main.tex 只有排版原始碼）；版型視窗分成「內建版型」與「我的版型」兩區，各有一行說明，內建版型每個都標出「會一併設定」哪些項目；套用後的提示會寫出實際改了什麼；版頭設定最上面說明「這裡的版頭設定屬於這份考卷，會一起存進考卷檔」；存版型、匯出版型檔之後提示「這是版型，不是考卷檔；考卷還沒存」。',
     '修正：兩列版型匯出 Word 時，班級座號姓名那一行會不見、標題外面多出框線，現在已修好。'
   ]},
@@ -1513,16 +1520,20 @@ function hdSegments(U){
 }
 
 // © math.epi
-function cellNodes(c){
+function cellNodes(c,ri,cj){
   const C=S.cfg,cb=on=>h('span',{class:'cb'+(on?' on':'')});
   const html=t=>{const d=h('div',{});d.innerHTML=t;return d;};
   switch(c.type){
-    case 'title':return [html(titleHtml(C))];
-    case 'free':return [h('div',{},...freeNodes(c.text))];
-    case 'scope':return [html('命題範圍：'+plainField(C.scope))];
+    case 'title':{const d=h('div',{});titleFill(d,C);return [d];}
+    case 'free':{
+      const t=String(c.text||'');
+      if(HDE&&ri!=null&&!/[■□\\$\n]/.test(t)&&!t.includes(CARD_TOKEN))return [h('div',{},hdeField('span','hde-free',{key:'free',label:'文字',get:()=>c.text||'',set:v=>{c.text=v;const ta=document.getElementById(`cu_${ri}_${cj}_x`);if(ta&&ta!==document.activeElement)ta.value=v;},ph:'點這裡輸入文字'}))];
+      return [h('div',{},...freeNodes(c.text))];
+    }
+    case 'scope':return HDE?[h('div',{},'命題範圍：',hdeScope(C))]:[html('命題範圍：'+plainField(C.scope))];
     case 'name':return [h('div',{},'班級：　　　　座號：　　　　姓名：',c.align==='r'?h('span',{class:'tail'}):'')];
     case 'pages':return [h('div',{},'共 1 頁')];
-    case 'note':return [html('備註：'+plainField(C.note))];
+    case 'note':return HDE?[h('div',{},'備註：',hdeNote(C))]:[html('備註：'+plainField(C.note))];
   }
   return [];
 }
@@ -1530,9 +1541,9 @@ function cellNodes(c){
 function customHdEl(editable,onToggle){
   const U=getCust(),segs=hdSegments(U),R=U.rows.length;
   const hd=h('div',{class:'hd cust'});
-  const rows=U.rows.map(row=>{
+  const rows=U.rows.map((row,ri)=>{
     const sp=rowSpans(row);
-    const el=h('div',{class:'cr'},row.cells.map((c,j)=>h('div',{class:`cc s${c.size}${c.bold?' bd':''}${c.type==='pages'?' pgc':''}`,style:`width:${(sp[j][1]-sp[j][0])*100}%;text-align:${c.align==='c'?'center':c.align==='r'?'right':'left'}`},...cellNodes(c))));
+    const el=h('div',{class:'cr'},row.cells.map((c,j)=>h('div',{class:`cc s${c.size}${c.bold?' bd':''}${c.type==='pages'?' pgc':''}`,style:`width:${(sp[j][1]-sp[j][0])*100}%;text-align:${c.align==='c'?'center':c.align==='r'?'right':'left'}`},...cellNodes(c,ri,j))));
     hd.append(el);return el;
   });
   const dbl=U.style==='double',w=dbl?(U.width==='thick'?2:1):(LINE_PX[U.width]||2),tw=dbl?w*3:w,col=LINE_HEX[U.color]||'#000';
@@ -1709,6 +1720,93 @@ function freeTitle(C){
   let t=C.titleText||'';
   TITLE_TOKENS.forEach(([n,k])=>{t=t.split(`【${n}】`).join(k==='school'?schoolOf(C):cval(C[k]));});
   return t.replace(/\s*\n\s*/g,' ').trim();
+}
+
+// © math.epi
+// 版頭直接在預覽上填寫：欄位是 contenteditable；打字時不重畫預覽（才不會打斷注音選字），離開欄位後再重畫
+let HDE=false,hdeStale=false;
+const HDE_PT=(()=>{try{const d=document.createElement('div');d.contentEditable='plaintext-only';return d.contentEditable==='plaintext-only';}catch(e){return false;}})();
+const hdeBusy=()=>{const a=document.activeElement;return !!(a&&a.classList&&a.classList.contains('hde'));};
+function hdeTouch(el){
+  applyBoxVars();save();refreshChips();
+  const p=el&&el.closest?el.closest('.paper'):null;
+  if(p){try{fitQuizTitle(p);}catch(e){}}
+  try{drawHdEdit();}catch(e){}
+  try{pgGuideSchedule();}catch(e){}
+  if(window.syncBulkBtns)syncBulkBtns();
+}
+// o: get()=存在資料裡的原始文字；set(v)；ph=灰色提示；show()=沒在編輯時顯示的文字（可略）；render(el)=沒在編輯時自行畫（可略）；seed=編輯時資料是空的就先放這段字
+function hdeField(tag,cls,o){
+  const el=h(tag,{class:(cls?cls+' ':'')+'hde'});
+  el.setAttribute('contenteditable',HDE_PT?'plaintext-only':'true');
+  el.setAttribute('spellcheck','false');el.setAttribute('role','textbox');
+  el.setAttribute('aria-label',o.label||'版頭文字');
+  el.dataset.hdePh=typeof o.ph==='function'?o.ph():(o.ph||'');
+  el.dataset.hdeKey=o.key||'';
+  const raw0=String(o.get()||'');
+  let rich=false,comp=false,edited=false,last=raw0;
+  const draw=()=>{
+    if(o.render){el.textContent='';o.render(el);rich=true;return;}
+    const disp=o.show?String(o.show()||''):raw0;
+    if(disp!==raw0||/[$\\]/.test(disp)){el.innerHTML=plainField(disp);rich=true;}else el.textContent=disp;
+  };
+  draw();
+  const read=()=>String(el.textContent).replace(/ /g,' ').replace(/\s*[\r\n]+\s*/g,' ');
+  const push=()=>{const v=read();if(v===last)return;last=v;hdeStale=true;o.set(v);hdeTouch(el);};
+  el.addEventListener('focus',()=>{
+    if(rich){
+      rich=false;hdeStale=true;
+      el.textContent=o.get()||o.seed||'';
+      if(o.onFocus)o.onFocus(el);
+      const r=document.createRange();r.selectNodeContents(el);r.collapse(false);
+      const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+    }
+  });
+  el.addEventListener('input',e=>{
+    edited=true;
+    if(comp||e.isComposing)return;
+    if(el.firstChild&&!el.textContent)el.textContent='';
+    push();
+  });
+  el.addEventListener('compositionstart',()=>{comp=true;});
+  el.addEventListener('compositionend',()=>{comp=false;edited=true;push();});
+  el.addEventListener('keydown',e=>{
+    if(e.isComposing||e.keyCode===229)return;
+    if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();el.blur();}
+  });
+  if(!HDE_PT)el.addEventListener('paste',e=>{
+    e.preventDefault();
+    const t=String((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\s*[\r\n]+\s*/g,' ');
+    document.execCommand('insertText',false,t);
+  });
+  el.addEventListener('blur',()=>{
+    comp=false;if(edited)push();
+    setTimeout(()=>{if(hdeStale&&!hdeBusy()){hdeStale=false;scheduleOutput();}},0);
+  });
+  return el;
+}
+const hdeTitle=C=>hdeField('span','hde-title',{key:'title',label:'大標題',get:()=>C.titleText||'',show:()=>freeTitle(C),set:v=>{C.titleText=v;},ph:()=>'點這裡輸入大標題，例：'+titleExample(C)});
+const hdeScope=C=>hdeField('span','',{key:'scope',label:'命題範圍',get:()=>C.scope||'',set:v=>{C.scope=v;},ph:'點這裡輸入命題範圍'});
+const hdeNote=C=>hdeField('span','',{key:'note',label:'備註',get:()=>C.note||'',set:v=>{C.note=v;},ph:'點這裡輸入備註'});
+// 舊的「填空式」大標題：點一下，把現在看到的文字轉成直接輸入
+function titleToFree(C){
+  if(C.titleMode==='free')return;
+  const t=C.hdStyle==='quiz'?quizTitleGroups(C).join('  '):titleGroups(C).map(g=>g.join(' ')).filter(Boolean).join('  ');
+  C.titleText=t;C.titleMode='free';
+}
+function titleFill(el,C,quiz){
+  const legacy=()=>quiz?quizTitleGroups(C).map(plainField).join('　'):titleHtml(C);
+  if(!HDE){el.innerHTML=(quiz&&C.titleMode!=='free')?legacy():titleHtml(C);return el;}
+  if(C.titleMode==='free'){el.replaceChildren(hdeTitle(C));return el;}
+  el.innerHTML=legacy();
+  const lg=h('span',{class:'hde hde-legacy',title:'這是舊的「填空式」大標題。點一下，就能直接在這裡修改文字。'});
+  lg.innerHTML=el.innerHTML;el.replaceChildren(lg);
+  lg.addEventListener('click',()=>{
+    titleToFree(C);hdeStale=true;save();refreshChips();
+    const f=hdeTitle(C);el.replaceChildren(f);f.focus();
+    const r=document.createRange();r.selectNodeContents(f);r.collapse(false);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+  });
+  return el;
 }
 
 // © math.epi
@@ -2162,16 +2260,19 @@ function gsLineEls(text,numbered){
 }
 const gsHtml=(tag,cls,text)=>{const e=h(tag,{class:cls});e.innerHTML=plainField(text);return e;};
 
+const gsEd=(tag,cls,key,ph)=>{const g=getGs();return hdeField(tag,cls,{key:'gs_'+key,label:ph,get:()=>g[key]||'',set:v=>{g[key]=v;},ph:'點這裡輸入'+ph});};
+
 function gsCoverEl(){
-  const g=getGs();
-  return h('div',{class:'gs-cover'},gsHtml('div','t1',g.title),gsHtml('div','t2',g.subject),
-    g.sign.trim()?h('div',{class:'sg1'},gsHtml('span','',g.sign)):null,
-    h('div',{class:'box'},g.noticeTitle.trim()?gsHtml('div','nt','—'+g.noticeTitle+'—'):null,...gsLineEls(g.notice,false)));
+  const g=getGs(),E=HDE,f=(tag,cls,key,ph)=>E?gsEd(tag,cls,key,ph):gsHtml(tag,cls,g[key]);
+  return h('div',{class:'gs-cover'},f('div','t1','title','考試名稱'),f('div','t2','subject','科目'),
+    (E||g.sign.trim())?h('div',{class:'sg1'},f('span','','sign','簽名提醒')):null,
+    h('div',{class:'box'},E?h('div',{class:'nt'},'—',gsEd('span','','noticeTitle','注意事項標題'),'—'):(g.noticeTitle.trim()?gsHtml('div','nt','—'+g.noticeTitle+'—'):null),...gsLineEls(g.notice,false)));
 }
 
 function gsHeadEl(n,N){
-  const g=getGs(),pg=h('div',{class:'s'},h('div',{},`第 ${n} 頁`),h('div',{},`共 ${N} 頁`)),ex=h('div',{class:'s'},gsHtml('div','',g.headA),gsHtml('div','',g.headB));
-  const mid=h('div',{class:'mid'},g.remind.trim()?gsHtml('span','',g.remind):null);
+  const g=getGs(),E=HDE,f=(key,ph)=>E?gsEd('div','',key,ph):gsHtml('div','',g[key]);
+  const pg=h('div',{class:'s'},h('div',{},`第 ${n} 頁`),h('div',{},`共 ${N} 頁`)),ex=h('div',{class:'s'},f('headA','考試年度（第一行）'),f('headB','科目（第二行）'));
+  const mid=h('div',{class:'mid'},E?gsEd('span','','remind','中間提醒（灰底）'):(g.remind.trim()?gsHtml('span','',g.remind):null));
   return h('div',{class:'gs-head'+(n%2?'':' even')},...(n%2?[pg,mid,ex]:[ex,mid,pg]));
 }
 
@@ -2545,11 +2646,17 @@ function quizTitleGroups(C){
 const idFld=(n,w)=>[n+'：',h('span',{class:'qz-u',style:`width:${w}em`})];
 
 function idEl(C,kind){
-  const pos=idPosOf(C),same=pos==='same',t=idTextOf(C),el=h('div',{class:kind==='p'?'nm':'qz-n'});
-  if(t)el.append(t);
-  else if(kind==='p')el.append(same?'班級：　　座號：　　姓名：　　':'班級：　　　　座號：　　　　姓名：');
-  else el.append(...(same?[...idFld('班級',3),...idFld('座號',2.5),...idFld('姓名',5)]:[...idFld('班級',4),...idFld('座號',3.5),...idFld('姓名',7)]));
-  if(kind==='p'&&pos==='r2')el.append(h('span',{class:'tail'}));
+  const pos=idPosOf(C),same=pos==='same',cls=kind==='p'?'nm':'qz-n';
+  const paint=el=>{
+    const t=idTextOf(C);
+    if(t)el.append(t);
+    else if(kind==='p')el.append(same?'班級：　　座號：　　姓名：　　':'班級：　　　　座號：　　　　姓名：');
+    else el.append(...(same?[...idFld('班級',3),...idFld('座號',2.5),...idFld('姓名',5)]:[...idFld('班級',4),...idFld('座號',3.5),...idFld('姓名',7)]));
+    if(kind==='p'&&pos==='r2')el.append(h('span',{class:'tail'}));
+  };
+  let el;
+  if(HDE)el=hdeField('div',cls,{key:'id',label:'班級座號姓名',get:()=>C.idText||'',set:v=>{C.idText=v;},ph:'點這裡輸入',seed:ID_DEF,render:paint,onFocus:e=>{if(kind==='p'&&pos==='r2')e.style.paddingRight='6em';}});
+  else{el=h('div',{class:cls});paint(el);}
   if(pos==='c2'||pos==='l2')el.style.textAlign=pos==='c2'?'center':'left';
   return el;
 }
@@ -2563,12 +2670,12 @@ function idCompose(C,t,id,pg){
 
 function quizHeadEl(){
   const C=S.cfg,t=h('div',{class:'qz-t'});
-  t.innerHTML=C.titleMode==='free'?titleHtml(C):quizTitleGroups(C).map(plainField).join('　');
+  titleFill(t,C,true);
   return h('div',{class:'hd qz'},...idCompose(C,t,idEl(C,'u')).filter(Boolean));
 }
 
 function ex2HeadEl(){
-  const t=h('div',{class:'ex2-t'});t.innerHTML=titleHtml(S.cfg);
+  const t=h('div',{class:'ex2-t'});titleFill(t,S.cfg);
   return h('div',{class:'hd ex2'},...idCompose(S.cfg,t,idEl(S.cfg,'u'),h('div',{class:'pgc ex2-pg'},h('span',{},'共 1 頁'))).filter(Boolean));
 }
 
@@ -2576,6 +2683,7 @@ function ex2HeadEl(){
 function sheetHeadEl(src){
   const el=src.cloneNode(true);el.classList.add('as-hd');el.removeAttribute('data-ph');
   el.querySelectorAll('.ex2-pg').forEach(e=>e.remove());
+  el.querySelectorAll('.hde').forEach(e=>{e.removeAttribute('contenteditable');e.removeAttribute('role');e.removeAttribute('title');e.classList.remove('hde','hde-legacy');});
   const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n,hit=false;
   while((n=w.nextNode()))if(/試題/.test(n.nodeValue)){n.nodeValue=n.nodeValue.replace(/試題卷|試題/,'答案卷');hit=true;break;}
   if(!hit){const t=el.querySelector('.ex2-t,.qz-t,.c.t');if(t)t.append('　答案卷');else el.append(h('div',{style:'text-align:center;font-weight:700'},'答案卷'));}
@@ -3195,10 +3303,10 @@ function buildPreview(){
   const cb=on=>h('span',{class:'cb'+(on?' on':'')});
   const hd=h('div',{class:'hd'});
   hd.append(h('div',{class:'r'},h('div',{class:'c t',style:'flex:1',html:null})));
-  hd.firstChild.firstChild.innerHTML=titleHtml(C);
+  titleFill(hd.firstChild.firstChild,C);
   const solo=C.hdStyle==='title';
   const r2=h('div',{class:'r'},h('div',{class:'c',style:'flex:0 0 52%'}),h('div',{class:'c',style:'flex:1'},'班級：　　　　座號：　　　　姓名：'));
-  r2.firstChild.innerHTML='命題範圍：'+plainField(C.scope);
+  if(HDE)r2.firstChild.replaceChildren('命題範圍：',hdeScope(C));else r2.firstChild.innerHTML='命題範圍：'+plainField(C.scope);
   const rec=C.recycle,cardOn=C.card!=='none';
   const two=hdTwoRows();
   const cardCell=()=>[h('span',{class:'cardsw',title:CARD_TIP},'是否電腦讀卡：',cb(C.card==='math'),'數學卡 ',cb(C.card==='general'),'一般卡 ',cb(C.card==='none'),'否')];
@@ -3213,8 +3321,8 @@ function buildPreview(){
     h('div',{class:'c vc',style:'flex:0 0 30%'},h('div',{},...recCell())),
     h('div',{class:'c vc pgc',style:'flex:0 0 8.5%;'+pgStyle},h('div',{},'共 1 頁')),
     h('div',{class:'c',style:'flex:1'}));
-  r3.lastChild.innerHTML='備註：'+plainField(C.note);
-  if(solo){hd.classList.add('solo');const te=h('div',{class:'c t'});te.innerHTML=titleHtml(C);hd.replaceChildren(...idCompose(C,te,idEl(C,'p')).filter(Boolean));}else hd.append(r2,r3);
+  if(HDE)r3.lastChild.replaceChildren('備註：',hdeNote(C));else r3.lastChild.innerHTML='備註：'+plainField(C.note);
+  if(solo){hd.classList.add('solo');const te=h('div',{class:'c t'});titleFill(te,C);hd.replaceChildren(...idCompose(C,te,idEl(C,'p')).filter(Boolean));}else hd.append(r2,r3);
   const hdUse=gs?(getGs().cover?gsCoverEl():gsHeadEl(1,1)):C.hdStyle==='custom'?customHdEl(false):quiz?quizHeadEl():ex2?ex2HeadEl():hd;
   hdUse.dataset.ph='1';root.append(hdUse);
   if(gs){root.classList.add('gsat');if(getGs().cover)root.append(h('div',{class:'pv-pb'},'換頁'),gsHeadEl(1,1));}
@@ -4144,7 +4252,7 @@ let outTok=0;
 function scheduleOutput(){
   clearTimeout(outT);const tok=++outTok;
   outTyped=outPend?(outTyped&&pvTyping):pvTyping;outPend=true;
-  const run=()=>{if(tok!==outTok)return;const t=outTyped;outPend=false;outTyped=false;pvDiff=t;try{renderOut();}finally{pvDiff=false;}};
+  const run=()=>{if(tok!==outTok)return;if(outTab==='preview'&&hdeBusy()){outPend=false;outTyped=false;hdeStale=true;return;}hdeStale=false;const t=outTyped;outPend=false;outTyped=false;pvDiff=t;try{renderOut();}finally{pvDiff=false;}};
   outT=setTimeout(()=>afterPtr(run),150);
 }
 
@@ -4260,10 +4368,10 @@ function renderOut(){
     main.replaceChildren(h('p',{class:'hint',style:'margin:0 0 8px'},'這是排版引擎，內容固定，每份考卷共用同一個檔案。放進 Overleaf 專案後不用改。'),h('pre',{class:'code',style:'height:calc(100% - 30px)'},EXAM_CLS));
   }else{
     const wrap=h('div',{},h('p',{class:'pv-note'},'近似版面，實際以 XeLaTeX 編譯為準（字型、行距、附圖不會完全一樣）。'));
-    const pw=h('div',{class:'paperwrap'});const p=withVer(shown,buildPreview);
+    const pw=h('div',{class:'paperwrap'});const p=withVer(shown,()=>{HDE=true;try{return buildPreview();}finally{HDE=false;}});
     const w=Math.round(Math.max(320,Math.min(860,main.clientWidth-28))*pvZoom);
     pvSign(p);p.style.width=w+'px';p.style.margin='0 auto';p.style.flexShrink='0';p.style.setProperty('--pf',(w/(qzLand()?paperMM()[0]*MM2PX/16:60.7))+'px');
-    const ph=p.querySelector('[data-ph]');if(ph)ph.title='按一下更換或自訂版型';
+    const ph=p.querySelector('[data-ph]');if(ph)ph.title='文字處直接點著輸入；其他地方按一下更換或自訂版型';
     pw.append(p);wrap.append(hdBar(w),pw);
 
     const oldWrap=main.querySelector('.paperwrap')?main.firstElementChild:null;
@@ -4369,12 +4477,9 @@ function termField(C,label,key,modeKey,userKey,now,choices,id){
 // © math.epi
 function idFields(C){
   if(!ID_STYLES.includes(C.hdStyle))return [];
-  const inp=bindInput(C,'idText',{id:'cfg_idText',placeholder:ID_DEF});
   const sel=bindInput(C,'idPos',{id:'cfg_idPos',type:'select',options:idPosList(C)});
   sel.value=idPosOf(C);
-  const out=[h('div',{class:'grid2'},
-    field('班級座號姓名',inp,'空白＝印預設的「班級、座號、姓名」填寫處；灰色字只是提示，不會印出。'),
-    field('班級座號姓名的位置',sel,'「與標題同一列」＝標題置中、班級座號姓名靠右；標題太長會自動縮小。'))];
+  const out=[field('班級座號姓名的位置',sel,'「與標題同一列」＝標題置中、班級座號姓名靠右；標題太長會自動縮小。文字本身直接點預覽上的班級座號姓名修改（沒改＝印預設的填寫處）。')];
   if(C.hdStyle!=='quiz')out.push(h('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center'},
     h('button',{type:'button',class:'btn small',id:'cfg_idFree',onclick:tuneAsCustom},'自由調整…'),
     h('span',{class:'hint'},'想放在別的地方：轉成自訂版頭，用格線自己排（可按「復原」還原）。')));
@@ -4383,23 +4488,13 @@ function idFields(C){
 
 function titleFields(C){
   const free=C.titleMode==='free',ex=titleExample(C);
-  const rad=(v,t)=>{
-    const r=h('input',{type:'radio',name:'cfg_titleMode',id:'cfg_titleMode_'+v,value:v});r.checked=(v==='free')===free;
-    r.addEventListener('change',()=>{if(r.checked){C.titleMode=v;rebuildHead();}});
-    return h('label',{class:'chk',style:'padding:3px 14px 3px 0'},r,t);
-  };
-  const out=[h('div',{class:'f',id:'cfg_titleMode',role:'radiogroup','aria-label':'大標題輸入方式'},h('label',{},'大標題輸入方式'),
-    h('div',{style:'display:flex;flex-wrap:wrap'},rad('free','自行輸入（預設）'),rad('fill','填空式')))];
+  const out=[h('div',{class:'hint',id:'cfg_titleHint'},C.hdStyle==='custom'||C.hdStyle==='three'
+    ?'大標題、命題範圍、備註：直接點右邊預覽上的版頭就能輸入。灰色字只是提示，不會印出。'
+    :'大標題：直接點右邊預覽上的版頭就能輸入。灰色字只是提示，不會印出。')];
   if(free){
-    const inp=bindInput(C,'titleText',{id:'cfg_titleText',type:'textarea',rows:2,placeholder:ex});
-    const put=(txt)=>{const p=inp.selectionStart==null?inp.value.length:inp.selectionStart,q=inp.selectionEnd==null?p:inp.selectionEnd;
-      inp.value=inp.value.slice(0,p)+txt+inp.value.slice(q);C.titleText=inp.value;changed();inp.focus();const c=p+txt.length;inp.setSelectionRange(c,c);};
-    const btns=h('div',{class:'tokbtns'},TITLE_TOKENS.map(([n])=>h('button',{type:'button',class:'btn small',onclick:()=>put(`【${n}】`)},'插入'+n)));
-    out.push(field('大標題',inp,'灰色字是依今天日期產生的範例，不會印出；按「帶入範例」會變成真正的文字，再自己改。'),
-      h('div',{},h('button',{type:'button',class:'btn small',id:'cfg_titleSample',onclick:()=>{inp.value=ex;C.titleText=ex;changed();inp.focus();}},'帶入範例')),
-      h('details',{class:'titokens',style:'margin:6px 0'},h('summary',{},'進階：插入標記'),
-        h('div',{class:'hint'},'【學年度】這類標記會自動換成「填空式」裡填的內容；其他文字照你打的印出。'),btns));
+    out.push(h('div',{},h('button',{type:'button',class:'btn small',id:'cfg_titleSample',onclick:()=>{C.titleText=ex;changed();}},'帶入範例大標題')));
   }else{
+    out.push(h('div',{class:'hint',id:'cfg_legacyHint'},'這份考卷的大標題是舊的「填空式」：點預覽上的大標題，就會轉成直接輸入。要繼續用填空式，可在下面修改。'));
     const school=bindInput(C,'school',{id:'cfg_school',placeholder:'○○高級中學（請輸入學校名稱）'});
     school.addEventListener('input',()=>{C.schoolUser=true;});
     const hide=h('label',{class:'chk',style:'padding:4px 0'},bindInput(C,'schoolHide',{id:'cfg_schoolHide',type:'check'}),'不顯示校名');
@@ -4745,13 +4840,11 @@ function buildSettings(){
       h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn small',id:'cfg_hdPick',onclick:()=>openSampleDlg('mine')},'存為我的版型／叫出…'),
         cust?null:h('button',{type:'button',class:'btn small',id:'cfg_toCustom',onclick:tuneAsCustom},'要改欄位或框線 → 用自訂版型調整'))),
     ...(cust?[hdEditor()]:[]),
-    sgroup('標題文字',...titleFields(C),
-      field('命題範圍',bindInput(C,'scope',{id:'cfg_scope',mm:true}))),
+    sgroup('標題文字',...titleFields(C)),
     sgroup('題目卷回收',
       h('div',{class:'grid2'},
         field('是否回收題目卷',h('label',{class:'chk',style:'padding:6px 0'},bindInput(C,'recycle',{id:'cfg_recycle',type:'check'}),'回收')))),
     sgroup('版頭其他',
-      field('備註',bindInput(C,'note',{id:'cfg_note'}),'例如：應考班級 202~205'),
       field('標頭第三列版面',bindInput(C,'hdRows',{id:'cfg_hdRows',type:'select',options:[['auto','自動（備註太長時，讀卡與回收疊成兩行）'],['one','一律並排一行'],['two','一律疊成兩行']]})),
       h('label',{class:'chk',style:'padding:4px 0'},bindInput(C,'hdRepeat',{id:'cfg_hdRepeat',type:'check'}),'考卷超過一頁時，第 2 頁起也顯示標頭')));
   drawHdEdit();
@@ -4790,7 +4883,7 @@ function buildSettings(){
     const chk=(k,label)=>h('label',{class:'chk',style:'padding:4px 0'},bindInput(G,k,{id:'cfg_gs_'+k,type:'check',after:changed}),label);
     const keep=head.firstElementChild,tc=keep.querySelector('#cfg_toCustom');if(tc)tc.remove();
     head.replaceChildren(keep,
-      sgroup('封面',chk('cover','印封面'),txt('title','考試名稱'),txt('subject','科目'),txt('sign','簽名提醒（灰底大字）'),txt('noticeTitle','注意事項標題'),
+      sgroup('封面',chk('cover','印封面'),h('div',{class:'hint',id:'cfg_gsHint'},'考試名稱、科目、簽名提醒、注意事項標題：直接點右邊預覽上的封面修改。'),
         area('notice','考試時間與作答注意事項','一行一段。「・」開頭是條列；$…$ 是數學式；\\gsc{18} 或 \\gsc{18-1} 是圓圈列號；整行寫【卡:18:3】會畫出第 18 列塗 3 的畫卡示意。',14),
         h('button',{type:'button',class:'btn small',onclick:()=>{G.notice=gsDefaults().notice;changed();rebuildHead();}},'還原預設注意事項')),
 
@@ -4798,7 +4891,7 @@ function buildSettings(){
     ans.push(sgroup('作答空間',field('每題基本作答空間（mm）',bindInput(G,'qmin',{id:'cfg_gs_qmin',type:'number',int:true,min:0,max:200,after:changed}),'題目很短也會留到這個高度，讓學生有地方計算；頁面剩下的高度不夠時，整題移到下一頁。0＝不保留。混合題的子題照各題的作答留白。')));
     if(C.hdStyle==='gsatc')ans.push(sgroup('數學卡',field('數學卡格數（題號上限）',bindInput(C,'cardSlots',{id:'cfg_cardSlots',type:'number',int:true,min:1,max:999,after:changed}),'預設 50；有些學校的數學卡是 40 格或更多。')));
     head.append(
-      sgroup('第 2 頁起的頁首',txt('headA','考試年度（第一行）'),txt('headB','科目（第二行）'),txt('remind','中間提醒（灰底）')),
+      sgroup('第 2 頁起的頁首',h('div',{class:'hint',id:'cfg_gsHint2'},'考試年度、科目、中間提醒：直接點右邊預覽上的頁首修改（沒印封面時，預覽最上方就是頁首）。')),
       sgroup('卷末參考公式',chk('refOn','印參考公式頁'),txt('refTitle','標題'),area('ref','內容','一行一段，「1.」開頭是編號項目，$…$ 是數學式。',12),
         h('button',{type:'button',class:'btn small',onclick:()=>{G.ref=GS_REF;changed();rebuildHead();}},'還原預設參考公式')),
       h('div',{class:'hint'},'這個版型固定用 A4。大題的「部分標題」到「本試卷題型」視窗填。'));
@@ -6012,6 +6105,7 @@ function initPvClick(){
   main.addEventListener('click',e=>{
     if(outTab!=='preview')return;
     clearTimeout(navT);
+    if(e.target.closest&&e.target.closest('.hde'))return;
     const r=e.target.closest('.pvq[data-pq],.pvcalc[data-pq]'),sec=r?null:e.target.closest('[data-ps]'),hd=(r||sec)?null:e.target.closest('[data-ph]');
     const pn=e.target.closest('[data-pn]');
     if(pn){const id=pn.dataset.pn==='top'?'noteTop':'noteEnd';openCfg('head');setTimeout(()=>{const x=document.getElementById(id);if(x)x.scrollIntoView({block:'start'});},60);return;}
@@ -11761,7 +11855,7 @@ const UPD=(function(){
     try{
       const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
       const t=await r.text();
-      const b=/\nconst APP_BUILD='2026-12-10 10:45';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
+      const b=/\nconst APP_BUILD='([\d: -]+)';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
       if(b&&v&&b[1]>APP_BUILD&&b[1]!==later)show(v[1],b[1]);
     }catch(e){}
   };
