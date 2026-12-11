@@ -1137,7 +1137,7 @@ const APP_VER='2.6';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-11 08:28';
+const APP_BUILD='2026-12-11 08:31';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -3439,7 +3439,7 @@ function secDesc(s){
   if((s.desc||'').trim()!==''){
     const boxed=descBoxed(s),d=boxed?s.desc.trim():descFlat(s.desc);
     // 多選題：「錯幾個選項得幾分」是重要說明，一律放在最前面，老師自己寫的說明接在後面（老師文字裡已有同樣規則就不重複）
-    if(!pt||/錯一個選項[\s\S]*錯[兩二]個選項/.test(d))return d;
+    if(!pt||/錯\s*[一1]\s*個選項[\s\S]*錯\s*[兩二2]\s*個選項/.test(d))return d;
     return pt+(boxed?'\n':'，')+d;
   }
   return pt;
