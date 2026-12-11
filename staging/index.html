@@ -1157,7 +1157,7 @@ const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pved
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
-const APP_BUILD='2026-12-11 23:28';
+const APP_BUILD='2026-12-11 23:45';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1824,6 +1824,16 @@ function pvQSync(q,key,idx){
     t.value=want;
   });
 }
+// 保險：不管欄位是被打字、數學式編輯器、還是其他方式改到資料，每半秒把「資料」對一次左欄與下方面板的欄位（只改沒在輸入的欄位）
+function pvSyncAll(){
+  if(!FEATURES.pvedit)return;
+  for(const s of S.sections)for(const q of (s.qs||[])){
+    if(q.kind!=='single'&&q.kind!=='multi')continue;
+    if(!document.querySelector('[data-qid="'+q.id+'"]'))continue;
+    try{pvQSync(q,'stem');for(let i=0;i<(q.opts||[]).length;i++)pvQSync(q,'opts',i);}catch(e){}
+  }
+}
+if(FEATURES.pvedit)setInterval(()=>{if(!document.hidden)pvSyncAll();},500);
 function pvRte(q,key,idx){
   const one=idx!=null;
   const get=()=>one?String(q.opts[idx]==null?'':q.opts[idx]):String(q[key]==null?'':q[key]);
