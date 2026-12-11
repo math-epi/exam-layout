@@ -341,6 +341,13 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 .cmdp-foot{border-top:1px solid var(--line);padding:6px 14px;font-size:12px;color:var(--muted)}
 @media print{#cmdp{display:none!important}}
 #hdFloat{position:fixed;z-index:40;background:#fff;color:#1A2233;border:1px solid #C9D0DC;border-radius:12px;box-shadow:0 8px 28px rgba(20,30,60,.22);padding:8px 10px;font:13px/1.4 system-ui,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;display:flex;flex-direction:column;gap:6px;max-width:min(560px,calc(100vw - 16px))}
+#hdFloat.qp{max-width:none;max-height:38vh;overflow:auto;box-sizing:border-box}
+#hdFloat .hdf-card .qbadge,#hdFloat .hdf-card .chip,#hdFloat .hdf-card .q-sum{display:none}
+#hdFloat .hdf-card{display:block}
+#hdFloat .hdf-card .q{margin:0;border:0;box-shadow:none;background:transparent;padding:0;max-width:none}
+#hdFloat .pvp-nostem [data-pvst]{display:none}
+#hdFloat .hdf-card .q-h{position:sticky;top:-8px;background:#fff;z-index:2;padding-top:2px}
+[data-pq].hsel{outline:2px solid rgba(31,95,175,.35);outline-offset:2px;border-radius:4px}
 #hdFloat .hdf-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 #hdFloat .hdf-g{display:flex;flex-wrap:wrap;align-items:center;gap:4px 3px}
 #hdFloat .hdf-n{font-size:11.5px;color:#586379;margin-right:2px;white-space:nowrap}
@@ -1146,7 +1153,7 @@ const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pved
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
-const APP_BUILD='2026-12-11 09:03';
+const APP_BUILD='2026-12-11 11:51';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1160,7 +1167,7 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
-  ...(FEATURES.pvedit?[{v:'2.7',items:['預覽直接編輯題目（測試中）：單選題、多選題的題幹與選項可以直接在預覽上點、打字，數學式照樣排好顯示。']}]:[]),
+  ...(FEATURES.pvedit?[{v:'2.7',items:['預覽直接編輯題目（測試中）：單選題、多選題的題幹與選項可以直接在預覽上點、打字，數學式照樣排好顯示。','預覽直接編輯題目（測試中）：點預覽上的任何一題，下方浮出這一題的所有設定（答案、配分、換頁、複製刪除、附圖、詳解…），和左欄同一張題目卡。']}]:[]),
   {v:'2.6',items:[
     '多選題的「每題只錯一個選項可得幾分、錯兩個選項可得幾分」那段說明，現在不論老師有沒有自己輸入大題說明都一定會印出來：部分給分說明放在最前面，老師的文字接在後面（老師文字裡已經寫了同樣規則就不重複）。',
     '畫面下方浮動的「新增題目 →」標籤太長、會蓋住右邊預覽（例如卷尾提醒）時，自動收成一個小標籤，滑鼠移上去（或用 Tab 鍵）才展開完整的前面／後面與新增按鈕，移開後收回；平板點一下展開。空間夠寬時維持原樣。',
@@ -1793,6 +1800,14 @@ function hdeTouch(el){
 // 題幹與選項在預覽上用左欄同一套富文字元件（公式整塊顯示，不露出 $…$ 原始碼）；資料仍綁在 q.stem、q.opts[i]。
 let QDE=false;
 const pvEditRich=()=>!!FEATURES.pvedit&&edMode==='rich'&&rtOn;
+function qShow(){   // 面板貼在下緣，把選到的題目捲到面板上方看得到的地方
+  if(!hdfEl||!hdSel||hdSel.k!=='q')return;
+  const m=document.getElementById('outMain'),el=document.querySelector(`#outMain .paper [data-pq="${hdSel.id}"]`);if(!m||!el)return;
+  const mr=m.getBoundingClientRect(),r=el.getBoundingClientRect(),pt=hdfEl.getBoundingClientRect().top;
+  const room=pt-mr.top-60;
+  if(r.bottom>pt-10||r.top<mr.top+40){m.scrollTop+=(r.height<=room?r.bottom-(pt-14):r.top-(mr.top+60));}
+}
+const qFind=id=>{for(const s of S.sections){const q=(s.qs||[]).find(x=>String(x.id)===String(id));if(q)return {s,q};}return null;};
 function pvQSync(q,key,idx){
   // 左欄同一題的欄位沒在輸入時，同步新值（左欄還在時兩邊要一致）
   const card=document.querySelector('#sections [data-qid="'+q.id+'"]');if(!card)return;
@@ -1806,6 +1821,7 @@ function pvRte(q,key,idx){
   const ta=h('textarea',{class:'mm-target pvrte-ta',spellcheck:false,rows:1,placeholder:one?'選項':'點這裡輸入題目'});
   ta.dataset.fmt='1';ta.dataset.pvq=String(q.id);
   if(one)ta._oneline=()=>true;
+  ta._md=b=>fracInMath(b,q.frac==='f'?'f':'d');  // 只影響畫面顯示：分數依這題設定用 \dfrac 或 \frac（資料不變）
   ta.value=get();
   const wrap=h('span',{class:'pvrte'+(one?' pvrte-o':'')},ta);
   rtAttach(ta);
@@ -1912,6 +1928,8 @@ function hdfMark(){
   if(hdSel&&hdSel.k==='sec'){const e=document.querySelector(`#outMain .paper .pv-sec[data-ps="${hdSel.id}"]`);if(e)e.classList.add('hsel');}
   document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));
   if(hdSel&&hdSel.k==='cell'){const c=document.querySelector(`#outMain .paper .hd.cust .cc[data-ri="${hdSel.ri}"][data-cj="${hdSel.cj}"]`);if(c)c.classList.add('hsel');}
+  document.querySelectorAll('#outMain .paper [data-pq].hsel').forEach(e=>{if(!hdSel||hdSel.k!=='q'||e.dataset.pq!==String(hdSel.id))e.classList.remove('hsel');});
+  if(hdSel&&hdSel.k==='q'){const e=document.querySelector(`#outMain .paper [data-pq="${hdSel.id}"]`);if(e)e.classList.add('hsel');}
   try{cgripSync();}catch(e){}
   hdfPlace();
 }
@@ -1957,7 +1975,7 @@ function cgripDown(e){
   const cancel=()=>end(null);
   g.addEventListener('pointermove',mv);g.addEventListener('pointerup',end);g.addEventListener('pointercancel',cancel);
 }
-const hdfAnchor=()=>hdSel&&hdSel.k==='sec'?document.querySelector(`#outMain .paper .pv-sec[data-ps="${hdSel.id}"]:not(.gs)`):hdSel&&hdSel.k==='note'?document.querySelector(`#outMain .paper .pv-notice[data-pn="${hdSel.list}"]`):document.querySelector('#outMain .paper .hd');
+const hdfAnchor=()=>hdSel&&hdSel.k==='q'?document.querySelector(`#outMain .paper [data-pq="${hdSel.id}"]`):hdSel&&hdSel.k==='sec'?document.querySelector(`#outMain .paper .pv-sec[data-ps="${hdSel.id}"]:not(.gs)`):hdSel&&hdSel.k==='note'?document.querySelector(`#outMain .paper .pv-notice[data-pn="${hdSel.list}"]`):document.querySelector('#outMain .paper .hd');
 function hdfPlace(){
   if(PEEK.shown||PEEK.t1)return;   // 滑過預告時工具列不跟著跑，免得滑鼠一下子離開按鈕
   let hd=hdfAnchor();const el=hdfEl;
@@ -1966,6 +1984,14 @@ function hdfPlace(){
   const r=hd.getBoundingClientRect(),m=document.getElementById('outMain').getBoundingClientRect(),w=el.offsetWidth,hh=el.offsetHeight;
   let top=r.top-hh-8;if(top<m.top+4)top=r.bottom+8;
   let left=r.left+r.width/2-w/2;left=Math.max(m.left+4,Math.min(left,Math.min(innerWidth,m.right)-w-4));
+  if(hdSel&&hdSel.k==='q'){   // 題目面板：固定貼在預覽區下緣（像「屬性面板」），題目被擋住時預覽自動捲動
+    const bw=Math.max(300,Math.min(m.width,innerWidth-m.left)-16);
+    if(el.style.width!==bw+'px'){el.style.width=bw+'px';}
+    const hh2=el.offsetHeight;
+    el.style.left=(m.left+8)+'px';el.style.top=(Math.min(m.bottom,innerHeight-34)-hh2-8)+'px';el.style.visibility='visible';
+    return;
+  }
+  el.style.width='';
   el.style.top=top+'px';el.style.left=left+'px';
   el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
 }
@@ -2118,6 +2144,23 @@ function hdfBar(){
       rows.push(h('div',{class:'hdf-r'},hdfG('答錯給分','只錯一個選項',pi('multiP1',au?fmt(au.p1):''),'分，錯兩個',pi('multiP2',au?fmt(au.p2):''),'分，錯三個以上',pi('multiP3','0'),'分'),
         h('span',{class:'hdf-n'},'留空＝依大考規則自動算')));
     }
+  }else if(hdSel.k==='q'){
+    // v2.7：點預覽上的一題，浮出「這題的所有設定」＝左欄同一張題目卡（同樣的功能、同一份資料）
+    const f=qFind(hdSel.id);
+    if(!f)return rows;
+    const card=qCard(f.s,f.q);
+    card.classList.remove('collapsed');
+    card.querySelectorAll('.q-fold,.grip').forEach(e=>e.remove());
+    if(f.q.kind==='single'||f.q.kind==='multi'){
+      card.classList.add('pvp-nostem');   // 這兩種題型的題幹直接在預覽上改
+      const qb=card.querySelector('.q-b'),st=qb&&qb.querySelector('.stepper');
+      if(st){   // 選項的文字在預覽上改；數量、排序、附圖收進一個摺疊區，答案與配分放最前面
+        const ob=st.parentNode,det=h('details',{class:'pvp-optdet'},h('summary',{class:'hint',style:'cursor:pointer'},'選項：增減數量、調整順序、附圖'));
+        ob.replaceWith(det);det.append(ob);
+        const g=qb.querySelector(':scope>.grid2');if(g)qb.insertBefore(g,det);
+      }
+    }
+    rows.push(h('div',{class:'hdf-r hdf-card'},card));
   }else if(hdSel.k==='note'){
     const k=hdSel.list,L=C[k]||[];
     if(!L.length)return rows;
@@ -2165,12 +2208,14 @@ function hdFloatSync(){
   if(PEEK.shown){hdfMark();return;}   // 滑過預告時工具列不重建（重建會讓滑鼠下的按鈕消失）
   const hd=hdfAnchor();
   if(!hdSel||!hd||outTab!=='preview'){if(!hd||outTab!=='preview')hdfHide();return;}
-  if(hdfEl&&(hdfHd===hd||(hdSel.k==='sec'&&hdfBuiltKey==='sec'+hdSel.id))){hdfHd=hd;hdfMark();return;}
+  if(hdfEl&&(hdfHd===hd||(hdSel.k==='sec'&&hdfBuiltKey==='sec'+hdSel.id)||(hdSel.k==='q'&&hdfBuiltKey==='q'+hdSel.id))){hdfHd=hd;hdfMark();return;}
   const rows=hdfBar();
   if(!rows.length){if(hdfEl){hdfEl.remove();hdfEl=null;}hdfHd=hd;return;}
   if(!hdfEl){hdfEl=h('div',{id:'hdFloat',role:'toolbar','aria-label':'版頭調整'});document.body.append(hdfEl);}
-  hdfEl.replaceChildren(...rows);hdfHd=hd;hdfBuiltKey=hdSel.k==='sec'?'sec'+hdSel.id:null;
+  hdfEl.replaceChildren(...rows);hdfHd=hd;hdfBuiltKey=hdSel.k==='sec'?'sec'+hdSel.id:hdSel.k==='q'?'q'+hdSel.id:null;
+  hdfEl.classList.toggle('qp',hdSel.k==='q');
   hdfMark();
+  if(hdSel.k==='q')requestAnimationFrame(()=>{try{qShow();}catch(e){}});
   try{hdSugSync();}catch(e){}
 }
 function hdfPick(sel){
@@ -2182,6 +2227,8 @@ function initHdFloat(){
   const main=document.getElementById('outMain');
   main.addEventListener('focusin',e=>{
     if(outTab!=='preview')return;
+    const rt=e.target.closest&&e.target.closest('.pvrte');
+    if(rt){const pq=rt.closest('[data-pq]');if(pq&&(!hdSel||hdSel.k!=='q'||String(hdSel.id)!==pq.dataset.pq))hdfPick({k:'q',id:pq.dataset.pq});return;}
     const f=e.target.closest&&e.target.closest('.hde');
     if(f&&/^note:/.test(f.dataset.hdeKey||'')&&f.closest('.paper')){const m=f.dataset.hdeKey.split(':');hdfPick({k:'note',list:m[1],i:+m[2]});return;}
     if(!f||!f.closest('.paper .hd'))return;
@@ -2192,6 +2239,7 @@ function initHdFloat(){
   });
   main.addEventListener('click',e=>{
     if(outTab!=='preview')return;
+    if(pvEditRich()){const pq=e.target.closest&&e.target.closest('#outMain .paper [data-pq]');if(pq&&!e.target.closest('.hde')&&(!hdSel||hdSel.k!=='q'||String(hdSel.id)!==pq.dataset.pq)){hdfPick({k:'q',id:pq.dataset.pq});return;}}
     const ps=e.target.closest&&e.target.closest('.pv-sec[data-ps]');
     if(ps&&!ps.classList.contains('gs')&&!e.target.closest('.hde')){if(!hdSel||hdSel.k!=='sec'||hdSel.id!==+ps.dataset.ps)hdfPick({k:'sec',id:+ps.dataset.ps});return;}
     const cc=e.target.closest&&e.target.closest('.hd.cust .cc');
@@ -2199,7 +2247,7 @@ function initHdFloat(){
   });
   document.addEventListener('pointerdown',e=>{
     if(!hdfEl&&!hdSel)return;
-    if(e.target.closest&&(e.target.closest('#hdFloat')||e.target.closest('#outMain .paper .hd')||e.target.closest('#outMain .paper .pv-notice')||e.target.closest('#outMain .paper .pv-sec')))return;
+    if(e.target.closest&&(e.target.closest('#hdFloat')||e.target.closest('#outMain .paper .hd')||e.target.closest('#outMain .paper .pv-notice')||e.target.closest('#outMain .paper .pv-sec')||e.target.closest('#outMain .paper [data-pq]')||e.target.closest('#mm,.mm,.modal,.ovl,#aiSolWin')))return;
     hdfHide();
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hdfEl&&!e.defaultPrevented)hdfHide();});
@@ -5936,7 +5984,9 @@ function qCard(s,q){
     if(q.kind==='fill')bar.append(MathEditor.bindHotkey(h('button',{class:'btn small',type:'button',onclick:()=>insertAtEl(stem,' \\blank ')},'＋空格 \\blank'),'blank',(t,el)=>{el.title='快速鍵 '+t+'（游標在這一題的題目欄位時）';}));
     if(q.kind==='fill'&&lineFill())bar.append(qzPicker(q));
     const nlBox=h('input',{type:'checkbox'});nlBox.checked=!!q.nl;nlBox.onchange=()=>{q.nl=nlBox.checked;changed();};
-    b.append(field(stemLabel,stem),bar,h('label',{class:'chk nlchk',title:'關閉時沿用舊排法：要換行請打 \\\\ 或空一行'},nlBox,'按 Enter 就換行'));
+    const stF=field(stemLabel,stem),stL=h('label',{class:'chk nlchk',title:'關閉時沿用舊排法：要換行請打 \\\\ 或空一行'},nlBox,'按 Enter 就換行');
+    stF.dataset.pvst='1';bar.dataset.pvst='1';stL.dataset.pvst='1';   // 預覽上可直接編輯題幹時，浮動面板把這三個藏起來
+    b.append(stF,bar,stL);
 
     stem.addEventListener('input',()=>{
       const old=b.querySelector('details.qfigsec');
@@ -6735,6 +6785,7 @@ function initPvClick(){
     clearTimeout(navT);
     if(e.target.closest&&(e.target.closest('.hde')||e.target.closest('.pvrte')))return;
     const r=e.target.closest('.pvq[data-pq],.pvcalc[data-pq]'),sec=r?null:e.target.closest('[data-ps]'),hd=null;
+    if(r&&pvEditRich())return;   // 預覽編輯模式：點題目改開浮動面板，不跳去左欄
     const pn=e.target.closest('[data-pn]');
     if(pn)return;
     const qid=r?Number(r.dataset.pq):null,sid=sec?Number(sec.dataset.ps):null;
@@ -14396,7 +14447,7 @@ function richBuild(ta){
     const i=old.findIndex(c=>!used.has(c)&&c.dataset.raw===raw&&c.dataset.ok==='1');
     if(i>=0){used.add(old[i]);return old[i];}
     return h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),contenteditable:'false','data-raw':raw,title:'點一下，用數學式編輯器修改這個數學式'},
-      MathEditor.isReady()?(g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)'):raw);
+      MathEditor.isReady()?(()=>{const bd=ta._md?ta._md(g.body):g.body;return g.w===2?'\\['+bd+'\\]':'\\('+bd+'\\)';})():raw);
   };
   const isC=n=>!!(n&&n.classList&&n.classList.contains('rtm'));
   const isF=n=>!!(n&&n.classList&&n.classList.contains('rtf'));
