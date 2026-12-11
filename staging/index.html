@@ -205,6 +205,11 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .typerow:last-child{border-bottom:none}
 .typerow .note{font-size:12.5px;color:var(--danger)}
 .typerow .tn{min-width:5.5em;font-weight:600}
+.floatadd.compact{flex-wrap:nowrap;cursor:pointer}
+.floatadd.compact .where{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.floatadd .fa-tog{display:none;font-size:13px;color:var(--muted,#667);white-space:nowrap}
+.floatadd.compact:not(.open) .fa-x{display:none}
+.floatadd.compact:not(.open) .fa-tog{display:inline}
 .floatadd .where{font-size:13px;font-weight:700;color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--accent)))}
 .floatadd{border-left:4px solid var(--tc,var(--accent));position:fixed;left:16px;bottom:16px;z-index:35;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:calc(100vw - 32px)}
 .warns{padding:8px 12px;border:1px solid var(--l-e4d3a8);background:var(--b-fcf8ee);border-radius:8px;font-size:13px;color:var(--warn)}
@@ -1132,7 +1137,7 @@ const APP_VER='2.6';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-11 02:40';
+const APP_BUILD='2026-12-11 08:25';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1147,6 +1152,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6',items:[
+    '畫面下方浮動的「新增題目 →」標籤太長、會蓋住右邊預覽（例如卷尾提醒）時，自動收成一個小標籤，滑鼠移上去（或用 Tab 鍵）才展開完整的前面／後面與新增按鈕，移開後收回；平板點一下展開。空間夠寬時維持原樣。',
     ...(FEATURES.cmdp?['指令面板：按 / 或 Ctrl／⌘＋K，打幾個字就能找到要做的事（新增大題、在目前位置加題、開設定視窗、切換預覽版本、放大縮小、上一步、列印、專注出題等，共三十多項），↑↓ 選、Enter 執行、Esc 關閉；在打字欄位裡按 / 只會打出 /。']:[]),
     '版頭調整列的按鈕換成圖示：對齊（靠左、置中、靠右）、字級（大、中、小）、粗體、刪除段落都改畫圖，滑過會顯示文字說明；其他需要看文字才懂的按鈕仍用文字。',
     '第一次使用的小提示：預覽上的版頭、大題標題旁，會各浮出一次「可以直接點、直接打字」的提示氣泡，按「知道了」或實際點過就不再出現。同時更新了用法說明、操作導覽（版頭改成直接點預覽填寫）與使用手冊（考卷設定七個按鈕、大題標題四種版式、題幹敘述、預覽上的調整列）。',
@@ -6718,16 +6724,53 @@ function updateFloat(){
   const qi=tid!=null?comp.info[tid]:null;
   const lab=qi?(qi.label||'題幹敘述').replace(/\.$/,''):'';
   const key=[s.id,s.name,s.type,tid,lab,insSide,S.cfg.fillName].join('|');
-  if(key===floatKey)return;floatKey=key;
+  if(key===floatKey){fitFloatAdd();return;}floatKey=key;
   fl.style.cssText=tcStyle(s.type);
 
   const seg=(txt,side)=>h('button',{class:'btn small',type:'button','aria-pressed':insSide===side?'true':'false',
     style:insSide===side?'color:var(--ink);border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc);font-weight:700;background:color-mix(in srgb,var(--tc) 16%,var(--panel))':'',
     onclick:()=>{insSide=side;floatKey='';updateFloat();}},txt);
+  const fx=n=>{n.classList.add('fa-x');return n;};
   fl.replaceChildren(h('span',{class:'hint'},'新增題目 →'),h('span',{class:'where'},`${comp.secs[s.id]?comp.secs[s.id].no+'. ':''}${noBox(s.name)}`),
-    ...(qi?[h('span',{class:'hint'},`新題加在第 ${lab} 題的`),seg('前面','before'),seg('後面','after')]:[h('span',{class:'hint'},'（這個區塊還沒有題目）')]),
-    ...TYPE_INFO[s.type].kinds.map(k=>h('button',{class:'btn small primary',type:'button',style:'background:var(--tc);border-color:var(--tc)',onclick:()=>addQuestionHere(k)},'＋ '+kn(k))));
+    ...(qi?[fx(h('span',{class:'hint'},`新題加在第 ${lab} 題的`)),fx(seg('前面','before')),fx(seg('後面','after'))]:[fx(h('span',{class:'hint'},'（這個區塊還沒有題目）'))]),
+    ...TYPE_INFO[s.type].kinds.map(k=>fx(h('button',{class:'btn small primary',type:'button',style:'background:var(--tc);border-color:var(--tc)',onclick:()=>addQuestionHere(k)},'＋ '+kn(k)))),
+    h('span',{class:'fa-tog'},'▸ 移到這裡展開'));
+  fl.classList.remove('open');fl.dataset.full='';fitFloatAdd();
 }
+function fitFloatAdd(){
+  const fl=$('#floatAdd'),L=document.querySelector('.left');
+  if(!fl||fl.hidden||!L)return;
+  if(!fl.dataset.full){
+    const was=fl.classList.contains('compact'),op=fl.classList.contains('open');
+    fl.classList.remove('compact');fl.classList.add('open');
+    fl.style.flexWrap='nowrap';fl.style.maxWidth='none';fl.style.width='max-content';
+    fl.dataset.full=String(Math.ceil(fl.getBoundingClientRect().width));
+    fl.style.flexWrap='';fl.style.maxWidth='';fl.style.width='';
+    if(was)fl.classList.add('compact');if(!op)fl.classList.remove('open');
+  }
+  const room=L.getBoundingClientRect().right-16-8;
+  const need=parseFloat(fl.dataset.full)||0;
+  const cmp=need>room;
+  fl.classList.toggle('compact',cmp);
+  if(!cmp)fl.classList.remove('open');
+}
+(function(){
+  let tm=0;
+  const fl0=()=>document.getElementById('floatAdd');
+  const open=()=>{clearTimeout(tm);const f=fl0();if(f&&f.classList.contains('compact'))f.classList.add('open');};
+  const shut=()=>{clearTimeout(tm);tm=setTimeout(()=>{const f=fl0();if(f&&!f.matches(':hover')&&!f.contains(document.activeElement))f.classList.remove('open');},250);};
+  const wireFA=()=>{
+    const f=fl0();if(!f)return;
+    f.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')open();});
+    f.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')shut();});
+    f.addEventListener('focusin',open);
+    f.addEventListener('focusout',shut);
+    f.addEventListener('click',e=>{if(f.classList.contains('compact')&&!f.classList.contains('open')){e.preventDefault();open();}});
+    document.addEventListener('pointerdown',e=>{if(!f.contains(e.target))f.classList.remove('open');},true);
+    addEventListener('resize',()=>{f.dataset.full='';fitFloatAdd();});
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wireFA);else wireFA();
+})();
 let secVisible=true;
 
 function initPane(){
