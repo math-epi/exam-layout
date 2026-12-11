@@ -1157,7 +1157,7 @@ const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pved
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
-const APP_BUILD='2026-12-11 23:18';
+const APP_BUILD='2026-12-11 23:23';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -2236,8 +2236,8 @@ function hdFloatSync(){
   {const host=hdSel.k==='q'?document.querySelector('.rpane'):document.body;if(host&&hdfEl.parentNode!==host)host.append(hdfEl);}   // 題目面板固定在預覽區下方，其他工具列浮在畫面上
   if(hdSel.k==='q'){
     document.body.classList.add('qdock');
-    if(!hdfEl._ro&&window.ResizeObserver){hdfEl._ro=new ResizeObserver(()=>document.body.style.setProperty('--qdock',(hdfEl?hdfEl.offsetHeight:0)+'px'));hdfEl._ro.observe(hdfEl);}
-    requestAnimationFrame(()=>{try{qShow();}catch(e){}});
+    if(!hdfEl._ro&&window.ResizeObserver){hdfEl._ro=new ResizeObserver(()=>{document.body.style.setProperty('--qdock',(hdfEl?hdfEl.offsetHeight:0)+'px');clearTimeout(window._qsT);window._qsT=setTimeout(()=>{try{qShow();}catch(e){}},60);});hdfEl._ro.observe(hdfEl);}
+    requestAnimationFrame(()=>{try{qShow();}catch(e){}});setTimeout(()=>{try{qShow();}catch(e){}},250);
   }else{document.body.classList.remove('qdock');document.body.style.removeProperty('--qdock');}
   try{hdSugSync();}catch(e){}
 }
