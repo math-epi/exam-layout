@@ -1157,7 +1157,7 @@ const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pved
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
-const APP_BUILD='2026-12-11 23:23';
+const APP_BUILD='2026-12-11 23:28';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1812,10 +1812,17 @@ function qShow(){   // 面板固定在預覽區下方（預覽區因此變矮、
 }
 const qFind=id=>{for(const s of S.sections){const q=(s.qs||[]).find(x=>String(x.id)===String(id));if(q)return {s,q};}return null;};
 function pvQSync(q,key,idx){
-  // 左欄同一題的欄位沒在輸入時，同步新值（左欄還在時兩邊要一致）
-  const card=document.querySelector('#sections [data-qid="'+q.id+'"]');if(!card)return;
-  if(idx==null){const t=card.querySelector('textarea[data-warn="stem"]');if(t&&t.value!==q.stem&&!(t._rtv&&document.activeElement===t._rtv)&&document.activeElement!==t)t.value=q.stem;}
-  else{const r=card.querySelector('.optrow[data-opt="'+idx+'"] input.mm-target');if(r&&r.value!==q.opts[idx]&&document.activeElement!==r)r.value=q.opts[idx];}
+  // 同一題可能同時有左欄卡片和下方面板兩份欄位：預覽上改了字，兩邊都同步（正在輸入的那個欄位不動）
+  const cards=document.querySelectorAll('[data-qid="'+q.id+'"]');
+  const want=idx==null?String(q[key]==null?'':q[key]):String(q.opts[idx]==null?'':q.opts[idx]);
+  cards.forEach(card=>{
+    let t=null;
+    if(idx==null)t=card.querySelector('textarea[data-warn="stem"]');
+    else t=card.querySelector('.optrow[data-opt="'+idx+'"] .mm-target');
+    if(!t||t.value===want)return;
+    if(document.activeElement===t||(t._rtv&&document.activeElement===t._rtv))return;
+    t.value=want;
+  });
 }
 function pvRte(q,key,idx){
   const one=idx!=null;
