@@ -1137,7 +1137,7 @@ const APP_VER='2.6';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-11 08:25';
+const APP_BUILD='2026-12-11 08:45';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1152,6 +1152,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6',items:[
+    '多選題的「每題只錯一個選項可得幾分、錯兩個選項可得幾分」那段說明，現在不論老師有沒有自己輸入大題說明都一定會印出來：老師的文字在前，部分給分說明接在後面（老師文字裡已經寫了同樣規則就不重複）。',
     '畫面下方浮動的「新增題目 →」標籤太長、會蓋住右邊預覽（例如卷尾提醒）時，自動收成一個小標籤，滑鼠移上去（或用 Tab 鍵）才展開完整的前面／後面與新增按鈕，移開後收回；平板點一下展開。空間夠寬時維持原樣。',
     ...(FEATURES.cmdp?['指令面板：按 / 或 Ctrl／⌘＋K，打幾個字就能找到要做的事（新增大題、在目前位置加題、開設定視窗、切換預覽版本、放大縮小、上一步、列印、專注出題等，共三十多項），↑↓ 選、Enter 執行、Esc 關閉；在打字欄位裡按 / 只會打出 /。']:[]),
     '版頭調整列的按鈕換成圖示：對齊（靠左、置中、靠右）、字級（大、中、小）、粗體、刪除段落都改畫圖，滑過會顯示文字說明；其他需要看文字才懂的按鈕仍用文字。',
@@ -3434,8 +3435,14 @@ function partialText(s){
 }
 
 function secDesc(s){
-  if((s.desc||'').trim()!=='')return descBoxed(s)?s.desc.trim():descFlat(s.desc);
-  return partialText(s);
+  const pt=partialText(s);
+  if((s.desc||'').trim()!==''){
+    const boxed=descBoxed(s),d=boxed?s.desc.trim():descFlat(s.desc);
+    // 多選題：老師自己寫了說明，「錯幾個選項得幾分」那段仍要加在後面（老師文字裡已有同樣規則就不重複）
+    if(!pt||/錯一個選項[\s\S]*錯[兩二]個選項/.test(d))return d;
+    return d+(boxed?'\n':(/[。，；、,;.]$/.test(d)?'':'，'))+pt;
+  }
+  return pt;
 }
 
 function descFlat(t){return noteLines(String(t||'').trim()).map(x=>x.trim()).filter(Boolean).reduce((a,x)=>a+(a&&/[\x21-\x7e]$/.test(a.replace(/\}+$/,''))&&/^[\x21-\x7e]/.test(x.replace(/^(\\[A-Za-z]+\{)+/,''))?' ':'')+x,'');}
@@ -6437,7 +6444,7 @@ function renderTypePicker(){
         const f=S.sections.find(s=>s.type==='multi'),au=f&&C.multiN===5?partialAuto(f):null;
         i1.placeholder=au?fmt(au.p1):'';i2.placeholder=au?fmt(au.p2):'';i3.placeholder='0';
         const d=f?partialText(f):'';
-        sentence.textContent=d?'標題會顯示：'+d:'目前沒有部分給分說明（請填寫錯一個、錯兩個各得幾分）。';
+        sentence.textContent=d?'標題會顯示（接在大題說明後面）：'+d:'目前沒有部分給分說明（請填寫錯一個、錯兩個各得幾分）。';
       };
       wrap.append(h('div',{class:'pfrow'},h('b',{},'答錯給分'),'每題只錯一個選項可得',i1,'分，錯兩個選項可得',i2,'分，錯三個或三個以上可得',i3,'分',
         h('span',{class:'hint'},'（留空＝依大考規則自動算；錯三個以上填 0 或留空＝不給分）')),sentence);
