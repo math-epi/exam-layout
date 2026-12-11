@@ -414,6 +414,13 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .pvq .a{position:absolute;right:100%;margin-right:.3em;color:var(--t-b01e2e);white-space:nowrap;font-family:'Times New Roman',serif}
 .pvq .n{flex:none;width:1.6em;font-family:'Noto Sans TC','PingFang TC',sans-serif}
 .pvq .b{flex:1;min-width:0}
+.pvrte{display:contents}.pvrte>textarea{display:none!important}
+.pvrte>.rtv{display:inline-block;width:auto;min-width:2em;max-width:100%;border:0;border-radius:3px;padding:0;margin:0;background:transparent;font:inherit;line-height:inherit;color:inherit;overflow:visible;vertical-align:baseline;white-space:pre-wrap;outline:0}
+.pvrte:not(.pvrte-o)>.rtv{display:block;width:100%}
+.pvrte>.rtv.rte.rta{min-height:0;max-height:none;overflow:visible}
+.pvrte .rtm:not(.rtd){background:transparent;padding:0}
+.pvrte>.rtv:hover{background:rgba(31,95,175,.06)}.pvrte>.rtv:focus{background:rgba(31,95,175,.09);box-shadow:0 0 0 2px rgba(31,95,175,.28)}
+.pvrte>.rtv.empty:before{content:attr(data-ph);color:#9aa3b2}
 
 .paper .al-j{text-align:justify}
 .paper .al-r{text-align:right}
@@ -1131,13 +1138,15 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6';
+const APP_VER='2.7';
 
 // © math.epi
-const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
+const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pvedit:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-11 08:31';
+// 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
+if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
+const APP_BUILD='2026-12-11 09:03';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1151,6 +1160,7 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  ...(FEATURES.pvedit?[{v:'2.7',items:['預覽直接編輯題目（測試中）：單選題、多選題的題幹與選項可以直接在預覽上點、打字，數學式照樣排好顯示。']}]:[]),
   {v:'2.6',items:[
     '多選題的「每題只錯一個選項可得幾分、錯兩個選項可得幾分」那段說明，現在不論老師有沒有自己輸入大題說明都一定會印出來：部分給分說明放在最前面，老師的文字接在後面（老師文字裡已經寫了同樣規則就不重複）。',
     '畫面下方浮動的「新增題目 →」標籤太長、會蓋住右邊預覽（例如卷尾提醒）時，自動收成一個小標籤，滑鼠移上去（或用 Tab 鍵）才展開完整的前面／後面與新增按鈕，移開後收回；平板點一下展開。空間夠寬時維持原樣。',
@@ -1768,7 +1778,7 @@ function freeTitle(C){
 // 版頭直接在預覽上填寫：欄位是 contenteditable；打字時不重畫預覽（才不會打斷注音選字），離開欄位後再重畫
 let HDE=false,hdeStale=false;
 const HDE_PT=(()=>{try{const d=document.createElement('div');d.contentEditable='plaintext-only';return d.contentEditable==='plaintext-only';}catch(e){return false;}})();
-const hdeBusy=()=>{const a=document.activeElement;return !!(a&&a.classList&&a.classList.contains('hde'));};
+const hdeBusy=()=>{const a=document.activeElement;return !!(a&&a.classList&&(a.classList.contains('hde')||(a.closest&&a.closest('.pvrte'))));};
 function hdeTouch(el){
   applyBoxVars();save();refreshChips();
   const p=el&&el.closest?el.closest('.paper'):null;
@@ -1776,6 +1786,40 @@ function hdeTouch(el){
   try{drawHdEdit();}catch(e){}
   try{pgGuideSchedule();}catch(e){}
   if(window.syncBulkBtns)syncBulkBtns();
+}
+
+// © math.epi
+// ===== v2.7 預覽直接編輯題目（只有 FEATURES.pvedit 打開、且「欄位內直接排版」模式才作用；經典模式與列印、匯出不受影響）=====
+// 題幹與選項在預覽上用左欄同一套富文字元件（公式整塊顯示，不露出 $…$ 原始碼）；資料仍綁在 q.stem、q.opts[i]。
+let QDE=false;
+const pvEditRich=()=>!!FEATURES.pvedit&&edMode==='rich'&&rtOn;
+function pvQSync(q,key,idx){
+  // 左欄同一題的欄位沒在輸入時，同步新值（左欄還在時兩邊要一致）
+  const card=document.querySelector('#sections [data-qid="'+q.id+'"]');if(!card)return;
+  if(idx==null){const t=card.querySelector('textarea[data-warn="stem"]');if(t&&t.value!==q.stem&&!(t._rtv&&document.activeElement===t._rtv)&&document.activeElement!==t)t.value=q.stem;}
+  else{const r=card.querySelector('.optrow[data-opt="'+idx+'"] input.mm-target');if(r&&r.value!==q.opts[idx]&&document.activeElement!==r)r.value=q.opts[idx];}
+}
+function pvRte(q,key,idx){
+  const one=idx!=null;
+  const get=()=>one?String(q.opts[idx]==null?'':q.opts[idx]):String(q[key]==null?'':q[key]);
+  const put=v=>{if(one)q.opts[idx]=v;else q[key]=v;};
+  const ta=h('textarea',{class:'mm-target pvrte-ta',spellcheck:false,rows:1,placeholder:one?'選項':'點這裡輸入題目'});
+  ta.dataset.fmt='1';ta.dataset.pvq=String(q.id);
+  if(one)ta._oneline=()=>true;
+  ta.value=get();
+  const wrap=h('span',{class:'pvrte'+(one?' pvrte-o':'')},ta);
+  rtAttach(ta);
+  ta.addEventListener('input',()=>{
+    const v=ta.value;if(v===get())return;
+    put(v);hdeStale=true;
+    applyBoxVars();save();refreshChips();
+    try{pvQSync(q,key,idx);}catch(e){}
+    try{pgGuideSchedule();}catch(e){}
+  });
+  wrap.addEventListener('focusout',()=>{
+    setTimeout(()=>{if(!hdeBusy()&&hdeStale){hdeStale=false;scheduleOutput();}},0);
+  });
+  return wrap;
 }
 // o: get()=存在資料裡的原始文字；set(v)；ph=灰色提示；show()=沒在編輯時顯示的文字（可略）；render(el)=沒在編輯時自行畫（可略）；seed=編輯時資料是空的就先放這段字
 function hdeField(tag,cls,o){
@@ -3935,10 +3979,10 @@ function buildPreview(){
       if(q.kind==='single'||q.kind==='multi'){
 
         if(nc&&!sheet){parEl=h('span',{class:'qz-par '+q.kind});parEl.innerHTML=`(<span style="color:${ansCol()}">${ansOn?esc(plainChoice(qi.idx)):''}</span>)`;}
-        b.innerHTML=richHtml(qp(q,q.stem),()=>'');
+        if(QDE)b.append(pvRte(q,'stem'));else b.innerHTML=richHtml(qp(q,q.stem),()=>'');
         const og=h('div',{class:'opts'+(q.cols>0?' grid':' auto'),style:(num(C.stemSkip)>0?`margin-top:${num(C.stemSkip)*0.065/KB}em;`:'')+(q.cols>0?`grid-template-columns:repeat(${q.cols},minmax(0,1fr))`:'')});
         if(!gnew&&s.type==='mixed'&&math&&!mixOn()&&qi.cardNo&&qi.cardNo<=cardSlots()){const pf=h('span',{class:'opfx'});pf.innerHTML='\\('+circTex(qi.cardNo)+'\\)：';og.append(pf);}
-        q.opts.forEach((o,i)=>{const sp=h('span',{class:'o'});const lb=h('span',{class:'ol'});lb.textContent=optLabel(i+1);const tx=h('span',{class:'ot'});tx.innerHTML=richHtml(qp(q,o),()=>'');sp.append(lb,tx);const of=optFig(q,i);if(of&&of.kind!=='table'){sp.append(optFigEl(of,Math.max(5,Math.min(60,num(q.optFigW)||20))));sp.style.alignItems='center';}og.append(sp);});
+        q.opts.forEach((o,i)=>{const sp=h('span',{class:'o'});const lb=h('span',{class:'ol'});lb.textContent=optLabel(i+1);const tx=h('span',{class:'ot'});if(QDE)tx.append(pvRte(q,'opts',i));else tx.innerHTML=richHtml(qp(q,o),()=>'');sp.append(lb,tx);const of=optFig(q,i);if(of&&of.kind!=='table'){sp.append(optFigEl(of,Math.max(5,Math.min(60,num(q.optFigW)||20))));sp.style.alignItems='center';}og.append(sp);});
         b.append(og);
         if(ansOn&&qi.idx.length&&!(nc&&!sheet)){row.append(h('span',{class:'a',style:'color:'+ansCol()},qi.idx.map(i=>ex2?LETTERS[i-1]||i:optLabel(i)).join('')));}
       }else if(q.kind==='fill'){
@@ -4925,7 +4969,7 @@ function renderOut(){
     main.replaceChildren(h('p',{class:'hint',style:'margin:0 0 8px'},'這是排版引擎，內容固定，每份考卷共用同一個檔案。放進 Overleaf 專案後不用改。'),h('pre',{class:'code',style:'height:calc(100% - 30px)'},EXAM_CLS));
   }else{
     const wrap=h('div',{},h('p',{class:'pv-note'},'近似版面，實際以 XeLaTeX 編譯為準（字型、行距、附圖不會完全一樣）。'));
-    const pw=h('div',{class:'paperwrap'});const p=withVer(shown,()=>{HDE=true;try{return buildPreview();}finally{HDE=false;}});
+    const pw=h('div',{class:'paperwrap'});const p=withVer(shown,()=>{HDE=true;QDE=pvEditRich();try{return buildPreview();}finally{HDE=false;QDE=false;}});
     const w=Math.round(Math.max(320,Math.min(860,main.clientWidth-28))*pvZoom);
     pvSign(p);p.style.width=w+'px';p.style.margin='0 auto';p.style.flexShrink='0';p.style.setProperty('--pf',(w/(qzLand()?paperMM()[0]*MM2PX/16:60.7))+'px');
     
@@ -6689,7 +6733,7 @@ function initPvClick(){
   main.addEventListener('click',e=>{
     if(outTab!=='preview')return;
     clearTimeout(navT);
-    if(e.target.closest&&e.target.closest('.hde'))return;
+    if(e.target.closest&&(e.target.closest('.hde')||e.target.closest('.pvrte')))return;
     const r=e.target.closest('.pvq[data-pq],.pvcalc[data-pq]'),sec=r?null:e.target.closest('[data-ps]'),hd=null;
     const pn=e.target.closest('[data-pn]');
     if(pn)return;
