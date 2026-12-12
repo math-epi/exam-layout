@@ -1,0 +1,105 @@
+# © math.epi
+# 每天檢查數學式編輯器（math-epi/math-editor）有沒有新的 Release。
+# 有新版、而且測試站內嵌的還是舊版時，自動把測試站（staging/）換成新版並開一個 PR，等小恆按合併。
+# 正式站（根目錄 index.html）不會自動動。
+name: 檢查數學式編輯器新版
+
+on:
+  schedule:
+    - cron: '0 1 * * *'   # 每天台北時間 09:00
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-math-editor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EDITOR_REPO: math-epi/math-editor
+      OWNER_LOGIN: math-epi
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 比對版本
+        id: ver
+        run: |
+          set -euo pipefail
+          gh api "repos/$EDITOR_REPO/releases/latest" > /tmp/release.json
+          tag=$(jq -r .tag_name /tmp/release.json)
+          latest=${tag#v}
+          staging=$(grep -m1 -oP '^/\*! 數學式編輯器 math-editor v\K[\d.]+' staging/index.html)
+          prod=$(grep -m1 -oP '^/\*! 數學式編輯器 math-editor v\K[\d.]+' index.html || echo '?')
+          echo "最新 Release：$tag；測試站：v$staging；正式站：v$prod"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "staging=$staging" >> "$GITHUB_OUTPUT"
+          echo "prod=$prod" >> "$GITHUB_OUTPUT"
+          echo "branch=auto/math-editor-$tag" >> "$GITHUB_OUTPUT"
+          newest=$(printf '%s\n%s\n' "$latest" "$staging" | sort -V | tail -1)
+          if [ "$latest" = "$staging" ] || [ "$newest" != "$latest" ]; then
+            echo "測試站已經是最新，不用更新。"
+            echo "need=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # 同一版本已經開過 PR（不管還開著、已合併或被關掉）就不再開，避免每天重複
+          n=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=all&head=${GITHUB_REPOSITORY_OWNER}:auto/math-editor-$tag&per_page=1" --jq 'length')
+          if [ "$n" != "0" ]; then
+            echo "v$latest 的 PR 已經開過，這次不再開。"
+            echo "need=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "need=yes" >> "$GITHUB_OUTPUT"
+
+      - name: 換成新版並開 PR
+        if: steps.ver.outputs.need == 'yes'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          LATEST: ${{ steps.ver.outputs.latest }}
+          STAGING: ${{ steps.ver.outputs.staging }}
+          PROD: ${{ steps.ver.outputs.prod }}
+          BRANCH: ${{ steps.ver.outputs.branch }}
+        run: |
+          set -euo pipefail
+          gh api -H 'Accept: application/vnd.github.raw' "repos/$EDITOR_REPO/contents/math-editor.js?ref=$TAG" > /tmp/math-editor.js
+          node tools/update-editor.js staging/index.html /tmp/math-editor.js
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git add staging/index.html
+          git commit -m "測試站換上數學式編輯器 v$LATEST（自動）"
+          git push -u origin "$BRANCH"
+
+          rel_name=$(jq -r '.name // empty' /tmp/release.json)
+          rel_url=$(jq -r .html_url /tmp/release.json)
+          {
+            echo "數學式編輯器發布了 **v$LATEST**，這個 PR 把測試站換成新版。"
+            echo
+            echo "**按「Merge pull request」合併後，測試站和分身測試站（?pvedit=1）就會更新。** 不想更新就直接關掉這個 PR，同一版本不會再開。"
+            echo
+            echo "| 位置 | 目前 | 合併後 |"
+            echo "|---|---|---|"
+            echo "| 測試站 /staging/ | v$STAGING | **v$LATEST** |"
+            echo "| 分身測試站 /staging/?pvedit=1 | v$STAGING | **v$LATEST** |"
+            echo "| 正式站（根目錄） | v$PROD | v$PROD（不動，等你說發布再換） |"
+            echo
+            echo "## Release 說明：[${rel_name:-$TAG}]($rel_url)"
+            echo
+            jq -r '.body // "（沒有說明）"' /tmp/release.json
+            echo
+            echo "---"
+            echo "_這個 PR 由「檢查數學式編輯器新版」每日排程自動開出；編輯器內容逐字取自 $EDITOR_REPO 的 $TAG。_"
+          } > /tmp/pr-body.md
+
+          url=$(gh pr create --base main --head "$BRANCH" \
+            --title "測試站換上數學式編輯器 v$LATEST" \
+            --body-file /tmp/pr-body.md)
+          echo "已開 PR：$url"
+          gh pr edit "$url" --add-assignee "$OWNER_LOGIN" || echo "（指派失敗，略過）"
