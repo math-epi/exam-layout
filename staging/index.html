@@ -345,6 +345,8 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 #hdFloat.qp .qp-more>summary{cursor:pointer;font-weight:600;color:#1f5faf;padding:4px 0}
 #hdFloat.qp .qp-more{margin-top:6px}
 #hdFloat.qp .qp-add{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0 6px;border-bottom:1px solid var(--line,#dde3ee);margin-bottom:4px}
+#hdFloat.qp .pvp-nostem .pvp-optdet .optrow .mm-target,#hdFloat.qp .pvp-nostem .pvp-optdet .optrow .rtv{display:none!important}
+#hdFloat.qp .pvp-nostem .pvp-optdet .optrow{display:flex;align-items:center;gap:8px;padding:2px 0}
 body.qdock #mmLaunch{bottom:calc(50px + var(--qdock,0px))}
 #hdFloat .hdf-card .qbadge,#hdFloat .hdf-card .chip,#hdFloat .hdf-card .q-sum{display:none}
 #hdFloat .hdf-card{display:block}
@@ -1157,7 +1159,7 @@ const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pved
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
-const APP_BUILD='2026-12-12 13:10';
+const APP_BUILD='2026-12-12 13:12';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -2170,7 +2172,7 @@ function hdfBar(){
       card.classList.add('pvp-nostem');   // 這兩種題型的題幹直接在預覽上改
       const qb=card.querySelector('.q-b'),st=qb&&qb.querySelector('.stepper');
       if(st){   // 選項的文字在預覽上改；數量、排序、附圖收進一個摺疊區，答案與配分放最前面
-        const ob=st.parentNode,det=h('details',{class:'pvp-optdet'},h('summary',{class:'hint',style:'cursor:pointer'},'選項：增減數量、調整順序、附圖'));
+        const ob=st.parentNode,det=h('details',{class:'pvp-optdet'},h('summary',{class:'hint',style:'cursor:pointer'},'選項：增減數量、調整順序、附圖（文字在預覽上改）'));
         ob.replaceWith(det);det.append(ob);
         const g=qb.querySelector(':scope>.grid2');if(g)qb.insertBefore(g,det);
       }
@@ -2179,7 +2181,7 @@ function hdfBar(){
       const qb=card.querySelector('.q-b');
       if(qb){
         const more=[...qb.children].filter(c=>c.tagName==='DETAILS'||(c.tagName==='DIV'&&!c.className&&c.textContent.includes('數學式裡有中文')));
-        if(more.length){const det=h('details',{class:'qp-more'},h('summary',null,'更多：選項、附圖、出處與詳解、進階設定'));more.forEach(c=>det.append(c));qb.append(det);}
+        if(more.length){const det=h('details',{class:'qp-more'},h('summary',null,'更多：選項數量與附圖、出處與詳解、進階設定'));more.forEach(c=>det.append(c));qb.append(det);}
       }
     }
     {   // 面板最上面一列：新增題目（和畫面下方「新增題目 →」同一個功能；新題加在目前選的這題前面或後面）
