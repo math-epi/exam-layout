@@ -347,6 +347,8 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 #hdFloat.qp .qp-add{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0 6px;border-bottom:1px solid var(--line,#dde3ee);margin-bottom:4px}
 #hdFloat.qp .pvp-nostem .pvp-optdet .optrow .mm-target,#hdFloat.qp .pvp-nostem .pvp-optdet .optrow .rtv{display:none!important}
 #hdFloat.qp .pvp-nostem .pvp-optdet .optrow{display:none!important}
+#pvCfgBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+#pvAddBar{border-top:2px solid #3B6E8F;border-bottom:0}
 body.qdock #mmLaunch{bottom:calc(50px + var(--qdock,0px))}
 #hdFloat .hdf-card .qbadge,#hdFloat .hdf-card .chip,#hdFloat .hdf-card .q-sum{display:none}
 #hdFloat .hdf-card{display:block}
@@ -1159,7 +1161,7 @@ const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pved
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
-const APP_BUILD='2026-12-12 16:41';
+const APP_BUILD='2026-12-12 18:37';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1836,7 +1838,51 @@ function pvSyncAll(){
     try{pvQSync(q,'stem');for(let i=0;i<(q.opts||[]).length;i++)pvQSync(q,'opts',i);}catch(e){}
   }
 }
-if(FEATURES.pvedit)setInterval(()=>{if(!document.hidden)pvSyncAll();},500);
+// 預覽編輯模式的外框：預覽區上方可收合的「考卷設定」列＋沒選到題目時下方的「新增題目」列
+function pvChrome(){
+  const on=FEATURES.pvedit&&pvEditRich();
+  const pane=document.querySelector('.rpane'),main=document.getElementById('outMain');
+  if(!on||!pane||!main){document.getElementById('pvCfgBar')?.remove();document.getElementById('pvAddBar')?.remove();return;}
+  const comp=compute();
+  let open=true;try{open=localStorage.getItem('pvCfgOpen')!=='0';}catch(e){}
+  let bar=document.getElementById('pvCfgBar');
+  if(!bar){bar=h('div',{id:'pvCfgBar',class:'pvcfg'});pane.insertBefore(bar,main);}
+  const sig=[open,cfgOpen,S.sections.map(x=>x.id+x.name+x.type+x.qs.length).join('|')].join('~');
+  if(bar._sig!==sig){
+    bar._sig=sig;
+    const tg=h('button',{class:'btn small',type:'button','aria-expanded':String(open),title:open?'收合考卷設定':'展開考卷設定',
+      onclick:()=>{try{localStorage.setItem('pvCfgOpen',open?'0':'1');}catch(e){}bar._sig=null;pvChrome();}},(open?'⚙ 考卷設定 ▴':'⚙ 考卷設定 ▾'));
+    const kids=[tg];
+    if(open){
+      Object.keys(CFG_WINS).forEach(k=>kids.push(h('button',{class:'btn small',type:'button','aria-pressed':cfgOpen===k?'true':'false',
+        style:cfgOpen===k?'border-color:#3B6E8F;box-shadow:inset 0 0 0 1px #3B6E8F;font-weight:700':'',onclick:()=>toggleCfg(k)},CFG_WINS[k].tab)));
+      kids.push(h('span',{class:'hint'},'｜'),h('span',{class:'hint'},'跳到：'));
+      S.sections.forEach(x=>{const sc=comp.secs[x.id];
+        kids.push(h('button',{class:'btn small',type:'button',style:tcStyle(x.type)+';border-color:var(--tc);color:var(--ink)',title:'捲到這個大題',
+          onclick:()=>{const el=document.querySelector('#outMain .paper [data-ps="'+x.id+'"]');if(el)el.scrollIntoView({block:'start',behavior:'smooth'});}},
+          (sc?sc.no+'. ':'')+noBox(x.name)+'（'+x.qs.length+'）'));});
+      kids.push(h('button',{class:'btn small',type:'button',onclick:()=>toggleCfg('type')},'＋ 新增大題'));
+    }
+    bar.replaceChildren(...kids);
+  }
+  // 沒選到題目時，下方一條薄薄的「新增題目」列
+  const dockOn=!!(hdSel&&hdSel.k==='q');
+  let ab=document.getElementById('pvAddBar');
+  if(dockOn||!S.sections.length){if(ab)ab.remove();return;}
+  const asig=S.sections.map(x=>x.id+x.name+x.type).join('|');
+  if(!ab){ab=h('div',{id:'pvAddBar',class:'pvcfg pvadd'});pane.append(ab);}
+  else if(ab.parentNode!==pane||ab!==pane.lastElementChild)pane.append(ab);
+  if(ab._sig!==asig){
+    ab._sig=asig;
+    ab.replaceChildren(h('span',{class:'hint'},'新增題目 →'),...S.sections.flatMap(x=>{const sc=comp.secs[x.id];
+      return [h('span',{class:'hint',style:'font-weight:700'},(sc?sc.no+'. ':'')+noBox(x.name)),
+        ...TYPE_INFO[x.type].kinds.map(k=>h('button',{class:'btn small primary',type:'button',style:tcStyle(x.type)+';background:var(--tc);border-color:var(--tc)',
+          onclick:()=>{HIST.commit();const last=x.qs[x.qs.length-1];floatWhere={sid:x.id,qid:last?last.id:null};insSide='after';addQuestionHere(k);
+            if(lastFocusQ!=null){hdSel={k:'q',id:lastFocusQ};hdfBuiltKey=null;hdFloatSync();pvChrome();}}},'＋ '+kn(k)))];}),
+      h('span',{class:'hint'},'｜點預覽上的任一題，就能在這裡改那一題的設定'));
+  }
+}
+if(FEATURES.pvedit)setInterval(()=>{if(!document.hidden){pvSyncAll();try{pvChrome();}catch(e){}}},500);
 // ── 預覽上「在游標處插入圖片」（v2.7）──
 let pvLast=null;   // 最後一個在預覽上編輯的欄位 {q,key,idx,ta}
 function pvTarget(q){
@@ -2274,7 +2320,10 @@ function hdfBar(){
       const comp=compute(),qi=comp.info[f.q.id],lab=qi?(qi.label||'').replace(/\.$/,''):'';
       const figBtn=h('button',{class:'btn small',type:'button',title:'在預覽上游標所在的位置插入圖片（題幹放在游標處；游標在選項時，放進那個選項）',
         onmousedown:e=>e.preventDefault(),onclick:()=>pvFigMenu(figBtn,f.q)},'🖼 插入圖片');
-      const draw=()=>row.replaceChildren(figBtn,h('span',{class:'hint'},'｜'),h('span',{class:'hint'},'新增題目 →'),
+      const secNo=comp.secs[f.s.id];
+      const here=h('span',{class:'qp-here',style:'font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--tc) 16%,var(--panel));border:1px solid var(--tc);border-radius:999px;padding:2px 10px'},
+        (secNo?secNo.no+'. ':'')+noBox(f.s.name)+(lab?' · 第 '+lab+' 題':''));
+      const draw=()=>row.replaceChildren(here,figBtn,h('span',{class:'hint'},'｜'),h('span',{class:'hint'},'新增題目 →'),
         h('span',{class:'hint'},`新題加在${lab?'第 '+lab+' 題':'這題'}的`),
         ...[['前面','before'],['後面','after']].map(([t,sd])=>h('button',{class:'btn small',type:'button','aria-pressed':side===sd?'true':'false',
           style:side===sd?'color:var(--ink);border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc);font-weight:700;background:color-mix(in srgb,var(--tc) 16%,var(--panel))':'',
