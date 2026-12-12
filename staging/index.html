@@ -1159,7 +1159,7 @@ const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pved
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
-const APP_BUILD='2026-12-12 14:25';
+const APP_BUILD='2026-12-12 16:41';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1837,6 +1837,64 @@ function pvSyncAll(){
   }
 }
 if(FEATURES.pvedit)setInterval(()=>{if(!document.hidden)pvSyncAll();},500);
+// ── 預覽上「在游標處插入圖片」（v2.7）──
+let pvLast=null;   // 最後一個在預覽上編輯的欄位 {q,key,idx,ta}
+function pvTarget(q){
+  const L=pvLast;
+  if(L&&L.q===q&&L.ta&&document.contains(L.ta)){
+    try{richSyncSel(L.ta);}catch(e){}
+    return {key:L.key,idx:L.idx,pos:L.ta.selectionStart};
+  }
+  return {key:'stem',idx:null,pos:null};
+}
+function pvInsertFig(q,figId,tg){
+  tg=tg||pvTarget(q);
+  HIST.commit();
+  if(tg.key==='opts'){
+    optFigsSet(q,tg.idx,String(figId));
+    toast('已把圖放進選項 '+optLabel(tg.idx+1)+'。');
+  }else{
+    let ids=figIds(q);
+    if(!ids.some(x=>String(x)===String(figId))){addFigId(q,figId);ids=figIds(q);}
+    const n=ids.findIndex(x=>String(x)===String(figId))+1;
+    if(figMarks(q.stem).some(a=>a.includes(n))){toast('這張圖已經放在題幹裡了；要換位置，請先刪掉原本的圖。');rerender(true);return;}
+    const st=String(q.stem||''),pos=tg.pos==null?st.length:Math.max(0,Math.min(tg.pos,st.length));
+    q.stem=st.slice(0,pos)+'【插圖'+n+'】'+st.slice(pos);
+  }
+  changed();rerender(true);
+  try{pvLast=null;hdfBuiltKey=null;hdFloatSync();}catch(e){}
+}
+async function pvInsertFiles(files){
+  const f=hdSel&&hdSel.k==='q'?qFind(hdSel.id):null;if(!f)return;
+  const tg=pvTarget(f.q);
+  const ids=await addImages([...files]);
+  if(!ids.length){toast('這張圖片無法使用，請換一張。');return;}
+  if(tg.key==='opts'){pvInsertFig(f.q,ids[0],tg);return;}
+  let pos=tg.pos;
+  for(const id of ids){pvInsertFig(f.q,id,{key:'stem',pos});const m=figIds(f.q).findIndex(x=>String(x)===String(id))+1;if(pos!=null)pos+=('【插圖'+m+'】').length;}
+}
+function pvFigMenu(btn,q){
+  document.getElementById('pvFigMenu')?.remove();
+  const tg0=pvTarget(q);
+  const where=tg0.key==='opts'?'放進選項 '+optLabel(tg0.idx+1):'放在題幹游標處';
+  const fin=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true});
+  const close=()=>{m.remove();document.removeEventListener('mousedown',out,true);};
+  const out=e=>{if(!m.contains(e.target)&&e.target!==btn)close();};
+  const items=S.figs.filter(x=>x.kind!=='table').map(x=>h('button',{class:'btn small',type:'button',style:'display:flex;align-items:center;gap:6px;justify-content:flex-start;width:100%',
+    onmousedown:e=>e.preventDefault(),onclick:()=>{close();pvInsertFig(q,x.id,tg0);}},
+    x.kind==='image'&&x.data?h('img',{src:x.data,style:'height:28px;max-width:60px;object-fit:contain'}):h('span',null,'▱'),'圖 '+x.id+'｜'+(x.name||'')));
+  const m=h('div',{id:'pvFigMenu',style:'position:fixed;z-index:99999;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:8px;min-width:230px;max-width:340px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:4px'},
+    h('div',{class:'hint'},'要放哪張圖？（'+where+'）'),
+    h('button',{class:'btn small primary',type:'button',onmousedown:e=>e.preventDefault(),onclick:()=>fin.click()},'📁 上傳圖片…'),fin,
+    h('div',{class:'hint'},'也可以在預覽的題幹或選項裡按 Ctrl／⌘+V 貼上截圖。'),
+    ...(items.length?[h('div',{class:'hint',style:'margin-top:4px'},'從圖庫選：'),...items]:[h('div',{class:'hint'},'圖庫還沒有圖。')]));
+  fin.addEventListener('change',()=>{const fs=[...fin.files];close();if(fs.length)pvInsertFiles(fs);});
+  document.body.append(m);
+  const r=btn.getBoundingClientRect();
+  m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
+  m.style.top=Math.max(8,r.top-m.offsetHeight-6)+'px';
+  document.addEventListener('mousedown',out,true);
+}
 function pvRte(q,key,idx){
   const one=idx!=null;
   const get=()=>one?String(q.opts[idx]==null?'':q.opts[idx]):String(q[key]==null?'':q[key]);
@@ -1855,6 +1913,15 @@ function pvRte(q,key,idx){
     try{pvQSync(q,key,idx);}catch(e){}
     try{pgGuideSchedule();}catch(e){}
   });
+  const rv0=ta._rtv;
+  if(rv0){
+    rv0.addEventListener('focus',()=>{pvLast={q,key,idx,ta};});
+    rv0.addEventListener('paste',e=>{   // 在預覽的題幹／選項直接貼上截圖：加進圖庫並放在游標處
+      const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type&&f.type.startsWith('image/'));
+      if(!fs.length)return;
+      e.preventDefault();e.stopImmediatePropagation();pvLast={q,key,idx,ta};pvInsertFiles(fs);
+    },true);
+  }
   wrap.addEventListener('focusout',()=>{
     setTimeout(()=>{if(!hdeBusy()&&hdeStale){hdeStale=false;scheduleOutput();}},0);
   });
@@ -2205,7 +2272,9 @@ function hdfBar(){
       let side=insSide==='before'?'before':'after';
       const row=h('div',{class:'hdf-r qp-add',style:tcStyle(f.s.type)});
       const comp=compute(),qi=comp.info[f.q.id],lab=qi?(qi.label||'').replace(/\.$/,''):'';
-      const draw=()=>row.replaceChildren(h('span',{class:'hint'},'新增題目 →'),
+      const figBtn=h('button',{class:'btn small',type:'button',title:'在預覽上游標所在的位置插入圖片（題幹放在游標處；游標在選項時，放進那個選項）',
+        onmousedown:e=>e.preventDefault(),onclick:()=>pvFigMenu(figBtn,f.q)},'🖼 插入圖片');
+      const draw=()=>row.replaceChildren(figBtn,h('span',{class:'hint'},'｜'),h('span',{class:'hint'},'新增題目 →'),
         h('span',{class:'hint'},`新題加在${lab?'第 '+lab+' 題':'這題'}的`),
         ...[['前面','before'],['後面','after']].map(([t,sd])=>h('button',{class:'btn small',type:'button','aria-pressed':side===sd?'true':'false',
           style:side===sd?'color:var(--ink);border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc);font-weight:700;background:color-mix(in srgb,var(--tc) 16%,var(--panel))':'',
@@ -4087,7 +4156,7 @@ function buildPreview(){
       if(q.kind==='single'||q.kind==='multi'){
 
         if(nc&&!sheet){parEl=h('span',{class:'qz-par '+q.kind});parEl.innerHTML=`(<span style="color:${ansCol()}">${ansOn?esc(plainChoice(qi.idx)):''}</span>)`;}
-        if(QDE)b.append(pvRte(q,'stem'));else b.innerHTML=richHtml(qp(q,q.stem),()=>'');
+        if(QDE&&!figDrag(q))b.append(pvRte(q,'stem'));else b.innerHTML=richHtml(qp(q,q.stem),()=>'');
         const og=h('div',{class:'opts'+(q.cols>0?' grid':' auto'),style:(num(C.stemSkip)>0?`margin-top:${num(C.stemSkip)*0.065/KB}em;`:'')+(q.cols>0?`grid-template-columns:repeat(${q.cols},minmax(0,1fr))`:'')});
         if(!gnew&&s.type==='mixed'&&math&&!mixOn()&&qi.cardNo&&qi.cardNo<=cardSlots()){const pf=h('span',{class:'opfx'});pf.innerHTML='\\('+circTex(qi.cardNo)+'\\)：';og.append(pf);}
         q.opts.forEach((o,i)=>{const sp=h('span',{class:'o'});const lb=h('span',{class:'ol'});lb.textContent=optLabel(i+1);const tx=h('span',{class:'ot'});if(QDE)tx.append(pvRte(q,'opts',i));else tx.innerHTML=richHtml(qp(q,o),()=>'');sp.append(lb,tx);const of=optFig(q,i);if(of&&of.kind!=='table'){sp.append(optFigEl(of,Math.max(5,Math.min(60,num(q.optFigW)||20))));sp.style.alignItems='center';}og.append(sp);});
@@ -4114,7 +4183,7 @@ function buildPreview(){
       }
       if(solOn(q)){const sd=h('div',{class:'psol'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol,q);b.append(sd);}
       row.append(h('span',{class:'n'},qi.label),...(parEl?[parEl]:[]),b);
-      if(putFigAtMark(q,b)){}
+      if(QDE&&(q.kind==='single'||q.kind==='multi')&&!figDrag(q)?pvFigAtMark(q,b):putFigAtMark(q,b)){}
       else if(figBelow(q)){
 
         const at=b.querySelector(':scope>.opts')||b.querySelector(':scope>.ans')||b.querySelector(':scope>.sp-pt')||b.querySelector(':scope>.psol');
@@ -7668,6 +7737,29 @@ function putFigAtMark(q,el){
   return placed;
 }
 
+// 預覽編輯模式用：圖放在題幹裡【插圖n】的位置，但整張圖當成一個不能編輯的方塊（data-fraw），打字時不會被拆開或弄丟標記
+function pvFigAtMark(q,el){
+  if(!hasFigMark(q))return false;
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),hits=[];
+  while(w.nextNode())if(figMarks(w.currentNode.nodeValue).length)hits.push(w.currentNode);
+  const plan=figPlan(q);let k=0,placed=false;
+  hits.forEach(t=>{
+    const parts=t.nodeValue.split(FIG_MARK_RE),nodes=[];let text=parts[0];
+    for(let i=1;i<parts.length;i+=2){
+      const g=plan.groups[k++],fe=g&&g.length?qFigEl(q,g,false):null;
+      if(!fe){text+='【插圖'+parts[i]+'】'+parts[i+1];continue;}
+      placed=true;
+      nodes.push(document.createTextNode(text),h('span',{class:'pvfig','data-fraw':'【插圖'+parts[i]+'】',contenteditable:'false',style:'display:block'},fe));
+      text=parts[i+1];
+    }
+    nodes.push(document.createTextNode(text));t.replaceWith(...nodes);
+  });
+  if(plan.rest.length){
+    const fe=qFigEl(q,plan.rest),at=el.querySelector(':scope>.opts,:scope>.ans,:scope>.sp-pt,:scope>.psol');
+    if(fe){placed=true;if(at)el.insertBefore(fe,at);else el.append(fe);}
+  }
+  return placed;
+}
 function figDrag(q){return !!(q&&q.figAt&&figsOf(q).length);}
 const DG_LH=1.81,dgR=v=>Math.round(v*10000)/10000,dgClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -14412,6 +14504,7 @@ function richScan(root,partial,stop){
         out+=c.data.replace(/​/g,'');
       }else if(c.nodeName==='BR')out+='\n';
       else if(c.classList&&c.classList.contains('rtm'))out+=c.dataset.raw||'';
+      else if(c.dataset&&c.dataset.fraw!=null)out+=c.dataset.fraw;   // 預覽編輯：放在【插圖】位置的圖，存回去還是那個標記
       else if(c.classList&&c.classList.contains('rtf')){
         if(partial&&!c.textContent.replace(/​/g,'')&&!c.querySelector('br,.rtm'))continue;
         out+='\\'+c.dataset.cmd+'{';walk(c);out+='}';
@@ -14431,7 +14524,7 @@ function richSer(root,partial){
 
 function richOff(rv,node,off){
   let n=node;
-  while(n&&n!==rv){if(n.classList&&n.classList.contains('rtm')){off=[...n.parentNode.childNodes].indexOf(n);node=n.parentNode;break;}n=n.parentNode;}
+  while(n&&n!==rv){if(n.classList&&(n.classList.contains('rtm')||(n.dataset&&n.dataset.fraw!=null))){off=[...n.parentNode.childNodes].indexOf(n);node=n.parentNode;break;}n=n.parentNode;}
   const r=richScan(rv,false,{node,off});
   return r.at<0?r.out.length:r.at;
 }
@@ -14451,8 +14544,8 @@ function richPos(rv,o){
         if(ph)continue;
         if(o<=acc){res=[n,[...n.childNodes].indexOf(c)];return;}
         acc+=1;
-      }else if(c.classList&&c.classList.contains('rtm')){
-        const L=(c.dataset.raw||'').length;
+      }else if(c.classList&&(c.classList.contains('rtm')||(c.dataset&&c.dataset.fraw!=null))){
+        const L=(c.dataset.raw||c.dataset.fraw||'').length;
         if(o<=acc){res=[n,[...n.childNodes].indexOf(c)];return;}
         if(o<acc+L){res=[n,[...n.childNodes].indexOf(c)+1];return;}
         acc+=L;
@@ -14596,7 +14689,7 @@ function richInit(ta){
 
   const tidy=()=>{
     const sel=getSelection(),an=sel&&sel.anchorNode;
-    const bad=[...rv.querySelectorAll('*')].filter(n=>!/^(BR|DIV|P)$/.test(n.nodeName)&&!n.closest('.rtm')&&!n.classList.contains('rtf'));
+    const bad=[...rv.querySelectorAll('*')].filter(n=>!/^(BR|DIV|P)$/.test(n.nodeName)&&!n.closest('.rtm')&&!n.closest('[data-fraw]')&&!n.classList.contains('rtf'));
     const empty=[...rv.querySelectorAll('.rtf')].filter(n=>!n.textContent.replace(/​/g,'')&&!n.querySelector('br,.rtm')&&!(an&&n.contains(an)));
     rv.querySelectorAll('.rtf[style]').forEach(n=>n.removeAttribute('style'));
     if(!bad.length&&!empty.length)return;
