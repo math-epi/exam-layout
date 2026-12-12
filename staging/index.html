@@ -71,7 +71,7 @@ input.mono{font-family:var(--font-mono);font-size:13.5px}
 .layout{display:grid;grid-template-columns:var(--lw,minmax(380px,520px)) 1fr;gap:16px;padding:16px 20px 90px;align-items:start}
 @media(max-width:980px){.layout{grid-template-columns:1fr}}
 .left{display:flex;flex-direction:column;gap:12px;min-width:0}
-.rpane{position:sticky;top:calc(var(--toph,0px) + 12px);min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;height:calc(100dvh - var(--toph,0px) - 24px);overflow:hidden}
+.rpane{position:sticky;top:calc(var(--toph,0px) + 12px);min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;height:calc(100dvh - var(--toph,0px) - 24px - var(--stagebar,0px));overflow:hidden}
 @media(max-width:980px){.rpane{position:static;height:auto;min-height:70vh}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .card>summary,.card>.card-h{padding:10px 14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
@@ -349,7 +349,7 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 #hdFloat.qp .pvp-nostem .pvp-optdet .optrow{display:none!important}
 #pvCfgBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
 #pvAddBar{border-top:2px solid #3B6E8F;border-bottom:0}
-body.qdock #mmLaunch{bottom:calc(50px + var(--qdock,0px))}
+body.qdock #mmLaunch{bottom:calc(50px + var(--qdock,0px) + var(--stagebar,0px))}
 #hdFloat .hdf-card .qbadge,#hdFloat .hdf-card .chip,#hdFloat .hdf-card .q-sum{display:none}
 #hdFloat .hdf-card{display:block}
 #hdFloat .hdf-card .q{margin:0;border:0;box-shadow:none;background:transparent;padding:0;max-width:none}
@@ -1161,7 +1161,7 @@ const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,pved
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 預覽直接編輯題目（v2.7 測試中）：測試站網址後面加 ?pvedit=1
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]pvedit=1(&|$)/.test(location.search))FEATURES.pvedit=true;
-const APP_BUILD='2026-12-12 18:37';
+const APP_BUILD='2026-12-12 20:56';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
