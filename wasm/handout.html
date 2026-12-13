@@ -23,7 +23,9 @@ main{max-width:1100px;margin:14px auto;padding:0 14px}
 #bar i{display:block;height:100%;width:0;background:#2F6FDE;transition:width .3s}
 #stat{font-weight:600}
 #sub{color:#5B6577;font-size:13px}
-iframe{width:100%;height:78vh;border:1px solid #D7DDE8;border-radius:8px;background:#fff}
+#pdf{background:#DDE1EA;border:1px solid #D7DDE8;border-radius:8px;padding:10px}
+#pdf canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 10px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.2)}
+#pdf canvas:last-child{margin-bottom:0}
 pre{white-space:pre-wrap;word-break:break-all;background:#0F172A;color:#E2E8F0;padding:10px;border-radius:8px;max-height:50vh;overflow:auto;font-size:12px}
 textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-sizing:border-box}
 .warn{color:#B45309}
@@ -48,7 +50,7 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
   <details><summary style="cursor:pointer">main.tex（從工作台帶過來，可以直接改了再編譯）</summary><textarea id="tex" spellcheck="false"></textarea></details>
 </div>
 <div class="card" id="logCard" hidden><pre id="log"></pre></div>
-<iframe id="pdf" hidden title="PDF 預覽"></iframe>
+<div id="pdf" hidden aria-label="PDF 預覽"></div>
 <footer style="font-size:12px;color:#5B6577;text-align:right;padding:8px 0 18px">本編譯頁使用 TeXlyre-BusyTeX，本頁程式依 <a href="../licenses/AGPL-3.0.txt" target="_blank" rel="noopener">AGPL-3.0-or-later</a> 提供，不附任何擔保。　<a href="https://github.com/math-epi/exam-layout" target="_blank" rel="noopener">原始碼</a>　·　<a href="../third-party.html" target="_blank" rel="noopener">第三方元件聲明</a></footer>
 </main>
 <script type="module">
@@ -94,6 +96,20 @@ async function ensureEngine(){
     }
   }
 }
+let pdfjs=null,openerOrigin='';
+/* 自己把每一頁畫出來，不靠瀏覽器內建的 PDF 檢視器 */
+async function showPages(data){
+  const box=$('pdf');box.replaceChildren();
+  try{
+    if(!pdfjs){const u=new URL('handout-files/pdfjs/',location.href).href;pdfjs=await import(u+'pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=u+'pdf.worker.min.mjs';}
+    const doc=await pdfjs.getDocument({data}).promise;
+    for(let i=1;i<=doc.numPages;i++){
+      const page=await doc.getPage(i),vp=page.getViewport({scale:2}),c=document.createElement('canvas');
+      c.width=vp.width;c.height=vp.height;c.setAttribute('role','img');c.setAttribute('aria-label','第 '+i+' 頁');box.append(c);
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+    }
+  }catch(e){console.error(e);box.textContent='預覽畫不出來，請用「下載 PDF」開啟。';}
+}
 async function go(){
   if(busy)return;busy=true; $('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   try{
@@ -110,7 +126,9 @@ async function go(){
     if(r.success&&r.pdf){
       if(pdfUrl)URL.revokeObjectURL(pdfUrl);
       pdfUrl=URL.createObjectURL(new Blob([r.pdf],{type:'application/pdf'}));
-      $('pdf').src=pdfUrl;$('pdf').hidden=false;
+      $('pdf').hidden=false;showPages(r.pdf.slice());
+      /* 有些環境（從 claude.ai 開出的分頁）不准下載，所以把 PDF 也送回工作台 */
+      if(window.opener)window.opener.postMessage({type:'handout-pdf',name,pdf:r.pdf.slice()},openerOrigin||'*');
       const dl=$('btnDl');dl.href=pdfUrl;dl.download=name+'.pdf';dl.style.display='';
       bar(100);stat('完成 ✓（編譯 '+sec+' 秒）');sub('PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB，用 XeLaTeX 編譯，和 Overleaf 同一套排版引擎。');
     }else{
@@ -129,6 +147,7 @@ const OK_ORIGIN=o=>o!=='null'&&(o===location.origin||o==='https://mathedu.tw'||o
 let got=false;
 addEventListener('message',e=>{
   const d=e.data;if(!d||d.type!=='handout-tex'||typeof d.tex!=='string'||!OK_ORIGIN(e.origin))return;
+  openerOrigin=e.origin;
   e.source&&e.source.postMessage({type:'handout-tex-ok'},e.origin);
   if(got)return;got=true;
   $('tex').value=d.tex;name=String(d.name||'講義').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)||'講義';
