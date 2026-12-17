@@ -1131,13 +1131,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.1';
+const APP_VER='2.6.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-12 21:53';
+const APP_BUILD='2026-12-17 15:14';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1151,6 +1151,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.2',items:[
+    '手繪圖轉換頁按「送回」後，中間多開的分頁會自動關閉；回到原本的考卷分頁時，會提示收到哪張圖。'
+  ]},
   {v:'2.6.1',items:[
     '數學式編輯器更新到 v1.3.3：打 dy、dx 這類一般字母不會再被自動換成微分符號（以前會顯示成紅色錯誤）。'
   ]},
@@ -15333,7 +15336,13 @@ function figInbox(text){
   const ids=addParsedFigs(r.figs.slice(0,1));
   rerender();
   try{openCfg('fig');}catch(e){}
-  figToast('已從 Claude版加入圖「'+((S.figs.find(f=>f.id===ids[0])||{}).name||'')+'」，在「圖庫」視窗；到每題的「附圖」選用。');
+  const msg='已從 Claude版加入圖「'+((S.figs.find(f=>f.id===ids[0])||{}).name||'')+'」，在「圖庫」視窗；到每題的「附圖」選用。';
+  const t0=document.title.replace(/^● 已收到圖｜/,'');
+  document.title='● 已收到圖｜'+t0;
+  if(document.hidden){               /* 在背景收到：等老師切回這個分頁才提示 */
+    const back=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',back);figToast(msg);setTimeout(()=>{document.title=t0;},4000);};
+    document.addEventListener('visibilitychange',back);
+  }else{figToast(msg);setTimeout(()=>{document.title=t0;},6000);}
   return ids.length;
 }
 if(FIG_CH&&!DEMO)FIG_CH.addEventListener('message',e=>{
@@ -15347,7 +15356,7 @@ function figHandedOver(){
   ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(24,30,46,.88);display:flex;align-items:center;justify-content:center;padding:16px';
   const card=document.createElement('div');
   card.style.cssText='background:var(--b-ffffff);border-radius:12px;max-width:460px;padding:20px 24px;font:15px/1.7 "Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--t-1b2230)';
-  card.innerHTML='<div style="font-weight:700;font-size:17px;margin-bottom:6px">✓ 圖已加進原本的考卷分頁</div><div>請回到原本的「考卷排版工作台」分頁，在左側考卷設定「圖庫」就能看到。這個分頁可以直接關閉。</div>';
+  card.innerHTML='<div style="font-weight:700;font-size:17px;margin-bottom:6px">✓ 圖已加進原本的考卷分頁</div><div>請回到原本的「考卷排版工作台」分頁，在左側考卷設定「圖庫」就能看到。這個分頁是轉送用的，瀏覽器不讓它自動關閉，請直接關掉。</div>';
   const b=document.createElement('button');b.type='button';b.className='btn';b.style.marginTop='12px';b.textContent='改在這個分頁繼續';
   b.onclick=()=>{location.reload();};
   card.append(b);ov.append(card);document.body.append(ov);
@@ -15369,7 +15378,11 @@ async function figFromHash(){
       const t=setTimeout(()=>{FIG_CH.removeEventListener('message',on);res(false);},900);
       FIG_CH.addEventListener('message',on);FIG_CH.postMessage({type:'fig',id,text});
     });
-    if(handed){figHandedOver();return;}
+    if(handed){                      /* 圖已交給原本的分頁：這個轉送分頁自己關掉；瀏覽器不准關才顯示說明卡 */
+      try{window.close();}catch(e){}
+      setTimeout(()=>{if(!window.closed)figHandedOver();},500);
+      return;
+    }
   }
   if(!figInbox(text))figToast('這份資料裡沒有可用的圖。',true);
 }
