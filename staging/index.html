@@ -701,6 +701,20 @@ input.sw:checked+.swstate::after{content:'開'}
 @media(min-width:1600px){.top h1{display:flex;flex-wrap:wrap;align-items:center;line-height:1.35}.top h1 .brk{flex-basis:100%;height:0;order:2}.top h1 #verBtn{margin-left:0!important;order:3}.top h1 #copyTop{order:4}.top h1 .contact{order:1;margin-left:8px}}
 @media(max-width:600px){.top h1 .contact{order:5;margin-left:6px}}
 @media(min-width:981px) and (max-width:1479px){.top{column-gap:7px;padding-left:14px;padding-right:14px}.top .btn.small{padding-left:9px;padding-right:9px}}
+/* © math.epi：頂部工具列精簡——標題、版本、署名、信箱排成一行，存檔狀態緊接在後，按鈕貼在同一排，省下一到兩排高度給工作區 */
+.top{padding:5px 16px;gap:6px 8px;border-top-width:2px}
+.top h1{flex:0 0 auto!important;min-width:0!important;display:flex;flex-wrap:nowrap!important;align-items:center;font-size:17px;line-height:1.3;white-space:nowrap}
+.top h1 .brk{display:none!important}
+.top h1 small{display:none!important}
+.top h1 #verBtn{order:0!important;margin-left:8px!important;padding:1px 8px!important}
+.top h1 #copyTop{order:0!important;margin-left:4px}
+.top h1 .contact{order:0!important;margin-left:2px}
+.top .btn.small{padding-top:4px;padding-bottom:4px}
+#saveStatus{order:1;margin-left:2px!important;padding:2px 9px!important}
+.top .btn.small,.top #moreMenu{order:2}
+@media(max-width:1899px){.top h1 #contactTop .ctext{display:none}}
+@media(max-width:1599px){.top h1 #copyTop .ctext,#btnHelp .ctext{display:none}}
+@media(min-width:981px) and (max-width:1599px){.top{column-gap:5px;padding-left:12px;padding-right:12px}.top .btn.small{padding-left:7px;padding-right:7px}.top h1 .contact{display:none}#saveStatus{padding:2px 7px!important}}
 
 @media screen{html.dark .mini,html.dark .hdedit .stage,html.dark .paper.tplthumb{background:#fff;color:#1A2233}}
 /* © math.epi */
@@ -898,7 +912,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 <body>
 <!-- © math.epi -->
 <div class="top">
-  <h1>考卷排版工作台<small>輸出 XeLaTeX 考卷</small><span class="brk" aria-hidden="true"></span><button type="button" id="verBtn" title="看這一版改了什麼" style="margin-left:10px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.6;padding:2px 10px;border:0;border-radius:999px;background:#1E407C;color:#fff;vertical-align:middle;cursor:pointer">GitHub版</button><button type="button" id="copyTop" class="copytop" title="使用聲明">© math.epi</button><a class="contact" id="contactTop" href="mailto:mathepi@mathedu.tw?subject=%E8%80%83%E5%8D%B7%E6%8E%92%E7%89%88%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1" title="操作上有問題或想回報，請寫信給我">✉ mathepi@mathedu.tw</a></h1>
+  <h1>考卷排版工作台<small>輸出 XeLaTeX 考卷</small><span class="brk" aria-hidden="true"></span><button type="button" id="verBtn" title="看這一版改了什麼" style="margin-left:10px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.6;padding:2px 10px;border:0;border-radius:999px;background:#1E407C;color:#fff;vertical-align:middle;cursor:pointer">GitHub版</button><button type="button" id="copyTop" class="copytop" title="使用聲明">©<span class="ctext"> math.epi</span></button><a class="contact" id="contactTop" href="mailto:mathepi@mathedu.tw?subject=%E8%80%83%E5%8D%B7%E6%8E%92%E7%89%88%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1" title="操作上有問題或想回報，請寫信給我">✉<span class="ctext"> mathepi@mathedu.tw</span></a></h1>
   <button class="btn small primary" id="btnPrint" type="button" title="列印、存成 PDF，或存成考卷檔／Overleaf 專案">列印 / 存檔</button>
   <button class="btn small" id="btnFocus" type="button" title="先專心打題目：用大畫面輸入，同時看這一題的排版">✎ 專注出題</button>
   <button class="btn small hist-undo" id="btnUndo" type="button" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button>
@@ -915,7 +929,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
     <a class="btn small" id="lnkManual" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">使用手冊</a>
     <button class="btn small" id="btnSys" type="button" aria-haspopup="dialog" title="外觀、打字畫面、安裝到電腦；不會改變考卷印出來的樣子">⚙ 系統設定</button>
   </div>
-  <button class="btn small" id="btnHelp" type="button" aria-expanded="false" aria-controls="guide" title="工作台的簡短用法">？ 用法說明</button>
+  <button class="btn small" id="btnHelp" type="button" aria-label="用法說明" aria-expanded="false" aria-controls="guide" title="工作台的簡短用法">？<span class="ctext"> 用法說明</span></button>
   <button class="btn small warnbtn" id="btnWarn" type="button" aria-haspopup="true" aria-expanded="false" hidden></button>
   <span id="saveStatus" aria-live="polite" style="font-size:12px;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--b-eaf0fa);color:var(--t-5b6577);white-space:nowrap"></span>
   <input type="file" id="fileImport" accept=".json,.zip,.tex,application/json,application/zip" hidden>
@@ -1131,13 +1145,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.3';
+const APP_VER='2.6.4';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-17 15:19';
+const APP_BUILD='2026-12-18 09:21';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1151,6 +1165,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.4',items:[
+    '頂部工具列變矮：標題、版本、署名與存檔狀態排成同一行，按鈕貼在旁邊；一般筆電寬度（約 1280）原本占三排，現在只占一排，左右兩邊的工作區多出約 80 像素的高度。窄螢幕上信箱與「用法說明」字樣會縮成圖示，滑過仍看得到說明。'
+  ]},
   {v:'2.6.3',items:[
     'TikZ 圖的網頁預覽支援更多寫法：函數圖形（plot）、中點等座標計算、旋轉與平移、自訂指令與樣式、arc 的另一種寫法。原本貼上後「無預覽」的圖，很多現在看得到了。'
   ]},
