@@ -711,6 +711,11 @@ input.sw:checked+.swstate::after{content:'開'}
 .top h1 .contact{order:0!important;margin-left:2px}
 .top .btn.small{padding-top:4px;padding-bottom:4px}
 #saveStatus{order:1;margin-left:2px!important;padding:2px 9px!important;font-weight:700;min-width:1.2em;text-align:center}
+/* 發光提醒：不閃爍，沒看過較亮，點開看過後稍暗但仍保留一點光 */
+#saveStatus.glow,.top .warnbtn{box-shadow:0 0 9px 2px rgba(232,170,40,.75);transition:box-shadow .3s}
+#saveStatus.glow.seen,.top .warnbtn.seen{box-shadow:0 0 5px 1px rgba(232,170,40,.38)}
+.top .warnbtn.mute{box-shadow:0 0 4px 1px rgba(232,170,40,.25)}
+.top .warnbtn{padding-left:9px;padding-right:9px}
 #saveTip{position:fixed;z-index:60;max-width:min(360px,calc(100vw - 16px));padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.22);border:1px solid rgba(0,0,0,.08)}
 #saveTip[hidden]{display:none}
 .top .btn.small,.top #moreMenu{order:2}
@@ -1153,7 +1158,7 @@ const APP_VER='2.6.4';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-18 09:27';
+const APP_BUILD='2026-12-18 09:33';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1168,7 +1173,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.4',items:[
-    '頂部工具列變矮：標題、版本、署名與存檔狀態排成同一行，按鈕貼在旁邊；一般筆電寬度（約 1280）原本占三排，現在只占一排，左右兩邊的工作區多出約 80 像素的高度。存檔狀態平常只顯示一個小圖示（⚠ 有修改未存、✓ 已存），點一下才浮出完整說明；窄螢幕上信箱與「用法說明」字樣也縮成圖示，滑過仍看得到說明。'
+    '頂部工具列變矮：標題、版本、署名與存檔狀態排成同一行，按鈕貼在旁邊；一般筆電寬度（約 1280）原本占三排，現在只占一排，左右兩邊的工作區多出約 80 像素的高度。存檔狀態與「檢查提醒」平常只顯示一個小圖示（⚠ 有修改未存或有提醒、✓ 已存），會發出柔和的光（不閃爍）；點一下才浮出完整內容，看過之後光會稍微變暗，但仍保留一點作為提醒；窄螢幕上信箱與「用法說明」字樣也縮成圖示，滑過仍看得到說明。'
   ]},
   {v:'2.6.3',items:[
     'TikZ 圖的網頁預覽支援更多寫法：函數圖形（plot）、中點等座標計算、旋轉與平移、自訂指令與樣式、arc 的另一種寫法。原本貼上後「無預覽」的圖，很多現在看得到了。'
@@ -2536,6 +2541,8 @@ function relTime(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return '剛�
 /* © math.epi：存檔狀態平常只顯示一個小圖示，點一下才浮出完整說明（省頂部空間） */
 function setSaveChip(el,icon,full,bg,fg){
   el.textContent=icon;el.style.background=bg;el.style.color=fg;
+  if(el.dataset.kind!==icon){el.dataset.kind=icon;el.dataset.seen='';}
+  el.classList.toggle('glow',icon==='⚠');el.classList.toggle('seen',el.dataset.seen==='1');
   el.dataset.full=full;el.setAttribute('aria-label',full);el.title=full;
   const tip=document.getElementById('saveTip');if(tip&&!tip.hidden){tip.textContent=full;tip.style.background=bg;tip.style.color=fg;}
 }
@@ -2552,7 +2559,7 @@ function toggleSaveTip(force){
 }
 (function(){
   const el=document.getElementById('saveStatus');if(!el)return;
-  el.addEventListener('click',e=>{e.stopPropagation();toggleSaveTip();});
+  el.addEventListener('click',e=>{e.stopPropagation();toggleSaveTip();el.dataset.seen='1';el.classList.add('seen');});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleSaveTip();}});
   document.addEventListener('click',e=>{const t=document.getElementById('saveTip');if(t&&!t.hidden&&e.target!==t)t.hidden=true;});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){const t=document.getElementById('saveTip');if(t&&!t.hidden)t.hidden=true;}});
@@ -6270,7 +6277,7 @@ function wdInit(){
   document.body.append(WD.pan,WD.btn);
   WD.top=$('#btnWarn');
   WD.top.addEventListener('mousedown',e=>e.preventDefault());
-  WD.top.addEventListener('click',()=>{moreShow(false);helpShow(false);WD.open=!WD.open;wdDraw();});
+  WD.top.addEventListener('click',()=>{moreShow(false);helpShow(false);WD.open=!WD.open;if(WD.open)WD.seenSig=WD.sig;wdDraw();});
   addEventListener('scroll',wdPlace,{passive:true});addEventListener('resize',wdPlace);
   document.addEventListener('mousedown',e=>{if(WD.open&&!WD.pan.contains(e.target)&&!WD.btn.contains(e.target)&&!WD.top.contains(e.target)){WD.open=false;wdDraw();}},true);
 
@@ -6297,8 +6304,9 @@ function wdDraw(){
   WD.btn.setAttribute('aria-expanded',WD.open?'true':'false');
   WD.top.hidden=!n;
   WD.top.classList.toggle('mute',WD.muted);
-  WD.top.textContent=WD.muted?'檢查提醒':`⚠ 檢查提醒 ${n}`;
-  WD.top.title=WD.btn.title;
+  WD.top.textContent='⚠';WD.top.classList.toggle('seen',WD.seenSig===WD.sig);
+  WD.top.setAttribute('aria-label',`檢查提醒 ${n} 項`);
+  WD.top.title=`檢查提醒 ${n} 項（點一下查看）`;
   WD.top.setAttribute('aria-expanded',WD.open?'true':'false');
   if(WD.open){
     const old=WD.pan.querySelector('ul'),y=old?old.scrollTop:0;
