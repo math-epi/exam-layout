@@ -5801,8 +5801,10 @@ function initBoxFab(){
   bar.addEventListener('mousedown',e=>e.preventDefault());
   bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=boxTarget()||target;if(!x)return;
     const k=b.dataset.k,on=fmtActive(x.el);
+    /* 大↔小是一階一階調：目前是大字時按「小」＝回到原本大小，不是變成小字 */
     if((k==='s'&&on.has('l'))||(k==='l'&&on.has('s')))applyFmt(x.el,k==='s'?'l':'s');
-    applyFmt(x.el,k);later();});
+    else applyFmt(x.el,k);
+    later();});
   document.body.append(bar);
 }
 
