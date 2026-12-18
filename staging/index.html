@@ -1158,7 +1158,7 @@ const APP_VER='2.6.4';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-18 09:33';
+const APP_BUILD='2026-12-18 10:06';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1173,7 +1173,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.4',items:[
-    '頂部工具列變矮：標題、版本、署名與存檔狀態排成同一行，按鈕貼在旁邊；一般筆電寬度（約 1280）原本占三排，現在只占一排，左右兩邊的工作區多出約 80 像素的高度。存檔狀態與「檢查提醒」平常只顯示一個小圖示（⚠ 有修改未存或有提醒、✓ 已存），會發出柔和的光（不閃爍）；點一下才浮出完整內容，看過之後光會稍微變暗，但仍保留一點作為提醒；窄螢幕上信箱與「用法說明」字樣也縮成圖示，滑過仍看得到說明。'
+    '頂部工具列變矮：標題、版本、署名與存檔狀態排成同一行，按鈕貼在旁邊；一般筆電寬度（約 1280）原本占三排，現在只占一排，左右兩邊的工作區多出約 80 像素的高度。開檔時若發現 AI 轉檔造成的看不見控制字元（例如 \ay 變成亂碼）會自動還原；詳解裡誤放 TikZ 圖時，「檢查提醒」會指出是哪一題。存檔狀態與「檢查提醒」平常只顯示一個小圖示（⚠ 有修改未存或有提醒、✓ 已存），會發出柔和的光（不閃爍）；點一下才浮出完整內容，看過之後光會稍微變暗，但仍保留一點作為提醒；窄螢幕上信箱與「用法說明」字樣也縮成圖示，滑過仍看得到說明。'
   ]},
   {v:'2.6.3',items:[
     'TikZ 圖的網頁預覽支援更多寫法：函數圖形（plot）、中點等座標計算、旋轉與平移、自訂指令與樣式、arc 的另一種寫法。原本貼上後「無預覽」的圖，很多現在看得到了。'
@@ -3549,6 +3549,7 @@ function compute(){
     s.qs.forEach(q=>{
       if(q.inc===false){info[q.id]={off:true,label:'—'};return;}
       const qi={};
+      if(/\\begin\{tikzpicture\}/.test(q.sol||''))warn(`「${String(q.stem||'').replace(/\s+/g,' ').slice(0,14)}…」這題的詳解裡放了 TikZ 圖。詳解只能放文字和數學式，圖會讓編譯失敗；請把圖移到題目的「附圖」，或從詳解刪掉。`,{q:q.id,f:'stem'});
       if(seq&&q.kind!=='group')gn++;
       if(q.kind==='single'||q.kind==='multi'){
         qn++;if(s.type==='mixed'){fl++;qi.label=fillLetter(fl)+'.';}else qi.label=qn+'.';qi.cardNo=qn;if(seq)qi.label=gn+'.';count++;sum+=ptsOf(q,s);
@@ -10891,10 +10892,20 @@ function openWhere(){
 
 function exportProject(){saveFile(examJsonName(),projectFile(1));}
 
+/* © math.epi：AI 轉檔常把 JSON 裡沒跳脫的 \a \b \f \v（\alpha、\beta、\frac…）變成控制字元，編譯會失敗；開檔時自動還原（\t、\r 只還原後面緊接常見指令名稱的情況） */
+function repairCtrlChars(root){
+  let n=0;
+  const fix=v=>v.replace(/[\x07\x08\x0b\x0c]/g,c=>{n++;return {'\x07':'\\a','\x08':'\\b','\x0b':'\\v','\x0c':'\\f'}[c];})
+    .replace(/\t(?=(?:heta|imes|ext|au|riangle|herefore|ilde|an|op|o)(?![a-zA-Z]))/g,()=>{n++;return '\\t';})
+    .replace(/\r(?=(?:ightarrow|ight|ho|angle|floor|ceil)(?![a-zA-Z]))/g,()=>{n++;return '\\r';});
+  const walk=o=>{if(Array.isArray(o)){for(let i=0;i<o.length;i++){if(typeof o[i]==='string')o[i]=fix(o[i]);else walk(o[i]);}}
+    else if(o&&typeof o==='object'){for(const k in o){if(typeof o[k]==='string')o[k]=fix(o[k]);else walk(o[k]);}}};
+  walk(root);return n;
+}
 function importProject(file,gd){
   const bad=()=>flashMsg('這不是有效的考卷檔。',true);
-  const load=txt=>{let st;try{st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;st=migrate(st);delete st.gd;if(gd)st.gd=gd;}catch(e){bad();return;}
-    replaceExam({title:'要開啟「'+file.name+'」嗎？',why:'開啟「'+file.name+'」之前',ok:'開啟（取代目前考卷）',go:()=>{S=st;lastFocusQ=null;settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');}});};
+  const load=txt=>{let st,fixN=0;try{st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;fixN=repairCtrlChars(st);st=migrate(st);delete st.gd;if(gd)st.gd=gd;}catch(e){bad();return;}
+    replaceExam({title:'要開啟「'+file.name+'」嗎？',why:'開啟「'+file.name+'」之前',ok:'開啟（取代目前考卷）',go:()=>{S=st;lastFocusQ=null;settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');if(fixN){const m='這個檔案有 '+fixN+' 處反斜線指令被轉成看不見的控制字元（例如 \\ay 變成亂碼，常見於 AI 轉檔），已自動還原；請核對數學式。';toast(m);flashMsg(m);}}});};
   if(/\.tex$/i.test(file.name)){
     file.text().then(t=>{const d=texReadData(t);
       if(d&&!d.bad)openTexRestore(d,file.name,[]);
