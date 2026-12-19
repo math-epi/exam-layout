@@ -1172,7 +1172,7 @@ const APP_VER='2.6.5';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-19 16:20';
+const APP_BUILD='2026-12-19 16:40';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1187,7 +1187,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.5',items:[
-    '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
+    '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。全卷配分檢查（「全卷滿分」有填時）一直都把各題單獨設定的配分算進去，這次提醒文字多寫出差幾分與各大題小計。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
     '每一題都可以單獨調整行距：左邊題目欄「題目」下方有「行距 − 1.5 ＋ ↺」，右邊預覽把滑鼠移到那一題（手機、平板點一下）也會在題目右上角浮出同樣的小按鈕。按 − 或 ＋ 每次差 0.1（範圍 1.0～3.0），旁邊的 ↺ 恢復成跟全卷一樣。預覽、LaTeX 編譯（examsheet.cls 新增 spread 設定，需要最新的類別檔）、Word 匯出都會照這題的行距。',
   ]},
   {v:'2.6.4',items:[
@@ -3628,7 +3628,10 @@ function compute(){
   if(!gnew&&math&&qn>cardSlots())warn(`數學卡的答案只有 ${cardSlots()} 格（可在「作答與配分」設定修改數學卡格數），目前選擇題與選填格子共 ${qn} 格，超過 ${qn-cardSlots()} 格。第 ${cardSlots()+1} 格起不會畫圈圈編號，請減少題數或選填的格子數。`,{cfg:'cfg_cardSlots'});
   if(!S.sections.some(x=>x.qs.some(q=>q.inc!==false)))warn('目前沒有題目，編譯或列印只會得到版頭。',{later:true});
   const ex=S.cfg.expectedTotal.trim();
-  if(ex!==''&&num(ex)!==total)warn(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${ex} 分不符。`,{cfg:'cfg_expectedTotal'});
+  if(ex!==''&&num(ex)!==total){
+    const part=S.sections.filter(x=>x.qs.some(q=>q.inc!==false&&q.kind!=='group')).map(x=>`${secs[x.id].no}.${noBox(x.name)} ${fmt(secs[x.id].sum)} 分`).join('、');
+    warn(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${ex} 分不符（${total>num(ex)?'多':'少'}了 ${fmt(Math.abs(total-num(ex)))} 分）。合計包含各題單獨設定的配分。各大題：${part}。`,{cfg:'cfg_expectedTotal'});
+  }
   if(!gs&&!S.cfg.schoolHide&&!cval(S.cfg.school)&&(S.cfg.titleMode!=='free'||String(S.cfg.titleText).includes('【學校】')))S.cfg.titleMode==='free'?warn('大標題用了【學校】標記，但還沒有填學校名稱，目前會印「○○高級中學」（到「版頭」把大標題輸入方式改成「填空式」，填學校名稱）。',{cfg:'cfg_titleText'}):warn('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
   if(!gs&&S.cfg.titleMode==='free'&&!cval(freeTitle(S.cfg))&&(S.cfg.hdStyle!=='custom'||getCust().rows.some(r=>r.cells.some(c=>c.type==='title'))))warn('大標題是空的，列印時這一行不會印出任何字。',{cfg:'cfg_titleText'});
   if(nc&&noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))warn('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請直接在預覽上修改試卷提醒。',{cfg:'',pane:'head',sel:'#noteTop'});
