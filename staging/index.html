@@ -210,6 +210,7 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .typerow:last-child{border-bottom:none}
 .typerow .note{font-size:12.5px;color:var(--danger)}
 .typerow .tn{min-width:5.5em;font-weight:600}
+.ptsnote{margin-left:.15em;white-space:nowrap}
 .lsctl{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;white-space:nowrap}
 .lsctl .lsl{font-weight:700;color:var(--muted)}
 .lsctl .btn{min-width:28px;padding:0 6px}
@@ -1171,7 +1172,7 @@ const APP_VER='2.6.5';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-19 15:30';
+const APP_BUILD='2026-12-19 16:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1186,6 +1187,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.5',items:[
+    '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
     '每一題都可以單獨調整行距：左邊題目欄「題目」下方有「行距 − 1.5 ＋ ↺」，右邊預覽把滑鼠移到那一題（手機、平板點一下）也會在題目右上角浮出同樣的小按鈕。按 − 或 ＋ 每次差 0.1（範圍 1.0～3.0），旁邊的 ↺ 恢復成跟全卷一樣。預覽、LaTeX 編譯（examsheet.cls 新增 spread 設定，需要最新的類別檔）、Word 匯出都會照這題的行距。',
   ]},
   {v:'2.6.4',items:[
@@ -3493,6 +3495,15 @@ function swapChoiceAns(ans,a,b){
   let i=0;return v.replace(re,()=>out[i++]);
 }
 
+/* 本題配分與大題標題不同時，題目後面註明（本題 6 分） */
+function ptsNoteTxt(q,s){
+  if(!s)for(const x of S.sections)if(x.qs.includes(q)){s=x;break;}
+  if(!s||q.kind==='group'||q.noPtsNote||GS_ST(S.cfg.hdStyle))return '';
+  const has=v=>String(v==null?'':v).trim()!=='';
+  if(!has(q.pts)||!has(s.pts)||!(num(q.pts)>=0)||num(q.pts)===num(s.pts))return '';
+  return '（本題'+(q.kind==='fill'&&perBlankSec(s)?'每'+ptsUnit(s)+' ':' ')+fmt(num(q.pts))+' 分）';
+}
+function ptsNoteHtml(q,s){const n=ptsNoteTxt(q,s);return n?'<span class="ptsnote">'+esc(n)+'</span>':'';}
 function ptsOf(q,s){const p=q.pts!==''?num(q.pts):(s.pts!==''?num(s.pts):0);return q.kind==='fill'&&perBlankSec(s)?Math.round(p*blanksOf(q)*100)/100:p;}
 
 function partialAuto(s){
@@ -3604,7 +3615,7 @@ function compute(){
     });
     secs[s.id]={sum,count,no:CNUM[si]||String(si+1)};total+=sum;
     {const on=s.qs.filter(q=>q.inc!==false&&q.kind!=='group'),has=v=>String(v==null?'':v).trim()!=='';
-     const none=on.filter(q=>!has(q.pts)&&!has(s.pts)),diff=has(s.pts)?on.filter(q=>has(q.pts)&&num(q.pts)!==num(s.pts)):[];
+     const none=on.filter(q=>!has(q.pts)&&!has(s.pts)),diff=has(s.pts)?on.filter(q=>has(q.pts)&&num(q.pts)!==num(s.pts)&&!ptsNoteTxt(q,s)):[];
 
      if(none.length&&!(quiz&&none.length===on.length))warn(`大題「${noBox(s.name)}」有 ${none.length} 題還沒有配分。整個大題同分就到「作答與配分」填「每${ptsUnit(s)}配分」；各題分數不同就到各題填「這題配分」。`,{q:none[0].id,f:'pts'});
      if(diff.length)warn(`大題「${noBox(s.name)}」的標題會印「每${ptsUnit(s)} ${s.pts} 分」，但有 ${diff.length} 題的「這題配分」不同。各題分數不同時，請把「每${ptsUnit(s)}配分」留空。`,{cfg:'cfg_secpts_'+s.id,pane:'opt'});}
@@ -4043,7 +4054,7 @@ function buildPreview(){
         const qi=comp.info[q.id];
         const box=h('div',{class:'pvcalc'});tagPv(box,q,s);
         const top=h('div',{class:'ct'});
-        const bb=h('div',{class:'b'+alC(q)});bb.innerHTML=richHtml(qp(q,q.stem),()=>'');const inStem=putFigAtMark(q,bb);
+        const bb=h('div',{class:'b'+alC(q)});bb.innerHTML=richHtml(qp(q,q.stem),()=>'')+ptsNoteHtml(q,s);const inStem=putFigAtMark(q,bb);
         top.append(h('span',{class:'n'},qi.label),bb);
         if(inStem)box.append(top);
         else if(figBelow(q)){box.append(top,qFigEl(q));}
@@ -4072,7 +4083,7 @@ function buildPreview(){
       if(q.kind==='single'||q.kind==='multi'){
 
         if(nc&&!sheet){parEl=h('span',{class:'qz-par '+q.kind});parEl.innerHTML=`(<span style="color:${ansCol()}">${ansOn?esc(plainChoice(qi.idx)):''}</span>)`;}
-        b.innerHTML=richHtml(qp(q,q.stem),()=>'');
+        b.innerHTML=richHtml(qp(q,q.stem),()=>'')+ptsNoteHtml(q,s);
         const og=h('div',{class:'opts'+(q.cols>0?' grid':' auto'),style:(num(C.stemSkip)>0?`margin-top:${num(C.stemSkip)*0.065/KB}em;`:'')+(q.cols>0?`grid-template-columns:repeat(${q.cols},minmax(0,1fr))`:'')});
         if(!gnew&&s.type==='mixed'&&math&&!mixOn()&&qi.cardNo&&qi.cardNo<=cardSlots()){const pf=h('span',{class:'opfx'});pf.innerHTML='\\('+circTex(qi.cardNo)+'\\)：';og.append(pf);}
         q.opts.forEach((o,i)=>{const sp=h('span',{class:'o'});const lb=h('span',{class:'ol'});lb.textContent=optLabel(i+1);const tx=h('span',{class:'ot'});tx.innerHTML=richHtml(qp(q,o),()=>'');sp.append(lb,tx);const of=optFig(q,i);if(of&&of.kind!=='table'){sp.append(optFigEl(of,Math.max(5,Math.min(60,num(q.optFigW)||20))));sp.style.alignItems='center';}og.append(sp);});
@@ -4087,14 +4098,14 @@ function buildPreview(){
         };
         if(lineFill()){
           const w=qzBlankOf(q);
-          b.innerHTML=richHtml(qp(q,q.stem),inMath=>{const j=k++,it=items[j]||'';return quizBlank(w,ansOn&&it?itemTex(it,'ans',ctx):'',inMath,sheet&&qi.letters?qi.letters[j]||'':'');});
-        }else b.innerHTML=richHtml(qp(q,q.stem),blank);
+          b.innerHTML=richHtml(qp(q,q.stem),inMath=>{const j=k++,it=items[j]||'';return quizBlank(w,ansOn&&it?itemTex(it,'ans',ctx):'',inMath,sheet&&qi.letters?qi.letters[j]||'':'');})+ptsNoteHtml(q,s);
+        }else b.innerHTML=richHtml(qp(q,q.stem),blank)+ptsNoteHtml(q,s);
         if(ansOn&&!lineFill()){
           const a=items.map(it=>'\\(\\displaystyle '+esc(itemTex(it,'ans',ctx))+'\\)').join('； ');
           const sp=h('span',{class:'ans',style:'color:'+ansCol()});sp.innerHTML='Ans: '+a;b.append(sp);
         }
       }else if(q.kind==='open'){
-        b.innerHTML=richHtml(qp(q,q.stem),()=>'');
+        b.innerHTML=richHtml(qp(q,q.stem),()=>'')+ptsNoteHtml(q,s);
         const sp=num(q.space);if(sp>0&&!solOn(q))b.append(h('span',{class:'sp-pt',style:`height:${sp/BP}em`}));
       }
       if(solOn(q)){const sd=h('div',{class:'psol'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol,q);b.append(sd);}
@@ -4809,7 +4820,7 @@ function genTex(){
         pushFig(q,o);
         if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
 
-        L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n'))}}`);
+        L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n')+ptsNoteTxt(q,s))}}`);
         q.opts.forEach((x,i)=>{const ft=optFigTex(q,i);const tx=rawEsc(qpT(q,x).trim());L.push(`  {${tx}${ft?(tx?'\\quad ':'')+ft:''}}`);});
         L.push(`  {${q.ans.trim()}}`,'');
       }else if(q.kind==='fill'){
@@ -4819,13 +4830,13 @@ function genTex(){
         if(lf&&qzWidth(q.blankW)){const w=qzWidth(q.blankW);o.push(`blank=${w==='line'?'line':w+'cm'}`);}
         pushFig(q,o);
         if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
-        L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()))}}`,`  {${normAns(q.ans,minusOf(q),sgnPos(q)).trim()}}`,'');
+        L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s))}}`,`  {${normAns(q.ans,minusOf(q),sgnPos(q)).trim()}}`,'');
       }else if(q.kind==='open'){
         if(q.pts!=='')o.push(`pts=${q.pts}`);
         if(num(q.space)>0&&!solOn(q))o.push(`space=${num(q.space)}pt`);
         if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
         pushFig(q,o);
-        L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()))}}`,'');
+        L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s))}}`,'');
       }else if(q.kind==='calc'){
         o.push(`rows=${calcRows(q)}`);
         if(q.pts!=='')o.push(`pts=${q.pts}`);
@@ -4833,7 +4844,7 @@ function genTex(){
           if(figs.length===1&&!figBelow(q)){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figOneTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
           else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
         if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
-        L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()),calcColsOf(s)===1?1:0.5)}}`,'');
+        L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s),calcColsOf(s)===1?1:0.5)}}`,'');
       }else if(q.kind==='group'&&!gnew&&!cval(q.stem)&&!figsOf(q).length){
         /* 空的題幹敘述不輸出 */
       }else if(q.kind==='group'){
@@ -6225,6 +6236,9 @@ function qCard(s,q){
     const fcb=h('input',{type:'checkbox'});fcb.checked=q.frac!=='f';
     fcb.addEventListener('change',()=>{q.frac=fcb.checked?'d':'f';changed();card.querySelectorAll('textarea,input[type=text]').forEach(t=>{if(t._rich)try{richRender(t);}catch(e){}});});
     const fracRow=h('label',{class:'chk',style:'font-size:13px'},fcb,'分數、積分、求和、極限用大的寫法（\\dfrac、大 ∫、大 Σ、極限上下限在下方）；取消勾選則用行內小的寫法。上標、下標裡的不會動。');
+    const pnb=h('input',{type:'checkbox'});pnb.checked=!!q.noPtsNote;
+    pnb.addEventListener('change',()=>{if(pnb.checked)q.noPtsNote=true;else delete q.noPtsNote;changed();});
+    const pnRow=h('label',{class:'chk',style:'font-size:13px'},pnb,'不要自動註明本題配分（這題的配分跟大題標題不同時，預設會在題目後面印「（本題 6 分）」）');
     const acb=h('input',{type:'checkbox'});acb.checked=q.autoMath!==false;
     acb.addEventListener('change',()=>{q.autoMath=acb.checked;changed();});
     const amInfo=h('span',{class:'hint'});
@@ -6279,7 +6293,7 @@ function qCard(s,q){
     alSel.addEventListener('change',()=>{if(alSel.value)q.align=alSel.value;else delete q.align;changed();});
     const alRow=h('div',{class:'addrow'},h('span',{class:'hint'},'題幹對齊'),alSel,h('span',{class:'hint'},'只改這題的題幹、題幹敘述與詳解；選項不動。'));
     if(!GS_ST(S.cfg.hdStyle))strip.append(alRow);
-    strip.append(afcRow,fracRow,amRow);
+    strip.append(afcRow,fracRow,amRow);if(q.kind!=='group')strip.append(pnRow);
     card._proc=()=>{
       const mi=mathCjkInfo(q);
       mcRow.hidden=!(mi.n||mcPrev);
