@@ -226,7 +226,15 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 #totalPill[hidden]{display:none}
 #totalPill.ok{color:var(--t-17663a)}
 #totalPill.bad{color:var(--t-6b4e00);background:var(--b-fff8e6);border-color:var(--l-e8cf8a)}
-@media print{#totalPill{display:none}}
+#lyBtn.ly-bad{border-color:#D9BC72;background:var(--b-fcf4df);color:var(--t-735208);font-weight:700}
+.ly-pan{z-index:42}
+.ly-pan ul{padding:8px 14px 8px 22px}
+.ly-pan li .btn{margin:2px 0 0 6px}
+.ly-pan .ly-ok{margin:10px 14px;font-size:13px}
+.ly-pan .ly-dens-wrap{padding:6px 14px;border-top:1px solid var(--l-e4d3a8)}
+.ly-pan .ly-note{margin:0;padding:4px 14px 10px}
+.ly-pan .f{margin:0}
+@media print{#totalPill,#lyPan{display:none}}
 .lsctl{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;white-space:nowrap}
 .lsctl .lsl{font-weight:700;color:var(--muted)}
 .lsctl .btn{min-width:28px;padding:0 6px}
@@ -1187,13 +1195,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.5';
+const APP_VER='2.6.6';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-19 16:46';
+const APP_BUILD='2026-12-20 07:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1207,6 +1215,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.6',items:[
+    '新增「版面健檢」：預覽上方工具列多了一顆「版面健檢」按鈕。它會替整份考卷檢查排版，例如最後一頁只放了一兩題、某一頁底部空了一大塊、手動換頁讓某一頁很空、一題被切在兩頁中間，並且每一項都有一鍵修正（取消那個換頁、改用更緊的密度、設為整題不拆頁）。沒有問題時顯示「✓（約 幾 頁）」。這是用預覽估算的，頁尾差一兩行是正常的，實際分頁以輸出的 PDF 為準。',
+    '新增「排版密度」：寬鬆、標準、緊湊、很緊四種，一次調整行距、大題間距、選擇題與填空題的小題間距，不用再一個一個數字去改。「標準」就是原本的預設值，選回標準輸出跟以前完全一樣。在「版面健檢」面板裡和「版面與間距」設定裡都可以切換；想再微調仍可個別改數字，這時會顯示「目前是自訂數值」。'
+  ]},
   {v:'2.6.5',items:[
     '移動題目、大題更好操作：①按 ▲▼ 之後，這一題（或這個大題）會留在畫面上原來的位置，不會再跑掉，要連續往上移好幾格時，手不用跟著移動位置；②每題、每個大題旁邊多一顆「移到…」按鈕，按下去會列出所有題目（大題），直接點選「放到這一題前面」或「放到最後面」，一次就到位，不用一格一格按。',
     '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。全卷配分檢查（「全卷滿分」有填時）一直都把各題單獨設定的配分算進去，這次提醒文字多寫出差幾分與各大題小計；另外預覽區左下角多一顆小小的浮動標籤「合計 100／滿分 100」（預設開，可在「系統設定 → 預覽上的浮動標籤」關閉），相符是綠色，不符變黃色並寫出差幾分，點一下跳到「全卷滿分」設定；「全卷滿分」清空就不顯示。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
@@ -4058,7 +4070,7 @@ function buildPreview(){
   {const nb=noteBox(S.cfg,'top');if(nb)root.append(nb);}
   const bodyFrom=root.childNodes.length;
 
-  let pend=false,pages=1;const pbMark=()=>{if(pend){root.append(h('div',{class:'pv-pb'},'換頁'));pages++;pend=false;}};
+  let pend=false,pendWho=null,pages=1;const pbMark=()=>{if(pend){root.append(h('div',{class:'pv-pb','data-pbq':pendWho&&pendWho.q!=null?String(pendWho.q):'','data-pbs':pendWho&&pendWho.s!=null?String(pendWho.s):''},'換頁'));pages++;pend=false;pendWho=null;}};
   S.sections.forEach((s,si)=>{
     if(gs&&!s.qs.some(q=>q.inc!==false))return;
     pbMark();
@@ -4090,9 +4102,9 @@ function buildPreview(){
         if(solOn(q)){const sd=h('div',{class:'psol'+alC(q),style:'margin-left:1.6em'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol,q);box.append(sd);}
         else{const rows=calcRows(q);if(rows>0)box.append(h('div',{class:'cspace',style:`height:calc(${rows} * var(--lh,1.75) * 1em)`}));}
         grid.append(box);
-        if(q.pbAfter)pend=true;
+        if(q.pbAfter){pend=true;pendWho={q:q.id};}
       });
-      if(s.pbAfter)pend=true;
+      if(s.pbAfter){pend=true;pendWho={s:s.id};}
       return;
     }
     s.qs.forEach(q=>{
@@ -4103,7 +4115,7 @@ function buildPreview(){
       if(q.kind==='group'){
         const row=h('div',{class:'pvq g',style:'margin-left:2em'});tagPv(row,q,s);
         const gh=gnew?gsGroupHead(s,q,comp):'';if(gnew)row.style.marginLeft='0';
-        const b=h('div',{class:'b'+alC(q)});b.innerHTML=(gnew?(gh?richHtml(gh,()=>'')+'<br>':''):'')+richHtml(qp(q,q.stem),()=>'');row.append(b);if(putFigAtMark(q,b)){}else if(figBelow(q))b.append(qFigEl(q));else if(figsOf(q).length){if(wrapOn(q)){const fb=qFigEl(q);wrapFigStyle(fb);tagPv(fb,q,s);root.append(fb);}else pvFigAttach(row,b,q,q.figPos);}root.append(row);if(q.pbAfter)pend=true;return;
+        const b=h('div',{class:'b'+alC(q)});b.innerHTML=(gnew?(gh?richHtml(gh,()=>'')+'<br>':''):'')+richHtml(qp(q,q.stem),()=>'');row.append(b);if(putFigAtMark(q,b)){}else if(figBelow(q))b.append(qFigEl(q));else if(figsOf(q).length){if(wrapOn(q)){const fb=qFigEl(q);wrapFigStyle(fb);tagPv(fb,q,s);root.append(fb);}else pvFigAttach(row,b,q,q.figPos);}root.append(row);if(q.pbAfter){pend=true;pendWho={q:q.id};}return;
       }
       const row=h('div',{class:'pvq'+(q.kind==='fill'?' fillq':'')+((q.kind==='single'||q.kind==='multi')&&q.figId!=null&&!wrapOn(q)?' clr':''),style:`margin-bottom:${q.kind==='fill'?skF:skC}em`});tagPv(row,q,s);
       const b=h('div',{class:'b'+alC(q)});
@@ -4158,9 +4170,9 @@ function buildPreview(){
       }
       {const mm=gsMinOf(s);if(mm){row.style.minHeight=(Math.round(mm*MM2PX/16*1000)/1000)+'em';row.style.alignContent='start';}}
       root.append(row);
-      if(q.pbAfter)pend=true;
+      if(q.pbAfter){pend=true;pendWho={q:q.id};}
     });
-    if(s.pbAfter)pend=true;
+    if(s.pbAfter){pend=true;pendWho={s:s.id};}
   });
   if(gs&&gsHasRef())root.append(h('div',{class:'pv-pb'},'換頁'),gsRefEl());
   if(ansOn)root.querySelectorAll('.pvq>.a').forEach(a=>{if(a.textContent.length>3)a.parentNode.style.marginLeft='3.4em';});
@@ -5156,6 +5168,7 @@ function renderOut(){
     const cb=h('input',{type:'checkbox',id:'pvPgGuide'});cb.checked=pgGuideOn();
     cb.addEventListener('change',()=>{S.cfg.pgGuide=cb.checked;save();pgGuideRefresh();});
     tools.append(h('label',{class:'chk',style:'margin-left:10px',title:'依紙張大小、「第 2 頁起也顯示標頭」與手動換頁，估計每頁從哪裡開始（實際分頁以輸出的 PDF 為準）'},cb,' 顯示分頁線'));
+    tools.append(lyBtnEl());
   }
   pgGuideSchedule();
   refreshChips();
@@ -5678,6 +5691,7 @@ function buildSettings(){
       h('span',{class:'hint'},'文字中間的數學式（不是獨立一行的算式）剛好排到行尾時怎麼處理。每一題也可以在「更多設定與調整」單獨改。不斷行時，如果算式本身比一整行還長，會超出版面，請改成獨立算式或分行。網頁預覽只是近似，以編譯結果為準。'),
       field('斷行方式',bindInput(C,'mathBreak',{id:'cfg_mathBreak',type:'select',options:MB_OPTS}))),
     sgroup('行距與間距',
+      lyDensityRow(),
       h('span',{class:'hint'},'內文字級在「文字與字型」設定，字級改變時行距會一起放大縮小。'),
       h('div',{class:'grid3'},
       field('行距倍率',bindInput(C,'lineSpacing',{id:'cfg_lineSpacing',placeholder:'1.5',after:changed})),
@@ -8401,21 +8415,100 @@ function pgSplitAt(el,top,limit,bottom){
   }
   return best||null;
 }
-function pgGuideRefresh(){
-  const main=document.querySelector('#outMain');if(!main)return;
-  const wrap=[...main.querySelectorAll('.paperwrap')].find(w=>!w.closest('.pv-stage'));
-  const root=wrap&&wrap.querySelector('.paper');
-  if(wrap)wrap.querySelectorAll(':scope>.pgov').forEach(e=>e.remove());
-  const off=!root||outTab!=='preview'||FX.on||!pgGuideOn()||qzTwo()||isGsat();
-  if(off){if(pgRO){pgRO.disconnect();pgRO=null;}return;}
-  if(!pgRO||pgRO.root!==root){
-    if(pgRO)pgRO.disconnect();
-    pgRO=new ResizeObserver(()=>{clearTimeout(pgTimer);pgTimer=setTimeout(()=>{try{pgGuideRefresh();}catch(e){}},250);});
-    pgRO.root=root;pgRO.observe(root);
+// ===== 版面健檢與排版密度（v2.6.6） =====
+const LY_KEYS={lineSpacing:1.5,secBefore:14,secAfter:8,choiceSkip:10,fillSkip:26};
+const LY_PRESETS=[
+  {k:'loose',n:'寬鬆',v:{lineSpacing:'1.7',secBefore:'18',secAfter:'10',choiceSkip:'14',fillSkip:'32'}},
+  {k:'std',n:'標準',v:{lineSpacing:'',secBefore:'',secAfter:'',choiceSkip:'',fillSkip:''}},
+  {k:'tight',n:'緊湊',v:{lineSpacing:'1.35',secBefore:'10',secAfter:'6',choiceSkip:'6',fillSkip:'20'}},
+  {k:'xtight',n:'很緊',v:{lineSpacing:'1.25',secBefore:'8',secAfter:'4',choiceSkip:'4',fillSkip:'14'}}
+];
+const lyVal=(src,k)=>{const t=String(src[k]==null?'':src[k]).trim(),x=parseFloat(t);return t!==''&&isFinite(x)?x:LY_KEYS[k];};
+function lyCur(C){C=C||S.cfg;return LY_PRESETS.findIndex(p=>Object.keys(LY_KEYS).every(k=>Math.abs(lyVal(C,k)-lyVal(p.v,k))<1e-6));}
+function lyApply(i){const p=LY_PRESETS[i];if(!p)return;Object.assign(S.cfg,p.v);changed();buildSettings();lyDraw();}
+function lyDensityRow(){
+  const cur=lyCur();
+  return h('div',{class:'f ly-dens'},h('label',{},'排版密度'),
+    h('div',{class:'addrow'},...LY_PRESETS.map((p,i)=>h('button',{type:'button',class:'btn small','data-lyd':p.k,'aria-pressed':String(cur===i),onclick:()=>lyApply(i)},p.n)),cur<0?h('span',{class:'hint'},'目前是自訂數值'):''),
+    h('span',{class:'hint'},'一次調整行距、大題間距、選擇題與填空題的小題間距；「標準」就是預設值。想再微調，可以到「行距與間距」個別改。'));
+}
+function lyFindQ(id){for(const sc of S.sections){const q=sc.qs.find(x=>String(x.id)===String(id));if(q)return {q,s:sc};}return null;}
+function lyQLabel(id){try{const f=lyFindQ(id);if(f&&f.q.kind==='group')return '題組的敘述';const qi=compute().info[(f||{q:{}}).q.id];if(qi&&qi.label)return '第 '+String(qi.label).replace(/\.$/,'')+' 題';}catch(e){}return '這一題';}
+function lyCancelBreak(w){
+  if(w&&w.q){const f=lyFindQ(w.q);if(f)f.q.pbAfter=false;}
+  else if(w&&w.s){const sc=S.sections.find(x=>String(x.id)===String(w.s));if(sc)sc.pbAfter=false;}
+  rerender();
+}
+function lyAudit(c){
+  const out=[],P=c.pages.filter(p=>!p.as),np=P.length,pct=x=>Math.max(0,Math.min(100,Math.round(x*100)));
+  if(!np)return out;
+  const cur=lyCur(),ti=cur<0?LY_PRESETS.findIndex(p=>p.k==='tight'):(cur<LY_PRESETS.length-1?cur+1:-1);
+  const dens=ti>=0?[{label:`改用「${LY_PRESETS[ti].n}」排版密度`,run:()=>lyApply(ti)}]:[];
+  const goQ=id=>{const f=lyFindQ(id);return f?{q:f.q.id}:null;};
+  P.forEach((p,i)=>{
+    if(i===np-1)return;
+    const nx=P[i+1],r=p.cap>0?(p.cap-p.acc)/p.cap:0;
+    if(nx.forced){
+      if(r>0.45){
+        const w=nx.forced,what=w.q?lyQLabel(w.q)+'之後':'這個大題之後';
+        out.push({k:'forced',page:p.n,text:`${what}設了「換頁」，第 ${p.n} 頁只用了約 ${pct(1-r)}%，下面留下一大片空白。`,go:w.q?goQ(w.q):(w.s?{s:(S.sections.find(x=>String(x.id)===String(w.s))||{}).id}:null),fixes:[{label:'取消這個換頁',run:()=>lyCancelBreak(w)}]});
+      }
+    }else if(!nx.split&&r>0.28&&nx.qs.length){
+      out.push({k:'gap',page:p.n,text:`第 ${p.n} 頁底部約空了 ${pct(r)}%：從${lyQLabel(nx.qs[0])}起放不下，整個移到下一頁。`,go:goQ(nx.qs[0]),fixes:dens});
+    }
+  });
+  const seen=new Set();
+  c.splits.forEach(sp=>{
+    if(seen.has(sp.q))return;seen.add(sp.q);
+    out.push({k:'split',page:sp.page,text:`${lyQLabel(sp.q)}被切在第 ${sp.page}、${sp.page+1} 頁中間。`,go:goQ(sp.q),fixes:S.cfg.keepQ===false?[{label:'設為整題不拆頁',run:()=>{S.cfg.keepQ=true;changed();buildSettings();}}]:[]});
+  });
+  const last=P[np-1];
+  if(np>1&&last.cap>0){
+    const used=last.acc/last.cap;
+    if(used<0.3)out.push({k:'tail',page:last.n,text:`最後一頁（第 ${last.n} 頁）只用了約 ${pct(used)}%${last.qs.length?`，只放了 ${last.qs.length} 題`:''}。${ti<0?'排版已經是最緊的了，可以考慮刪掉一兩題。':''}`,go:last.qs.length?goQ(last.qs[0]):null,fixes:dens});
   }
+  return out;
+}
+const LY={issues:[],pages:0,open:false,ready:false,pan:null};
+function lyBtnEl(){
+  const b=h('button',{type:'button',class:'btn small',id:'lyBtn','aria-haspopup':'true',style:'margin-left:10px',title:'檢查整份考卷的排版：最後一頁太空、頁底留白、手動換頁太浪費、一題被切開…並提供一鍵修正',onmousedown:e=>e.preventDefault(),onclick:()=>{LY.open=!LY.open;lyDraw();}});
+  lyFillBtn(b);return b;
+}
+function lyFillBtn(b){
+  b=b||document.getElementById('lyBtn');if(!b)return;
+  const n=LY.issues.length;
+  b.classList.toggle('ly-bad',LY.ready&&n>0);
+  b.setAttribute('aria-expanded',LY.open?'true':'false');
+  b.textContent=!LY.ready?'版面健檢':(n?`版面健檢 ⚠ ${n}`:`版面健檢 ✓${LY.pages>0?`（約 ${LY.pages} 頁）`:''}`);
+}
+function lyUpdateBtn(){lyFillBtn();if(LY.open)lyDraw();}
+function lyDraw(){
+  const b=document.getElementById('lyBtn');
+  if(!LY.pan){
+    LY.pan=h('div',{id:'lyPan',class:'wd-pan ly-pan',role:'dialog','aria-label':'版面健檢',hidden:true});document.body.append(LY.pan);
+    document.addEventListener('mousedown',e=>{if(LY.open&&!LY.pan.contains(e.target)&&!(e.target.closest&&e.target.closest('#lyBtn'))){LY.open=false;lyDraw();}},true);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LY.open){e.preventDefault();e.stopPropagation();LY.open=false;lyDraw();}},true);
+    addEventListener('resize',()=>{if(LY.open)lyDraw();});
+  }
+  if(b)b.setAttribute('aria-expanded',LY.open?'true':'false');
+  if(!LY.open||!b){LY.pan.hidden=true;return;}
+  const n=LY.issues.length;
+  const ul=h('ul',{},...LY.issues.map(it=>h('li',{},it.text,...(it.go?[h('button',{type:'button',class:'btn small',onclick:()=>{LY.open=false;lyDraw();goWarn(it.go);}},'前往 →')]:[]),...it.fixes.map(f=>h('button',{type:'button',class:'btn small primary','data-lyfix':it.k,onclick:f.run},f.label)))));
+  LY.pan.replaceChildren(
+    h('div',{class:'wd-h'},h('b',{},n?`版面健檢（${n} 項）`:'版面健檢'),h('button',{type:'button',class:'btn small','aria-label':'收起',onclick:()=>{LY.open=false;lyDraw();}},'✕')),
+    n?ul:h('p',{class:'ly-ok'},`目前沒有發現版面問題，預估共 ${LY.pages} 頁。`),
+    h('div',{class:'ly-dens-wrap'},lyDensityRow()),
+    h('p',{class:'hint ly-note'},'這是用預覽估算的，頁尾差一兩行是正常的；實際分頁以輸出的 PDF 為準。'));
+  LY.pan.hidden=false;
+  const r=b.getBoundingClientRect(),t=r.bottom+6,w=LY.pan.offsetWidth,st=LY.pan.style;
+  st.right='auto';st.bottom='auto';st.top=t+'px';st.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';st.maxHeight=Math.max(160,innerHeight-t-12)+'px';
+}
+
+// 預覽分頁估算：回傳每頁用了多少、分頁線位置（顯示分頁線與版面健檢共用）
+function pgCompute(root){
   const mm=paperMM(),pw=Math.floor(mm[0]*MM2PX),ph=Math.floor(mm[1]*MM2PX);
-  const rr=root.getBoundingClientRect(),k=rr.width/pw;if(!(k>0.1))return;
-  const hd=root.firstElementChild;if(!hd)return;
+  const rr=root.getBoundingClientRect(),k=rr.width/pw;if(!(k>0.1))return null;
+  const hd=root.firstElementChild;if(!hd)return null;
   const rep=!isLine()&&S.cfg.hdRepeat!==false;
   const HF=getHF(S.cfg),framed=!!S.cfg.frameOn;
   const TOP=PG_TOP+(framed&&['hl','hc','hr'].some(x=>String(HF[x]||'').trim())?12:0);
@@ -8435,7 +8528,7 @@ function pgGuideRefresh(){
       rows.forEach(w=>add(el,w.top,w.bottom));
     }else add(el,r.top,r.bottom);
   });
-  if(!units.length)return;
+  if(!units.length)return null;
 
   const qOf=el=>{const id=el.dataset&&el.dataset.pq;if(!id)return null;for(const s of S.sections){const q=s.qs.find(x=>String(x.id)===String(id));if(q)return q;}return null;};
   const kindOf=el=>{const q=qOf(el);return q?(q.kind==='multi'||q.kind==='single'?'choice':q.kind==='fill'?'fill':'other'):'other';};
@@ -8444,17 +8537,19 @@ function pgGuideRefresh(){
   const calOf=el=>PG_CAL[kindOf(el)]||1;
   const cap=PG_CAL.cap||0;
   let asMode=false,count=0,page=1,acc=0,prevBot=units[0].top;
-  const breaks=[];
+  const breaks=[],splits=[],pages=[{n:1,qs:[],acc:0,cap:capOf(false),forced:null,as:false,split:false}];
 
-  const newPage=(first,withPrev)=>{
+  const newPage=(first,withPrev,forced)=>{
     page++;count=0;acc=0;prevBot=first.top;
-    if(withPrev){const s=calOf(withPrev.el);acc=(withPrev.bottom-withPrev.top)/k*s;prevBot=withPrev.bottom;count=1;}
+    const rec={n:page,qs:[],acc:0,cap:capOf(asMode),forced:forced||null,as:asMode,split:false};
+    if(withPrev){const s=calOf(withPrev.el);acc=(withPrev.bottom-withPrev.top)/k*s;prevBot=withPrev.bottom;count=1;rec.acc=acc;const id=withPrev.el.dataset&&withPrev.el.dataset.pq;if(id)rec.qs.push(id);}
+    pages.push(rec);
   };
   for(let i=0;i<units.length;i++){
     const u=units[i],el=u.el;
     if(el.classList.contains('pv-pb')){
-      const next=units[i+1];asMode=asMode||el.classList.contains('as-start');
-      if(next)newPage(next,null);
+      const next=units[i+1],isAs=el.classList.contains('as-start');asMode=asMode||isAs;
+      if(next)newPage(next,null,isAs?null:{q:el.dataset.pbq||'',s:el.dataset.pbs||''});
       continue;
     }
     const s=calOf(el),room=()=>capOf(asMode)+cap;
@@ -8463,7 +8558,9 @@ function pgGuideRefresh(){
     while(el.classList.contains('pvq')&&!noSplit(el)&&acc+gapOf()+(u.bottom-u.top)/k*s>room()){
       const c=pgSplitAt(el,u.top,u.top+(room()-acc-gapOf())*k/s,u.bottom);
       if(!c)break;
-      page++;breaks.push({y:c+1,page});count=1;acc=0;prevBot=c;u.top=c;
+      const r0=pages[pages.length-1];r0.acc=room();
+      page++;breaks.push({y:c+1,page});splits.push({q:el.dataset.pq,page:page-1});count=1;acc=0;prevBot=c;u.top=c;
+      pages.push({n:page,qs:el.dataset.pq?[el.dataset.pq]:[],acc:0,cap:room(),forced:null,as:asMode,split:true});
     }
     if(count>0&&acc+gapOf()+(u.bottom-u.top)/k*s>room()){
       let at=i,gap=units[i-1];
@@ -8474,14 +8571,35 @@ function pgGuideRefresh(){
       newPage(units[at],at===i?null:units[at]);
     }
     acc+=gapOf()+(u.bottom-u.top)/k*s;prevBot=u.bottom;count++;
+    const rec=pages[pages.length-1];rec.acc=acc;rec.cap=room();
+    const pq=el.dataset&&el.dataset.pq;if(pq&&!rec.qs.includes(pq))rec.qs.push(pq);
   }
-  const wr=wrap.getBoundingClientRect();
-  if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';
-  breaks.forEach(b=>{
-    const line=h('div',{class:'pgov','aria-hidden':'true',style:`position:absolute;left:${root.offsetLeft}px;width:${root.offsetWidth}px;top:${Math.round(b.y-wr.top)}px;height:0;border-top:2px dashed #d6336c;z-index:4;pointer-events:none`},
-      h('span',{style:'position:absolute;right:6px;top:2px;font:11px/1.4 sans-serif;color:#d6336c;background:rgba(255,255,255,.85);padding:0 6px;border-radius:3px'},`↓ 第 ${b.page} 頁（約）`));
-    wrap.append(line);
-  });
+  return {k,breaks,splits,pages};
+}
+function pgGuideRefresh(){
+  const main=document.querySelector('#outMain');if(!main)return;
+  const wrap=[...main.querySelectorAll('.paperwrap')].find(w=>!w.closest('.pv-stage'));
+  const root=wrap&&wrap.querySelector('.paper');
+  if(wrap)wrap.querySelectorAll(':scope>.pgov').forEach(e=>e.remove());
+  const off=!root||outTab!=='preview'||FX.on||qzTwo()||isGsat();
+  if(off){if(pgRO){pgRO.disconnect();pgRO=null;}LY.ready=false;LY.issues=[];lyUpdateBtn();return;}
+  if(!pgRO||pgRO.root!==root){
+    if(pgRO)pgRO.disconnect();
+    pgRO=new ResizeObserver(()=>{clearTimeout(pgTimer);pgTimer=setTimeout(()=>{try{pgGuideRefresh();}catch(e){}},250);});
+    pgRO.root=root;pgRO.observe(root);
+  }
+  const c=pgCompute(root);if(!c)return;
+  LY.pages=c.pages.filter(p=>!p.as).length;LY.issues=lyAudit(c);LY.ready=true;LY.last=c;
+  if(pgGuideOn()){
+    const wr=wrap.getBoundingClientRect();
+    if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';
+    c.breaks.forEach(b=>{
+      const line=h('div',{class:'pgov','aria-hidden':'true',style:`position:absolute;left:${root.offsetLeft}px;width:${root.offsetWidth}px;top:${Math.round(b.y-wr.top)}px;height:0;border-top:2px dashed #d6336c;z-index:4;pointer-events:none`},
+        h('span',{style:'position:absolute;right:6px;top:2px;font:11px/1.4 sans-serif;color:#d6336c;background:rgba(255,255,255,.85);padding:0 6px;border-radius:3px'},`↓ 第 ${b.page} 頁（約）`));
+      wrap.append(line);
+    });
+  }
+  lyUpdateBtn();
 }
 
 function dgPlan(q,nLines){
