@@ -211,6 +211,12 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .typerow .note{font-size:12.5px;color:var(--danger)}
 .typerow .tn{min-width:5.5em;font-weight:600}
 .ptsnote{margin-left:.15em;white-space:nowrap}
+#totalPill{position:fixed;z-index:34;bottom:16px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--panel);color:var(--muted);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;white-space:nowrap;opacity:.9;font-family:var(--font-ui)}
+#totalPill:hover{opacity:1}
+#totalPill[hidden]{display:none}
+#totalPill.ok{color:var(--t-17663a)}
+#totalPill.bad{color:var(--t-6b4e00);background:var(--b-fff8e6);border-color:var(--l-e8cf8a)}
+@media print{#totalPill{display:none}}
 .lsctl{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;white-space:nowrap}
 .lsctl .lsl{font-weight:700;color:var(--muted)}
 .lsctl .btn{min-width:28px;padding:0 6px}
@@ -1172,7 +1178,7 @@ const APP_VER='2.6.5';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-19 16:40';
+const APP_BUILD='2026-12-19 17:25';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1187,7 +1193,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.5',items:[
-    '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。全卷配分檢查（「全卷滿分」有填時）一直都把各題單獨設定的配分算進去，這次提醒文字多寫出差幾分與各大題小計。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
+    '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。全卷配分檢查（「全卷滿分」有填時）一直都把各題單獨設定的配分算進去，這次提醒文字多寫出差幾分與各大題小計；另外預覽區左下角多一顆小小的浮動標籤「合計 100／滿分 100」，相符是綠色，不符變黃色並寫出差幾分，點一下跳到「全卷滿分」設定；「全卷滿分」清空就不顯示。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
     '每一題都可以單獨調整行距：左邊題目欄「題目」下方有「行距 − 1.5 ＋ ↺」，右邊預覽把滑鼠移到那一題（手機、平板點一下）也會在題目右上角浮出同樣的小按鈕。按 − 或 ＋ 每次差 0.1（範圍 1.0～3.0），旁邊的 ↺ 恢復成跟全卷一樣。預覽、LaTeX 編譯（examsheet.cls 新增 spread 設定，需要最新的類別檔）、Word 匯出都會照這題的行距。',
   ]},
   {v:'2.6.4',items:[
@@ -3887,13 +3893,12 @@ function qzWrapCols(root,from){
 function lsGlobal(){return num(S.cfg.lineSpacing)||1.5;}
 function lsOf(q){const v=parseFloat(q&&q.ls);return isFinite(v)&&v>0?Math.max(1,Math.min(3,Math.round(v*100)/100)):0;}
 function lsFmt(v){return String(Math.round(v*100)/100);}
-function lsSync(q){
+function lsPaint(w,q){
   const l=lsOf(q);
-  document.querySelectorAll('.lsctl[data-lsq="'+q.id+'"]').forEach(w=>{
-    w.classList.toggle('set',!!l);
-    const v=w.querySelector('.lsv');if(v)v.textContent=l?lsFmt(l):'全卷 '+lsFmt(lsGlobal());
-  });
+  w.classList.toggle('set',!!l);
+  const v=w.querySelector('.lsv');if(v)v.textContent=l?lsFmt(l):'全卷 '+lsFmt(lsGlobal());
 }
+function lsSync(q){document.querySelectorAll('.lsctl[data-lsq="'+q.id+'"]').forEach(w=>lsPaint(w,q));}
 function lsSet(q,n){if(n)q.ls=lsFmt(n);else delete q.ls;changed();lsSync(q);}
 function lsStep(q,d){const cur=lsOf(q)||lsGlobal();lsSet(q,Math.max(1,Math.min(3,Math.round((cur+d)*10)/10)));}
 function lsControl(q){
@@ -3901,7 +3906,7 @@ function lsControl(q){
   const mk=(txt,tip,fn,cls)=>{const b=h('button',{type:'button',class:'btn small '+(cls||''),title:tip,'aria-label':tip},txt);
     b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',e=>{e.preventDefault();fn();});return b;};
   w.append(h('span',{class:'lsl'},'這題行距'),mk('−','行距縮小 0.1',()=>lsStep(q,-0.1)),h('span',{class:'lsv'}),mk('＋','行距加大 0.1',()=>lsStep(q,0.1)),mk('↺','恢復成跟全卷一樣',()=>lsSet(q,0),'lsr'));
-  lsSync(q);return w;
+  lsPaint(w,q);return w;
 }
 function initLsPill(){
   const main=document.getElementById('outMain');if(!main||main._lsInit)return;main._lsInit=1;
@@ -6397,8 +6402,31 @@ function renderSections(){
   floatKey='';updateFloat();
 }
 
+function updateTotalPill(comp){
+  let el=document.getElementById('totalPill');
+  if(!el){
+    el=h('div',{id:'totalPill',role:'button',tabindex:'0',hidden:true});document.body.append(el);
+    const go=()=>goWarn({cfg:'cfg_expectedTotal'});
+    el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+    window.addEventListener('resize',()=>updateTotalPill());
+    document.addEventListener('pointerup',()=>setTimeout(()=>updateTotalPill(),0));
+  }
+  const ex=String(S.cfg.expectedTotal==null?'':S.cfg.expectedTotal).trim();
+  const main=document.getElementById('outMain');
+  if(ex===''||!(num(ex)>=0)||!S.sections.length||!main||!main.getBoundingClientRect().width){el.hidden=true;return;}
+  comp=comp||compute();
+  const tot=comp.total,diff=Math.round((tot-num(ex))*100)/100,ok=diff===0;
+  el.className=ok?'ok':'bad';
+  el.textContent=ok?`合計 ${fmt(tot)}／滿分 ${fmt(num(ex))} ✓`:`合計 ${fmt(tot)}／滿分 ${fmt(num(ex))}（${diff>0?'多':'少'} ${fmt(Math.abs(diff))} 分）`;
+  el.title=ok?'全卷配分合計（含各題單獨設定的配分）等於全卷滿分。點一下到「全卷滿分」設定。':'全卷配分合計（含各題單獨設定的配分）和全卷滿分不一樣。點一下到「全卷滿分」設定。';
+  const r=main.getBoundingClientRect();
+  el.hidden=false;
+  el.style.left=Math.max(8,Math.round(r.left+12))+'px';
+  el.style.bottom=(r.left<360?64:16)+'px';
+}
 function refreshChips(){
   const comp=compute();
+  try{updateTotalPill(comp);}catch(e){}
   S.sections.forEach(s=>{
     const sc=comp.secs[s.id];
     const t=document.querySelector(`[data-stitle="${s.id}"]`);if(t)t.textContent=`${sc.no}. ${noBox(s.name)}`;
@@ -6590,7 +6618,7 @@ function goWarn(go){
 function changed(){applyBoxVars();save();scheduleOutput();refreshChips();drawHdEdit();if(window.syncBulkBtns)syncBulkBtns();}
 
 // © math.epi
-function rerender(keepOnlyStructure){buildSettingsIfNeeded();buildFigLib();renderSections();renderOut();save();if(window.syncBulkBtns)syncBulkBtns();}
+function rerender(keepOnlyStructure){buildSettingsIfNeeded();buildFigLib();renderSections();renderOut();try{updateTotalPill();}catch(e){}save();if(window.syncBulkBtns)syncBulkBtns();}
 let settingsBuilt=false;
 
 function buildSettingsIfNeeded(){if(!settingsBuilt){buildSettings();settingsBuilt=true;}}
