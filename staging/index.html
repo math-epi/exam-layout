@@ -211,6 +211,16 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .typerow .note{font-size:12.5px;color:var(--danger)}
 .typerow .tn{min-width:5.5em;font-weight:600}
 .ptsnote{margin-left:.15em;white-space:nowrap}
+#mvPop{position:fixed;z-index:80;display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--panel);color:var(--ink);border:1.5px solid var(--accent);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.35);font-size:13.5px}
+#mvPop .mvp-t{font-weight:700}
+#mvPop .mvp-l{display:flex;flex-direction:column;gap:3px;overflow-y:auto;min-height:0;padding-right:2px}
+#mvPop .mvp-r{display:flex;gap:8px;align-items:baseline;text-align:left;font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--b-ffffff);color:inherit;cursor:pointer}
+#mvPop .mvp-r:hover:not(:disabled),#mvPop .mvp-r:focus-visible{background:var(--accent);border-color:var(--accent);color:#fff;outline:none}
+#mvPop .mvp-r:disabled{opacity:.5;cursor:default}
+#mvPop .mvp-r.cur{border-style:dashed}
+#mvPop .mvp-a{flex:none;font-size:12px;opacity:.85;min-width:7em}
+#mvPop .mvp-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mvPop .mvp-x{align-self:flex-end}
 #totalPill{position:fixed;z-index:34;bottom:16px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--panel);color:var(--muted);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;white-space:nowrap;opacity:.9;font-family:var(--font-ui)}
 #totalPill:hover{opacity:1}
 #totalPill[hidden]{display:none}
@@ -1183,7 +1193,7 @@ const APP_VER='2.6.5';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-19 17:50';
+const APP_BUILD='2026-12-19 18:30';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1198,6 +1208,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.5',items:[
+    '移動題目、大題更好操作：①按 ▲▼ 之後，這一題（或這個大題）會留在畫面上原來的位置，不會再跑掉，要連續往上移好幾格時，手不用跟著移動位置；②每題、每個大題旁邊多一顆「移到…」按鈕，按下去會列出所有題目（大題），直接點選「放到這一題前面」或「放到最後面」，一次就到位，不用一格一格按。',
     '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。全卷配分檢查（「全卷滿分」有填時）一直都把各題單獨設定的配分算進去，這次提醒文字多寫出差幾分與各大題小計；另外預覽區左下角多一顆小小的浮動標籤「合計 100／滿分 100」（預設開，可在「系統設定 → 預覽上的浮動標籤」關閉），相符是綠色，不符變黃色並寫出差幾分，點一下跳到「全卷滿分」設定；「全卷滿分」清空就不顯示。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
     '每一題都可以單獨調整行距：左邊題目欄「題目」下方有「行距 − 1.5 ＋ ↺」，另外可在「系統設定 → 預覽上的浮動標籤」開啟「這題行距小標籤」（預設關閉）：右邊預覽把滑鼠移到那一題（平板點一下），題目右上角就會浮出同樣的小按鈕。按 − 或 ＋ 每次差 0.1（範圍 1.0～3.0），旁邊的 ↺ 恢復成跟全卷一樣。預覽、LaTeX 編譯（examsheet.cls 新增 spread 設定，需要最新的類別檔）、Word 匯出都會照這題的行距。',
   ]},
@@ -5766,11 +5777,56 @@ function mvPair(arr,item,what,sel){
   const i=arr.indexOf(item);
   return h('span',{class:'optmv mvh'},...[-1,1].map(d=>{const t=what+(d<0?'往上移':'往下移');
     return mvBtn(d,i+d<0||i+d>=arr.length,t,t,()=>{
+      const el0=document.querySelector(sel),top0=el0?el0.getBoundingClientRect().top:null;
       moveItem(arr,item,d);
+      if(top0!=null)keepPos(sel,top0);
       const box=document.querySelector(sel)?.querySelector('.mvh');if(!box)return;
       const x=box.querySelector(`[data-mv="${d}"]`);(x.disabled?box.querySelector(`[data-mv="${-d}"]`):x).focus({preventScroll:true});});}));
 }
 
+/* 移動後讓同一個卡片留在畫面上原來的位置（連續按 ▲▼ 時，按鈕不會跑掉） */
+function scrollParentOf(el){for(let n=el&&el.parentElement;n&&n!==document.body;n=n.parentElement){const o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight+1)return n;}return null;}
+function keepPos(sel,top0){
+  const fix=()=>{const el=document.querySelector(sel);if(!el)return;const d=el.getBoundingClientRect().top-top0;if(Math.abs(d)<1)return;const sp=scrollParentOf(el);if(sp)sp.scrollTop+=d;else window.scrollBy(0,d);};
+  fix();requestAnimationFrame(fix);
+}
+/* 「移到…」：列出所有項目，直接點選要放在哪一個前面 */
+function mvJumpBtn(arr,item,what,sel,labelOf){
+  const b=h('button',{class:'btn small mvjump',type:'button',title:'一次移到指定位置，不用一格一格按 ▲▼','aria-haspopup':'dialog'},'移到…');
+  b.addEventListener('click',e=>{
+    e.stopPropagation();
+    const old=document.getElementById('mvPop');if(old){old.remove();return;}
+    const comp=compute(),pop=h('div',{id:'mvPop',role:'dialog','aria-label':'移到指定位置'});
+    const i0=arr.indexOf(item);
+    const done=at=>{
+      const from=arr.indexOf(item);arr.splice(from,1);arr.splice(at>from?at-1:at,0,item);
+      pop.remove();rerender();
+      requestAnimationFrame(()=>{const el=document.querySelector(sel);if(el){el.scrollIntoView({block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500);}});
+    };
+    pop.append(h('div',{class:'mvp-t'},'把'+what+'放到哪裡？點選要放在它「前面」的項目'));
+    const list=h('div',{class:'mvp-l'});
+    arr.forEach((it,i)=>{
+      const cur=it===item,noop=i===i0+1;
+      const r=h('button',{type:'button',class:'mvp-r'+(cur?' cur':''),disabled:cur||noop},h('span',{class:'mvp-a'},cur?'（目前位置）':noop?'（已在它前面）':'放在前面 ▸'),h('span',{class:'mvp-n'},labelOf(it,comp)));
+      r.addEventListener('click',()=>done(i));list.append(r);
+    });
+    {const last=i0===arr.length-1,r=h('button',{type:'button',class:'mvp-r',disabled:last},h('span',{class:'mvp-a'},last?'（目前在最後）':'放到最後面 ▸'),h('span',{class:'mvp-n'},'（全部的最後面）'));r.addEventListener('click',()=>done(arr.length));list.append(r);}
+    pop.append(list,h('button',{type:'button',class:'btn small mvp-x'},'取消'));
+    pop.querySelector('.mvp-x').addEventListener('click',()=>pop.remove());
+    document.body.append(pop);
+    const r=b.getBoundingClientRect(),pw=Math.min(380,innerWidth-16);
+    pop.style.width=pw+'px';pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pw-8))+'px';
+    const room=innerHeight-r.bottom-12;
+    if(room<260&&r.top>room){pop.style.bottom=(innerHeight-r.top+6)+'px';pop.style.maxHeight=Math.min(innerHeight-24,r.top-12)+'px';}
+    else{pop.style.top=(r.bottom+6)+'px';pop.style.maxHeight=Math.max(200,room)+'px';}
+    const cur=pop.querySelector('.mvp-r.cur');if(cur)cur.scrollIntoView({block:'nearest'});
+    const off=ev=>{if(!pop.contains(ev.target)&&ev.target!==b){pop.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);}};
+    const esc=ev=>{if(ev.key==='Escape'){pop.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);b.focus();}};
+    setTimeout(()=>{document.addEventListener('mousedown',off,true);document.addEventListener('keydown',esc,true);},0);
+    const first=pop.querySelector('.mvp-r:not(:disabled)');if(first)first.focus({preventScroll:true});
+  });
+  return b;
+}
 // © math.epi
 function moveItem(arr,item,d){const i=arr.indexOf(item),j=i+d;if(j<0||j>=arr.length)return;arr.splice(i,1);arr.splice(j,0,item);rerender();}
 
@@ -6096,6 +6152,7 @@ function qCard(s,q){
   const pbLb=h('label',{class:'chk',style:'font-size:12.5px;white-space:nowrap'},pbCb,'此題後換頁');
   const tools=h('div',{class:'q-tools'},
     mvPair(s.qs,q,'這一題','[data-qid="'+q.id+'"]'),
+    mvJumpBtn(s.qs,q,'這一題','[data-qid="'+q.id+'"]',(it,c)=>{const i=c.info[it.id];return ((i&&i.label)||(it.kind==='group'?'題幹敘述':'—')).replace(/\.$/,'')+'　'+summary(it).slice(0,26)+(it.inc===false?'（未排進考卷）':'');}),
     h('button',{class:'btn small q-fold '+(q.collapsed?'to-open':'to-close'),type:'button','aria-expanded':q.collapsed?'false':'true',onclick:()=>toggleCollapse(q,'[data-qid="'+q.id+'"]')},q.collapsed?'▼ 展開':'▲ 收合'),
     h('button',{class:'btn small',type:'button',onclick:()=>{const c=JSON.parse(JSON.stringify(q));c.id=newId();s.qs.splice(s.qs.indexOf(q)+1,0,c);rerender();focusQ(c.id);}},'複製'),
     twoClick(h('button',{class:'btn small danger',type:'button'},'刪除'),()=>{s.qs.splice(s.qs.indexOf(q),1);rerender();}));
@@ -6375,6 +6432,7 @@ function secCard(s,si){
   const tot=h('span',{class:'sec-total','data-stot':s.id});
   const hd=h('div',{class:'sec-h'},grip,h('span',{class:'sec-title','data-stitle':s.id},''),tot,
     mvPair(S.sections,s,'整個大題','[data-sid="'+s.id+'"]'),
+    mvJumpBtn(S.sections,s,'整個大題','[data-sid="'+s.id+'"]',(it,c)=>{const sc=c.secs[it.id];return (sc?sc.no+'. ':'')+noBox(it.name);}),
     h('button',{class:'btn small',type:'button',onclick:()=>toggleCollapse(s,'[data-sid="'+s.id+'"]')},s.collapsed?'展開':'收合'),
     twoClick(h('button',{class:'btn small danger',type:'button'},'刪除大題'),()=>{S.sections.splice(S.sections.indexOf(s),1);rerender();}));
   card.append(hd);makeDrag(card,grip,S.sections,s);
