@@ -1020,6 +1020,11 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="fcOn" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示提示光條</b>：關閉後，目前這題只用底部的綠色提示條與題號標示。</span></label>
   <div class="fcsample" id="fcSample">這是「目前這題」亮起來的樣子</div>
   </section>
+  <section id="sysFloat"><h4>預覽上的浮動標籤</h4>
+  <div class="hint">這兩個設定存在這台電腦的瀏覽器，不會跟著考卷存檔。</div>
+  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="ftTot" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>全卷配分合計標籤</b>（預設開）：預覽區左下角顯示「合計／滿分」，相符是綠色，不符變黃色並寫出差幾分，點一下跳到「全卷滿分」設定。「全卷滿分」清空就不檢查也不顯示。</span></label>
+  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="ftLs" class="sw"><span class="swstate" aria-hidden="true"></span><span><b>這題行距小標籤</b>（預設關）：滑鼠移到預覽上的某一題，題目右上角浮出「− ＋ ↺」調整這一題的行距。關閉時，仍可在左邊題目欄「這題行距」調整。</span></label>
+  </section>
   <section><h4>打字畫面</h4>
   <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="rtToggle" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示排版後的數學式</b>：左邊欄位沒在編輯時，以排版後的樣子顯示（點公式可用數學式編輯器修改，點文字回到輸入）；關閉則顯示原始文字。</span></label>
   <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>編輯方式</b>：打題目、選項、詳解和考卷提醒時，數學式和文字格式怎麼顯示。</span><select id="edMode" style="width:auto;flex:none"><option value="rich">直接顯示排版後的數學式與文字格式（建議）</option><option value="tok">收成〔數學式1〕，下方即時預覽</option><option value="raw">顯示 LaTeX 原始碼</option></select></div>
@@ -1178,7 +1183,7 @@ const APP_VER='2.6.5';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-19 17:25';
+const APP_BUILD='2026-12-19 17:50';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1193,8 +1198,8 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.5',items:[
-    '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。全卷配分檢查（「全卷滿分」有填時）一直都把各題單獨設定的配分算進去，這次提醒文字多寫出差幾分與各大題小計；另外預覽區左下角多一顆小小的浮動標籤「合計 100／滿分 100」，相符是綠色，不符變黃色並寫出差幾分，點一下跳到「全卷滿分」設定；「全卷滿分」清空就不顯示。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
-    '每一題都可以單獨調整行距：左邊題目欄「題目」下方有「行距 − 1.5 ＋ ↺」，右邊預覽把滑鼠移到那一題（手機、平板點一下）也會在題目右上角浮出同樣的小按鈕。按 − 或 ＋ 每次差 0.1（範圍 1.0～3.0），旁邊的 ↺ 恢復成跟全卷一樣。預覽、LaTeX 編譯（examsheet.cls 新增 spread 設定，需要最新的類別檔）、Word 匯出都會照這題的行距。',
+    '某一題的「這題配分」跟大題標題的「每題 X 分」不一樣時，題目後面會自動註明「（本題 6 分）」，學生就不會覺得加總算錯。填充題若大題是「每格幾分」，會註明「（本題每格 2 分）」。預覽、LaTeX、Word 都會印；不想印的那一題，到該題「更多設定與調整」勾選「不要自動註明本題配分」。學測模擬卷版型不適用。全卷配分檢查（「全卷滿分」有填時）一直都把各題單獨設定的配分算進去，這次提醒文字多寫出差幾分與各大題小計；另外預覽區左下角多一顆小小的浮動標籤「合計 100／滿分 100」（預設開，可在「系統設定 → 預覽上的浮動標籤」關閉），相符是綠色，不符變黃色並寫出差幾分，點一下跳到「全卷滿分」設定；「全卷滿分」清空就不顯示。原本「標題印每題 X 分但有題目配分不同」的提醒，在會自動註明的情況下不再出現。',
+    '每一題都可以單獨調整行距：左邊題目欄「題目」下方有「行距 − 1.5 ＋ ↺」，另外可在「系統設定 → 預覽上的浮動標籤」開啟「這題行距小標籤」（預設關閉）：右邊預覽把滑鼠移到那一題（平板點一下），題目右上角就會浮出同樣的小按鈕。按 − 或 ＋ 每次差 0.1（範圍 1.0～3.0），旁邊的 ↺ 恢復成跟全卷一樣。預覽、LaTeX 編譯（examsheet.cls 新增 spread 設定，需要最新的類別檔）、Word 匯出都會照這題的行距。',
   ]},
   {v:'2.6.4',items:[
     '積分、求和、連乘、極限的符號預設用大的寫法（跟大分數同一個勾選）：∫ 符號變大、Σ 的上下限在上下、lim 的條件在下方；取消勾選「分數用 \\dfrac」就恢復行內小的寫法。上標下標裡的不動。左邊題目欄裡的數學式預覽也跟著同一個勾選。',
@@ -3889,6 +3894,9 @@ function qzWrapCols(root,from){
   box.append(...[...root.childNodes].slice(from));root.append(box);
 }
 
+/* 預覽上的浮動標籤開關（存在這台電腦的瀏覽器）：tot＝全卷配分合計（預設開）、ls＝這題行距（預設關） */
+function ftagOn(k){let o={};try{o=JSON.parse(localStorage.getItem('exam-float-tags')||'{}')||{};}catch(e){}return o[k]===undefined?k==='tot':!!o[k];}
+function ftagSet(k,v){let o={};try{o=JSON.parse(localStorage.getItem('exam-float-tags')||'{}')||{};}catch(e){}o[k]=!!v;try{localStorage.setItem('exam-float-tags',JSON.stringify(o));}catch(e){}}
 /* 每題行距：q.ls = 這題的行距倍率（字串；空＝跟全卷），範圍 1.0～3.0 */
 function lsGlobal(){return num(S.cfg.lineSpacing)||1.5;}
 function lsOf(q){const v=parseFloat(q&&q.ls);return isFinite(v)&&v>0?Math.max(1,Math.min(3,Math.round(v*100)/100)):0;}
@@ -3914,7 +3922,7 @@ function initLsPill(){
   let cur=null,hideT=0,raf=0;
   const findQ=id=>{for(const s of S.sections){const q=s.qs.find(x=>String(x.id)===String(id));if(q)return q;}return null;};
   const place=()=>{
-    if(cur==null||outTab!=='preview'){pill.hidden=true;return;}
+    if(cur==null||outTab!=='preview'||!ftagOn('ls')){pill.hidden=true;return;}
     const el=main.querySelector('.pvq[data-pq="'+cur+'"],.pvcalc[data-pq="'+cur+'"]');
     if(!el){pill.hidden=true;return;}
     const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();
@@ -3926,6 +3934,7 @@ function initLsPill(){
     pill.style.left=Math.round(x)+'px';pill.style.top=Math.round(y)+'px';
   };
   const show=id=>{
+    if(!ftagOn('ls')){cur=null;pill.hidden=true;return;}
     if(String(id)!==String(cur)||pill.hidden){
       const q=findQ(id);if(!q||q.kind==='group'){cur=null;pill.hidden=true;return;}
       cur=id;pill.replaceChildren(lsControl(q));
@@ -6413,7 +6422,7 @@ function updateTotalPill(comp){
   }
   const ex=String(S.cfg.expectedTotal==null?'':S.cfg.expectedTotal).trim();
   const main=document.getElementById('outMain');
-  if(ex===''||!(num(ex)>=0)||!S.sections.length||!main||!main.getBoundingClientRect().width){el.hidden=true;return;}
+  if(!ftagOn('tot')||ex===''||!(num(ex)>=0)||!S.sections.length||!main||!main.getBoundingClientRect().width){el.hidden=true;return;}
   comp=comp||compute();
   const tot=comp.total,diff=Math.round((tot-num(ex))*100)/100,ok=diff===0;
   el.className=ok?'ok':'bad';
@@ -15092,6 +15101,11 @@ function rtAttach(ta){
   }
   rtRender(ta);
 }
+setTimeout(()=>{
+  const ft=document.getElementById('ftTot'),fl=document.getElementById('ftLs');
+  if(ft){ft.checked=ftagOn('tot');ft.addEventListener('change',()=>{ftagSet('tot',ft.checked);try{updateTotalPill();}catch(e){}});}
+  if(fl){fl.checked=ftagOn('ls');fl.addEventListener('change',()=>{ftagSet('ls',fl.checked);if(!fl.checked){const pl=document.getElementById('lsPill');if(pl)pl.hidden=true;}});}
+},0);
 setTimeout(()=>{const c=document.getElementById('rtToggle');if(c){c.checked=rtOn;c.addEventListener('change',()=>rtToggle(c.checked));}},0);
 
 // © math.epi
