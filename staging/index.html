@@ -1163,7 +1163,7 @@ const APP_VER='2.6.4';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-19 14:35';
+const APP_BUILD='2026-12-19 14:50';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1178,7 +1178,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.4',items:[
-    '積分、求和、連乘、極限的符號預設用大的寫法（跟大分數同一個勾選）：∫ 符號變大、Σ 的上下限在上下、lim 的條件在下方；取消勾選「分數用 \\dfrac」就恢復行內小的寫法。上標下標裡的不動。',
+    '積分、求和、連乘、極限的符號預設用大的寫法（跟大分數同一個勾選）：∫ 符號變大、Σ 的上下限在上下、lim 的條件在下方；取消勾選「分數用 \\dfrac」就恢復行內小的寫法。上標下標裡的不動。左邊題目欄裡的數學式預覽也跟著同一個勾選。',
     '頂部工具列變矮：標題、版本、署名與存檔狀態排成同一行，按鈕貼在旁邊；一般筆電寬度（約 1280）原本占三排，現在只占一排，左右兩邊的工作區多出約 80 像素的高度。選取文字後浮出格式列（粗體、斜體、底線、外框、字級：按一次放大或縮小一級，也可直接輸入級數 −3～＋8），選項欄也適用；選項欄不再顯示 $…$ 與快速鍵的提示文字。開檔時若發現 AI 轉檔造成的看不見控制字元（例如 \ay 變成亂碼）會自動還原；詳解裡誤放 TikZ 圖時，「檢查提醒」會指出是哪一題。存檔狀態與「檢查提醒」平常只顯示一個小圖示（⚠ 有修改未存或有提醒、✓ 已存），會發出柔和的光（不閃爍）；點一下才浮出完整內容，看過之後光會稍微變暗，但仍保留一點作為提醒；窄螢幕上信箱與「用法說明」字樣也縮成圖示，滑過仍看得到說明。'
   ]},
   {v:'2.6.3',items:[
@@ -6158,7 +6158,7 @@ function qCard(s,q){
       strip.append(h('div',{class:'addrow'},h('span',{class:'hint'},'自訂題號'),li,h('span',{class:'hint'},'留空＝自動編號。只改這題印出的題號（會自動加「.」）；後面的題號、答案卡格子、選填字母照原本順序，不受影響。')));
     }
     const fcb=h('input',{type:'checkbox'});fcb.checked=q.frac!=='f';
-    fcb.addEventListener('change',()=>{q.frac=fcb.checked?'d':'f';changed();});
+    fcb.addEventListener('change',()=>{q.frac=fcb.checked?'d':'f';changed();card.querySelectorAll('textarea,input[type=text]').forEach(t=>{if(t._rich)try{richRender(t);}catch(e){}});});
     const fracRow=h('label',{class:'chk',style:'font-size:13px'},fcb,'分數、積分、求和、極限用大的寫法（\\dfrac、大 ∫、大 Σ、極限上下限在下方）；取消勾選則用行內小的寫法。上標、下標裡的不會動。');
     const acb=h('input',{type:'checkbox'});acb.checked=q.autoMath!==false;
     acb.addEventListener('change',()=>{q.autoMath=acb.checked;changed();});
@@ -14746,17 +14746,25 @@ function fmtEnter(ta){
   return true;
 }
 
+/* 題目欄裡的數學式預覽也跟著「大分數／大積分」設定（只影響畫面，存檔內容不變）；不在題目裡的欄位不處理 */
+function richFracMode(ta){
+  const c=ta.closest&&ta.closest('[data-qid]');if(!c)return '';
+  const id=c.getAttribute('data-qid');
+  for(const sc of S.sections)for(const q of sc.qs)if(String(q.id)===id)return q.frac==='f'?'f':'d';
+  return '';
+}
 function richBuild(ta){
+  const fm=richFracMode(ta);
   const rv=ta._rtv,v=ta.value,isTa=ta.tagName==='TEXTAREA';
   const act=document.activeElement===rv,a=ta.selectionStart,b=ta.selectionEnd;
   const old=[...rv.querySelectorAll('.rtm')],used=new Set();
   const nodes=[];
   const mk=g=>{
     const raw=v.slice(g.s,g.e);
-    const i=old.findIndex(c=>!used.has(c)&&c.dataset.raw===raw&&c.dataset.ok==='1');
+    const i=old.findIndex(c=>!used.has(c)&&c.dataset.raw===raw&&c.dataset.ok==='1'&&(c.dataset.fm||'')===fm);
     if(i>=0){used.add(old[i]);return old[i];}
-    return h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),contenteditable:'false','data-raw':raw,title:'點一下，用數學式編輯器修改這個數學式'},
-      MathEditor.isReady()?(g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)'):raw);
+    return h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),contenteditable:'false','data-raw':raw,'data-fm':fm,title:'點一下，用數學式編輯器修改這個數學式'},
+      MathEditor.isReady()?(()=>{const b=fm?fracInMath(g.body,fm):g.body;return g.w===2?'\\['+b+'\\]':'\\('+b+'\\)';})():raw);
   };
   const isC=n=>!!(n&&n.classList&&n.classList.contains('rtm'));
   const isF=n=>!!(n&&n.classList&&n.classList.contains('rtf'));
@@ -14797,7 +14805,8 @@ function richInSync(ta){
   const v=ta.value;if(richSer(rv)!==v)return false;
   const want=richPlain(ta)?0:richMathN(richParse(v,0,v.length)),chips=[...rv.querySelectorAll('.rtm')];
   if(want!==chips.length||fmtGroups(v).length!==rv.querySelectorAll('.rtf').length)return false;
-  return !MathEditor.isReady()||chips.every(c=>c.dataset.ok==='1');
+  const fm=richFracMode(ta);
+  return !MathEditor.isReady()||chips.every(c=>c.dataset.ok==='1'&&(c.dataset.fm||'')===fm);
 }
 
 // © math.epi
