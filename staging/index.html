@@ -1163,7 +1163,7 @@ const APP_VER='2.6.4';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-18 12:15';
+const APP_BUILD='2026-12-19 14:35';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1178,6 +1178,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.4',items:[
+    '積分、求和、連乘、極限的符號預設用大的寫法（跟大分數同一個勾選）：∫ 符號變大、Σ 的上下限在上下、lim 的條件在下方；取消勾選「分數用 \\dfrac」就恢復行內小的寫法。上標下標裡的不動。',
     '頂部工具列變矮：標題、版本、署名與存檔狀態排成同一行，按鈕貼在旁邊；一般筆電寬度（約 1280）原本占三排，現在只占一排，左右兩邊的工作區多出約 80 像素的高度。選取文字後浮出格式列（粗體、斜體、底線、外框、字級：按一次放大或縮小一級，也可直接輸入級數 −3～＋8），選項欄也適用；選項欄不再顯示 $…$ 與快速鍵的提示文字。開檔時若發現 AI 轉檔造成的看不見控制字元（例如 \ay 變成亂碼）會自動還原；詳解裡誤放 TikZ 圖時，「檢查提醒」會指出是哪一題。存檔狀態與「檢查提醒」平常只顯示一個小圖示（⚠ 有修改未存或有提醒、✓ 已存），會發出柔和的光（不閃爍）；點一下才浮出完整內容，看過之後光會稍微變暗，但仍保留一點作為提醒；窄螢幕上信箱與「用法說明」字樣也縮成圖示，滑過仍看得到說明。'
   ]},
   {v:'2.6.3',items:[
@@ -4097,8 +4098,10 @@ function splitMath(t){
   push(buf,false);return out;
 }
 
+/* © math.epi：「大的分數」開關同時管大型運算子——積分（符號放大、上下限在旁邊）、求和／連乘（符號放大、上下限在上下）、極限（上下限在下方） */
+const BIGOP={int:'int',iint:'int',iiint:'int',oint:'int',sum:'sum',prod:'sum',coprod:'sum',bigcup:'sum',bigcap:'sum',lim:'lim',limsup:'lim',liminf:'lim'};
 function fracInMath(s,mode){
-  const want=mode==='f'?'frac':'dfrac';
+  let w;const want=mode==='f'?'frac':'dfrac';
   const re=/\\([A-Za-z]+|[\s\S])/y;
   let out='',i=0,pend=false;const stk=[];
   const inScript=()=>stk.length>0&&stk[stk.length-1];
@@ -4109,6 +4112,16 @@ function fracInMath(s,mode){
       if(!m){out+=c;i++;continue;}
       const name=m[1];
       if(name==='frac'||name==='dfrac')out+='\\'+((pend||inScript())?name:want);
+      else if(name==='mathop'&&(w=/^\{\\displaystyle\\([A-Za-z]+)\}/.exec(s.slice(i+m[0].length)))&&BIGOP[w[1]]){
+        /* 已經是大型運算子的寫法：整段照抄，不重複包 */
+        const mm=/^\s*\\(?:no)?limits(?![A-Za-z])/.exec(s.slice(i+m[0].length+w[0].length));
+        const len=m[0].length+w[0].length+(mm?mm[0].length:0);out+=s.slice(i,i+len);pend=false;i+=len;continue;
+      }
+      else if(mode!=='f'&&BIGOP[name]&&!pend&&!inScript()&&!/^\s*\\(?:no)?limits(?![A-Za-z])/.test(s.slice(i+m[0].length))){
+        /* 大型運算子預設用大的（跟 \dfrac 同一個開關）：積分、求和、連乘、極限 */
+        const k=BIGOP[name];
+        out+=k==='lim'?'\\'+name+'\\limits':'\\mathop{\\displaystyle\\'+name+'}\\'+(k==='int'?'nolimits':'limits');
+      }
       else out+=m[0];
       pend=false;i+=m[0].length;continue;
     }
@@ -6146,7 +6159,7 @@ function qCard(s,q){
     }
     const fcb=h('input',{type:'checkbox'});fcb.checked=q.frac!=='f';
     fcb.addEventListener('change',()=>{q.frac=fcb.checked?'d':'f';changed();});
-    const fracRow=h('label',{class:'chk',style:'font-size:13px'},fcb,'分數用 \\dfrac（大分數）；取消勾選則用 \\frac。上標、下標裡的分數不會動。');
+    const fracRow=h('label',{class:'chk',style:'font-size:13px'},fcb,'分數、積分、求和、極限用大的寫法（\\dfrac、大 ∫、大 Σ、極限上下限在下方）；取消勾選則用行內小的寫法。上標、下標裡的不會動。');
     const acb=h('input',{type:'checkbox'});acb.checked=q.autoMath!==false;
     acb.addEventListener('change',()=>{q.autoMath=acb.checked;changed();});
     const amInfo=h('span',{class:'hint'});
