@@ -1242,13 +1242,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.33';
+const APP_VER='2.6.34';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 22:28';
+const APP_BUILD='2026-12-20 22:36';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1262,6 +1262,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.34',items:[
+    '在預覽拖曳題目、選項或空白之後，左邊會自動跳到那一題的輸入欄（跟點一下那題一樣），輸入欄的內容也跟著更新。'
+  ]},
   {v:'2.6.33',items:[
     '讓拖曳功能看得出來：滑鼠移到選項會出現「⠿」和淡藍底色（提示可拖曳）；第一次使用會出現一則提示氣泡說明題目、選項、空白都能直接拖；使用手冊新增「在預覽裡拖曳排序與留空白」。'
   ]},
@@ -4246,6 +4249,8 @@ function initLsPill(){
 }
 // ===== 預覽裡直接拖曳排序：題目（只能在同一個大題內）、選項（只能在同一題內）=====
 function dragScroller(el){for(let n=el.parentElement;n;n=n.parentElement){const o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight+4)return n;}return null;}
+// 拖完後讓左邊的輸入欄跟著定位到這一題（等於點了這一題）
+function goQAfterDrag(id){setTimeout(()=>{try{goQ(id);}catch(e){}},80);}
 function swallowClick(){const f=e=>{e.stopPropagation();e.preventDefault();};document.addEventListener('click',f,true);setTimeout(()=>document.removeEventListener('click',f,true),0);}
 function qGrip(row,q,s){
   const g=h('div',{class:'qgrip',title:'按住上下拖曳：調整這題在這個大題裡的順序','aria-hidden':'true'},'⠿');
@@ -4270,7 +4275,7 @@ function qGrip(row,q,s){
       const from=s.qs.indexOf(q);s.qs.splice(from,1);
       const to=pos.before!=null?s.qs.findIndex(x=>x.id===pos.before):s.qs.findIndex(x=>x.id===pos.after)+1;
       s.qs.splice(to,0,q);
-      if(to!==from){changed();rerender(true);toast('已移動題目；題號和配分會自動重算。');}};
+      if(to!==from){changed();rerender(true);goQAfterDrag(q.id);toast('已移動題目；題號和配分會自動重算。');}};
     const up=()=>end(true),cx=()=>end(false);
     g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',cx);
   });
@@ -4301,7 +4306,7 @@ function optDragStart(e,o,q){
       const t=near(ev.clientX,ev.clientY);all().forEach(el=>el.classList.toggle('odrop',el===t&&el!==o));tgt=t;
     };
     const fin=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',fin);o.classList.remove('odrag');all().forEach(el=>el.classList.remove('odrop'));document.body.classList.remove('pvdragging');};
-    const up=()=>{fin();if(!on)return;swallowClick();const to=tgt?+tgt.dataset.oi:from;if(to!==from){reorderOpt(q,from,to);changed();rerender(true);}};
+    const up=()=>{fin();if(!on)return;swallowClick();const to=tgt?+tgt.dataset.oi:from;if(to!==from){reorderOpt(q,from,to);changed();rerender(true);goQAfterDrag(q.id);}};
     document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',fin);
   }
 }
@@ -4319,7 +4324,7 @@ function gapZone(row,q,ga,BPp){
     const set=v=>{z.classList.toggle('on',v>0);z.style.height=v>0?(v/BPp)+'em':'';lab.textContent=v>0?v+' pt':'⇕ 拖曳留空白';row.style.marginBottom=v>0?'calc('+mb+' + '+(v/BPp)+'em)':mb;};
     let v=v0;
     const mv=ev=>{v=Math.max(0,Math.min(200,Math.round((v0+(ev.clientY-y0)/em*BPp)/2)*2));if(q.gapA!==String(v)){if(v)q.gapA=String(v);else delete q.gapA;}set(v);};
-    const up=()=>{z.removeEventListener('pointermove',mv);z.removeEventListener('pointerup',up);z.removeEventListener('pointercancel',up);row.classList.remove('gapdrag');if(v!==v0){changed();rerender(true);}};
+    const up=()=>{z.removeEventListener('pointermove',mv);z.removeEventListener('pointerup',up);z.removeEventListener('pointercancel',up);row.classList.remove('gapdrag');if(v!==v0){changed();rerender(true);goQAfterDrag(q.id);}};
     z.addEventListener('pointermove',mv);z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);
   });
   return z;
