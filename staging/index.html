@@ -1251,13 +1251,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.39';
+const APP_VER='2.6.40';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 23:23';
+const APP_BUILD='2026-12-21 06:19';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1271,6 +1271,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.40',items:[
+    '內部整理（外觀與輸出不變）：版型改由「版型登錄表」管理，每種版型自己宣告特性與進入／離開動作，排版程式不再直接比對版型名字，為之後新增與分享版型做準備。'
+  ]},
   {v:'2.6.39',items:[
     '匯入版型檔更嚴謹：檢查檔案格式與版本（較新版本的檔會請你先更新工作台），單檔、單一版型有大小上限，名稱與文字長度受限，無法讀取的版型會明確告知，套用時再過濾一次。'
   ]},
@@ -1701,7 +1704,19 @@ function applyAutoTerm(C){
   if(!C.yearUser){C.yearMode='auto';C.year=String(autoYear());}
   if(!C.semUser){C.semMode='auto';C.semester=autoSem();}
 }
-const HD_STYLES=[['three','三列版型'],['title','兩列版型'],['exam2','段考版型：兩列無框（附答案卷）'],['custom','自訂版型'],['quiz','小考版型（兩行版頭、底線填空）'],['gsatc','學測模擬考版型（傳統圈號）'],['gsat','學測模擬考版型（大考中心新式）']];
+// 版型登錄表：每種版型自己宣告名稱、特性與進入／離開時的動作；引擎只問特性，不再比對版型名字。
+// 新增版型＝在這裡加一筆（再加對應的版頭繪製），不必到處改 if。
+const LAYOUTS={
+  three:{name:'三列版型',titleFit:true,titleSimple:true},
+  title:{name:'兩列版型',idRow:true,titleFit:true,solo:true,two:true},
+  exam2:{name:'段考版型：兩列無框（附答案卷）',idRow:true,ex2:true,line:true,two:true,enter:()=>ex2Apply(),leave:()=>ex2Leave(),enterMsg:'已套用段考版型：紙張 B4、不讀卡、選項用 (A)(B)、附答案卷。題目沒有變動。'},
+  custom:{name:'自訂版型',custom:true,enter:()=>{if(!S.cfg.custom){S.cfg.custom=newCust('own');S.cfg.custom.rows.forEach(evenRow);}}},
+  quiz:{name:'小考版型（兩行版頭、底線填空）',idRow:true,quiz:true,line:true},
+  gsatc:{name:'學測模擬考版型（傳統圈號）',gsat:true},
+  gsat:{name:'學測模擬考版型（大考中心新式）',gsat:true,gsNew:true}
+};
+const LAY=C=>LAYOUTS[(C&&C.hdStyle)||(S.cfg&&S.cfg.hdStyle)]||{};
+const HD_STYLES=Object.keys(LAYOUTS).map(k=>[k,LAYOUTS[k].name]);
 
 // © math.epi
 const HD_TYPES=[['title','大標題'],['free','自行輸入'],['scope','命題範圍'],['name','班級座號姓名'],['pages','共幾頁'],['note','備註'],['blank','空白']];
@@ -2348,7 +2363,7 @@ function hdfBar(){
       HIST.commit();
       const t=titleExample(C),f=document.querySelector('#outMain .paper .hde[data-hde-key="title"]');
       C.titleText=t;C.titleMode='free';if(f)f.textContent=t;hdeStale=true;changed();}),
-      ...(C.hdStyle==='three'||C.hdStyle==='title'?[hdfBtn('標題自動縮小成一行','標題太長時自動縮小字級，讓它維持一行（印出來也一樣）；再按一次取消',()=>{
+      ...(LAY(C).titleFit?[hdfBtn('標題自動縮小成一行','標題太長時自動縮小字級，讓它維持一行（印出來也一樣）；再按一次取消',()=>{
         const a=document.activeElement;if(a&&a.blur)a.blur();HIST.commit();C.titleFit=!C.titleFit;rebuildHead();},!!C.titleFit,false,{t:C,k:['titleFit'],f:()=>{C.titleFit=true;}})]:[]))));
     if((key==='title'||key==='id')&&ID_STYLES.includes(C.hdStyle)){
       rows.push(h('div',{class:'hdf-r'},hdfG('班級座號姓名位置',...idPosList(C).map(([v])=>hdfBtn(ID_POS_SHORT[v]||v,'',()=>{
@@ -2412,7 +2427,7 @@ function initHdFloat(){
 // © math.epi
 const ID_DEF='班級：　　座號：　　姓名：';
 const ID_POS_ALL=[['r2','第二列・靠右（預設）'],['c2','第二列・置中'],['l2','第二列・靠左'],['same','與標題同一列'],['none','不印']];
-const ID_STYLES=['title','exam2','quiz'];
+const ID_STYLES=Object.keys(LAYOUTS).filter(k=>LAYOUTS[k].idRow);
 const idPosList=C=>C.hdStyle==='quiz'?ID_POS_ALL.filter(x=>x[0]!=='same'):ID_POS_ALL;
 const idPosOf=C=>{const l=idPosList(C);return l.some(x=>x[0]===C.idPos)?C.idPos:'r2';};
 const idTextOf=C=>cval(C.idText);
@@ -2881,8 +2896,8 @@ const GS_DEF={qmin:40,title:'○○學年度學科能力測驗模擬考試',subj
 const GS_KEYS=Object.keys(GS_DEF);
 
 const gsMinOf=s=>GS_ST(S.cfg.hdStyle)&&s.type!=='mixed'?Math.max(0,Math.min(200,Math.round(num(getGs().qmin)))):0;
-const GS_ST=s=>s==='gsat'||s==='gsatc';
-const isGsat=()=>GS_ST(S.cfg.hdStyle),isGsNew=()=>S.cfg.hdStyle==='gsat';
+const GS_ST=s=>!!(LAYOUTS[s]&&LAYOUTS[s].gsat);
+const isGsat=()=>GS_ST(S.cfg.hdStyle),isGsNew=()=>!!LAY().gsNew;
 
 const GS_CDEF={notice:GS_NOTICE_C,sign:'請於考試開始鈴響起，在答案卡上填寫班級、座號、姓名',remind:'請記得在答案卡上填寫班級、座號、姓名'};
 const gsDefaults=()=>isGsNew()?GS_DEF:{...GS_DEF,...GS_CDEF};
@@ -3185,10 +3200,10 @@ function ex2State(full){
 }
 
 // © math.epi
-const isQuiz=()=>S.cfg.hdStyle==='quiz';
+const isQuiz=()=>!!LAY().quiz;
 
-const isEx2=()=>S.cfg.hdStyle==='exam2';
-const isLine=()=>isQuiz()||isEx2();
+const isEx2=()=>!!LAY().ex2;
+const isLine=()=>!!LAY().line;
 const ex2HfBox=()=>{const C=S.cfg,g={'一年級':'高一','二年級':'高二','三年級':'高三'}[cval(C.grade)]||cval(C.grade),t=g+String(cval(C.subject)||'').replace(/科$/,'');return t?'\\ExamFrame{'+t+'}':'';};
 const EX2_HR='第 【頁碼】 頁／共 【總頁數】 頁';
 
@@ -3505,7 +3520,7 @@ function hdSugSync(){
   const C=S.cfg,main=document.getElementById('outMain');
   const t=(outTab==='preview'&&main&&!isGsat())?main.querySelector('.paper .hd .c.t'):null;
   const key=String(C.titleText||'')+'|'+C.hdStyle;
-  const show=!!(t&&t.offsetParent&&!C.titleFit&&(C.hdStyle==='three'||C.hdStyle==='title')&&sugOff!==key&&!hdfEl&&!PEEK.shown&&(t.firstElementChild||t).getClientRects().length>1);
+  const show=!!(t&&t.offsetParent&&!C.titleFit&&(LAY(C).titleFit)&&sugOff!==key&&!hdfEl&&!PEEK.shown&&(t.firstElementChild||t).getClientRects().length>1);
   if(!show){if(el)el.remove();return;}
   if(!el){
     el=h('div',{id:'hdSug',role:'status'},h('span',{},'標題太長，換成兩行了'),
@@ -5905,12 +5920,12 @@ function focusCustomHead(){
 }
 function pickHd(k){
   if(S.cfg.hdStyle!==k)swapHead(()=>{
-
-    if(S.cfg.hdStyle==='exam2')ex2Leave();
-    if(k==='exam2'){ex2Apply();return;}
+    const from=LAYOUTS[S.cfg.hdStyle],to=LAYOUTS[k];
+    if(from&&from.leave)from.leave();
+    if(to&&to.enter&&to.ex2){to.enter();return;}
     S.cfg.hdStyle=k;
-    if(k==='custom'&&!S.cfg.custom){S.cfg.custom=newCust('own');S.cfg.custom.rows.forEach(evenRow);}
-  },k==='exam2'?'已套用段考版型：紙張 B4、不讀卡、選項用 (A)(B)、附答案卷。題目沒有變動。':`已套用「${HD_STYLES.find(x=>x[0]===k)[1]}」版頭，題目沒有變動。`);
+    if(to&&to.enter)to.enter();
+  },(LAYOUTS[k]&&LAYOUTS[k].enterMsg)||`已套用「${HD_STYLES.find(x=>x[0]===k)[1]}」版頭，題目沒有變動。`);
   else flashMsg('目前已經是這個版型。');
   if(k==='custom')focusCustomHead();
 }
