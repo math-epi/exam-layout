@@ -255,6 +255,16 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .cpk-ic{display:grid;gap:3px 4px;width:44px;align-content:start;min-height:22px}
 .cpk-ic i{display:block;height:6px;border-radius:2px;background:currentColor;opacity:.55}
 .cpk-ic.auto{display:flex;flex-wrap:wrap;gap:3px 4px}.cpk-ic.auto i{width:12px;height:6px}
+.fpk-ic{position:relative;display:block;width:44px;height:30px;border:1px solid currentColor;border-radius:3px;opacity:.9;background:
+  repeating-linear-gradient(to bottom,transparent 0 4px,color-mix(in srgb,currentColor 35%,transparent) 4px 6px) 3px 3px/38px 24px no-repeat}
+.fpk-ic i{position:absolute;display:block;background:currentColor;border-radius:2px;opacity:.85}
+.fpk-ic.m-wrap i{right:3px;top:3px;width:14px;height:11px}
+.fpk-ic.m-right i{right:3px;top:3px;width:14px;height:22px}
+.fpk-ic.m-left i{left:3px;top:3px;width:14px;height:22px}
+.fpk-ic.m-last i{right:3px;bottom:3px;width:11px;height:8px}
+.fpk-ic.m-bottom i{right:3px;bottom:3px;width:16px;height:9px}
+.fpk-w{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px}
+.fpk-w input[type=range]{width:140px}
 .lyq-t{flex:none;width:4.8em;font-weight:700;font-size:12.5px;color:var(--muted)}
 .lyq-c{display:inline-flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .pgctl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
@@ -1222,13 +1232,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.28';
+const APP_VER='2.6.29';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 21:52';
+const APP_BUILD='2026-12-20 21:54';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1242,6 +1252,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.29',items:[
+    '「這題排版」面板新增「圖的位置」：題目有附圖時，用小縮圖一鍵選「文繞圖（靠右）」「靠右」「靠左」「接在文字後面」「選項旁」，並可直接拉「圖寬」滑桿；圖在預覽拖過的題目會顯示「回到原排法」。位置沿用原本的排法，所以 PDF、Word 都一致。',
+  ]},
   {v:'2.6.28',items:[
     '「這題排版」面板新增「選項排列」：用小縮圖選自動、每行 1～5 個選項，取代原本「更多設定與調整」裡要填數字的「選項排成幾欄」。',
   ]},
@@ -4074,6 +4087,47 @@ function lyqSummary(q){
   if((q.kind==='single'||q.kind==='multi')&&parseInt(q.cols)>0)a.push('選項 '+parseInt(q.cols)+' 欄');
   return a;
 }
+// 圖的位置選擇器：一鍵套用常用位置（都是原本就有的排法，PDF、Word 沿用同一套）；要更自由就在預覽直接拖圖
+function figPosPicker(q){
+  const wrap=h('div',{class:'fpk-wrap'});
+  const choice=q.kind==='single'||q.kind==='multi';
+  const calc=q.kind==='calc';
+  const modes=choice
+    ?[['wrap','文繞圖（靠右）','圖放在右上角，文字繞著圖排'],['right','靠右（不繞）','圖固定在題目右邊，文字不繞'],['bottom','選項旁','圖放在選項旁邊（選項多或長時自動用這個）']]
+    :[['wrap','文繞圖（靠右）','圖放在右上角，文字繞著圖排'],['right','靠右（不繞）','圖固定在題目右邊，文字不繞'],['left','靠左（不繞）','圖固定在題目左邊'],['last','接在文字後面','圖接在題目最後一行後面（可在預覽左右拖曳微調）']];
+  const cur=()=>{
+    if(figDrag(q))return '';
+    if(wrapOn(q))return 'wrap';
+    let pos=q.figPos;
+    if(choice&&(pos==='left'||pos==='last'))pos='auto';
+    if(pos==='auto')pos=(choice&&q.opts.join('').length>70)?'bottom':'right';
+    return pos;
+  };
+  const apply=m=>{
+    delete q.figGrp;delete q.figAt;delete q.figPad;
+    if(m==='wrap'){q.figWrap=true;}
+    else{q.figWrap=false;q.figPos=m;}
+    changed();rerender(true);
+  };
+  const row=h('div',{class:'cpk fpk'});
+  const paint=()=>{const c=cur();[...row.children].forEach(b=>{const on=b.dataset.m===c;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));});};
+  modes.forEach(([m,t,tip])=>{
+    const ic=h('span',{class:'fpk-ic m-'+m},h('i',{}));
+    row.append(h('button',{type:'button',class:'cpk-b','data-m':m,role:'radio',title:t+'：'+tip,onclick:()=>apply(m)},ic,h('span',{},t)));
+  });
+  paint();
+  wrap.append(row);
+  if(figDrag(q)){
+    wrap.append(h('div',{class:'hint',style:'margin:4px 0'},'這題的圖現在是在預覽上拖出來的位置。'),h('button',{type:'button',class:'btn small',onclick:()=>dgReset(q)},'回到原排法'));
+  }else{
+    const rg=h('input',{type:'range',min:10,max:60,step:1,value:String(Math.max(10,Math.min(60,num(q.figW)||26))),'aria-label':'圖寬'});
+    const lb=h('span',{class:'lsv'},rg.value+'%');
+    rg.addEventListener('input',()=>{lb.textContent=rg.value+'%';q.figW=parseInt(rg.value,10);});
+    rg.addEventListener('change',()=>{q.figW=parseInt(rg.value,10);changed();});
+    wrap.append(h('div',{class:'fpk-w'},h('span',{class:'lsl'},calc?'圖寬（占方格 %）':'圖寬（占版面 %）'),rg,lb,h('span',{class:'hint',style:'flex:1 1 100%'},'要自由擺放或各別縮放：在右邊預覽直接拖圖。')));
+  }
+  return wrap;
+}
 // 選項排列選擇器：用小縮圖看排法（自動＝接續排；1～5＝每行幾個選項）
 function colsPicker(q){
   const wrap=h('span',{class:'cpk',role:'radiogroup','aria-label':'選項排列'});
@@ -4099,6 +4153,7 @@ function layoutPanel(q,s){
     const rows=[row('行距',lsControl(q))];
     if(gapOK(q))rows.push(row('前後空白',gapControl(q,'gapB','題前','這一題上面多留（或縮小）的空白，單位 pt。'),gapControl(q,'gapA','題後','這一題下面多留（或縮小）的空白，單位 pt。')));
     if((q.kind==='single'||q.kind==='multi')&&!(s&&s.type==='tf'))rows.push(row('選項排列',colsPicker(q)));
+    if(q.kind!=='group'&&figIds(q).length)rows.push(row('圖的位置',figPosPicker(q)));
     rows.push(row('換頁',pgControl(q)));
     panel.replaceChildren(...rows);
   };
