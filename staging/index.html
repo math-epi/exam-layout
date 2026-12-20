@@ -510,7 +510,7 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .pvq:hover>.qgrip,.pvcalc:hover>.qgrip,.qgrip:hover{opacity:1}.qgrip:hover{background:rgba(42,109,244,.12)}
 .qdrag{opacity:.4}.pvdragging,.pvdragging *{cursor:grabbing!important;user-select:none!important}
 .dropline{position:fixed;height:4px;border-radius:2px;background:#2a6df4;box-shadow:0 0 0 2px rgba(42,109,244,.25);z-index:9999;pointer-events:none}
-.opts .o[data-oi]{cursor:grab}.opts .o.odrag{opacity:.35}.opts .o.odrop{outline:2px solid #2a6df4;outline-offset:2px;border-radius:3px;background:rgba(42,109,244,.1)}
+.opts .o[data-oi]{cursor:grab;position:relative}.opts .o[data-oi]:hover{background:rgba(42,109,244,.07);border-radius:3px}.opts .o[data-oi]:hover::before{content:'⠿';position:absolute;left:-1.1em;top:0;color:#2a6df4;font-size:.9em}.opts .o.odrag{opacity:.35}.opts .o.odrop{outline:2px solid #2a6df4;outline-offset:2px;border-radius:3px;background:rgba(42,109,244,.1)}
 .pvq.pcur,.pvq.pcur:hover,.pvcalc.pcur,.pvcalc.pcur:hover{background:color-mix(in srgb,var(--tt,var(--b-e4eefb)) 85%,transparent);box-shadow:-5px 0 0 var(--tc,#1F5FAF),0 0 0 2px color-mix(in srgb,var(--tc,#1F5FAF) 40%,transparent)}
 .pv-sec[data-ps]:hover{background:rgba(0,0,0,.04)}
 .wtag{position:fixed;z-index:34;pointer-events:none;max-width:min(480px,90vw);padding:4px 13px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--t-333344)));background:color-mix(in srgb,var(--tt,var(--b-e9edf5)) 80%,transparent);border:1px solid color-mix(in srgb,var(--tc,var(--l-333344)) 35%,transparent);box-shadow:0 1px 8px rgba(0,0,0,.08);backdrop-filter:blur(2px)}
@@ -1242,13 +1242,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.32';
+const APP_VER='2.6.33';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 22:19';
+const APP_BUILD='2026-12-20 22:28';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1262,6 +1262,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.33',items:[
+    '讓拖曳功能看得出來：滑鼠移到選項會出現「⠿」和淡藍底色（提示可拖曳）；第一次使用會出現一則提示氣泡說明題目、選項、空白都能直接拖；使用手冊新增「在預覽裡拖曳排序與留空白」。'
+  ]},
   {v:'2.6.32',items:[
     '預覽裡可以直接拖曳排序：題目左邊的「⠿」把手按住上下拖，就能調整這題在這個大題裡的順序（藍線標示會放在哪裡）；選項直接拖到另一個選項的位置即可，選擇題的解答字母會自動跟著換。題目只能在同一個大題內移動，選項只能在同一題內移動。'
   ]},
@@ -3452,6 +3455,7 @@ function bubbleSync(){
   let want=null;
   if(!st.has('hd')){const a=papr.querySelector('.hd');if(a)want={k:'hd',a,text:'版頭可以直接點、直接打字：點大標題、命題範圍、備註就能輸入，旁邊會浮出調整列。'};}
   else if(!st.has('sec')){const a=papr.querySelector('.pv-sec:not(.gs)');if(a)want={k:'sec',a,text:'點大題標題（例如「一. 單選題…」），旁邊會浮出調整列：改題型名稱、每題配分、說明和標題版式。'};}
+  else if(!st.has('drag')){const a=papr.querySelector('.pvq[data-pq]');if(a)want={k:'drag',a,text:'題目和選項都可以直接在預覽裡拖：題目左邊的「⠿」上下拖＝換題目順序；選項按住拖到別的選項位置＝換選項順序；題目下方的藍線往下拖＝留空白給學生計算。'};}
   document.querySelectorAll('.pvbub').forEach(e=>{if(!want||e.dataset.k!==want.k)e.remove();});
   if(!want)return;
   let el=document.querySelector('.pvbub');
@@ -4481,7 +4485,7 @@ function buildPreview(){
         b.innerHTML=richHtml(qp(q,q.stem),()=>'')+ptsNoteHtml(q,s);
         const og=h('div',{'data-oq':String(q.id),class:'opts'+(q.cols>0?' grid':' auto'),style:(num(C.stemSkip)>0?`margin-top:${num(C.stemSkip)*0.065/KB}em;`:'')+(q.cols>0?`grid-template-columns:repeat(${q.cols},minmax(0,1fr))`:'')});
         if(!gnew&&s.type==='mixed'&&math&&!mixOn()&&qi.cardNo&&qi.cardNo<=cardSlots()){const pf=h('span',{class:'opfx'});pf.innerHTML='\\('+circTex(qi.cardNo)+'\\)：';og.append(pf);}
-        q.opts.forEach((o,i)=>{const sp=h('span',{class:'o','data-oi':String(i)});const lb=h('span',{class:'ol'});lb.textContent=optLabel(i+1);const tx=h('span',{class:'ot'});tx.innerHTML=richHtml(qp(q,o),()=>'');sp.append(lb,tx);const of=optFig(q,i);if(of&&of.kind!=='table'){sp.append(optFigEl(of,Math.max(5,Math.min(60,num(q.optFigW)||20))));sp.style.alignItems='center';}og.append(sp);});
+        q.opts.forEach((o,i)=>{const sp=h('span',{class:'o','data-oi':String(i),title:'按住拖曳，可以調整選項順序'});const lb=h('span',{class:'ol'});lb.textContent=optLabel(i+1);const tx=h('span',{class:'ot'});tx.innerHTML=richHtml(qp(q,o),()=>'');sp.append(lb,tx);const of=optFig(q,i);if(of&&of.kind!=='table'){sp.append(optFigEl(of,Math.max(5,Math.min(60,num(q.optFigW)||20))));sp.style.alignItems='center';}og.append(sp);});
         if(s.type!=='tf')b.append(og);
         if(ansOn&&qi.idx.length&&!(nc&&!sheet)){row.append(h('span',{class:'a',style:'color:'+ansCol()},(s.type==='tf'?(qi.idx[0]===1?'○':'×'):qi.idx.map(i=>ex2?LETTERS[i-1]||i:optLabel(i)).join(''))));}
       }else if(q.kind==='fill'){
