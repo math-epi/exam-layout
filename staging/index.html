@@ -506,6 +506,7 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .pvq:hover>.gapz,.gapz:hover,.gapdrag>.gapz{opacity:1}
 .gapz-l{font:11px/1.2 'Noto Sans TC',sans-serif;color:#2a6df4;background:#fff;padding:0 .4em;border-radius:3px;margin-bottom:-.55em;white-space:nowrap;pointer-events:none}
 .gapdrag{user-select:none}
+.qrule{position:absolute;left:0;right:0;height:0;border-top:1px solid #333;pointer-events:none}.qrule.dashed{border-top-style:dashed}
 .qgrip{position:absolute;left:-2.5em;top:.1em;width:1.3em;text-align:center;font-size:1.1em;line-height:1.4;color:#2a6df4;cursor:grab;opacity:0;border-radius:4px;touch-action:none;user-select:none;z-index:3}
 .pvq:hover>.qgrip,.pvcalc:hover>.qgrip,.qgrip:hover{opacity:1}.qgrip:hover{background:rgba(42,109,244,.12)}
 .secb{margin:0 0 8px}.secb-body{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2,#f6f7fa)}.secb-body[hidden]{display:none}.secb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:3px 0}
@@ -1250,13 +1251,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.37';
+const APP_VER='2.6.38';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 23:40';
+const APP_BUILD='2026-12-20 23:25';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1270,6 +1271,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.38',items:[
+    '分隔線的位置統一：先留空白、再畫線（預覽、PDF、Word 三邊一致），空白就是留給學生計算的地方，線畫在空白下面。'
+  ]},
   {v:'2.6.37',items:[
     '題組的題幹敘述也能設定題前題後空白、分隔線（「這題排版」面板、預覽拖曳空白、「整個大題一次設定」都適用）。'
   ]},
@@ -4390,7 +4394,7 @@ function gapZone(row,q,ga,BPp){
     if(e.button!==0)return;e.preventDefault();e.stopPropagation();
     const em=parseFloat(getComputedStyle(row).fontSize)||16,y0=e.clientY,v0=gapOf(q,'gapA'),mb=row.dataset.mb||'.35em';
     z.setPointerCapture(e.pointerId);row.classList.add('gapdrag');
-    const set=v=>{z.classList.toggle('on',v>0);z.style.height=v>0?(v/BPp)+'em':'';lab.textContent=v>0?v+' pt':'⇕ 拖曳留空白';row.style.marginBottom=v>0?'calc('+mb+' + '+(v/BPp)+'em)':mb;};
+    const set=v=>{z.classList.toggle('on',v>0);z.style.height=v>0?(v/BPp)+'em':'';lab.textContent=v>0?v+' pt':'⇕ 拖曳留空白';const hr=row.querySelector(':scope>.qrule');row.style.marginBottom='calc('+mb+' + '+(v/BPp)+'em'+(hr?' + '+(6/BPp)+'em':'')+')';if(hr)hr.style.top='calc(100% + '+mb+' + '+(v/BPp)+'em)';};
     let v=v0;
     const mv=ev=>{v=Math.max(0,Math.min(200,Math.round((v0+(ev.clientY-y0)/em*BPp)/2)*2));if(q.gapA!==String(v)){if(v)q.gapA=String(v);else delete q.gapA;}set(v);};
     const up=()=>{z.removeEventListener('pointermove',mv);z.removeEventListener('pointerup',up);z.removeEventListener('pointercancel',up);row.classList.remove('gapdrag');if(v!==v0){changed();rerender(true);goQAfterDrag(q.id);}};
@@ -4401,9 +4405,10 @@ function gapZone(row,q,ga,BPp){
 function tagPv(row,q,s){row.dataset.pq=q.id;row.dataset.sid=s.id;if(!row.querySelector(':scope>.qgrip')&&(row.classList.contains('pvq')||row.classList.contains('pvcalc')))row.append(qGrip(row,q,s));
   if(gapOK(q)){const BPp=bodyPt(),gb=gapOf(q,'gapB'),ga=gapOf(q,'gapA');
     if(gb)row.style.marginTop=(gb/BPp)+'em';
-    if(q.rule==='solid'||q.rule==='dashed'){row.style.borderBottom='1px '+q.rule+' #333';row.style.paddingBottom='.3em';}
     const cur=row.style.marginBottom||(row.classList.contains('g')?'.2em':'.35em');row.dataset.mb=cur;
-    if(ga)row.style.marginBottom='calc('+cur+' + '+(ga/BPp)+'em)';
+    const hasRule=q.rule==='solid'||q.rule==='dashed';
+    if(ga||hasRule)row.style.marginBottom='calc('+cur+' + '+(ga/BPp)+'em'+(hasRule?' + '+(6/BPp)+'em':'')+')';
+    if(hasRule){const ru=h('div',{class:'qrule '+q.rule});ru.style.top='calc(100% + '+cur+' + '+(ga/BPp)+'em)';row.append(ru);}   // 與 LaTeX 一致：先空白、再畫線
     row.append(gapZone(row,q,ga,BPp));}
 {const l=q.kind==='group'?0:lsOf(q);if(l){row.style.setProperty('--lh',String(1.75/1.5*l));row.dataset.ls=String(l);}}row.style.setProperty('--tc',TYPE_COLOR[s.type].c);row.style.setProperty('--tt',TYPE_COLOR[s.type].t);}
 
@@ -11273,7 +11278,7 @@ function wxGapMarks(out,q,ctx){
   const gb=gapOf(q,'gapB'),ga=gapOf(q,'gapA'),rl=q.rule==='solid'||q.rule==='dashed';if(gb<=0&&ga<=0&&!rl)return out;
   const sp=pt=>wxP('',{before:0,after:0,line:Math.round(pt*20),rule:'exact'},ctx);
   const ln=rl?[wxP('',{before:0,after:0,line:80,rule:'exact',border:`<w:bottom w:val="${q.rule==='dashed'?'dashed':'single'}" w:sz="4" w:space="1" w:color="333333"/>`},ctx),sp(6)]:[];
-  return [...(gb>0?[sp(gb)]:[]),...out,...ln,...(ga>0?[sp(ga)]:[])];
+  return [...(gb>0?[sp(gb)]:[]),...out,...(ga>0?[sp(ga)]:[]),...ln];
 }
 function wxQuestion(el,st,ctx,opt){
   const l=parseFloat(el.dataset&&el.dataset.ls);
