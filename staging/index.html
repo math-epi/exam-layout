@@ -1195,13 +1195,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.8';
+const APP_VER='2.6.9';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 10:40';
+const APP_BUILD='2026-12-20 11:05';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1215,6 +1215,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.9',items:[
+    '修正 Word 匯出：題目旁邊的圖（例如選擇題右邊的座標圖）原本會掉到選項下面、靠右一行；現在跟預覽一樣，題目與選項在左、圖在右邊（圖靠左時則相反）。',
+  ]},
   {v:'2.6.8',items:[
     '修正 Word 匯出：靠右的表格（或圖組）原本會跑到題目文字的上方；現在跟預覽一樣，表格放在題目（含題組敘述）的右邊、文字在左邊。',
   ]},
@@ -10704,7 +10707,20 @@ function wxQuestion(el,st,ctx,opt){
   const old=ctx.line;ctx.line=Math.max(240,Math.round(240*l));
   try{return wxQuestion0(el,st,ctx,opt);}finally{ctx.line=old;}
 }
+// 圖放在題目旁（靠右或靠左、非絕對定位）：題目與圖併成「左右兩欄」的無框表格，Word 內才不會把圖掉到選項下面
 function wxQuestion0(el,st,ctx,opt){
+  const fb=!ctx.skipFig&&el.querySelector(':scope>.figbox:not(.figl)');
+  if(fb&&(fb.querySelector('img')||fb.querySelector('table')||fb.querySelector('.figgrp'))&&!(opt.left>0&&opt.left>=ctx.W*0.4)){
+    const W=Math.round(opt.width||ctx.W),bw=fb.querySelector('.figgrp')?[...fb.querySelector('.figgrp').children].reduce((a,it)=>a+wxNum(it.dataset.w,26)/100*ctx.W,0):wxNum(wxStyleAttr(fb,'width'),26)/100*ctx.W;
+    const fw=Math.round(Math.min(Math.max(bw+240,W*0.2),W*0.5)),lw=W-fw;
+    const b0=el.querySelector(':scope>.b'),figFirst=b0&&(fb.compareDocumentPosition(b0)&Node.DOCUMENT_POSITION_FOLLOWING);
+    ctx.skipFig=fb;let left,right;
+    try{left=wxQuestion0(el,st,ctx,{left:0,width:lw-160});}finally{ctx.skipFig=null;}
+    right=wxFig(fb,st,ctx,{left:0,width:fw-160});
+    const cell=(x0,x1,paras)=>({x0,x1,vAlign:'top',paras});
+    const cells=figFirst?[cell(0,fw/W,right),cell(fw/W,1,left)]:[cell(0,lw/W,left),cell(lw/W,1,right)];
+    return [wxTable([{cells}],{width:W,left:opt.left||0,borders:false}),wxP('',{before:0,after:0,line:120,rule:'exact'},ctx)];
+  }
   const n=el.querySelector(':scope>.n'),a=el.querySelector(':scope>.a'),par=el.querySelector(':scope>.qz-par'),b=el.querySelector(':scope>.b');
   const g=el.classList.contains('g');
   const ans=a?a.textContent.trim():'';
@@ -10724,7 +10740,7 @@ function wxQuestion0(el,st,ctx,opt){
   else[...el.childNodes].forEach(ch=>{if(ch!==n&&ch!==a&&ch!==par&&!(ch.nodeType===1&&ch.classList.contains('figbox')))wxInline(ch,st,P,ctx);});
   wxFlush(P,ctx,true);
 
-  [...el.children].forEach(ch=>{if(ch.classList.contains('figbox'))P.out.push(...wxFig(ch,st,ctx,{left,width:opt.width-hang}));});
+  [...el.children].forEach(ch=>{if(ch.classList.contains('figbox')&&ch!==ctx.skipFig)P.out.push(...wxFig(ch,st,ctx,{left,width:opt.width-hang}));});
 
   if(P.out.length){const li=P.out.length-1,last=P.out[li];
     if(/^<w:p>/.test(last)&&last.includes('w:after="0"'))P.out[li]=last.replace('w:after="0"',`w:after="${Math.round(mb)}"`);
