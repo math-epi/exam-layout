@@ -233,6 +233,7 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .ly-pan .ly-tip{margin:4px 0 2px;font-size:12px;line-height:1.5}
 .ly-pan .ly-ok{margin:10px 14px;font-size:13px}
 .ly-pan .ly-dens-wrap{padding:6px 14px;border-top:1px solid var(--l-e4d3a8)}
+.ly-pan .ly-keep{padding:6px 14px;border-top:1px solid var(--l-e4d3a8);font-size:13px}
 .ly-pan .ly-tgt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 14px;border-top:1px solid var(--l-e4d3a8)}
 .ly-pan .ly-tgt label{font-weight:700;font-size:13px}.ly-pan .ly-tgt select{width:auto;height:26px;font-size:12.5px;padding:0 4px}.ly-pan .ly-tmsg{flex:1 1 100%;margin:0}
 .ly-pan .ly-note{margin:0;padding:4px 14px 10px}
@@ -1208,13 +1209,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.22';
+const APP_VER='2.6.23';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 20:51';
+const APP_BUILD='2026-12-20 21:12';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1228,6 +1229,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.23',items:[
+    '版面健檢視窗加了「填充題、一般題整題不拆頁（全卷）」勾選，就放在排版密度下面，不用再到設定裡找。原本的位置也保留。',
+  ]},
   {v:'2.6.22',items:[
     '版面健檢每一項問題下面多了一行「可以怎麼處理」的說明。',
     '題組的敘述被切在兩頁中間時，新增「讓這個題組從新的一頁開始」按鈕，也可以直接改用較緊的排版密度。',
@@ -8702,6 +8706,7 @@ function lyDraw(){
     h('div',{class:'wd-h'},h('b',{},n?`版面健檢（${n} 項）`:'版面健檢'),h('button',{type:'button',class:'btn small','aria-label':'收起',onclick:()=>{LY.open=false;lyDraw();}},'✕')),
     n?ul:h('p',{class:'ly-ok'},`目前沒有發現版面問題，預估共 ${LY.pages} 頁。`),
     h('div',{class:'ly-dens-wrap'},lyDensityRow(true)),
+    h('div',{class:'ly-keep'},h('label',{class:'chk',title:'同一題放不下時，整題移到下一頁，不跨頁切開。選擇題本來就一律整題不拆頁；單獨一題可在題目編輯區的「換頁」選單設定。'},(()=>{const cb=h('input',{type:'checkbox'});cb.checked=S.cfg.keepQ!==false;cb.addEventListener('change',()=>{S.cfg.keepQ=cb.checked;changed();buildSettings();});return cb;})(),' 填充題、一般題整題不拆頁（全卷）')),
     lyTargetRow(),
     h('p',{class:'hint ly-note'},'這是用預覽估算的，頁尾差一兩行是正常的；實際分頁以輸出的 PDF 為準。'));
   LY.pan.hidden=false;
