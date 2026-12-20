@@ -1195,13 +1195,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.9';
+const APP_VER='2.6.10';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 11:05';
+const APP_BUILD='2026-12-20 11:40';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1215,6 +1215,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.10',items:[
+    '新增「是非題」大題（左側「新增大題」勾選）：題目照一般方式輸入，選項固定為「是／否」，解答用下拉選單選「是」或「否」。數學卡會印成 1 是（○）、2 否（×），一般卡印成 A 是、B 否；題號與答案卡格子跟單選題一起連續編號。',
+  ]},
   {v:'2.6.9',items:[
     '修正 Word 匯出：題目旁邊的圖（例如選擇題右邊的座標圖）原本會掉到選項下面、靠右一行；現在跟預覽一樣，題目與選項在左、圖在右邊（圖靠左時則相反）。',
   ]},
@@ -1526,6 +1529,7 @@ const LS_KEY=STAGING?'exam-studio-v1-staging':'exam-studio-v1';
 const TYPE_INFO={
   multi:{name:'多選題',kinds:['multi']},
   single:{name:'單選題',kinds:['single']},
+  tf:{name:'是非題',kinds:['single']},
   fill:{name:'選填題',kinds:['fill']},
   mixed:{name:'混合題',kinds:['single','multi','fill','open','group']},
   calc:{name:'計算證明題',kinds:['calc']},
@@ -1533,7 +1537,7 @@ const TYPE_INFO={
 };
 const KIND_NAME={multi:'多選題',single:'單選題',fill:'選填題',open:'非選擇題',group:'題幹敘述',calc:'計算證明題'};
 const kn=k=>k==='fill'?(S.cfg.fillName||'選填題'):KIND_NAME[k];
-const TYPE_COLOR={single:{c:'#2A5A94',t:'var(--b-ecf2f9)',l:'#9CC3F5'},multi:{c:'#46407E',t:'var(--b-f0eff7)',l:'#BCB2FA'},fill:{c:'#1F625E',t:'var(--b-ebf4f3)',l:'#82DCD2'},mixed:{c:'#74582C',t:'var(--b-f6f2ea)',l:'#EAC583'},calc:{c:'#7C3648',t:'var(--b-f7eef0)',l:'#F4A3B7'},custom:{c:'#4B5568',t:'var(--b-eef0f4)',l:'#C0CAE0'}};
+const TYPE_COLOR={single:{c:'#2A5A94',t:'var(--b-ecf2f9)',l:'#9CC3F5'},tf:{c:'#8A4B1F',t:'var(--b-f7f0ea)',l:'#EDB88B'},multi:{c:'#46407E',t:'var(--b-f0eff7)',l:'#BCB2FA'},fill:{c:'#1F625E',t:'var(--b-ebf4f3)',l:'#82DCD2'},mixed:{c:'#74582C',t:'var(--b-f6f2ea)',l:'#EAC583'},calc:{c:'#7C3648',t:'var(--b-f7eef0)',l:'#F4A3B7'},custom:{c:'#4B5568',t:'var(--b-eef0f4)',l:'#C0CAE0'}};
 const tcStyle=type=>`--tc:${TYPE_COLOR[type].c};--tt:${TYPE_COLOR[type].t};--tl:${TYPE_COLOR[type].l}`;
 let S;
 
@@ -3605,6 +3609,9 @@ function secDescBox(text){
   return h('div',{class:'sdbox'},...descLines(text).map(l=>h('div',{class:'sdl'},l.label?part('lb',l.label):null,part('tx',l.text))));
 }
 
+// 是非題：選項固定是「是／否」（解答存成 1＝是、2＝否）；數學卡的選項後面附 ○ 與 ×，一般卡用字母 A 是、B 否
+function tfOpts(){return optStyle()==='letter'?['是','否']:['是（$\\bigcirc$）','否（$\\times$）'];}
+function tfNorm(s){const o=tfOpts();s.qs.forEach(q=>{if(q.kind!=='single')return;if(q.opts.length!==2||q.opts[0]!==o[0]||q.opts[1]!==o[1])q.opts=o.slice();q.cols=0;if(!/^[12]$/.test(String(q.ans||'').trim()))q.ans=/^[AaBb]$/.test(String(q.ans||'').trim())?(/^[Aa]$/.test(String(q.ans).trim())?'1':'2'):String(q.ans||'').trim()===''?'':q.ans;});}
 function compute(){
   const gs=isGsat(),gnew=isGsNew(),quiz=isQuiz(),ex2=isEx2(),nc=noCard(),sheet=sheetOn();
 
@@ -3615,6 +3622,7 @@ function compute(){
   const warn=(t,go)=>{warns.push(t);gos.push(go||null);};
   S.sections.forEach((s,si)=>{
     let open=0,sum=0,count=0,sn=0;
+    if(s.type==='tf')tfNorm(s);
 
     const hasCardQ=mix&&s.qs.some(q=>q.inc!==false&&isChoiceQ(q)),own=perSec||(mix&&!cont&&!hasCardQ);
     s.qs.forEach(q=>{
@@ -4839,7 +4847,7 @@ function genTex(){
     flushPb();
     inCalc=s.type==='calc';
     const calcOn=s.qs.filter(q=>q.inc!==false).length;
-    const cmd={multi:'\\multisection',single:'\\singlesection',fill:'\\fillsection',mixed:'\\mixedsection',calc:'\\calcsection',custom:'\\examsection'}[s.type];
+    const cmd={multi:'\\multisection',single:'\\singlesection',tf:'\\singlesection',fill:'\\fillsection',mixed:'\\mixedsection',calc:'\\calcsection',custom:'\\examsection'}[s.type];
     const keys=[`name={${plainEsc(s.name)}}`,`pts={${s.pts}}`];
     if(inCalc)keys.push(`cols=${calcColsOf(s)}`);
     const perBk=perBlankSec(s);if(perBk)keys.push('unit={格}');
@@ -6207,7 +6215,14 @@ function qCard(s,q){
     });
   }
   b.append(ocrBlock(q,card,stem));
-  if(q.kind==='single'||q.kind==='multi'){
+  if(s.type==='tf'&&q.kind==='single'){
+    tfNorm(s);
+    const sel=h('select',{class:'tfans'},h('option',{value:''},'（請選擇）'),h('option',{value:'1'},'是'),h('option',{value:'2'},'否'));
+    sel.value=String(q.ans||'').trim();sel.dataset.warn='ans';
+    sel.addEventListener('change',()=>{q.ans=sel.value;card.dispatchEvent(new Event('input'));changed();});
+    b.append(h('div',{class:'hint',style:'margin:2px 0 6px'},'是非題的選項固定為「是／否」，不用填。'+(optStyle()==='letter'?'一般卡：A 是、B 否。':'數學卡：1 是（○）、2 否（×）。')),
+      solAfter=h('div',{class:'grid2'},field('解答',sel),field('這題配分（留空＝用大題的設定）',ptsInput(q))));
+  }else if(q.kind==='single'||q.kind==='multi'){
     const box=h('div',{style:'display:flex;flex-direction:column;gap:6px'});
     let ansIn=null;
 
@@ -6712,8 +6727,8 @@ function rerender(keepOnlyStructure){buildSettingsIfNeeded();buildFigLib();rende
 let settingsBuilt=false;
 
 function buildSettingsIfNeeded(){if(!settingsBuilt){buildSettings();settingsBuilt=true;}}
-const TYPE_ORDER=['single','multi','fill','mixed','calc','custom'];
-const TYPE_HINT={single:'共用連續題號',multi:'共用連續題號',fill:'字母編號、答案卡格子',mixed:'可放單選、多選、填充、非選擇、題幹敘述',calc:'每題一個框線方格，下方留書寫空間（1 題整行寬、2 題以上各半行寬）',custom:'自己命名，可放任何小題'};
+const TYPE_ORDER=['single','tf','multi','fill','mixed','calc','custom'];
+const TYPE_HINT={single:'共用連續題號',tf:'共用連續題號；解答用下拉選「是／否」，數學卡 1 是（○）、2 否（×）；一般卡 A 是、B 否',multi:'共用連續題號',fill:'字母編號、答案卡格子',mixed:'可放單選、多選、填充、非選擇、題幹敘述',calc:'每題一個框線方格，下方留書寫空間（1 題整行寬、2 題以上各半行寬）',custom:'自己命名，可放任何小題'};
 const typeLabel=t=>t==='fill'?(S.cfg.fillName||'選填題'):TYPE_INFO[t].name;
 let typeArm=null,typeArmTimer=0,lastFocusQ=null,userScrolled=true,progAt=0,floatKey='',floatWhere=null,insSide='after',updPartialUI=()=>{};
 const markProg=()=>{progAt=Date.now();};
