@@ -249,6 +249,12 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .lyq-panel{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .lyq-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 0}
 .lyq-row+.lyq-row{border-top:2px groove #d3d9e3}
+.cpk{display:inline-flex;flex-wrap:wrap;gap:6px}
+.cpk-b{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--muted);font-size:12px;cursor:pointer;min-width:52px}
+.cpk-b:hover{border-color:var(--l-9db4dd)}.cpk-b.on{border-color:var(--accent);color:var(--accent);font-weight:700;box-shadow:0 0 0 2px rgba(60,110,200,.2)}
+.cpk-ic{display:grid;gap:3px 4px;width:44px;align-content:start;min-height:22px}
+.cpk-ic i{display:block;height:6px;border-radius:2px;background:currentColor;opacity:.55}
+.cpk-ic.auto{display:flex;flex-wrap:wrap;gap:3px 4px}.cpk-ic.auto i{width:12px;height:6px}
 .lyq-t{flex:none;width:4.8em;font-weight:700;font-size:12.5px;color:var(--muted)}
 .lyq-c{display:inline-flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .pgctl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
@@ -1216,13 +1222,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.27';
+const APP_VER='2.6.28';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 21:50';
+const APP_BUILD='2026-12-20 21:52';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1236,6 +1242,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.28',items:[
+    '「這題排版」面板新增「選項排列」：用小縮圖選自動、每行 1～5 個選項，取代原本「更多設定與調整」裡要填數字的「選項排成幾欄」。',
+  ]},
   {v:'2.6.27',items:[
     '題目編輯區新增「這題排版」面板：原本分散的「這題行距」「換頁」收進同一個按鈕，按鈕上會顯示這題有哪些自訂；新增「題前空白」「題後空白」（pt，每按一下 2pt，可為負），像 Word 的段落前後間距，預覽、PDF（LaTeX）、Word 都生效（Word 只支援加大）。',
   ]},
@@ -4062,9 +4071,25 @@ function lyqSummary(q){
   if(gapOK(q)){if(gapOf(q,'gapB'))a.push('前 '+(gapOf(q,'gapB')>0?'+':'')+gapOf(q,'gapB'));if(gapOf(q,'gapA'))a.push('後 '+(gapOf(q,'gapA')>0?'+':'')+gapOf(q,'gapA'));}
   if(q.keep==='yes')a.push('不拆頁');else if(q.keep==='no')a.push('可拆頁');
   if(q.withNext)a.push('同頁下題');
+  if((q.kind==='single'||q.kind==='multi')&&parseInt(q.cols)>0)a.push('選項 '+parseInt(q.cols)+' 欄');
   return a;
 }
-function layoutPanel(q){
+// 選項排列選擇器：用小縮圖看排法（自動＝接續排；1～5＝每行幾個選項）
+function colsPicker(q){
+  const wrap=h('span',{class:'cpk',role:'radiogroup','aria-label':'選項排列'});
+  const n=Math.max(2,Math.min(6,(q.opts||[]).length||4));
+  const items=[[0,'自動','選項接續排，一行放不下才換行'],[1,'每行 1 個','每個選項各佔一行'],[2,'每行 2 個','兩欄排列'],[3,'每行 3 個','三欄排列'],[4,'每行 4 個','四欄排列（四個選項排成一行）'],[5,'每行 5 個','五欄排列（五個選項排成一行）']];
+  const cur=()=>{const c=parseInt(q.cols);return isFinite(c)&&c>0?Math.min(5,c):0;};
+  const paint=()=>[...wrap.children].forEach(b=>{const on=+b.dataset.c===cur();b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));});
+  items.forEach(([c,t,tip])=>{
+    const ic=h('span',{class:'cpk-ic'+(c===0?' auto':''),style:c?`grid-template-columns:repeat(${c},1fr)`:''});
+    for(let i=0;i<n;i++)ic.append(h('i',{}));
+    const b=h('button',{type:'button',class:'cpk-b','data-c':c,role:'radio',title:t+'：'+tip,onclick:()=>{q.cols=c;changed();paint();}},ic,h('span',{},c===0?'自動':String(c)));
+    wrap.append(b);
+  });
+  paint();return wrap;
+}
+function layoutPanel(q,s){
   const wrap=h('div',{class:'lyq'});
   const btn=h('button',{type:'button',class:'btn small lyq-btn','aria-expanded':'false'});
   const panel=h('div',{class:'lyq-panel',hidden:true});
@@ -4073,6 +4098,7 @@ function layoutPanel(q){
   const build=()=>{
     const rows=[row('行距',lsControl(q))];
     if(gapOK(q))rows.push(row('前後空白',gapControl(q,'gapB','題前','這一題上面多留（或縮小）的空白，單位 pt。'),gapControl(q,'gapA','題後','這一題下面多留（或縮小）的空白，單位 pt。')));
+    if((q.kind==='single'||q.kind==='multi')&&!(s&&s.type==='tf'))rows.push(row('選項排列',colsPicker(q)));
     rows.push(row('換頁',pgControl(q)));
     panel.replaceChildren(...rows);
   };
@@ -6380,7 +6406,7 @@ function qCard(s,q){
     if(q.kind==='fill')bar.append(MathEditor.bindHotkey(h('button',{class:'btn small',type:'button',onclick:()=>insertAtEl(stem,' \\blank ')},'＋空格 \\blank'),'blank',(t,el)=>{el.title='快速鍵 '+t+'（游標在這一題的題目欄位時）';}));
     if(q.kind==='fill'&&lineFill())bar.append(qzPicker(q));
     const nlBox=h('input',{type:'checkbox'});nlBox.checked=!!q.nl;nlBox.onchange=()=>{q.nl=nlBox.checked;changed();};
-    if(q.kind!=='group')bar.append(layoutPanel(q));
+    if(q.kind!=='group')bar.append(layoutPanel(q,s));
     b.append(field(stemLabel,stem),bar,h('label',{class:'chk nlchk',title:'關閉時沿用舊排法：要換行請打 \\\\ 或空一行'},nlBox,'按 Enter 就換行'));
 
     stem.addEventListener('input',()=>{
@@ -6445,7 +6471,6 @@ function qCard(s,q){
     b.append(solAfter=h('div',{class:'grid2'},field('解答（正確選項）',ans,q.kind==='multi'?'填選項編號，多個用逗號隔開；一般卡可填 B,D。':'填選項編號。'),
       field('這題配分（留空＝用大題的設定）',ptsInput(q))));
     moreBox.append(
-      field('選項排成幾欄（0＝接續排）',bindInput(q,'cols',{type:'number',int:true,min:0,max:5,after:changed})),
       field('選項圖寬（占版面寬 %，5～60）',bindInput(q,'optFigW',{type:'number',int:true,min:5,max:60,after:changed}),'只影響選項附的圖片；向量圖用圖庫的縮放。'));
   }
   if(q.kind==='fill'){
