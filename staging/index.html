@@ -240,6 +240,10 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .lsctl .btn{min-width:28px;padding:0 6px}
 .lsctl .lsv{min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:var(--panel);color:var(--muted)}
 .lsctl.set .lsv{border-color:var(--accent);color:var(--accent);font-weight:700}
+.pgctl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+.pgctl select.pgsel{width:auto;height:26px;font-size:12.5px;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted)}
+.pgctl .chk{font-size:12.5px;margin:0;gap:4px}
+.pgctl select.pgsel.set{border-color:var(--accent);color:var(--accent);font-weight:700}
 .lsctl .lsr{visibility:hidden}.lsctl.set .lsr{visibility:visible}
 #lsPill{position:fixed;z-index:45;padding:3px 8px;background:var(--panel);color:var(--ink);border:1.5px solid var(--accent);border-radius:999px;box-shadow:0 3px 12px rgba(0,0,0,.25);font-family:var(--font-ui)}
 #lsPill[hidden]{display:none}
@@ -724,8 +728,9 @@ input.sw:checked+.swstate::after{content:'開'}
 #sysDlg[hidden]{display:none}
 .sys-box{background:var(--b-ffffff);border-radius:12px;border-top:4px solid var(--accent);width:100%;max-width:580px;max-height:100%;overflow:auto;padding:16px 22px;line-height:1.7;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .sys-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.sys-h b{font-size:17px}.sys-h .btn{flex:none;white-space:nowrap}
-.sys-box section{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}.sys-box h4{margin:4px 0 8px;font-size:14px}
-.sys-box .swrow{display:flex;margin-bottom:10px;align-items:flex-start;flex-wrap:wrap}.sys-box #edMode{max-width:100%}
+.sys-box section{border-top:2px groove #b4bdcb;margin-top:16px;padding-top:10px}.sys-box h4{margin:4px 0 8px;font-size:14px}
+.sys-box .swrow{display:flex;margin-bottom:10px;align-items:flex-start;flex-wrap:wrap}
+.sys-box .swrow:not(:last-child){padding-bottom:10px;border-bottom:2px groove #d3d9e3}.sys-box #edMode{max-width:100%}
 .sys-box #btnInstall{margin-top:6px}
 #sysInstall:has(#btnInstall[hidden]){display:none}
 .gkrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}.gkrow>b{flex:1 1 200px;min-width:0;font-size:13.5px}
@@ -1200,13 +1205,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.16';
+const APP_VER='2.6.18';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 11:38';
+const APP_BUILD='2026-12-20 11:50';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1220,6 +1225,12 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.18',items:[
+    '系統設定視窗：各區塊之間的分隔線改成凹陷的雙線，每個開關選項之間也加了淡一點的凹陷線，比較容易分辨。',
+  ]},
+  {v:'2.6.17',items:[
+    '「換頁」選單縮小成和「這題行距」一樣的字級與高度，並和「與下一題同頁」排在同一列；有設定時會和行距一樣變色提示。',
+  ]},
   {v:'2.6.16',items:[
     '大題編輯區的說明文字加按鈕合併成一顆「作答與配分」按鈕（說明放在滑鼠提示），省下一行空間。',
   ]},
@@ -3981,10 +3992,11 @@ function pgControl(q){
   const w=h('span',{class:'pgctl',title:'只調整這一題在哪裡換頁。沒設定時，選擇題一律整題不拆頁，填充題、非選擇題照全卷「整題不拆頁」的設定。'});
   const sel=h('select',{class:'pgsel','aria-label':'這題換頁方式'},h('option',{value:''},'換頁：自動'),h('option',{value:'yes'},'整題不拆頁'),h('option',{value:'no'},'允許拆頁'));
   sel.value=q.keep==='yes'||q.keep==='no'?q.keep:'';
-  sel.addEventListener('change',()=>{if(sel.value)q.keep=sel.value;else delete q.keep;changed();});
+  const pgPaint=()=>sel.classList.toggle('set',!!sel.value);pgPaint();
+  sel.addEventListener('change',()=>{if(sel.value)q.keep=sel.value;else delete q.keep;pgPaint();changed();});
   const cb=h('input',{type:'checkbox'});cb.checked=!!q.withNext;
   cb.addEventListener('change',()=>{if(cb.checked)q.withNext=true;else delete q.withNext;changed();});
-  w.append(sel,h('label',{class:'chk',style:'margin-left:8px'},cb,'與下一題同頁'));
+  w.append(sel,h('label',{class:'chk'},cb,'與下一題同頁'));
   return w;
 }
 function lsControl(q){
