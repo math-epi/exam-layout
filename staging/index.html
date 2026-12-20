@@ -1251,13 +1251,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.40';
+const APP_VER='2.6.41';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 06:19';
+const APP_BUILD='2026-12-21 06:40';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1271,6 +1271,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.41',items:[
+    '內部整理（外觀與輸出不變）：各版型的版頭繪製、LaTeX 版頭設定與版頭設定面板移到版型登錄表，預覽與輸出不再逐一判斷是哪種版型。'
+  ]},
   {v:'2.6.40',items:[
     '內部整理（外觀與輸出不變）：版型改由「版型登錄表」管理，每種版型自己宣告特性與進入／離開動作，排版程式不再直接比對版型名字，為之後新增與分享版型做準備。'
   ]},
@@ -1704,16 +1707,67 @@ function applyAutoTerm(C){
   if(!C.yearUser){C.yearMode='auto';C.year=String(autoYear());}
   if(!C.semUser){C.semMode='auto';C.semester=autoSem();}
 }
+function tuneHeadEx2(ctx){
+  const C=S.cfg,head=ctx.head;
+    const keep=head.children[0],title=head.children[1];head.replaceChildren(keep,title);
+    const el=head.querySelector('#cfg_scope'),f=el&&el.closest('.f');if(f)f.style.display='none';
+  }
+function tuneHeadQuiz(ctx){
+  const C=S.cfg,head=ctx.head;let qzPage=null,qzBlank=[];
+    const Q=getQuiz(),keep=head.firstElementChild,tc=keep.querySelector('#cfg_toCustom');if(tc)tc.remove();
+    const title=head.children[1];
+    const custom=!QZ_W.some(x=>x[0]===Q.blank);
+    const sel=h('select',{id:'cfg_qzBlank'},...QZ_W.map(([v,n])=>h('option',{value:v},n)),h('option',{value:'custom'},'自訂公分數'));
+    sel.value=custom?'custom':Q.blank;
+    const cm=h('input',{type:'number',id:'cfg_qzBlankCm',min:1,max:16,step:.5,value:custom?Q.blank:'4','aria-label':'自訂底線寬度（公分）'});
+    sel.addEventListener('change',()=>{Q.blank=sel.value==='custom'?(qzWidth(cm.value)||'4'):sel.value;changed();rerender();rebuildHead();});
+    cm.addEventListener('change',()=>{Q.blank=qzWidth(cm.value)||'4';changed();rerender();rebuildHead();});
+    head.replaceChildren(keep,title,
+      sgroup('小考版頭',
+        field('卷名（標題最後面）',bindInput(Q,'name',{id:'cfg_qzName',after:changed}),'標題依序是：校名、學年度與上下學期、年級科目、命題範圍、卷名。空白的欄位不印。'),
+        ),
+      sgroup('紙張版面',qzPagePicker(),
+        ...(qzTwo()?[h('label',{class:'chk',style:'padding:4px 0'},bindInput(Q,'rule',{id:'cfg_qzRule',type:'check',after:changed}),'兩欄中間畫分隔線'),
+          ...(qzLand()?[h('label',{class:'chk',style:'padding:4px 0'},bindInput(Q,'span',{id:'cfg_qzSpan',type:'check',after:()=>{changed();settingsBuilt=false;rerender();buildSettings();
+              const e=document.getElementById('cfg_qzSpan');if(e)e.focus({preventScroll:true});}}),'版頭橫跨整頁（沒勾就放在第一頁左欄）')]:[]),
+          h('div',{class:'hint'},(qzLand()?'':'版頭橫跨整頁。')+'題目先排左欄再排右欄。雙欄時勾「此題後換頁」會換到下一欄。')]:[])));
+
+    qzPage=head.lastElementChild;qzPage.remove();
+    qzBlank=[field('底線預設寬度',sel,'整份考卷用這個寬度；個別題目可以在題目欄的「底線寬度」另外選。'),...(custom?[field('寬度（公分，1～16）',cm)]:[])];
+    ['cfg_examType','cfg_titleSuffix'].forEach(id=>{const el=head.querySelector('#'+id),f=el&&el.closest('.f');if(f)f.style.display='none';});
+    ctx.qzPage=qzPage;ctx.qzBlank=qzBlank;
+}
+function tuneHeadGsat(ctx){
+  const C=S.cfg,head=ctx.head,ans=ctx.ans;
+    const G=getGs(),txt=(k,label,hint)=>field(label,bindInput(G,k,{id:'cfg_gs_'+k,after:changed}),hint);
+    const area=(k,label,hint,rows)=>{const t=h('textarea',{id:'cfg_gs_'+k,rows:rows||10,spellcheck:'false',style:'width:100%'});t.value=G[k];t.addEventListener('input',()=>{G[k]=t.value;changed();});return field(label,t,hint);};
+    const chk=(k,label)=>h('label',{class:'chk',style:'padding:4px 0'},bindInput(G,k,{id:'cfg_gs_'+k,type:'check',after:changed}),label);
+    const keep=head.firstElementChild,tc=keep.querySelector('#cfg_toCustom');if(tc)tc.remove();
+    head.replaceChildren(keep,
+      sgroup('封面',chk('cover','印封面'),h('div',{class:'hint',id:'cfg_gsHint'},'考試名稱、科目、簽名提醒、注意事項標題：直接點右邊預覽上的封面修改。'),
+        area('notice','考試時間與作答注意事項','一行一段。「・」開頭是條列；$…$ 是數學式；\\gsc{18} 或 \\gsc{18-1} 是圓圈列號；整行寫【卡:18:3】會畫出第 18 列塗 3 的畫卡示意。',14),
+        h('button',{type:'button',class:'btn small',onclick:()=>{G.notice=gsDefaults().notice;changed();rebuildHead();}},'還原預設注意事項')),
+
+      '');
+    ans.push(sgroup('作答空間',field('每題基本作答空間（mm）',bindInput(G,'qmin',{id:'cfg_gs_qmin',type:'number',int:true,min:0,max:200,after:changed}),'題目很短也會留到這個高度，讓學生有地方計算；頁面剩下的高度不夠時，整題移到下一頁。0＝不保留。混合題的子題照各題的作答留白。')));
+    if(C.hdStyle==='gsatc')ans.push(sgroup('數學卡',field('數學卡格數（題號上限）',bindInput(C,'cardSlots',{id:'cfg_cardSlots',type:'number',int:true,min:1,max:999,after:changed}),'預設 50；有些學校的數學卡是 40 格或更多。')));
+    head.append(
+      sgroup('第 2 頁起的頁首',h('div',{class:'hint',id:'cfg_gsHint2'},'考試年度、科目、中間提醒：直接點右邊預覽上的頁首修改（沒印封面時，預覽最上方就是頁首）。')),
+      sgroup('卷末參考公式',chk('refOn','印參考公式頁'),txt('refTitle','標題'),area('ref','內容','一行一段，「1.」開頭是編號項目，$…$ 是數學式。',12),
+        h('button',{type:'button',class:'btn small',onclick:()=>{G.ref=GS_REF;changed();rebuildHead();}},'還原預設參考公式')),
+      h('div',{class:'hint'},'這個版型固定用 A4。大題的「部分標題」到「本試卷題型」視窗填。'));
+  }
 // 版型登錄表：每種版型自己宣告名稱、特性與進入／離開時的動作；引擎只問特性，不再比對版型名字。
 // 新增版型＝在這裡加一筆（再加對應的版頭繪製），不必到處改 if。
 const LAYOUTS={
   three:{name:'三列版型',titleFit:true,titleSimple:true},
-  title:{name:'兩列版型',idRow:true,titleFit:true,solo:true,two:true},
-  exam2:{name:'段考版型：兩列無框（附答案卷）',idRow:true,ex2:true,line:true,two:true,enter:()=>ex2Apply(),leave:()=>ex2Leave(),enterMsg:'已套用段考版型：紙張 B4、不讀卡、選項用 (A)(B)、附答案卷。題目沒有變動。'},
-  custom:{name:'自訂版型',custom:true,enter:()=>{if(!S.cfg.custom){S.cfg.custom=newCust('own');S.cfg.custom.rows.forEach(evenRow);}}},
-  quiz:{name:'小考版型（兩行版頭、底線填空）',idRow:true,quiz:true,line:true},
-  gsatc:{name:'學測模擬考版型（傳統圈號）',gsat:true},
-  gsat:{name:'學測模擬考版型（大考中心新式）',gsat:true,gsNew:true}
+  title:{name:'兩列版型',idRow:true,titleFit:true,solo:true,two:true,texPre:st=>{st.push('  header-style = title,');}},
+  exam2:{name:'段考版型：兩列無框（附答案卷）',tuneHead:ctx=>tuneHeadEx2(ctx),headEl:()=>ex2HeadEl(),idRow:true,ex2:true,line:true,two:true,enter:()=>ex2Apply(),leave:()=>ex2Leave(),enterMsg:'已套用段考版型：紙張 B4、不讀卡、選項用 (A)(B)、附答案卷。題目沒有變動。'},
+  custom:{name:'自訂版型',custom:true,headEl:HDE=>customHdEl(HDE,HDE?custToggle:undefined),texPost:st=>{const U=getCust();
+    st.push('  header-style = custom,',`  header-line-style = ${pickOf(LINE_STYLES,U.style,'solid')},`,`  header-line-width = ${LINE_PT[U.width]||'1pt'},`,`  header-line-color = ${pickOf(LINE_COLORS,U.color,'blue')},`,`  custom-header = {${customTex()}},`);},enter:()=>{if(!S.cfg.custom){S.cfg.custom=newCust('own');S.cfg.custom.rows.forEach(evenRow);}}},
+  quiz:{name:'小考版型（兩行版頭、底線填空）',tuneHead:ctx=>tuneHeadQuiz(ctx),headEl:()=>quizHeadEl(),idRow:true,quiz:true,line:true},
+  gsatc:{name:'學測模擬考版型（傳統圈號）',gsat:true,tuneHead:ctx=>tuneHeadGsat(ctx),headEl:()=>getGs().cover?gsCoverEl():gsHeadEl(1,1)},
+  gsat:{name:'學測模擬考版型（大考中心新式）',gsat:true,gsNew:true,tuneHead:ctx=>tuneHeadGsat(ctx),headEl:()=>getGs().cover?gsCoverEl():gsHeadEl(1,1)}
 };
 const LAY=C=>LAYOUTS[(C&&C.hdStyle)||(S.cfg&&S.cfg.hdStyle)]||{};
 const HD_STYLES=Object.keys(LAYOUTS).map(k=>[k,LAYOUTS[k].name]);
@@ -4519,7 +4573,7 @@ function buildPreview(){
     h('div',{class:'c',style:'flex:1'}));
   if(HDE)r3.lastChild.replaceChildren('備註：',hdeNote(C));else r3.lastChild.innerHTML='備註：'+plainField(C.note);
   if(solo){hd.classList.add('solo');const te=h('div',{class:'c t'});titleFill(te,C);hd.replaceChildren(...idCompose(C,te,idEl(C,'p')).filter(Boolean));}else hd.append(r2,r3);
-  const hdUse=gs?(getGs().cover?gsCoverEl():gsHeadEl(1,1)):C.hdStyle==='custom'?customHdEl(HDE,HDE?custToggle:undefined):quiz?quizHeadEl():ex2?ex2HeadEl():hd;
+  const hdUse=(LAY(C).headEl?LAY(C).headEl(HDE):null)||hd;
   hdUse.dataset.ph='1';root.append(hdUse);
   if(gs){root.classList.add('gsat');if(getGs().cover)root.append(h('div',{class:'pv-pb'},'換頁'),gsHeadEl(1,1));}
   applyFrame(root,{'--frt':'.35em','--frs':'1.4em','--frb':'.6em'});
@@ -5216,13 +5270,10 @@ function genTex(){
   st.push(kv('school',plainEsc(schoolOf(C))),kv('year',plainEsc(C.year)),kv('semester',plainEsc(C.semester)),kv('exam-type',plainEsc(C.examType)),
     kv('grade',plainEsc(C.grade)),kv('subject',plainEsc(C.subject)),kv('title-suffix',plainEsc(C.titleSuffix)),kv('scope',plainEsc(C.scope)),
     `  card = ${C.card},`,...(C.card==='math'&&cardSlots()!==50?[`  card-slots = ${cardSlots()},`]:[]),`  recycle = ${C.recycle?'true':'false'},`,kv('note',plainEsc(C.note)));
-  if(C.hdStyle==='title')st.push('  header-style = title,');
-  if(C.titleFit&&(C.hdStyle==='title'||C.hdStyle==='three'))st.push('  title-fit = true,');
+  if(LAY(C).texPre)LAY(C).texPre(st);
+  if(C.titleFit&&LAY(C).titleFit)st.push('  title-fit = true,');
   if(ID_STYLES.includes(C.hdStyle)){const ip=idPosOf(C),it=idTextOf(C);if(ip!=='r2')st.push(`  id-position = ${ip},`);if(it)st.push(kv('id-text',plainEsc(it)));}
-  if(C.hdStyle==='custom'){
-    const U=getCust();
-    st.push('  header-style = custom,',`  header-line-style = ${pickOf(LINE_STYLES,U.style,'solid')},`,`  header-line-width = ${LINE_PT[U.width]||'1pt'},`,`  header-line-color = ${pickOf(LINE_COLORS,U.color,'blue')},`,`  custom-header = {${customTex()}},`);
-  }
+  if(LAY(C).texPost)LAY(C).texPost(st);
   {const mb=pickOf(MB_OPTS,C.mathBreak,'tex');if(mb!=='tex')st.push(`  math-break = ${mb},`);}
   {const bs=pickOf(LINE_STYLES,C.boxStyle,'solid'),bw=pickOf(LINE_WIDTHS,C.boxW,'thin');
     if(bs!=='solid')st.push(`  box-style = ${bs},`);if(bw!=='thin')st.push(`  box-width = ${BOX_PT[bw]},`);
@@ -6113,6 +6164,7 @@ function buildSettings(){
   const C=S.cfg,F=C.fonts;
   const head=$('#setHead'),solo=C.hdStyle==='title',cust=C.hdStyle==='custom';
   const ans=[];let qzPage=null,qzBlank=[];
+  const TH={head,ans};
   head.replaceChildren(
     sgroup('版型',
       h('div',{class:'hint',id:'cfg_hdOwn'},'這裡的版頭設定屬於這份考卷，會一起存進考卷檔。'),
@@ -6129,53 +6181,8 @@ function buildSettings(){
   drawHdEdit();
   if(solo||cust)(solo?['cfg_scope','cfg_recycle','cfg_note','cfg_hdRows']:['cfg_recycle','cfg_hdRows']).forEach(id=>{const el=head.querySelector('#'+id),f=el&&el.closest('.f');if(f)f.style.display='none';});
   head.querySelectorAll('.sg').forEach(g=>{g.hidden=![...g.children].slice(1).some(e=>e.style.display!=='none'&&!(e.classList.contains('grid2')&&[...e.children].every(c=>c.style.display==='none')));});
-  if(C.hdStyle==='exam2'){
-    const keep=head.children[0],title=head.children[1];head.replaceChildren(keep,title);
-    const el=head.querySelector('#cfg_scope'),f=el&&el.closest('.f');if(f)f.style.display='none';
-  }
-  if(C.hdStyle==='quiz'){
-    const Q=getQuiz(),keep=head.firstElementChild,tc=keep.querySelector('#cfg_toCustom');if(tc)tc.remove();
-    const title=head.children[1];
-    const custom=!QZ_W.some(x=>x[0]===Q.blank);
-    const sel=h('select',{id:'cfg_qzBlank'},...QZ_W.map(([v,n])=>h('option',{value:v},n)),h('option',{value:'custom'},'自訂公分數'));
-    sel.value=custom?'custom':Q.blank;
-    const cm=h('input',{type:'number',id:'cfg_qzBlankCm',min:1,max:16,step:.5,value:custom?Q.blank:'4','aria-label':'自訂底線寬度（公分）'});
-    sel.addEventListener('change',()=>{Q.blank=sel.value==='custom'?(qzWidth(cm.value)||'4'):sel.value;changed();rerender();rebuildHead();});
-    cm.addEventListener('change',()=>{Q.blank=qzWidth(cm.value)||'4';changed();rerender();rebuildHead();});
-    head.replaceChildren(keep,title,
-      sgroup('小考版頭',
-        field('卷名（標題最後面）',bindInput(Q,'name',{id:'cfg_qzName',after:changed}),'標題依序是：校名、學年度與上下學期、年級科目、命題範圍、卷名。空白的欄位不印。'),
-        ),
-      sgroup('紙張版面',qzPagePicker(),
-        ...(qzTwo()?[h('label',{class:'chk',style:'padding:4px 0'},bindInput(Q,'rule',{id:'cfg_qzRule',type:'check',after:changed}),'兩欄中間畫分隔線'),
-          ...(qzLand()?[h('label',{class:'chk',style:'padding:4px 0'},bindInput(Q,'span',{id:'cfg_qzSpan',type:'check',after:()=>{changed();settingsBuilt=false;rerender();buildSettings();
-              const e=document.getElementById('cfg_qzSpan');if(e)e.focus({preventScroll:true});}}),'版頭橫跨整頁（沒勾就放在第一頁左欄）')]:[]),
-          h('div',{class:'hint'},(qzLand()?'':'版頭橫跨整頁。')+'題目先排左欄再排右欄。雙欄時勾「此題後換頁」會換到下一欄。')]:[])));
-
-    qzPage=head.lastElementChild;qzPage.remove();
-    qzBlank=[field('底線預設寬度',sel,'整份考卷用這個寬度；個別題目可以在題目欄的「底線寬度」另外選。'),...(custom?[field('寬度（公分，1～16）',cm)]:[])];
-    ['cfg_examType','cfg_titleSuffix'].forEach(id=>{const el=head.querySelector('#'+id),f=el&&el.closest('.f');if(f)f.style.display='none';});
-  }
-  if(GS_ST(C.hdStyle)){
-    const G=getGs(),txt=(k,label,hint)=>field(label,bindInput(G,k,{id:'cfg_gs_'+k,after:changed}),hint);
-    const area=(k,label,hint,rows)=>{const t=h('textarea',{id:'cfg_gs_'+k,rows:rows||10,spellcheck:'false',style:'width:100%'});t.value=G[k];t.addEventListener('input',()=>{G[k]=t.value;changed();});return field(label,t,hint);};
-    const chk=(k,label)=>h('label',{class:'chk',style:'padding:4px 0'},bindInput(G,k,{id:'cfg_gs_'+k,type:'check',after:changed}),label);
-    const keep=head.firstElementChild,tc=keep.querySelector('#cfg_toCustom');if(tc)tc.remove();
-    head.replaceChildren(keep,
-      sgroup('封面',chk('cover','印封面'),h('div',{class:'hint',id:'cfg_gsHint'},'考試名稱、科目、簽名提醒、注意事項標題：直接點右邊預覽上的封面修改。'),
-        area('notice','考試時間與作答注意事項','一行一段。「・」開頭是條列；$…$ 是數學式；\\gsc{18} 或 \\gsc{18-1} 是圓圈列號；整行寫【卡:18:3】會畫出第 18 列塗 3 的畫卡示意。',14),
-        h('button',{type:'button',class:'btn small',onclick:()=>{G.notice=gsDefaults().notice;changed();rebuildHead();}},'還原預設注意事項')),
-
-      '');
-    ans.push(sgroup('作答空間',field('每題基本作答空間（mm）',bindInput(G,'qmin',{id:'cfg_gs_qmin',type:'number',int:true,min:0,max:200,after:changed}),'題目很短也會留到這個高度，讓學生有地方計算；頁面剩下的高度不夠時，整題移到下一頁。0＝不保留。混合題的子題照各題的作答留白。')));
-    if(C.hdStyle==='gsatc')ans.push(sgroup('數學卡',field('數學卡格數（題號上限）',bindInput(C,'cardSlots',{id:'cfg_cardSlots',type:'number',int:true,min:1,max:999,after:changed}),'預設 50；有些學校的數學卡是 40 格或更多。')));
-    head.append(
-      sgroup('第 2 頁起的頁首',h('div',{class:'hint',id:'cfg_gsHint2'},'考試年度、科目、中間提醒：直接點右邊預覽上的頁首修改（沒印封面時，預覽最上方就是頁首）。')),
-      sgroup('卷末參考公式',chk('refOn','印參考公式頁'),txt('refTitle','標題'),area('ref','內容','一行一段，「1.」開頭是編號項目，$…$ 是數學式。',12),
-        h('button',{type:'button',class:'btn small',onclick:()=>{G.ref=GS_REF;changed();rebuildHead();}},'還原預設參考公式')),
-      h('div',{class:'hint'},'這個版型固定用 A4。大題的「部分標題」到「本試卷題型」視窗填。'));
-  }
-  if(!GS_ST(C.hdStyle)){
+  if(LAY(C).tuneHead){LAY(C).tuneHead(TH);if(TH.qzPage!==undefined){qzPage=TH.qzPage;qzBlank=TH.qzBlank;}}
+  if(!LAY(C).gsat){
     const g=ansGroup(C);g.append(...qzBlank);ans.push(g);
   }
   $('#setAns').replaceChildren(...ans);
