@@ -1242,13 +1242,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.34';
+const APP_VER='2.6.35';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 22:36';
+const APP_BUILD='2026-12-20 23:05';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1262,6 +1262,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.35',items:[
+    '拖曳或移動選項後，如果詳解裡有像「(2)」這樣的選項編號，會問你要不要「跟著改詳解」：按下去才會改，改完還能復原；數學式裡的 f(2) 之類不會被動到。'
+  ]},
   {v:'2.6.34',items:[
     '在預覽拖曳題目、選項或空白之後，左邊會自動跳到那一題的輸入欄（跟點一下那題一樣），輸入欄的內容也跟著更新。'
   ]},
@@ -4281,15 +4284,31 @@ function qGrip(row,q,s){
   });
   return g;
 }
+// 詳解裡的選項編號：只改「數學式以外、前面不是英數字的 (2)」這種寫法，避免把 f(2) 之類改壞
+function optRemap(from,to){return i=>{if(i===from+1)return to+1;if(from<to&&i>=from+2&&i<=to+1)return i-1;if(from>to&&i>=to+1&&i<=from)return i+1;return i;};}
+function solRefRewrite(sol,n,map,apply){
+  const letter=optStyle()==='letter',parts=String(sol).split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/);
+  let cnt=0;
+  const out=parts.map((t,k)=>k%2?t:t.replace(/(?<![A-Za-z0-9\\])([(（])([1-9A-Ia-i])([)）])/g,(m,l,c,r)=>{
+    let idx;if(letter){if(!/[A-I]/.test(c))return m;idx=c.charCodeAt(0)-64;}else{if(!/[1-9]/.test(c))return m;idx=+c;}
+    if(idx>n)return m;const ni=map(idx);cnt++;if(ni===idx)return m;
+    return l+(letter?String.fromCharCode(64+ni):String(ni))+r;}));
+  return {text:out.join(''),count:cnt};
+}
 function reorderOpt(q,from,to){
   const d=to>from?1:-1;let i=from;const before=q.ans;
   while(i!==to){const j=i+d,a=optFigsGet(q,i),b2=optFigsGet(q,j);
     [q.opts[i],q.opts[j]]=[q.opts[j],q.opts[i]];
     if(a!==''||b2!==''){optFigsSet(q,i,b2);optFigsSet(q,j,a);}
     q.ans=swapChoiceAns(q.ans,i+1,j+1);i=j;}
+  optMoveToast(q,from,to,before);
+}
+function optMoveToast(q,from,to,before){
   const msg=[];if(q.ans!==before)msg.push(`解答已跟著改成 ${q.ans}`);
-  if(String(q.sol||'').trim())msg.push('詳解裡如果提到選項編號，請自己確認');
-  toast('選項已移動'+(msg.length?'；'+msg.join('；'):'')+'。');
+  const sol0=String(q.sol||''),map=optRemap(from,to),rr=sol0.trim()?solRefRewrite(sol0,q.opts.length,map):{count:0};
+  const act=rr.count&&rr.text!==sol0?{label:'跟著改詳解',fn:()=>{q.sol=rr.text;changed();rerender(true);toast(`詳解裡的 ${rr.count} 處選項編號已跟著改。`,()=>{q.sol=sol0;changed();rerender(true);});}}:null;
+  const m2=msg.filter(x=>!x.startsWith('詳解'));
+  toast('選項已移動'+(m2.length?'；'+m2.join('；'):'')+'。'+(act?`詳解裡有 ${rr.count} 處像選項編號（例如 (${map(1)===1?2:1}) 這種寫法），要跟著改嗎？數學式裡的 (2) 不會動。`:(sol0.trim()?'詳解裡如果提到選項編號，請自己確認。':'')),null,act);
 }
 document.addEventListener('pointerdown',e=>{
   const o=e.target.closest&&e.target.closest('.opts[data-oq] > .o[data-oi]');if(!o||!o.closest('.paper'))return;
@@ -6620,10 +6639,7 @@ function qCard(s,q){
       drawOpts();rtScan();changed();scrollTo(scrollX,y);
       const row=box.querySelector(`.optrow[data-opt="${j}"]`);
       if(row){const x=row.querySelector(`[data-mv="${d}"]`),other=row.querySelector(`[data-mv="${-d}"]`);(x.disabled?other:x).focus({preventScroll:true});row.classList.add('moved');}
-      const msg=[];
-      if(q.ans!==before)msg.push(`解答已跟著改成 ${q.ans}`);
-      if(String(q.sol||'').trim())msg.push('詳解裡如果提到選項編號，請自己確認');
-      if(msg.length)toast('選項已移動；'+msg.join('；')+'。');
+      optMoveToast(q,i,j,before);
     };
     const optMv=(i,d)=>mvBtn(d,i+d<0||i+d>=q.opts.length,d<0?'這個選項往上移':'這個選項往下移',`第 ${i+1} 個選項${d<0?'上移':'下移'}`,()=>moveOpt(i,d));
     const drawOpts=()=>{
@@ -10147,9 +10163,10 @@ let ocrDlg=null;
 
 function closeOcr(){if(ocrDlg){ocrDlg.remove();ocrDlg=null;}}
 
-function toast(msg,undo){
+function toast(msg,undo,act){
   document.querySelectorAll('.toast').forEach(n=>n.remove());
   const el=h('div',{class:'toast'},h('span',{},msg));
+  if(act)el.append(h('button',{class:'btn small primary',type:'button',onclick:()=>{act.fn();el.remove();}},act.label));
   if(undo)el.append(h('button',{class:'btn small',type:'button',onclick:()=>{undo();el.remove();}},'↶ 復原'));
   el.append(h('button',{class:'btn small',type:'button',onclick:()=>el.remove()},'×'));
   document.body.append(el);setTimeout(()=>el.remove(),15000);
