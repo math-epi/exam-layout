@@ -508,7 +508,15 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .gapdrag{user-select:none}
 .qgrip{position:absolute;left:-2.5em;top:.1em;width:1.3em;text-align:center;font-size:1.1em;line-height:1.4;color:#2a6df4;cursor:grab;opacity:0;border-radius:4px;touch-action:none;user-select:none;z-index:3}
 .pvq:hover>.qgrip,.pvcalc:hover>.qgrip,.qgrip:hover{opacity:1}.qgrip:hover{background:rgba(42,109,244,.12)}
-.qdrag{opacity:.4}.pvdragging,.pvdragging *{cursor:grabbing!important;user-select:none!important}
+.secb{margin:0 0 8px}.secb-body{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2,#f6f7fa)}.secb-body[hidden]{display:none}.secb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:3px 0}
+.qdrag{opacity:.4}
+.opts .o.oarm{background:rgba(42,109,244,.12);border-radius:3px}
+@media (hover:none),(pointer:coarse){
+.opts .o[data-oi]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.qgrip{opacity:.9;left:-3em;width:2.1em;font-size:1.25em;line-height:1.6;background:rgba(42,109,244,.1)}
+.gapz{opacity:.6;min-height:1.5em}.gapz.on{opacity:1}
+.gapz-l{font-size:12px}
+}.pvdragging,.pvdragging *{cursor:grabbing!important;user-select:none!important}
 .dropline{position:fixed;height:4px;border-radius:2px;background:#2a6df4;box-shadow:0 0 0 2px rgba(42,109,244,.25);z-index:9999;pointer-events:none}
 .opts .o[data-oi]{cursor:grab;position:relative}.opts .o[data-oi]:hover{background:rgba(42,109,244,.07);border-radius:3px}.opts .o[data-oi]:hover::before{content:'⠿';position:absolute;left:-1.1em;top:0;color:#2a6df4;font-size:.9em}.opts .o.odrag{opacity:.35}.opts .o.odrop{outline:2px solid #2a6df4;outline-offset:2px;border-radius:3px;background:rgba(42,109,244,.1)}
 .pvq.pcur,.pvq.pcur:hover,.pvcalc.pcur,.pvcalc.pcur:hover{background:color-mix(in srgb,var(--tt,var(--b-e4eefb)) 85%,transparent);box-shadow:-5px 0 0 var(--tc,#1F5FAF),0 0 0 2px color-mix(in srgb,var(--tc,#1F5FAF) 40%,transparent)}
@@ -1242,13 +1250,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.35';
+const APP_VER='2.6.36';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 23:05';
+const APP_BUILD='2026-12-20 23:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1262,6 +1270,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.36',items:[
+    '平板可以用了：選項長按一下再拖就能換順序（輕滑還是捲動）；題目左邊的把手和題後空白的把手在觸控裝置上一直看得到、也變大。',
+    '大題多了「整個大題一次設定」：一次讓每題題後留 1／2／3／6 行空白、每題都整題不拆頁，或清除這個大題所有單題調整；做錯可以按復原。'
+  ]},
   {v:'2.6.35',items:[
     '拖曳或移動選項後，如果詳解裡有像「(2)」這樣的選項編號，會問你要不要「跟著改詳解」：按下去才會改，改完還能復原；數學式裡的 f(2) 之類不會被動到。'
   ]},
@@ -4175,6 +4187,31 @@ function ruleSelect(q){
   sel.addEventListener('change',()=>{if(sel.value)q.rule=sel.value;else delete q.rule;sel.classList.toggle('set',!!sel.value);changed();});
   return sel;
 }
+// 整個大題一次設定：每題題後留空白、整題不拆頁、清除單題調整（可復原）
+const SECB_OPEN=new Set();
+function secBatch(s){
+  const wrap=h('div',{class:'secb'});
+  const btn=h('button',{class:'btn small',type:'button',title:'一次把這個大題每一題的留空白、整題不拆頁設好，不用一題一題設定'},'');
+  const body=h('div',{class:'secb-body'});
+  const paint=()=>{const o=SECB_OPEN.has(s.id);btn.textContent='整個大題一次設定 '+(o?'▲':'▼');body.hidden=!o;};
+  btn.addEventListener('click',()=>{SECB_OPEN.has(s.id)?SECB_OPEN.delete(s.id):SECB_OPEN.add(s.id);paint();});
+  const F=['gapA','gapB','rule','keep','withNext'];
+  const apply=(fn,msg)=>{
+    const snap=s.qs.map(q=>F.map(k=>q[k]));
+    s.qs.forEach(q=>{if(q.kind!=='group'||true)fn(q);});
+    const n=s.qs.length;changed();rerender(true);
+    toast(msg(n),()=>{s.qs.forEach((q,i)=>F.forEach((k,j)=>{if(snap[i][j]===undefined)delete q[k];else q[k]=snap[i][j];}));changed();rerender(true);});
+  };
+  const BPp=()=>bodyPt();
+  const gapBtn=(t,lines)=>h('button',{class:'btn small',type:'button',onclick:()=>apply(q=>{if(!gapOK(q))return;if(lines){q.gapA=String(Math.round(BPp()*1.8*lines));}else delete q.gapA;},n=>lines?`這個大題每題題後都留了約 ${lines} 行空白。`:'已清除這個大題每題的題後空白。')},t);
+  body.append(
+    h('div',{class:'secb-row'},h('span',{class:'hint'},'每題題後留空白：'),gapBtn('不加',0),gapBtn('1 行',1),gapBtn('2 行',2),gapBtn('3 行',3),gapBtn('6 行',6)),
+    h('div',{class:'secb-row'},h('span',{class:'hint'},'換頁：'),
+      h('button',{class:'btn small',type:'button',onclick:()=>apply(q=>{if(q.kind!=='group')q.keep='yes';},n=>'這個大題每一題都設成「整題不拆頁」。')},'每題都整題不拆頁'),
+      h('button',{class:'btn small',type:'button',onclick:()=>apply(q=>{delete q.keep;delete q.withNext;},n=>'這個大題的換頁設定已恢復成自動。')},'恢復自動')),
+    h('div',{class:'secb-row'},h('button',{class:'btn small danger',type:'button',title:'清除這個大題每一題的題前題後空白、分隔線、不拆頁、與下一題同頁',onclick:()=>apply(q=>{F.forEach(k=>delete q[k]);},n=>'已清除這個大題所有單題的空白、分隔線與換頁調整。')},'清除這個大題的單題調整')));
+  paint();wrap.append(btn,body);return wrap;
+}
 function colsPicker(q){
   const wrap=h('span',{class:'cpk',role:'radiogroup','aria-label':'選項排列'});
   const n=Math.max(2,Math.min(6,(q.opts||[]).length||4));
@@ -4315,18 +4352,28 @@ document.addEventListener('pointerdown',e=>{
   let q=null;S.sections.forEach(sx=>sx.qs.forEach(x=>{if(String(x.id)===o.parentElement.dataset.oq)q=x;}));if(q)optDragStart(e,o,q);
 });
 function optDragStart(e,o,q){
-  {
-    if(e.button!==0||e.pointerType==='touch')return;
-    const x0=e.clientX,y0=e.clientY,from=+o.dataset.oi;let on=false,tgt=null;const box=o.parentElement;
-    const all=()=>[...box.querySelectorAll(':scope>.o[data-oi]')];
-    const near=(x,y)=>{let best=null,bd=1e9;all().forEach(el=>{const b=el.getBoundingClientRect(),d=Math.hypot(x-(b.left+b.right)/2,(y-(b.top+b.bottom)/2)*1.6);if(d<bd){bd=d;best=el;}});return best;};
-    const mv=ev=>{
-      if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<6)return;on=true;o.classList.add('odrag');document.body.classList.add('pvdragging');getSelection().removeAllRanges();}
-      const t=near(ev.clientX,ev.clientY);all().forEach(el=>el.classList.toggle('odrop',el===t&&el!==o));tgt=t;
-    };
-    const fin=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',fin);o.classList.remove('odrag');all().forEach(el=>el.classList.remove('odrop'));document.body.classList.remove('pvdragging');};
-    const up=()=>{fin();if(!on)return;swallowClick();const to=tgt?+tgt.dataset.oi:from;if(to!==from){reorderOpt(q,from,to);changed();rerender(true);goQAfterDrag(q.id);}};
-    document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',fin);
+  if(e.button!==0)return;
+  const touch=e.pointerType==='touch';   // 觸控：要先「長按」才進入拖曳，輕滑仍是捲動
+  const x0=e.clientX,y0=e.clientY,from=+o.dataset.oi;let on=false,tgt=null,timer=0;const box=o.parentElement;
+  const all=()=>[...box.querySelectorAll(':scope>.o[data-oi]')];
+  const near=(x,y)=>{let best=null,bd=1e9;all().forEach(el=>{const b=el.getBoundingClientRect(),d=Math.hypot(x-(b.left+b.right)/2,(y-(b.top+b.bottom)/2)*1.6);if(d<bd){bd=d;best=el;}});return best;};
+  const noScroll=ev=>{if(on)ev.preventDefault();};
+  const ctx=ev=>ev.preventDefault();
+  const start=()=>{on=true;o.classList.add('odrag');document.body.classList.add('pvdragging');getSelection().removeAllRanges();try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}};
+  const mv=ev=>{
+    if(!on){
+      const d=Math.hypot(ev.clientX-x0,ev.clientY-y0);
+      if(touch){if(d>10)fin();return;}
+      if(d<6)return;start();
+    }
+    const t=near(ev.clientX,ev.clientY);all().forEach(el=>el.classList.toggle('odrop',el===t&&el!==o));tgt=t;
+  };
+  const fin=()=>{clearTimeout(timer);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',fin);document.removeEventListener('touchmove',noScroll);document.removeEventListener('contextmenu',ctx,true);o.classList.remove('odrag','oarm');all().forEach(el=>el.classList.remove('odrop'));document.body.classList.remove('pvdragging');};
+  const up=()=>{const was=on;fin();if(!was)return;swallowClick();const to=tgt?+tgt.dataset.oi:from;if(to!==from){reorderOpt(q,from,to);changed();rerender(true);goQAfterDrag(q.id);}};
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',fin);
+  if(touch){
+    document.addEventListener('touchmove',noScroll,{passive:false});document.addEventListener('contextmenu',ctx,true);
+    o.classList.add('oarm');timer=setTimeout(()=>{o.classList.remove('oarm');start();},380);
   }
 }
 // 預覽裡題目下方的「空白區」：有空白時畫出淡色斜線區，直接上下拖就能調高度；沒空白時滑過題目才出現把手
@@ -6878,6 +6925,7 @@ function secCard(s,si){
   const spbCb=h('input',{type:'checkbox'});spbCb.checked=!!s.pbAfter;
   spbCb.addEventListener('change',()=>{s.pbAfter=spbCb.checked;changed();});
   b.append(h('label',{class:'chk',style:'font-size:12.5px;margin:2px 0 8px'},spbCb,'這個大題結束後，下一個大題從新的一頁開始（整個大題之後換頁）'));
+  b.append(secBatch(s));
 
   if(TYPE_INFO[s.type].kinds.includes('fill'))b.append(h('div',{class:'hint blanktip',style:'margin:0 0 8px'},'填充題：學生要作答的地方，請按題目欄位上的「＋空格 \\blank」插入，不要自己打底線或畫格子。'));
   const list=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
