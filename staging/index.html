@@ -1209,13 +1209,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.25';
+const APP_VER='2.6.26';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 21:36';
+const APP_BUILD='2026-12-20 21:40';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1229,6 +1229,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.26',items:[
+    '是非題大題裡，左邊導覽的新增按鈕、滑鼠提示與指令面板的新增項目，都改叫「是非題」（原本顯示「單選題」）。',
+  ]},
   {v:'2.6.25',items:[
     '瀏覽器內編譯頁：main.tex 欄位標題改成「進階：main.tex（這邊修改的內容，僅限在這次的編譯產生作用，工作台的內容不會跟著改變）」，改過會顯示「已修改」，新增「還原成工作台版本」按鈕；改過 main.tex 又編譯失敗時，會提示先還原再試。',
     '「開啟時的版本」設定的說明加上「沿用檔案」的意思與適用情境。',
@@ -1598,6 +1601,7 @@ const TYPE_INFO={
 };
 const KIND_NAME={multi:'多選題',single:'單選題',fill:'選填題',open:'非選擇題',group:'題幹敘述',calc:'計算證明題'};
 const kn=k=>k==='fill'?(S.cfg.fillName||'選填題'):KIND_NAME[k];
+const knS=(s,k)=>s&&s.type==='tf'?'是非題':kn(k);
 const TYPE_COLOR={single:{c:'#2A5A94',t:'var(--b-ecf2f9)',l:'#9CC3F5'},tf:{c:'#8A4B1F',t:'var(--b-f7f0ea)',l:'#EDB88B'},multi:{c:'#46407E',t:'var(--b-f0eff7)',l:'#BCB2FA'},fill:{c:'#1F625E',t:'var(--b-ebf4f3)',l:'#82DCD2'},mixed:{c:'#74582C',t:'var(--b-f6f2ea)',l:'#EAC583'},calc:{c:'#7C3648',t:'var(--b-f7eef0)',l:'#F4A3B7'},custom:{c:'#4B5568',t:'var(--b-eef0f4)',l:'#C0CAE0'}};
 const tcStyle=type=>`--tc:${TYPE_COLOR[type].c};--tt:${TYPE_COLOR[type].t};--tl:${TYPE_COLOR[type].l}`;
 let S;
@@ -6600,7 +6604,7 @@ function secCard(s,si){
   s.qs.forEach(q=>list.append(qCard(s,q)));
   b.append(list);
   const kinds=TYPE_INFO[s.type].kinds;
-  b.append(h('div',{class:'addrow'},h('span',{class:'hint'},'新增題目：'),...kinds.map(k=>h('button',{class:'btn small primary',type:'button',onclick:()=>{const q=newQ(k);q.nl=true;s.qs.push(q);s.collapsed=false;rerender();focusQ(q.id);}},'＋ '+(s.type==='tf'?'是非題':kn(k))))));
+  b.append(h('div',{class:'addrow'},h('span',{class:'hint'},'新增題目：'),...kinds.map(k=>h('button',{class:'btn small primary',type:'button',onclick:()=>{const q=newQ(k);q.nl=true;s.qs.push(q);s.collapsed=false;rerender();focusQ(q.id);}},'＋ '+knS(s,k)))));
   card.append(b);return card;
 }
 
@@ -7204,7 +7208,7 @@ function updateFloat(){
   const fx=n=>{n.classList.add('fa-x');return n;};
   fl.replaceChildren(h('span',{class:'hint'},'新增題目 →'),h('span',{class:'where'},`${comp.secs[s.id]?comp.secs[s.id].no+'. ':''}${noBox(s.name)}`),
     ...(qi?[fx(h('span',{class:'hint'},`新題加在第 ${lab} 題的`)),fx(seg('前面','before')),fx(seg('後面','after'))]:[fx(h('span',{class:'hint'},'（這個區塊還沒有題目）'))]),
-    ...TYPE_INFO[s.type].kinds.map(k=>fx(h('button',{class:'btn small primary',type:'button',style:'background:var(--tc);border-color:var(--tc)',onclick:()=>addQuestionHere(k)},'＋ '+(s.type==='tf'?'是非題':kn(k))))),
+    ...TYPE_INFO[s.type].kinds.map(k=>fx(h('button',{class:'btn small primary',type:'button',style:'background:var(--tc);border-color:var(--tc)',onclick:()=>addQuestionHere(k)},'＋ '+knS(s,k)))),
     h('span',{class:'fa-tog'},'▸ 移到這裡展開'));
   fl.classList.remove('open');fl.dataset.full='';fitFloatAdd();
 }
@@ -15646,7 +15650,7 @@ var FX=(()=>{
       const kinds=TYPE_INFO[s.type].kinds,sc=comp.secs[s.id],name=`${sc?sc.no+'. ':''}${noBox(s.name)}`,one=kinds.length===1;
       const here=!!f&&f.s===s;
       return h('span',{class:'fx-tg'+(here?' cur':'')+(one?'':' multi'),style:tcStyle(s.type)},here?h('span',{class:'fx-here'},'目前'):null,one?null:h('span',{},name),
-        ...kinds.map(k=>h('button',{class:'fx-type',type:'button','data-fxadd':s.id+':'+k,'aria-current':here&&f.q.kind===k?'true':'false',title:`在「${name}」新增一題${kn(k)}`,onclick:()=>add(s.id,k)},'＋ '+(one?name:kn(k)))));
+        ...kinds.map(k=>h('button',{class:'fx-type',type:'button','data-fxadd':s.id+':'+k,'aria-current':here&&f.q.kind===k?'true':'false',title:`在「${name}」新增一題${knS(s,k)}`,onclick:()=>add(s.id,k)},'＋ '+(one?name:knS(s,k)))));
     });
     types.replaceChildren(h('span',{class:'hint'},'新增下一題：'),...kids,
       h('button',{class:'btn small',type:'button',onclick:()=>toggleCfg('type')},'本試卷題型'));
@@ -16652,7 +16656,7 @@ const CMDP=(function(){
     // 新增（依目前所在的大題）
     try{
       const w=floatWhere||insWhere(),s=w&&S.sections.find(x=>x.id===w.sid);
-      if(s&&TYPE_INFO[s.type])TYPE_INFO[s.type].kinds.forEach(k=>add('新增','在目前位置新增「'+kn(k)+'」題目','加題 新增題目 插入',()=>addQuestionHere(k)));
+      if(s&&TYPE_INFO[s.type])TYPE_INFO[s.type].kinds.forEach(k=>add('新增','在目前位置新增「'+knS(s,k)+'」題目','加題 新增題目 插入',()=>addQuestionHere(k)));
     }catch(e){}
     SECS.forEach(([t,n])=>add('新增','新增大題：'+n,'加大題 新增大題 題型',()=>addSection(t)));
     // 設定視窗
