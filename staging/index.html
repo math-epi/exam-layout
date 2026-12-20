@@ -501,6 +501,11 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .pvq .figl{z-index:2}.pvq .lastm{display:inline}.pvq .figres{display:block}
 .pvq[data-pq],.pvcalc[data-pq],.pv-sec[data-ps]
 .pvq[data-pq]{border-radius:4px}.pvq[data-pq]:hover,.pvcalc[data-pq]:hover{background:rgba(0,0,0,.04)}
+.gapz{position:absolute;left:-1.2em;right:0;top:100%;min-height:.7em;margin-top:.05em;cursor:ns-resize;z-index:3;opacity:0;display:flex;align-items:flex-end;justify-content:center;border-bottom:2px solid #2a6df4;border-radius:0 0 3px 3px;touch-action:none}
+.gapz.on{opacity:1;background:repeating-linear-gradient(135deg,rgba(42,109,244,.10) 0 5px,transparent 5px 10px);border-left:1px dashed rgba(42,109,244,.45);border-right:1px dashed rgba(42,109,244,.45)}
+.pvq:hover>.gapz,.gapz:hover,.gapdrag>.gapz{opacity:1}
+.gapz-l{font:11px/1.2 'Noto Sans TC',sans-serif;color:#2a6df4;background:#fff;padding:0 .4em;border-radius:3px;margin-bottom:-.55em;white-space:nowrap;pointer-events:none}
+.gapdrag{user-select:none}
 .pvq.pcur,.pvq.pcur:hover,.pvcalc.pcur,.pvcalc.pcur:hover{background:color-mix(in srgb,var(--tt,var(--b-e4eefb)) 85%,transparent);box-shadow:-5px 0 0 var(--tc,#1F5FAF),0 0 0 2px color-mix(in srgb,var(--tc,#1F5FAF) 40%,transparent)}
 .pv-sec[data-ps]:hover{background:rgba(0,0,0,.04)}
 .wtag{position:fixed;z-index:34;pointer-events:none;max-width:min(480px,90vw);padding:4px 13px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--t-333344)));background:color-mix(in srgb,var(--tt,var(--b-e9edf5)) 80%,transparent);border:1px solid color-mix(in srgb,var(--tc,var(--l-333344)) 35%,transparent);box-shadow:0 1px 8px rgba(0,0,0,.08);backdrop-filter:blur(2px)}
@@ -1232,13 +1237,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.30';
+const APP_VER='2.6.31';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 22:05';
+const APP_BUILD='2026-12-20 22:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1252,6 +1257,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.31',items:[
+    '預覽裡每一題下方都有一條可拖曳的空白把手：滑過題目就會出現，往下拖就多留空白（藍色斜線區就是留給學生計算的地方，標示 pt 數），往上拖縮小，連按兩下清除。PDF 和 Word 都會照做。'
+  ]},
   {v:'2.6.30',items:[
     '「這題排版」面板的「前後空白」列新增「題後快速設定」（不加／1 行／3 行／6 行），要留計算空白不用慢慢按＋；並新增「分隔線：無／實線／虛線」，在這題後面畫一條線（預覽、PDF、Word 都有）。'
   ]},
@@ -4224,11 +4232,32 @@ function initLsPill(){
   main.addEventListener('scroll',place,true);window.addEventListener('resize',place);
   new MutationObserver(()=>{if(cur==null||raf)return;raf=requestAnimationFrame(()=>{raf=0;const q=findQ(cur);if(!q){cur=null;pill.hidden=true;return;}place();});}).observe(main,{childList:true,subtree:true});
 }
+// 預覽裡題目下方的「空白區」：有空白時畫出淡色斜線區，直接上下拖就能調高度；沒空白時滑過題目才出現把手
+function gapZone(row,q,ga,BPp){
+  const z=h('div',{class:'gapz'+(ga>0?' on':''),title:'上下拖曳調整這題後面的空白（連按兩下清除）'});
+  const lab=h('span',{class:'gapz-l'},ga>0?ga+' pt':'⇕ 拖曳留空白');
+  z.append(lab);
+  z.style.height=ga>0?(ga/BPp)+'em':'';
+  z.addEventListener('dblclick',e=>{e.stopPropagation();if(!q.gapA)return;delete q.gapA;changed();rerender(true);});
+  z.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;e.preventDefault();e.stopPropagation();
+    const em=parseFloat(getComputedStyle(row).fontSize)||16,y0=e.clientY,v0=gapOf(q,'gapA'),mb=row.dataset.mb||'.35em';
+    z.setPointerCapture(e.pointerId);row.classList.add('gapdrag');
+    const set=v=>{z.classList.toggle('on',v>0);z.style.height=v>0?(v/BPp)+'em':'';lab.textContent=v>0?v+' pt':'⇕ 拖曳留空白';row.style.marginBottom=v>0?'calc('+mb+' + '+(v/BPp)+'em)':mb;};
+    let v=v0;
+    const mv=ev=>{v=Math.max(0,Math.min(200,Math.round((v0+(ev.clientY-y0)/em*BPp)/2)*2));if(q.gapA!==String(v)){if(v)q.gapA=String(v);else delete q.gapA;}set(v);};
+    const up=()=>{z.removeEventListener('pointermove',mv);z.removeEventListener('pointerup',up);z.removeEventListener('pointercancel',up);row.classList.remove('gapdrag');if(v!==v0){changed();rerender(true);}};
+    z.addEventListener('pointermove',mv);z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);
+  });
+  return z;
+}
 function tagPv(row,q,s){row.dataset.pq=q.id;
   if(gapOK(q)){const BPp=bodyPt(),gb=gapOf(q,'gapB'),ga=gapOf(q,'gapA');
     if(gb)row.style.marginTop=(gb/BPp)+'em';
     if(q.rule==='solid'||q.rule==='dashed'){row.style.borderBottom='1px '+q.rule+' #333';row.style.paddingBottom='.3em';}
-    if(ga){const cur=row.style.marginBottom||(row.classList.contains('g')?'.2em':'.35em');row.style.marginBottom='calc('+cur+' + '+(ga/BPp)+'em)';}}
+    const cur=row.style.marginBottom||(row.classList.contains('g')?'.2em':'.35em');row.dataset.mb=cur;
+    if(ga)row.style.marginBottom='calc('+cur+' + '+(ga/BPp)+'em)';
+    row.append(gapZone(row,q,ga,BPp));}
 {const l=q.kind==='group'?0:lsOf(q);if(l){row.style.setProperty('--lh',String(1.75/1.5*l));row.dataset.ls=String(l);}}row.style.setProperty('--tc',TYPE_COLOR[s.type].c);row.style.setProperty('--tt',TYPE_COLOR[s.type].t);}
 
 const ANS_DEF='#B01E2E';
