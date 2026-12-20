@@ -45,7 +45,7 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
   </div>
 </div>
 <div class="card" id="srcCard" hidden>
-  <details><summary style="cursor:pointer">main.tex（從工作台帶過來，可以直接改了再編譯）</summary><textarea id="tex" spellcheck="false"></textarea></details>
+  <details><summary style="cursor:pointer">進階：main.tex（這邊修改的內容，僅限在這次的編譯產生作用，工作台的內容不會跟著改變）<b id="texMod" style="display:none;color:#b45309;margin-left:6px">已修改</b></summary><div style="margin:6px 0"><button type="button" class="btn" id="btnRestore" disabled title="把這個版本的 main.tex 還原成從工作台帶來的原樣，再按「重新編譯」">還原成工作台版本</button> <span class="hint" style="font-size:12px">改壞了就按這顆，再重新編譯。</span></div><textarea id="tex" spellcheck="false"></textarea></details>
 </div>
 <div class="card" id="logCard" hidden><pre id="log"></pre></div>
 <iframe id="pdf" hidden title="PDF 預覽"></iframe>
@@ -117,7 +117,7 @@ async function go(){
       const dl=$('btnDl');dl.href=pdfUrl;dl.download=(examName||'考卷')+(ver==='student'?'':'_'+((VN.find(x=>x[0]===ver)||[])[1]||ver))+'.pdf';dl.style.display='';
       bar(100);stat('完成 ✓（編譯 '+sec+' 秒）');sub('PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB。這是 XeLaTeX 編譯出來的，和 Overleaf 同一套排版引擎。'+(lastLog.includes('ExamEndNote: moved to next page')?'卷尾提醒放不下原本的最後一頁，已移到下一頁。':''));
     }else{
-      bar(0);stat('編譯失敗');sub('展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。');
+      bar(0);stat('編譯失敗');sub(texModified()?'你改過 main.tex。請先展開「進階：main.tex」，按「還原成工作台版本」，再重新編譯一次；若還原後就成功，問題出在你改的內容。':'展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。');
       $('pdf').hidden=true;
     }
     $('btnLog').style.display='';$('log').textContent=lastLog.slice(-20000);
@@ -133,11 +133,16 @@ try{const raw=localStorage.getItem('exam_wasm_tex');if(raw){try{const o=JSON.par
 has=!!texs[cur]||Object.keys(texs).length>0;
 if(has&&!texs[cur])cur=Object.keys(texs)[0];
 const edited={};
+const origTex=Object.assign({},texs);
+function texModified(){return origTex[cur]!==undefined&&$('tex').value!==origTex[cur];}
+function texModSync(){const m=texModified();$('texMod').style.display=m?'':'none';$('btnRestore').disabled=!m;}
+$('tex').addEventListener('input',texModSync);
+$('btnRestore').addEventListener('click',()=>{if(origTex[cur]===undefined)return;$('tex').value=origTex[cur];texModSync();});
 /* 下載檔名：工作台帶來的考卷大標題；開頁時讀一次，之後別的分頁改了也不影響 */
 let examName='';try{examName=(has&&localStorage.getItem('exam_wasm_name'))||'';}catch(e){}
 function showVer(v){
   if(texs[cur]!==undefined)texs[cur]=$('tex').value;
-  cur=v;$('tex').value=texs[v]||'';
+  cur=v;$('tex').value=texs[v]||'';texModSync();
   [...$('vers').children].forEach(b=>b.classList.toggle('on',b._v===v));
 }
 VN.forEach(([v,n])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(v===cur?' on':'');b.textContent=n;b._v=v;b.disabled=!texs[v];
