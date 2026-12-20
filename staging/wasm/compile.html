@@ -144,6 +144,18 @@ VN.forEach(([v,n])=>{const b=document.createElement('button');b.type='button';b.
   b.addEventListener('click',()=>{if(busy||v===cur)return;showVer(v);go();});$('vers').append(b);});
 $('tex').value=texs[cur]||'';$('srcCard').hidden=false;
 if(has){go();}else{stat('沒有收到考卷內容');sub('請回到工作台，按「列印 / 存檔」，再按「在瀏覽器內編譯 PDF（實驗）」。也可以把 main.tex 貼到下面的框裡，按「重新編譯」。');$('btnGo').disabled=false;$('srcCard').querySelector('details').open=true;}
+
+// 下載 PDF：Chrome／Edge 跳出「另存新檔」讓老師選位置與檔名（主程式系統設定可關閉）；其他瀏覽器照一般下載
+$('btnDl').addEventListener('click',async e=>{
+  let on=true;try{on=localStorage.getItem('exam-save-pick')!=='off';}catch(x){}
+  if(!on||typeof window.showSaveFilePicker!=='function'||!pdfUrl)return;
+  e.preventDefault();
+  try{
+    const blob=await (await fetch(pdfUrl)).blob();
+    const fh=await window.showSaveFilePicker({suggestedName:$('btnDl').download||'考卷.pdf',types:[{description:'PDF 檔',accept:{'application/pdf':['.pdf']}}]});
+    const w=await fh.createWritable();await w.write(blob);await w.close();
+  }catch(err){if(err&&err.name==='AbortError')return;const a=document.createElement('a');a.href=pdfUrl;a.download=$('btnDl').download;a.click();}
+});
 </script>
 </body>
 </html>
