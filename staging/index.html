@@ -1054,7 +1054,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   </section>
   <section id="sysOpen"><h4>開啟與存檔</h4>
   <div class="hint">這兩個設定存在這台電腦的瀏覽器，不會跟著考卷存檔。</div>
-  <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>開啟考卷檔時的版本</b>：打開存好的考卷檔時，預覽和輸出先用哪個版本。選「沿用檔案」就照檔案存檔時的樣子。</span><select id="openVer" style="width:auto;flex:none"><option value="student">學生版（預設）</option><option value="answer">簡答版</option><option value="solution">詳解版</option><option value="keep">沿用檔案</option></select></div>
+  <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>開啟時的版本</b>：打開存好的考卷檔、或重新開啟／重新整理這個網頁時，預覽和輸出先用哪個版本。選「沿用檔案」就照檔案存檔時的樣子。</span><select id="openVer" style="width:auto;flex:none"><option value="student">學生版（預設）</option><option value="answer">簡答版</option><option value="solution">詳解版</option><option value="keep">沿用檔案</option></select></div>
   <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="savePick" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>存檔時讓我選位置與檔名</b>（預設開）：存 Word、PDF、考卷檔時跳出「另存新檔」視窗。只有 Chrome、Edge 支援；Safari、Firefox 會照瀏覽器自己的下載設定。</span></label>
   </section>
   <section><h4>打字畫面</h4>
@@ -1209,13 +1209,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.23';
+const APP_VER='2.6.24';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 21:12';
+const APP_BUILD='2026-12-20 21:26';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1229,6 +1229,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.24',items:[
+    '「開啟時的版本」設定（系統設定→開啟與存檔，預設學生版）現在連重新開啟或重新整理網頁時也會套用，不只是開啟考卷檔。',
+  ]},
   {v:'2.6.23',items:[
     '版面健檢視窗加了「填充題、一般題整題不拆頁（全卷）」勾選，就放在排版密度下面，不用再到設定裡找。原本的位置也保留。',
   ]},
@@ -2727,7 +2730,7 @@ function load(){
       const q0=st.sections[0]&&st.sections[0].qs&&st.sections[0].qs[0];
       const oldSample=st.cfg.scope==='數學3A 第三章 平面向量'&&st.sections.length===2&&q0&&String(q0.stem||'').startsWith('如圖，正六邊形')&&(st.figs||[]).some(f=>f.name==='範例：正六邊形 ABCDEF');
       if(oldSample)return false;
-      S=migrate(st);return true;}}}catch(e){}
+      S=applyOpenVer(migrate(st));return true;}}}catch(e){}
   return false;
 }
 
