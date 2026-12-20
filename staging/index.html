@@ -1205,13 +1205,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.18';
+const APP_VER='2.6.19';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 11:50';
+const APP_BUILD='2026-12-20 12:00';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1225,6 +1225,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.19',items:[
+    '版面健檢視窗裡的「行距與間距」改成按鈕，按一下就開啟「版面與間距」並跳到那一組設定。',
+  ]},
   {v:'2.6.18',items:[
     '系統設定視窗：各區塊之間的分隔線改成凹陷的雙線，每個開關選項之間也加了淡一點的凹陷線，比較容易分辨。',
   ]},
@@ -8536,11 +8539,18 @@ const LY_PRESETS=[
 const lyVal=(src,k)=>{const t=String(src[k]==null?'':src[k]).trim(),x=parseFloat(t);return t!==''&&isFinite(x)?x:LY_KEYS[k];};
 function lyCur(C){C=C||S.cfg;return LY_PRESETS.findIndex(p=>Object.keys(LY_KEYS).every(k=>Math.abs(lyVal(C,k)-lyVal(p.v,k))<1e-6));}
 function lyApply(i){const p=LY_PRESETS[i];if(!p)return;Object.assign(S.cfg,p.v);changed();buildSettings();lyDraw();}
-function lyDensityRow(){
+function lyDensityRow(inPanel){
   const cur=lyCur();
   return h('div',{class:'f ly-dens'},h('label',{},'排版密度'),
     h('div',{class:'addrow'},...LY_PRESETS.map((p,i)=>h('button',{type:'button',class:'btn small','data-lyd':p.k,'aria-pressed':String(cur===i),onclick:()=>lyApply(i)},p.n)),cur<0?h('span',{class:'hint'},'目前是自訂數值'):''),
-    h('span',{class:'hint'},'一次調整行距、大題間距、選擇題與填空題的小題間距；「標準」就是預設值。想再微調，可以到「行距與間距」個別改。'));
+    inPanel?h('span',{class:'hint'},'一次調整行距、大題間距、選擇題與填空題的小題間距；「標準」就是預設值。想再微調，按 ',h('button',{type:'button',class:'btn small',title:'開啟「版面與間距」並跳到「行距與間距」',onclick:lyGoSpacing},'行距與間距'),' 個別改。'):
+    h('span',{class:'hint'},'一次調整行距、大題間距、選擇題與填空題的小題間距；「標準」就是預設值。想再微調，可以直接改下面各項。'));
+}
+function lyGoSpacing(){
+  openCfg('page');
+  requestAnimationFrame(()=>{const hs=[...document.querySelectorAll('#setPage h4')].find(x=>x.textContent.trim()==='行距與間距');
+    if(!hs)return;const sec=hs.closest('section')||hs;sec.scrollIntoView({block:'start',behavior:'smooth'});
+    sec.classList.remove('flash');void sec.offsetWidth;sec.classList.add('flash');});
 }
 function lyFindQ(id){for(const sc of S.sections){const q=sc.qs.find(x=>String(x.id)===String(id));if(q)return {q,s:sc};}return null;}
 function lyQLabel(id){try{const f=lyFindQ(id);if(f&&f.q.kind==='group')return '題組的敘述';const qi=compute().info[(f||{q:{}}).q.id];if(qi&&qi.label)return '第 '+String(qi.label).replace(/\.$/,'')+' 題';}catch(e){}return '這一題';}
@@ -8607,7 +8617,7 @@ function lyDraw(){
   LY.pan.replaceChildren(
     h('div',{class:'wd-h'},h('b',{},n?`版面健檢（${n} 項）`:'版面健檢'),h('button',{type:'button',class:'btn small','aria-label':'收起',onclick:()=>{LY.open=false;lyDraw();}},'✕')),
     n?ul:h('p',{class:'ly-ok'},`目前沒有發現版面問題，預估共 ${LY.pages} 頁。`),
-    h('div',{class:'ly-dens-wrap'},lyDensityRow()),
+    h('div',{class:'ly-dens-wrap'},lyDensityRow(true)),
     h('p',{class:'hint ly-note'},'這是用預覽估算的，頁尾差一兩行是正常的；實際分頁以輸出的 PDF 為準。'));
   LY.pan.hidden=false;
   const r=b.getBoundingClientRect(),t=r.bottom+6,w=LY.pan.offsetWidth,st=LY.pan.style;
