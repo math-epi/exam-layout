@@ -232,6 +232,8 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .ly-pan li .btn{margin:2px 0 0 6px}
 .ly-pan .ly-ok{margin:10px 14px;font-size:13px}
 .ly-pan .ly-dens-wrap{padding:6px 14px;border-top:1px solid var(--l-e4d3a8)}
+.ly-pan .ly-tgt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 14px;border-top:1px solid var(--l-e4d3a8)}
+.ly-pan .ly-tgt label{font-weight:700;font-size:13px}.ly-pan .ly-tgt select{width:auto;height:26px;font-size:12.5px;padding:0 4px}.ly-pan .ly-tmsg{flex:1 1 100%;margin:0}
 .ly-pan .ly-note{margin:0;padding:4px 14px 10px}
 .ly-pan .f{margin:0}
 @media print{#totalPill,#lyPan{display:none}}
@@ -1205,13 +1207,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.20';
+const APP_VER='2.6.21';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-20 16:54';
+const APP_BUILD='2026-12-20 20:25';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1225,6 +1227,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.21',items:[
+    '版面健檢視窗新增「目標頁數」：選好頁數按「套用」，會自動從最寬鬆的排版密度往緊試，必要時再縮小內文字級，選出放得進該頁數、又最寬鬆的設定；放不進時會告訴你並還原原本設定。',
+  ]},
   {v:'2.6.20',items:[
     '預覽上方工具列：版面健檢按鈕移到縮放旁邊、「畫面顯示版本」縮短成「顯示版本」，視窗夠寬時整排只佔一列，預覽區變大。',
     '版面健檢視窗裡按「行距與間距」跳到設定後，健檢視窗會自動收起。',
@@ -8550,6 +8555,58 @@ function lyDensityRow(inPanel){
     inPanel?h('span',{class:'hint'},'一次調整行距、大題間距、選擇題與填空題的小題間距；「標準」就是預設值。想再微調，按 ',h('button',{type:'button',class:'btn small',title:'開啟「版面與間距」並跳到「行距與間距」',onclick:()=>{LY.open=false;lyDraw();lyGoSpacing();}},'行距與間距'),' 個別改。'):
     h('span',{class:'hint'},'一次調整行距、大題間距、選擇題與填空題的小題間距；「標準」就是預設值。想再微調，可以直接改下面各項。'));
 }
+// ── 目標頁數：從最寬鬆的密度往緊試，選出「放得進 N 頁、又最寬鬆」的設定（必要時再縮小內文字級）──
+const lySleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function lyWaitStable(st0){
+  let last=LY.stamp||0,since=Date.now();const t0=since;
+  for(;;){
+    await lySleep(120);
+    if((LY.stamp||0)!==last){last=LY.stamp||0;since=Date.now();}
+    if(last!==st0&&Date.now()-since>1500)return true;
+    if(Date.now()-t0>10000)return false;
+  }
+}
+function lyTargetRow(){
+  const wrap=h('div',{class:'ly-tgt'});
+  const sel=h('select',{'aria-label':'目標頁數'},...[1,2,3,4,5,6,7,8].map(n=>h('option',{value:n},n+' 頁')));
+  sel.value=String(LY.target||Math.max(1,Math.min(8,LY.pages||1)));
+  sel.addEventListener('change',()=>{LY.target=+sel.value;});
+  const go=h('button',{type:'button',class:'btn small',title:'自動試排版密度（必要時縮小內文字級），找出放得進這個頁數、又最寬鬆的設定',onclick:()=>lyFitPages(+sel.value)},'套用');
+  go.disabled=!!LY.busy;sel.disabled=!!LY.busy;
+  wrap.append(h('label',{},'目標頁數'),sel,go,h('span',{class:'hint ly-tmsg'},LY.tmsg||'自動找出放得進這個頁數、又最寬鬆的排法。'));
+  return wrap;
+}
+async function lyFitPages(N){
+  if(LY.busy)return;
+  const C=S.cfg,keys=[...Object.keys(LY_KEYS),'bodyPt'];
+  const orig={};keys.forEach(k=>orig[k]=C[k]);
+  const bp0=bodyPt(C);
+  const rungs=LY_PRESETS.map(pr=>({n:pr.n,v:pr.v,pt:null}));
+  [11.5,11,10.5,10].filter(x=>x<bp0).forEach(x=>rungs.push({n:'很緊＋字級 '+x,v:LY_PRESETS[3].v,pt:x}));
+  LY.busy=true;LY.target=N;
+  try{
+    let best=null,seen=[];
+    for(let i=0;i<rungs.length;i++){
+      const r=rungs[i];
+      LY.tmsg=`試排中…（${i+1}/${rungs.length}：${r.n}）`;lyDraw();
+      Object.assign(C,r.v);C.bodyPt=r.pt==null?orig.bodyPt:String(r.pt);
+      const st0=LY.stamp||0;changed();
+      await lySleep(400);try{await mjQ;}catch(e){}
+      if(!await lyWaitStable(st0)){LY.tmsg='試排逾時，已還原原本設定。';keys.forEach(k=>C[k]=orig[k]);changed();return;}
+      seen.push(LY.pages);
+      if(LY.pages<=N){best=i;break;}
+    }
+    if(best==null){
+      keys.forEach(k=>C[k]=orig[k]);changed();
+      LY.tmsg=`最緊的排法仍要 ${Math.min(...seen)} 頁，放不進 ${N} 頁，已還原原本設定。可以刪減題目、縮小圖或改用較小的紙張後再試。`;
+    }else{
+      const r=rungs[best];
+      LY.tmsg=best===0&&LY.pages<N?`已套用「${r.n}」：共 ${LY.pages} 頁（再寬鬆也只有這麼多頁，沒有更鬆的選擇了）。`:`已套用「${r.n}」：共 ${LY.pages} 頁。`;
+    }
+  }finally{
+    LY.busy=false;buildSettings();lyDraw();
+  }
+}
 function lyGoSpacing(){
   openCfg('page');
   requestAnimationFrame(()=>{const hs=[...document.querySelectorAll('#setPage h4')].find(x=>x.textContent.trim()==='行距與間距');
@@ -8622,6 +8679,7 @@ function lyDraw(){
     h('div',{class:'wd-h'},h('b',{},n?`版面健檢（${n} 項）`:'版面健檢'),h('button',{type:'button',class:'btn small','aria-label':'收起',onclick:()=>{LY.open=false;lyDraw();}},'✕')),
     n?ul:h('p',{class:'ly-ok'},`目前沒有發現版面問題，預估共 ${LY.pages} 頁。`),
     h('div',{class:'ly-dens-wrap'},lyDensityRow(true)),
+    lyTargetRow(),
     h('p',{class:'hint ly-note'},'這是用預覽估算的，頁尾差一兩行是正常的；實際分頁以輸出的 PDF 為準。'));
   LY.pan.hidden=false;
   const r=b.getBoundingClientRect(),t=r.bottom+6,w=LY.pan.offsetWidth,st=LY.pan.style;
@@ -8724,7 +8782,7 @@ function pgGuideRefresh(){
     pgRO.root=root;pgRO.observe(root);
   }
   const c=pgCompute(root);if(!c)return;
-  LY.pages=c.pages.filter(p=>!p.as).length;LY.issues=lyAudit(c);LY.ready=true;LY.last=c;
+  LY.pages=c.pages.filter(p=>!p.as).length;LY.issues=lyAudit(c);LY.ready=true;LY.last=c;LY.stamp=(LY.stamp||0)+1;
   if(pgGuideOn()){
     const wr=wrap.getBoundingClientRect();
     if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';
