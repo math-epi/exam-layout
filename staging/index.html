@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.51';
+const APP_VER='2.6.52';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 14:05';
+const APP_BUILD='2026-12-21 14:12';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.52',items:[
+    '內部整理（外觀與功能不變）：版頭相關程式（線條樣式、自訂版頭資料、儲存格內容、繪製與輸出、大標題與校名、浮動工具列）從主程式拆成 6 個檔案，各檔開頭都有說明。',
+  ]},
   {v:'2.6.51',items:[
     '內部整理（外觀與功能不變）：把題號、答案卡格子與配分合計的計算（compute）拆成獨立檔，依題型分成選擇題、選填題、非選擇題各自編號，最後印出的題號由專門的函式決定。',
   ]},
@@ -1820,6 +1823,11 @@ const LAYOUTS={
 };
 const LAY=C=>LAYOUTS[(C&&C.hdStyle)||(S.cfg&&S.cfg.hdStyle)]||{};
 const HD_STYLES=Object.keys(LAYOUTS).map(k=>[k,LAYOUTS[k].name]);
+/* ============================================================
+ * 版頭｜線條與框線樣式
+ * ------------------------------------------------------------
+ * 版頭種類（HD_TYPES）、線條樣式／粗細／顏色的選項、把框線設定轉成 CSS 變數（applyBoxVars）。其他版頭檔都從這裡取用線條設定。
+ * ============================================================ */
 
 // © math.epi
 const HD_TYPES=[['title','大標題'],['free','自行輸入'],['scope','命題範圍'],['name','班級座號姓名'],['pages','共幾頁'],['note','備註'],['blank','空白']];
@@ -1841,6 +1849,11 @@ function applyBoxVars(){
 }
 const LINE_PT={thin:'0.5pt',mid:'1pt',thick:'1.6pt'},LINE_PX={thin:1,mid:2,thick:3},LINE_HEX={blue:'#3A5896',black:'#000000'};
 const pickOf=(list,v,d)=>list.some(x=>x[0]===v)?v:d;
+/* ============================================================
+ * 版頭｜自訂版頭的資料
+ * ------------------------------------------------------------
+ * 自訂版頭是「幾列幾欄的表格」：newCust 建立、switchCust 換來源、getCust 取得並整理、evenRow／moveBoundary／snapX 處理欄寬與分隔線位置。只管資料，不畫畫面。
+ * ============================================================ */
 
 function newCust(base,o){
   let id=1;o=o||{};
@@ -1885,6 +1898,11 @@ function snapX(U,r,j,x){
   let best=x,d=0.012;marks.forEach(m=>{if(Math.abs(m-x)<d){d=Math.abs(m-x);best=m;}});
   return best;
 }
+/* ============================================================
+ * 版頭｜儲存格內容
+ * ------------------------------------------------------------
+ * 儲存格裡要放什麼字：答案卡說明（cardTextWarn）、自由文字轉節點（freeNodes／freeTex）、版頭分段（hdSegments）、把一格內容變成畫面節點（cellNodes）。
+ * ============================================================ */
 
 const CARD_TOKEN='【讀卡方式】';
 const CARD_OPTS=[['math','數學卡'],['general','一般卡'],['none','不讀卡']];
@@ -1987,6 +2005,11 @@ function cellNodes(c,ri,cj){
   }
   return [];
 }
+/* ============================================================
+ * 版頭｜繪製與 LaTeX 輸出
+ * ------------------------------------------------------------
+ * 自訂版頭畫在預覽上（customHdEl）、拖曳欄線（dragBoundary）、輸出成 LaTeX（customTex）、套框線（applyFrame）、預覽上直接編輯（drawHdEdit）。
+ * ============================================================ */
 
 function customHdEl(editable,onToggle){
   const U=getCust(),segs=hdSegments(U),R=U.rows.length;
@@ -2103,6 +2126,11 @@ function drawHdEdit(){
   if(keep){const b=st.querySelector(`[data-seg="${keep}"]`);if(b)b.focus({preventScroll:true});}
   try{typeset(el);}catch(e){}
 }
+/* ============================================================
+ * 版頭｜大標題、校名與預覽直接填寫
+ * ------------------------------------------------------------
+ * 考試類別／年級／科目等選項，大標題組合（titleGroups、freeTitle、titleFill），以及在預覽上直接填寫版頭欄位的 hde* 函式。
+ * ============================================================ */
 
 const EXAM_TYPES=['第一次段考','第二次段考','第三次段考','第一次月考','第二次月考','第三次月考','第一次定期考','第二次定期考','第三次定期考','期初考','期中考','期末考','補考'];
 const GRADES=['一年級','二年級','三年級'];
@@ -2214,6 +2242,11 @@ function titleFill(el,C,quiz){
   });
   return el;
 }
+/* ============================================================
+ * 版頭｜浮動工具列與表格操作
+ * ------------------------------------------------------------
+ * 點到版頭某處時，浮在旁邊的調整工具列（hdf*）、滑過預告（peek*）、儲存格拖曳把手（cgrip*）、增減列欄（cust*）。
+ * ============================================================ */
 
 // © math.epi
 // 版頭旁邊的浮動工具列：選到欄位或儲存格才出現，點別處消失

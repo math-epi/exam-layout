@@ -22,6 +22,7 @@
 - `staging-src/layouts/pack.js`：版型包 v2 格式、匯入過濾、版型存取與套用。
 - `staging-src/checks/`：檢查提醒模組。`index.js` 是入口與流程（單題→大題→全卷），`question.js`、`section.js`、`figure.js`、`document.js` 依檢查來源分類；新增檢查寫一個 `chkXxx(rep,c)` 再加進 `index.js` 的清單。
 - `staging-src/core/numbering.js`：版面計算核心 `compute()`。`computeEnv` 決定作答方式旗標，`beginSection` 開大題，`numberChoice`／`numberFill`／`numberOpen` 依題型編號，`finalLabel` 決定最後印出的題號。
+- `staging-src/header/`：版頭相關程式，依作用分檔（`style.js` 線條樣式、`custom-data.js` 自訂版頭資料、`cells.js` 儲存格內容、`render.js` 繪製與 LaTeX、`title.js` 大標題與校名、`float.js` 浮動工具列）。
 - `node tools/build.js`：產生 `staging/index.html`；`node tools/build.js --check`：確認產物與原始檔一致。
 
 修改時改 `staging-src/`，再建置，兩者一起提交。正式站（根目錄 `index.html`）仍由使用者同意發布時才從 `staging/index.html` 複製。
