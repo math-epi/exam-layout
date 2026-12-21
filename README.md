@@ -29,3 +29,8 @@
 - `node tools/build.js`：產生 `staging/index.html`；`node tools/build.js --check`：確認產物與原始檔一致。
 
 修改時改 `staging-src/`，再建置，兩者一起提交。正式站（根目錄 `index.html`）仍由使用者同意發布時才從 `staging/index.html` 複製。
+
+## 備份與退回正式站
+- 每次發布正式站，都在發布的提交上打標記 `release-vX.Y.Z`（目前有 `release-v2.6.5`、`release-v2.6.34`）。標記就是那一版正式站的完整備份。
+- 發布後出問題、短時間修不好：`sh tools/rollback.sh release-v2.6.34 push`。它只還原正式站檔案（根目錄頁面、wasm、thumbs…），不動測試站與原始碼，並新增一個還原的提交（不改寫歷史）。推送後 GitHub Pages 約 1～2 分鐘換回舊版；頁面是「先連網」，老師重新整理就會拿到舊版。
+- 備份標記一律用 git 標記，不另存檔案：標記不會被後續提交覆蓋。
