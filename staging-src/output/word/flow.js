@@ -5,6 +5,7 @@
  * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
  * ============================================================ */
 
+// 行內節點：依節點種類各自處理（文字、換行、圖、核取方塊、空格、填空線、區塊…），其餘遞迴處理子節點
 function wxInline(node,st,P,ctx){
   if(node.nodeType===3){wxText(node.nodeValue,st,P,ctx);return;}
   if(node.nodeType!==1)return;
@@ -15,26 +16,30 @@ function wxInline(node,st,P,ctx){
   if(tag==='br'){P.runs+='<w:r><w:br/></w:r>';return;}
   if(tag==='img'){P.runs+=wxImgRun(node,ctx,false,P.imgW);return;}
   if(c.contains('cb')){P.runs+=wxRun(c.contains('on')?'■':'□',st);return;}
-  if(tag==='span'&&!node.firstChild&&(c.contains('qz-u')||/(^|;)\s*(width|margin-left)\s*:/.test(node.getAttribute('style')||''))){
-    const w=wxNum(wxStyleAttr(node,'width'))||wxNum(wxStyleAttr(node,'margin-left'));
-    if(c.contains('qz-u'))P.runs+=wxRun('\u00a0'.repeat(Math.max(2,Math.round(w*4))),Object.assign({},st,{u:'single'}));
-    else if(w>0)P.runs+=wxRun('\u2003'.repeat(Math.max(1,Math.round(w))),st);
-    return;
-  }
+  if(tag==='span'&&!node.firstChild&&(c.contains('qz-u')||/(^|;)\s*(width|margin-left)\s*:/.test(node.getAttribute('style')||''))){wxInlineGap(node,st,P);return;}
   if(c.contains('sp-pt')){P.space=(P.space||0)+wxNum(wxStyleAttr(node,'height'))*WX_EM;return;}
   if(wxIsBlock(node)){wxFlush(P,ctx);P.out.push(...wxBlock(node,st,ctx,{left:P.left,width:P.width}));return;}
   const s2=wxStyleFor(node,st);
-  if(c.contains('qz-bl')){
-    const mw=wxNum(wxStyleAttr(node,'min-width'),c.contains('line')?14:6);
-    const inner=new DocumentFragment();const tmp={runs:'',out:[],imgW:P.imgW};
-    [...node.childNodes].forEach(ch=>wxInline(ch,Object.assign({},s2,{u:'single'}),tmp,ctx));
-    const hasTxt=(node.textContent||'').replace(/[​\s]/g,'').length>0;
-    P.runs+=tmp.runs;
-    if(!hasTxt)P.runs+=wxRun(' '.repeat(Math.round(mw*4)),Object.assign({},s2,{u:'single'}));
-    return;
-  }
+  if(c.contains('qz-bl')){wxInlineBlank(node,s2,P,ctx);return;}
   if(c.contains('as-u')){const s3=Object.assign({},s2,{u:'single'});P.runs+=wxRun('  ',s3);[...node.childNodes].forEach(ch=>wxInline(ch,s3,P,ctx));P.runs+=wxRun('  ',s3);return;}
   [...node.childNodes].forEach(ch=>wxInline(ch,s2,P,ctx));
+}
+// 空的 span 當作空格：小考的底線（qz-u）用有底線的空白，其他用全形空白，數量依 width／margin-left 估
+function wxInlineGap(node,st,P){
+  const c=node.classList;
+  const w=wxNum(wxStyleAttr(node,'width'))||wxNum(wxStyleAttr(node,'margin-left'));
+  if(c.contains('qz-u'))P.runs+=wxRun('\u00a0'.repeat(Math.max(2,Math.round(w*4))),Object.assign({},st,{u:'single'}));
+  else if(w>0)P.runs+=wxRun('\u2003'.repeat(Math.max(1,Math.round(w))),st);
+}
+// 小考的填空格（qz-bl）：裡面的文字加底線；裡面沒有字就用一段有底線的空白撐出寬度
+function wxInlineBlank(node,s2,P,ctx){
+  const c=node.classList;
+  const mw=wxNum(wxStyleAttr(node,'min-width'),c.contains('line')?14:6);
+  const inner=new DocumentFragment();const tmp={runs:'',out:[],imgW:P.imgW};
+  [...node.childNodes].forEach(ch=>wxInline(ch,Object.assign({},s2,{u:'single'}),tmp,ctx));
+  const hasTxt=(node.textContent||'').replace(/[​\s]/g,'').length>0;
+  P.runs+=tmp.runs;
+  if(!hasTxt)P.runs+=wxRun(' '.repeat(Math.round(mw*4)),Object.assign({},s2,{u:'single'}));
 }
 
 function wxDragFig(box,st,ctx,left,W,inCell){

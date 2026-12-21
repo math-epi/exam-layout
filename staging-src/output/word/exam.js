@@ -18,55 +18,70 @@ function wxNotice(el,st,ctx,opt){
 }
 
 // © math.epi
+// 版頭有兩種：有分欄列的（.r／.cr）畫成表格；其他依序輸出每個子元素。
 function wxHeader(el,st,ctx,opt){
-  const W=opt.width,c=el.classList;
   const rowsEl=[...el.children].filter(x=>x.classList.contains('r')||x.classList.contains('cr'));
-  const tight={before:20,after:20,line:260};
-  if(rowsEl.length&&!c.contains('solo')){
-    const rows=rowsEl.map(r=>{
-      const cells=[...r.children].filter(x=>x.nodeType===1);
-      const fixed=cells.map(cl=>{const m=/flex\s*:\s*0\s+0\s+([\d.]+)%/.exec(cl.getAttribute('style')||'');const w=/width\s*:\s*([\d.]+)%/.exec(cl.getAttribute('style')||'');return m?parseFloat(m[1])/100:w?parseFloat(w[1])/100:null;});
-      const used=fixed.reduce((a,v)=>a+(v||0),0),free=fixed.filter(v=>v==null).length;
-      let x=0;
-      return {cells:cells.map((cl,i)=>{
-        const w=fixed[i]!=null?fixed[i]:Math.max(0.05,(1-used)/Math.max(1,free));
-        const x0=x;x=Math.min(1,x+w);if(i===cells.length-1)x=1;
-        const isT=cl.classList.contains('t');
-        const s2=isT?Object.assign({},st,{b:true,sz:Math.round(WX_SZ*1.41)}):Object.assign({},st,{sz:Math.round(WX_SZ*1.04)});
-        const pp=Object.assign({},tight,{jc:isT?'center':(cl.classList.contains('pgc')?'center':null)});
-        return {x0,x1:x,vAlign:'center',paras:wxFlow(cl,s2,ctx,{left:0,width:w*W},pp,pp)};
-      })};
-    });
-    const solo=c.contains('cust');
-    return [wxTable(rows,{width:W,left:opt.left||0,borders:!solo,sz:8,color:WX_LINE,padV:40,padH:100}),wxP('',{before:0,after:60,line:100,rule:'exact'},ctx)];
-  }
-
+  if(rowsEl.length&&!el.classList.contains('solo'))return wxHeaderGrid(el,rowsEl,st,ctx,opt);
+  return wxHeaderStack(el,st,ctx,opt);
+}
+const WX_HD_TIGHT={before:20,after:20,line:260};
+// 格狀版頭：每一列一排儲存格，後面留一小段空白
+function wxHeaderGrid(el,rowsEl,st,ctx,opt){
+  const W=opt.width;
+  const rows=rowsEl.map(r=>wxHeaderRow(r,st,ctx,W));
+  const solo=el.classList.contains('cust');
+  return [wxTable(rows,{width:W,left:opt.left||0,borders:!solo,sz:8,color:WX_LINE,padV:40,padH:100}),wxP('',{before:0,after:60,line:100,rule:'exact'},ctx)];
+}
+// 一列：先算每格寬度（比例），再逐格轉成段落
+function wxHeaderRow(r,st,ctx,W){
+  const cells=[...r.children].filter(x=>x.nodeType===1);
+  const fixed=cells.map(wxHeaderCellFraction);
+  const used=fixed.reduce((a,v)=>a+(v||0),0),free=fixed.filter(v=>v==null).length;
+  let x=0;
+  return {cells:cells.map((cl,i)=>{
+    const w=fixed[i]!=null?fixed[i]:Math.max(0.05,(1-used)/Math.max(1,free));
+    const x0=x;x=Math.min(1,x+w);if(i===cells.length-1)x=1;
+    const isT=cl.classList.contains('t');
+    const s2=isT?Object.assign({},st,{b:true,sz:Math.round(WX_SZ*1.41)}):Object.assign({},st,{sz:Math.round(WX_SZ*1.04)});
+    const pp=Object.assign({},WX_HD_TIGHT,{jc:isT?'center':(cl.classList.contains('pgc')?'center':null)});
+    return {x0,x1:x,vAlign:'center',paras:wxFlow(cl,s2,ctx,{left:0,width:w*W},pp,pp)};
+  })};
+}
+// 儲存格指定的寬度比例（flex 或 width 百分比）；沒指定回傳 null
+function wxHeaderCellFraction(cl){
+  const m=/flex\s*:\s*0\s+0\s+([\d.]+)%/.exec(cl.getAttribute('style')||'');
+  const w=/width\s*:\s*([\d.]+)%/.exec(cl.getAttribute('style')||'');
+  return m?parseFloat(m[1])/100:w?parseFloat(w[1])/100:null;
+}
+// 堆疊版頭：依序處理每個子節點；全部都沒輸出時整段當一般段落
+function wxHeaderStack(el,st,ctx,opt){
   const out=[];
-  [...el.childNodes].forEach(ch=>{
-    if(ch.nodeType===3){if(ch.nodeValue.trim())out.push(...wxFlow({childNodes:[ch]},st,ctx,opt,{before:0,after:0,line:ctx.line},null));return;}
-    if(ch.nodeType!==1)return;
-    const cc=ch.classList;
-    if(cc.contains('t')||cc.contains('qz-t')||cc.contains('ex2-t')){out.push(...wxFlow(ch,Object.assign({},st,{b:true,sz:Math.round(WX_SZ*(cc.contains('t')?1.41:1.3))}),ctx,opt,{jc:'center',before:60,after:60,line:ctx.line},null));return;}
-    if(cc.contains('idsame')){
-      const t=ch.querySelector('.t,.qz-t,.ex2-t'),n=ch.querySelector('.nm,.qz-n');
-      if(t&&n){
-        const em=(n.textContent||'').length+[...n.querySelectorAll('.qz-u')].reduce((a,u)=>a+wxNum(wxStyleAttr(u,'width')),0)+(n.querySelectorAll('.qz-u').length?2:0);
-        const f=Math.min(.5,Math.max(.2,(em+1)*WX_EM/Math.max(1,opt.width||ctx.W)));
-        const tight2={before:20,after:20,line:260};
-        const ts=Object.assign({},st,{b:true,sz:Math.round(WX_SZ*(t.classList.contains('t')?1.41:1.3))});
-        const w1=(1-f)*(opt.width||ctx.W),w2=f*(opt.width||ctx.W);
-        out.push(wxTable([{cells:[
-          {x0:0,x1:1-f,vAlign:'center',paras:wxFlow(t,ts,ctx,{left:0,width:w1},Object.assign({jc:'center'},tight2),Object.assign({jc:'center'},tight2))},
-          {x0:1-f,x1:1,vAlign:'center',paras:wxFlow(n,st,ctx,{left:0,width:w2},Object.assign({jc:'right'},tight2),Object.assign({jc:'right'},tight2))}]}],
-          {width:opt.width||ctx.W,left:opt.left||0,borders:false,sz:8,color:WX_LINE,padV:20,padH:40}),wxP('',{before:0,after:40,line:100,rule:'exact'},ctx));
-        return;
-      }
-    }
-    if(cc.contains('nm')||cc.contains('qz-n')){const al=wxStyleAttr(ch,'text-align');out.push(...wxFlow(ch,st,ctx,opt,{jc:al==='center'?'center':al==='left'?'left':'right',before:60,after:60,line:ctx.line},null));return;}
-    out.push(...wxBlock(ch,st,ctx,opt));
-  });
+  [...el.childNodes].forEach(ch=>out.push(...wxHeaderChild(ch,st,ctx,opt)));
   if(!out.length)out.push(...wxFlow(el,st,ctx,opt,{before:0,after:0,line:ctx.line},null));
   return out;
+}
+// 版頭的一個子節點：文字、標題、「標題＋姓名同列」、姓名列，或其他區塊
+function wxHeaderChild(ch,st,ctx,opt){
+  if(ch.nodeType===3){return ch.nodeValue.trim()?wxFlow({childNodes:[ch]},st,ctx,opt,{before:0,after:0,line:ctx.line},null):[];}
+  if(ch.nodeType!==1)return [];
+  const cc=ch.classList;
+  if(cc.contains('t')||cc.contains('qz-t')||cc.contains('ex2-t'))return wxFlow(ch,Object.assign({},st,{b:true,sz:Math.round(WX_SZ*(cc.contains('t')?1.41:1.3))}),ctx,opt,{jc:'center',before:60,after:60,line:ctx.line},null);
+  if(cc.contains('idsame')){const r=wxHeaderIdSame(ch,st,ctx,opt);if(r)return r;}
+  if(cc.contains('nm')||cc.contains('qz-n')){const al=wxStyleAttr(ch,'text-align');return wxFlow(ch,st,ctx,opt,{jc:al==='center'?'center':al==='left'?'left':'right',before:60,after:60,line:ctx.line},null);}
+  return wxBlock(ch,st,ctx,opt);
+}
+// 標題與姓名同一列：左邊標題置中，右邊姓名靠右，姓名欄寬依字數估算；缺標題或姓名時回傳 null
+function wxHeaderIdSame(ch,st,ctx,opt){
+  const t=ch.querySelector('.t,.qz-t,.ex2-t'),n=ch.querySelector('.nm,.qz-n');
+  if(!(t&&n))return null;
+  const em=(n.textContent||'').length+[...n.querySelectorAll('.qz-u')].reduce((a,u)=>a+wxNum(wxStyleAttr(u,'width')),0)+(n.querySelectorAll('.qz-u').length?2:0);
+  const f=Math.min(.5,Math.max(.2,(em+1)*WX_EM/Math.max(1,opt.width||ctx.W)));
+  const ts=Object.assign({},st,{b:true,sz:Math.round(WX_SZ*(t.classList.contains('t')?1.41:1.3))});
+  const w1=(1-f)*(opt.width||ctx.W),w2=f*(opt.width||ctx.W);
+  return [wxTable([{cells:[
+    {x0:0,x1:1-f,vAlign:'center',paras:wxFlow(t,ts,ctx,{left:0,width:w1},Object.assign({jc:'center'},WX_HD_TIGHT),Object.assign({jc:'center'},WX_HD_TIGHT))},
+    {x0:1-f,x1:1,vAlign:'center',paras:wxFlow(n,st,ctx,{left:0,width:w2},Object.assign({jc:'right'},WX_HD_TIGHT),Object.assign({jc:'right'},WX_HD_TIGHT))}]}],
+    {width:opt.width||ctx.W,left:opt.left||0,borders:false,sz:8,color:WX_LINE,padV:20,padH:40}),wxP('',{before:0,after:40,line:100,rule:'exact'},ctx)];
 }
 
 function wxSec(el,st,ctx,opt){
@@ -120,19 +135,26 @@ function wxQuestion(el,st,ctx,opt){
   try{return fin(wxQuestion0(el,st,ctx,opt));}finally{ctx.line=old;}
 }
 // 圖放在題目旁（靠右或靠左、非絕對定位）：題目與圖併成「左右兩欄」的無框表格，Word 內才不會把圖掉到選項下面
+// 一題：有「圖在題旁」就左右分欄（文字一欄、圖一欄），否則直接輸出段落
 function wxQuestion0(el,st,ctx,opt){
   const fb=!ctx.skipFig&&el.querySelector(':scope>.figbox:not(.figl)');
-  if(fb&&(fb.querySelector('img')||fb.querySelector('table')||fb.querySelector('.figgrp'))&&!(opt.left>0&&opt.left>=ctx.W*0.4)){
-    const W=Math.round(opt.width||ctx.W),bw=fb.querySelector('.figgrp')?[...fb.querySelector('.figgrp').children].reduce((a,it)=>a+wxNum(it.dataset.w,26)/100*ctx.W,0):wxNum(wxStyleAttr(fb,'width'),26)/100*ctx.W;
-    const fw=Math.round(Math.min(Math.max(bw+240,W*0.2),W*0.5)),lw=W-fw;
-    const b0=el.querySelector(':scope>.b'),figFirst=b0&&(fb.compareDocumentPosition(b0)&Node.DOCUMENT_POSITION_FOLLOWING);
-    ctx.skipFig=fb;let left,right;
-    try{left=wxQuestion0(el,st,ctx,{left:0,width:lw-160});}finally{ctx.skipFig=null;}
-    right=wxFig(fb,st,ctx,{left:0,width:fw-160});
-    const cell=(x0,x1,paras)=>({x0,x1,vAlign:'top',paras});
-    const cells=figFirst?[cell(0,fw/W,right),cell(fw/W,1,left)]:[cell(0,lw/W,left),cell(lw/W,1,right)];
-    return [wxTable([{cells}],{width:W,left:opt.left||0,borders:false}),wxP('',{before:0,after:0,line:120,rule:'exact'},ctx)];
-  }
+  if(fb&&(fb.querySelector('img')||fb.querySelector('table')||fb.querySelector('.figgrp'))&&!(opt.left>0&&opt.left>=ctx.W*0.4))return wxQuestionBesideFig(el,fb,st,ctx,opt);
+  return wxQuestionPlain(el,st,ctx,opt);
+}
+// 圖在題旁：兩欄表格。欄寬依圖寬估（佔整行 20%～50%）；圖在題幹前就放左邊。
+function wxQuestionBesideFig(el,fb,st,ctx,opt){
+  const W=Math.round(opt.width||ctx.W),bw=fb.querySelector('.figgrp')?[...fb.querySelector('.figgrp').children].reduce((a,it)=>a+wxNum(it.dataset.w,26)/100*ctx.W,0):wxNum(wxStyleAttr(fb,'width'),26)/100*ctx.W;
+  const fw=Math.round(Math.min(Math.max(bw+240,W*0.2),W*0.5)),lw=W-fw;
+  const b0=el.querySelector(':scope>.b'),figFirst=b0&&(fb.compareDocumentPosition(b0)&Node.DOCUMENT_POSITION_FOLLOWING);
+  ctx.skipFig=fb;let left,right;
+  try{left=wxQuestion0(el,st,ctx,{left:0,width:lw-160});}finally{ctx.skipFig=null;}
+  right=wxFig(fb,st,ctx,{left:0,width:fw-160});
+  const cell=(x0,x1,paras)=>({x0,x1,vAlign:'top',paras});
+  const cells=figFirst?[cell(0,fw/W,right),cell(fw/W,1,left)]:[cell(0,lw/W,left),cell(lw/W,1,right)];
+  return [wxTable([{cells}],{width:W,left:opt.left||0,borders:false}),wxP('',{before:0,after:0,line:120,rule:'exact'},ctx)];
+}
+// 一般題目：答案（讀卡填空時的紅字）＋題號＋題幹，接著補上其他位置的圖，最後把題後空白加在最後一段
+function wxQuestionPlain(el,st,ctx,opt){
   const n=el.querySelector(':scope>.n'),a=el.querySelector(':scope>.a'),par=el.querySelector(':scope>.qz-par'),b=el.querySelector(':scope>.b');
   const g=el.classList.contains('g');
   const ans=a?a.textContent.trim():'';
@@ -154,10 +176,15 @@ function wxQuestion0(el,st,ctx,opt){
 
   [...el.children].forEach(ch=>{if(ch.classList.contains('figbox')&&ch!==ctx.skipFig)P.out.push(...wxFig(ch,st,ctx,{left,width:opt.width-hang}));});
 
-  if(P.out.length){const li=P.out.length-1,last=P.out[li];
-    if(/^<w:p>/.test(last)&&last.includes('w:after="0"'))P.out[li]=last.replace('w:after="0"',`w:after="${Math.round(mb)}"`);
-    else P.out.push(wxP('',{before:0,after:0,line:Math.max(20,Math.round(mb)),rule:'exact'},ctx));}
+  wxAddBottomGap(P.out,mb,ctx);
   return P.out;
+}
+// 題後空白：最後一段本來 after=0 就改成 mb；最後不是一般段落（如表格）就補一個固定高度的空段
+function wxAddBottomGap(out,mb,ctx){
+  if(!out.length)return;
+  const li=out.length-1,last=out[li];
+  if(/^<w:p>/.test(last)&&last.includes('w:after="0"'))out[li]=last.replace('w:after="0"',`w:after="${Math.round(mb)}"`);
+  else out.push(wxP('',{before:0,after:0,line:Math.max(20,Math.round(mb)),rule:'exact'},ctx));
 }
 
 function wxEstW(el){
@@ -166,35 +193,54 @@ function wxEstW(el){
   return w;
 }
 
+// 選項區：先決定幾欄（版面指定的，或依最長選項自動挑 5～1 欄），一欄用縮排段落，多欄用無框表格
 function wxOpts(el,st,ctx,opt){
   const os=[...el.children].filter(x=>x.classList.contains('o')),pf=el.querySelector(':scope>.opfx');
   const out=[];
   const left=opt.left||0,W=opt.width;
   if(!os.length)return out;
+  const k=wxOptColumns(el,os,W);
+  if(pf)out.push(...wxOptPrefix(pf,st,ctx,left,W));
+  if(k===1)return wxOptsOneColumn(os,out,st,ctx,left,W);
+  return wxOptsGrid(os,out,k,st,ctx,left,W);
+}
+// 欄數：版面有指定（repeat(N…)）就用；否則從 5 欄往下找第一個放得下最長選項的
+function wxOptColumns(el,os,W){
   const gm=/repeat\((\d+)/.exec(el.getAttribute('style')||'');
   const availEm=W/WX_EM;
   const maxw=Math.max(...os.map(o=>wxEstW(o)))+0.5;
   let k;
   if(gm)k=Math.max(1,parseInt(gm[1],10));
   else{k=1;for(const t of [5,4,3,2]){if(t<=os.length&&maxw*t<=availEm){k=t;break;}}}
-  k=Math.min(k,os.length);
-  const optPara=(o,lw)=>{
-    const lab=o.querySelector(':scope>.ol'),tx=o.querySelector(':scope>.ot');
-    const P=wxNewP({before:0,after:0,line:ctx.line,left:lw,hanging:lw,tabs:`<w:tab w:val="left" w:pos="${lw}"/>`},{before:0,after:0,line:ctx.line,left:lw},lw,W/k);
-    P.imgW=W/k;
-    if(lab){P.runs+=wxRun(lab.textContent,st);P.runs+=WX_TAB;}
-    if(tx)[...tx.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
-    [...o.children].forEach(ch=>{if(ch.classList.contains('ofig'))wxInline(ch,st,P,ctx);});
-    wxFlush(P,ctx,true);return P.out;
-  };
-  if(pf){const P=wxNewP({before:0,after:0,line:ctx.line,left},null,left,W);[...pf.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));wxFlush(P,ctx);out.push(...P.out);}
-  if(k===1){os.forEach(o=>{const ps=optPara(o,560);ps.forEach(p=>out.push(p.replace('<w:pPr>',`<w:pPr>`)));});
-
-    return out.map(p=>/^<w:p>/.test(p)?p.replace(/<w:ind w:left="(\d+)"/,(m,l)=>`<w:ind w:left="${parseInt(l,10)+left}"`):p);}
+  return Math.min(k,os.length);
+}
+// 一個選項：標籤（(1)、(A)…）後跟 tab，縮排 lw；附在選項上的圖也放進同一段
+function wxOptPara(o,lw,k,st,ctx,W){
+  const lab=o.querySelector(':scope>.ol'),tx=o.querySelector(':scope>.ot');
+  const P=wxNewP({before:0,after:0,line:ctx.line,left:lw,hanging:lw,tabs:`<w:tab w:val="left" w:pos="${lw}"/>`},{before:0,after:0,line:ctx.line,left:lw},lw,W/k);
+  P.imgW=W/k;
+  if(lab){P.runs+=wxRun(lab.textContent,st);P.runs+=WX_TAB;}
+  if(tx)[...tx.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  [...o.children].forEach(ch=>{if(ch.classList.contains('ofig'))wxInline(ch,st,P,ctx);});
+  wxFlush(P,ctx,true);return P.out;
+}
+// 選項前面的說明文字（.opfx）
+function wxOptPrefix(pf,st,ctx,left,W){
+  const P=wxNewP({before:0,after:0,line:ctx.line,left},null,left,W);
+  [...pf.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  wxFlush(P,ctx);return P.out;
+}
+// 單欄：每個選項一段；段落的左縮排再加上整區的 left
+function wxOptsOneColumn(os,out,st,ctx,left,W){
+  os.forEach(o=>out.push(...wxOptPara(o,560,1,st,ctx,W)));
+  return out.map(p=>/^<w:p>/.test(p)?p.replace(/<w:ind w:left="(\d+)"/,(m,l)=>`<w:ind w:left="${parseInt(l,10)+left}"`):p);
+}
+// 多欄：k 欄的無框表格，最後一列不足的格子補空段
+function wxOptsGrid(os,out,k,st,ctx,left,W){
   const rows=[];
   for(let i=0;i<os.length;i+=k){
     const cells=[];
-    for(let j=0;j<k;j++){const o=os[i+j];cells.push({x0:j/k,x1:(j+1)/k,paras:o?optPara(o,k>=4?480:560):[wxP('',{before:0,after:0},ctx)]});}
+    for(let j=0;j<k;j++){const o=os[i+j];cells.push({x0:j/k,x1:(j+1)/k,paras:o?wxOptPara(o,k>=4?480:560,k,st,ctx,W):[wxP('',{before:0,after:0},ctx)]});}
     rows.push({cells});
   }
   out.push(wxTable(rows,{width:W,left,borders:false,padV:0,padH:0}));
@@ -265,36 +311,40 @@ function wxFig(el,st,ctx,opt){
   return [wxP(wxImgRun(im,ctx,false,bw),{before:60,after:60,jc:'center',left:opt.left||0},ctx)];
 }
 
+// 計算題區：每題一個框，一列放 1 或 2 題（c2 是兩欄）；框外後面留一點空白
 function wxCalc(el,st,ctx,opt){
   const cc=el.classList.contains('c2')?2:1,W=opt.width;
   const boxes=[...el.children].filter(x=>x.classList.contains('pvcalc'));
   const rows=[];
   for(let i=0;i<boxes.length;i+=cc){
     const cells=[];
-    for(let j=0;j<cc;j++){
-      const b=boxes[i+j];
-      let paras=[];
-      if(b){
-        const top=b.querySelector(':scope>.ct');
-        if(top){
-          const n=top.querySelector(':scope>.n'),bb=top.querySelector(':scope>.b');
-          const P=wxNewP({before:0,after:0,line:ctx.line,left:480,hanging:480,tabs:'<w:tab w:val="left" w:pos="480"/>'},{before:0,after:0,line:ctx.line,left:480},480,W/cc-160);P.imgW=W/cc-640;
-          if(n){P.runs+=wxRun(n.textContent,st);P.runs+=WX_TAB;}
-          if(bb)[...bb.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
-          wxFlush(P,ctx,true);paras.push(...P.out);
-          const f=top.querySelector(':scope>.figbox');if(f)paras.push(...wxFig(f,st,ctx,{left:480,width:W/cc-640}));
-        }
-        const rest=[...b.children].filter(x=>x!==top);
-        rest.forEach(r=>{
-          if(r.classList.contains('cspace')){const h=/calc\(\s*(\d+)/.exec(wxStyleAttr(r,'height'));const rowsN=h?parseInt(h[1],10):6;paras.push(wxP('',{before:0,after:0,line:rowsN*ctx.line*0.9*WX_EM/1.2,rule:'exact'},ctx));}
-          else paras.push(...wxBlock(r,st,ctx,{left:480,width:W/cc-640}));
-        });
-      }else paras=[wxP('',{},ctx)];
-      cells.push({x0:j/cc,x1:(j+1)/cc,paras});
-    }
+    for(let j=0;j<cc;j++)cells.push({x0:j/cc,x1:(j+1)/cc,paras:wxCalcCell(boxes[i+j],st,ctx,W,cc)});
     rows.push({cells});
   }
   return [wxTable(rows,{width:W,left:opt.left||0,sz:8,color:'000000',padV:60,padH:100}),wxP('',{before:0,after:80,line:100,rule:'exact'},ctx)];
+}
+// 一格計算題：題號＋題幹（含圖），再依序放留白（cspace，高度依列數）或其他區塊；這格沒有題目就放空段
+function wxCalcCell(b,st,ctx,W,cc){
+  if(!b)return [wxP('',{},ctx)];
+  const paras=[];
+  const top=b.querySelector(':scope>.ct');
+  if(top)paras.push(...wxCalcTop(top,st,ctx,W,cc));
+  [...b.children].filter(x=>x!==top).forEach(r=>{
+    if(r.classList.contains('cspace')){const h=/calc\(\s*(\d+)/.exec(wxStyleAttr(r,'height'));const rowsN=h?parseInt(h[1],10):6;paras.push(wxP('',{before:0,after:0,line:rowsN*ctx.line*0.9*WX_EM/1.2,rule:'exact'},ctx));}
+    else paras.push(...wxBlock(r,st,ctx,{left:480,width:W/cc-640}));
+  });
+  return paras;
+}
+// 計算題的題號與題幹（縮排 480，題號後跟 tab），題目附的圖接在下面
+function wxCalcTop(top,st,ctx,W,cc){
+  const n=top.querySelector(':scope>.n'),bb=top.querySelector(':scope>.b');
+  const P=wxNewP({before:0,after:0,line:ctx.line,left:480,hanging:480,tabs:'<w:tab w:val="left" w:pos="480"/>'},{before:0,after:0,line:ctx.line,left:480},480,W/cc-160);P.imgW=W/cc-640;
+  if(n){P.runs+=wxRun(n.textContent,st);P.runs+=WX_TAB;}
+  if(bb)[...bb.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  wxFlush(P,ctx,true);
+  const paras=[...P.out];
+  const f=top.querySelector(':scope>.figbox');if(f)paras.push(...wxFig(f,st,ctx,{left:480,width:W/cc-640}));
+  return paras;
 }
 
 function wxAsRow(el,st,ctx,opt){

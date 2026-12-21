@@ -17,36 +17,50 @@ async function wxCanvasPng(im,w,h){
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+// 把一張圖轉成 Word 能放的 PNG／JPEG 並登記到 ctx；轉不了就略過（該圖在 Word 裡不出現）
 async function wxPrepImage(img,ctx){
-  let bytes=null,ext='png',nw=0,nh=0;
-  try{
-    const id=img.getAttribute('data-figsvg');
-    let svgText=null;
-    if(id){const f=findFig(id);const sv=f?figSvg(f):'';if(sv){
-      let frac=1,dg=false;for(let n=img;n;n=n.parentElement)if(n.classList.contains('dgm')||n.classList.contains('dgfig')){frac*=(parseFloat(n.style.width)||100)/100;dg=true;}
-      const cell=!dg&&img.closest('.figit');
-      const r=await figDraw(f,dg?frac*ctx.W*0.95/WX_EM:0,cell&&cell.dataset.w?parseFloat(cell.dataset.w)/100*ctx.W*0.9/WX_EM:0);
-      if(r&&!dg&&/em$/.test(img.style.width))img.style.width=dgR(r.wem)+'em';
-      svgText=r?new XMLSerializer().serializeToString(r.el):sv;
-    }}
-    const src=img.getAttribute('src')||'';
-    if(!svgText&&/^data:image\/svg\+xml/.test(src))svgText=decodeURIComponent(src.replace(/^data:image\/svg\+xml[^,]*,/,''));
-    if(svgText){
-      const vb=/viewBox="[\d.\-]+[\s,]+[\d.\-]+[\s,]+([\d.]+)[\s,]+([\d.]+)"/.exec(svgText);
-      nw=vb?parseFloat(vb[1]):300;nh=vb?parseFloat(vb[2]):150;
-      const scale=Math.min(4,2400/Math.max(nw,1));
-      let t=svgText.replace(/<svg\b([^>]*)>/,(m,a)=>'<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+` width="${nw*scale}" height="${nh*scale}"`+(/xmlns=/.test(a)?'':' xmlns="http://www.w3.org/2000/svg"')+'>');
-      const im=await wxLoadImg(URL.createObjectURL(new Blob([t],{type:'image/svg+xml'})));
-      bytes=await wxCanvasPng(im,nw*scale,nh*scale);
-    }else if(/^data:image\/(png|jpe?g)/i.test(src)){
-      bytes=dataUrlBytes(src);ext=/jpe?g/i.test(src.slice(0,20))?'jpeg':'png';
-      const im=await wxLoadImg(src);nw=im.naturalWidth;nh=im.naturalHeight;
-    }
-  }catch(e){bytes=null;}
-  if(!bytes||!nw||!nh)return;
+  let pic=null;
+  try{pic=await wxImageBytes(img,ctx);}catch(e){pic=null;}
+  if(!pic||!pic.bytes||!pic.nw||!pic.nh)return;
+  const {bytes,ext,nw,nh}=pic;
   const n=ctx.media.length+1;
   ctx.media.push({name:`image${n}.${ext}`,data:bytes,ext});
   ctx.imgs.set(img,{rid:'rIdImg'+n,nw,nh});
+}
+// 取得圖片的位元組與原始大小：向量圖（SVG）轉成 PNG；本來就是 PNG／JPEG 的直接用；其他回傳 null
+async function wxImageBytes(img,ctx){
+  const svgText=await wxImgSvgText(img,ctx);
+  if(svgText)return wxSvgToPng(svgText);
+  const src=img.getAttribute('src')||'';
+  if(/^data:image\/(png|jpe?g)/i.test(src)){
+    const im=await wxLoadImg(src);
+    return {bytes:dataUrlBytes(src),ext:/jpe?g/i.test(src.slice(0,20))?'jpeg':'png',nw:im.naturalWidth,nh:im.naturalHeight};
+  }
+  return null;
+}
+// 這張圖若是向量圖，取得它的 SVG 文字：圖庫的圖（data-figsvg）重新依寬度繪製，否則讀 src 裡的 SVG；不是向量圖回傳 null
+async function wxImgSvgText(img,ctx){
+  let svgText=null;
+  const id=img.getAttribute('data-figsvg');
+  if(id){const f=findFig(id);const sv=f?figSvg(f):'';if(sv){
+    let frac=1,dg=false;for(let n=img;n;n=n.parentElement)if(n.classList.contains('dgm')||n.classList.contains('dgfig')){frac*=(parseFloat(n.style.width)||100)/100;dg=true;}
+    const cell=!dg&&img.closest('.figit');
+    const r=await figDraw(f,dg?frac*ctx.W*0.95/WX_EM:0,cell&&cell.dataset.w?parseFloat(cell.dataset.w)/100*ctx.W*0.9/WX_EM:0);
+    if(r&&!dg&&/em$/.test(img.style.width))img.style.width=dgR(r.wem)+'em';
+    svgText=r?new XMLSerializer().serializeToString(r.el):sv;
+  }}
+  const src=img.getAttribute('src')||'';
+  if(!svgText&&/^data:image\/svg\+xml/.test(src))svgText=decodeURIComponent(src.replace(/^data:image\/svg\+xml[^,]*,/,''));
+  return svgText;
+}
+// SVG 文字 → PNG：依 viewBox 得到原始大小，放大到寬約 2400 px（最多 4 倍）再畫到 canvas
+async function wxSvgToPng(svgText){
+  const vb=/viewBox="[\d.\-]+[\s,]+[\d.\-]+[\s,]+([\d.]+)[\s,]+([\d.]+)"/.exec(svgText);
+  const nw=vb?parseFloat(vb[1]):300,nh=vb?parseFloat(vb[2]):150;
+  const scale=Math.min(4,2400/Math.max(nw,1));
+  let t=svgText.replace(/<svg\b([^>]*)>/,(m,a)=>'<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+` width="${nw*scale}" height="${nh*scale}"`+(/xmlns=/.test(a)?'':' xmlns="http://www.w3.org/2000/svg"')+'>');
+  const im=await wxLoadImg(URL.createObjectURL(new Blob([t],{type:'image/svg+xml'})));
+  return {bytes:await wxCanvasPng(im,nw*scale,nh*scale),ext:'png',nw,nh};
 }
 
 function wxImgSize(img,info,ctx,boxW){

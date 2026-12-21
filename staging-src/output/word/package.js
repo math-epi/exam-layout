@@ -23,32 +23,61 @@ async function wxBuildDocx(ver){
   WX_K=bodyK();WX_SZ=Math.round(22*WX_K);WX_EM=220*WX_K;WX_FIXED=false;
   try{return await wxBuildDocx0(ver);}finally{WX_K=1;WX_SZ=22;WX_EM=220;WX_FIXED=false;}
 }
+// 把目前預覽轉成一份 .docx：預覽 HTML → 版面資料 → 轉換內容 → 組出各個 XML 部件 → 打包成 zip
 async function wxBuildDocx0(ver){
+  const root=wxPreviewRoot(ver);
+  const pg=wxPageGeometry(S.cfg);
+  const ctx=wxDocContext(S.cfg,pg);
+  await wxPrepareContent(root,ctx);
+  const body=wxBlocks(root,{},ctx).join('');
+  const F=getHF(S.cfg),hdrP=wxHF(F,['hl','hc','hr'],ctx.W),ftrP=wxHF(F,['fl','fc','fr'],ctx.W);
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${WX_NS}><w:body>${body}${wxSectPr(hdrP,ftrP,pg)}</w:body></w:document>`;
+  const blob=makeZip(wxPackageFiles(doc,ctx,hdrP,ftrP));
+  return new Blob([blob],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+// 用指定版本（學生版／解答版）建立預覽 DOM，建完立刻還原目前版本
+function wxPreviewRoot(ver){
   const cur=verOf();setVer(ver);
-  let root;try{root=buildPreview();}finally{setVer(cur);}
-  const C=S.cfg;
+  try{return buildPreview();}finally{setVer(cur);}
+}
+// 紙張大小與邊界（單位 twip：1 mm ≈ 56.693）
+function wxPageGeometry(C){
   const mm=(typeof PAPER_MM!=='undefined'&&PAPER_MM[C.paper])||[210,297];
-  const pgW=Math.round(mm[0]*56.693),pgH=Math.round(mm[1]*56.693);
-  const mL=Math.round(13*56.693),mT=Math.round(12*56.693);
-  const ctx={W:pgW-2*mL,mml:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
+  return {pgW:Math.round(mm[0]*56.693),pgH:Math.round(mm[1]*56.693),mL:Math.round(13*56.693),mT:Math.round(12*56.693)};
+}
+// 轉換過程共用的狀態：可用寬度、數學式與圖片的暫存、行距
+function wxDocContext(C,pg){
+  const ctx={W:pg.pgW-2*pg.mL,mml:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
   ctx.line=Math.min(ctx.line,420);
-
+  return ctx;
+}
+// 轉換前的準備（需要非同步）：全部數學式轉成 MathML、全部圖片轉成 PNG，並估算答案欄縮排
+async function wxPrepareContent(root,ctx){
   const maths=wxCollectMath(root);
   await Promise.all([...maths.entries()].map(async([k,[tex,disp]])=>{ctx.mml.set(k,await wxTexToMml(tex,disp));}));
 
   for(const im of [...root.querySelectorAll('img')])await wxPrepImage(im,ctx);
   ctx.hangA=Math.max(560,Math.max(0,...[...root.querySelectorAll('.pvq>.a')].map(a=>a.textContent.trim().length))*150+560);
-
-  const body=wxBlocks(root,{},ctx).join('');
-  const F=getHF(C),hdrP=wxHF(F,['hl','hc','hr'],ctx.W),ftrP=wxHF(F,['fl','fc','fr'],ctx.W);
-  const sect=`<w:sectPr>${hdrP?'<w:headerReference w:type="default" r:id="rIdHd"/>':''}${ftrP?'<w:footerReference w:type="default" r:id="rIdFt"/>':''}<w:pgSz w:w="${pgW}" w:h="${pgH}"/><w:pgMar w:top="${mT}" w:right="${mL}" w:bottom="${mT}" w:left="${mL}" w:header="480" w:footer="480" w:gutter="0"/></w:sectPr>`;
-  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${WX_NS}><w:body>${body}${sect}</w:body></w:document>`;
+}
+// 頁面設定：紙張、邊界、頁首頁尾的參照
+function wxSectPr(hdrP,ftrP,pg){
+  const {pgW,pgH,mL,mT}=pg;
+  return `<w:sectPr>${hdrP?'<w:headerReference w:type="default" r:id="rIdHd"/>':''}${ftrP?'<w:footerReference w:type="default" r:id="rIdFt"/>':''}<w:pgSz w:w="${pgW}" w:h="${pgH}"/><w:pgMar w:top="${mT}" w:right="${mL}" w:bottom="${mT}" w:left="${mL}" w:header="480" w:footer="480" w:gutter="0"/></w:sectPr>`;
+}
+// [Content_Types].xml：各部件的類型
+function wxContentTypes(ctx,hdrP,ftrP){
   const imgExts=[...new Set(ctx.media.map(x=>x.ext))];
-  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${imgExts.map(e=>`<Default Extension="${e}" ContentType="image/${e}"/>`).join('')}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>${hdrP?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':''}${ftrP?'<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>':''}</Types>`;
-  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
-  const drels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdSt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSe" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>${hdrP?'<Relationship Id="rIdHd" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':''}${ftrP?'<Relationship Id="rIdFt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>':''}${ctx.media.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join('')}</Relationships>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${imgExts.map(e=>`<Default Extension="${e}" ContentType="image/${e}"/>`).join('')}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>${hdrP?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':''}${ftrP?'<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>':''}</Types>`;
+}
+// 根目錄的關聯檔 _rels/.rels
+const WX_ROOT_RELS=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+// word/_rels/document.xml.rels：樣式、設定、頁首頁尾、圖片的關聯
+function wxDocRels(ctx,hdrP,ftrP){
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdSt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSe" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>${hdrP?'<Relationship Id="rIdHd" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':''}${ftrP?'<Relationship Id="rIdFt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>':''}${ctx.media.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join('')}</Relationships>`;
+}
+// zip 裡的所有檔案；沒有頁首／頁尾就不放對應的檔
+function wxPackageFiles(doc,ctx,hdrP,ftrP){
   const enc=new TextEncoder();
-  const files=[{name:'[Content_Types].xml',data:enc.encode(ct)},{name:'_rels/.rels',data:enc.encode(rels)},{name:'word/document.xml',data:enc.encode(doc)},{name:'word/_rels/document.xml.rels',data:enc.encode(drels)},{name:'word/styles.xml',data:enc.encode(WX_K===1?WX_STYLES:WX_STYLES.replace('<w:sz w:val="22"/><w:szCs w:val="22"/>',`<w:sz w:val="${WX_SZ}"/><w:szCs w:val="${WX_SZ}"/>`))},{name:'word/settings.xml',data:enc.encode(WX_SETTINGS)},...(hdrP?[{name:'word/header1.xml',data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${WX_NS}>${hdrP}</w:hdr>`)}]:[]),...(ftrP?[{name:'word/footer1.xml',data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${WX_NS}>${ftrP}</w:ftr>`)}]:[]),...ctx.media.map(m=>({name:'word/media/'+m.name,data:m.data}))];
-  const blob=makeZip(files);
-  return new Blob([blob],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const ct=wxContentTypes(ctx,hdrP,ftrP),drels=wxDocRels(ctx,hdrP,ftrP),rels=WX_ROOT_RELS;
+  return [{name:'[Content_Types].xml',data:enc.encode(ct)},{name:'_rels/.rels',data:enc.encode(rels)},{name:'word/document.xml',data:enc.encode(doc)},{name:'word/_rels/document.xml.rels',data:enc.encode(drels)},{name:'word/styles.xml',data:enc.encode(WX_K===1?WX_STYLES:WX_STYLES.replace('<w:sz w:val="22"/><w:szCs w:val="22"/>',`<w:sz w:val="${WX_SZ}"/><w:szCs w:val="${WX_SZ}"/>`))},{name:'word/settings.xml',data:enc.encode(WX_SETTINGS)},...(hdrP?[{name:'word/header1.xml',data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${WX_NS}>${hdrP}</w:hdr>`)}]:[]),...(ftrP?[{name:'word/footer1.xml',data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${WX_NS}>${ftrP}</w:ftr>`)}]:[]),...ctx.media.map(m=>({name:'word/media/'+m.name,data:m.data}))];
 }

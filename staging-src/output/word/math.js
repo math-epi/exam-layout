@@ -142,68 +142,137 @@ function wxMtable(n,ctx){
 }
 
 // © math.epi
+// 每種 MathML 元素一個轉換函式；參數 (元素, 子元素陣列, 轉換狀態, 元素名稱)，回傳 OMML 字串。
+// 外層容器：直接依序轉換子節點
+function wxCvSeq(n,k,ctx){
+  return wxSeq(k.length?k:[],ctx);
+}
+// mstyle：只處理顏色，其餘照常
+function wxCvStyle(n,k,ctx){
+  const c=wxColorOf(n.getAttribute('mathcolor')||n.getAttribute('color'));
+  return wxSeq(k,c?Object.assign({},ctx,{color:c}):ctx);
+}
+// mrow：左右都是括號的 INNER 群組當成括號（fence），其他依序轉
+function wxCvRow(n,k,ctx){
+  if(n.getAttribute('data-mjx-texclass')==='INNER'&&k.length>=2&&wxName(k[0])==='mo'&&wxName(k[k.length-1])==='mo')return wxFence(k,ctx);
+  return wxSeq(k,ctx);
+}
+// 識別字：中文用一般字，多字母用正體，其餘照 mathvariant
+function wxCvMi(n,k,ctx){
+  const t=wxNodeText(n);if(!t)return '';
+  if(WX_CJK.test(t))return wxMR(t,{nor:1},ctx);
+  const mv=n.getAttribute('mathvariant');
+  let o=mv&&WX_VARIANT[mv]?Object.assign({},WX_VARIANT[mv]):{};
+  if(!mv&&t.length>1)o={sty:'p'};
+  return wxMR(t,o,ctx);
+}
+// 數字：正體
+function wxCvMn(n,k,ctx){
+  return wxMR(wxNodeText(n),{sty:'p'},ctx);
+}
+// 運算符號：撇號換成 ′
+function wxCvMo(n,k,ctx){
+  let t=wxNodeText(n);if(!t)return '';
+  if(t==="'")t='′';
+  return wxMR(t,{sty:'p'},ctx);
+}
+// 文字：一般字
+function wxCvMtext(n,k,ctx){
+  const t=wxNodeText(n);if(!t)return '';
+  return wxMR(t,{nor:1},ctx);
+}
+// 空白
+function wxCvSpace(n,k,ctx){
+  const c=wxSpace(n.getAttribute('width')||'0');return c?wxMR(c,{nor:1},ctx):'';
+}
+// 上標
+function wxCvSup(n,k,ctx){
+  return `<m:sSup>${wxE(wxConv(k[0],ctx))}<m:sup>${wxConv(k[1],ctx)}</m:sup></m:sSup>`;
+}
+// 下標
+function wxCvSub(n,k,ctx){
+  return `<m:sSub>${wxE(wxConv(k[0],ctx))}<m:sub>${wxConv(k[1],ctx)}</m:sub></m:sSub>`;
+}
+// 上下標
+function wxCvSubSup(n,k,ctx){
+  return `<m:sSubSup>${wxE(wxConv(k[0],ctx))}<m:sub>${wxConv(k[1],ctx)}</m:sub><m:sup>${wxConv(k[2],ctx)}</m:sup></m:sSubSup>`;
+}
+// 分數（linethickness=0 是無分數線）
+function wxCvFrac(n,k,ctx){
+  const nb=n.getAttribute('linethickness')==='0';
+  return `<m:f><m:fPr><m:type m:val="${nb?'noBar':'bar'}"/></m:fPr><m:num>${wxConv(k[0],ctx)}</m:num><m:den>${wxConv(k[1],ctx)}</m:den></m:f>`;
+}
+// 平方根
+function wxCvSqrt(n,k,ctx){
+  return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>${wxE(wxSeq(k,ctx))}</m:rad>`;
+}
+// n 次方根
+function wxCvRoot(n,k,ctx){
+  return `<m:rad><m:radPr/><m:deg>${wxConv(k[1],ctx)}</m:deg>${wxE(wxConv(k[0],ctx))}</m:rad>`;
+}
+// 上方／下方符號：橫線、向量箭頭、重音；其餘當成上下限
+function wxCvOverUnder(n,k,ctx,nm){
+  const over=nm==='mover',base=k[0],lim=k[1];
+  let lm=lim;while(lm&&wxName(lm)==='mrow'&&wxKids(lm).length===1)lm=wxKids(lm)[0];
+  if(lm&&wxName(lm)==='mo'){
+    const c=wxNodeText(lm).trim();
+    if(WX_OVERBAR.has(c))return `<m:bar><m:barPr><m:pos m:val="${over?'top':'bot'}"/></m:barPr>${wxE(wxConv(base,ctx))}</m:bar>`;
+    if(over&&'→⇀↔←↼⟶⟵'.includes(c)&&wxNodeText(base).replace(/\s/g,'').length>1)return `<m:groupChr><m:groupChrPr><m:chr m:val="${wxEsc(c)}"/><m:pos m:val="top"/><m:vertJc m:val="bot"/></m:groupChrPr>${wxE(wxConv(base,ctx))}</m:groupChr>`;
+    if(over)return `<m:acc><m:accPr><m:chr m:val="${wxEsc(WX_ACC[c]||c)}"/></m:accPr>${wxE(wxConv(base,ctx))}</m:acc>`;
+  }
+  return over?`<m:limUpp>${wxE(wxConv(base,ctx))}<m:lim>${wxConv(lim,ctx)}</m:lim></m:limUpp>`:`<m:limLow>${wxE(wxConv(base,ctx))}<m:lim>${wxConv(lim,ctx)}</m:lim></m:limLow>`;
+}
+// 上下限同時有
+function wxCvUnderOver(n,k,ctx){
+  return `<m:limUpp>${wxE(`<m:limLow>${wxE(wxConv(k[0],ctx))}<m:lim>${wxConv(k[1],ctx)}</m:lim></m:limLow>`)}<m:lim>${wxConv(k[2],ctx)}</m:lim></m:limUpp>`;
+}
+// 表格（矩陣、對齊方程式）
+function wxCvTable(n,k,ctx){
+  return wxMtable(n,ctx);
+}
+// 隱形（佔位不顯示）
+function wxCvPhantom(n,k,ctx){
+  return `<m:phant><m:phantPr><m:show m:val="0"/></m:phantPr>${wxE(wxSeq(k,ctx))}</m:phant>`;
+}
+// 框線、刪除線
+function wxCvEnclose(n,k,ctx){
+  const nt=(n.getAttribute('notation')||'box').split(/\s+/);
+  const strike=nt.some(x=>/strike/.test(x));
+  const pr=strike?`<m:hideTop m:val="1"/><m:hideBot m:val="1"/><m:hideLeft m:val="1"/><m:hideRight m:val="1"/>${nt.includes('updiagonalstrike')?'<m:strikeBLTR m:val="1"/>':''}${nt.includes('downdiagonalstrike')?'<m:strikeTLBR m:val="1"/>':''}${nt.includes('horizontalstrike')?'<m:strikeH m:val="1"/>':''}${nt.includes('verticalstrike')?'<m:strikeV m:val="1"/>':''}`:'';
+  return `<m:borderBox><m:borderBoxPr>${pr}</m:borderBoxPr>${wxE(wxSeq(k,ctx))}</m:borderBox>`;
+}
+// 沒有對應的元素：有子節點就依序轉，否則當文字
+function wxCvOther(n,k,ctx){
+  return k.length?wxSeq(k,ctx):wxMR(wxNodeText(n),{},ctx);
+}
+// 元素名稱 → 轉換函式的對照表。要支援新的 MathML 元素：寫一個 wxCvXxx，加進這張表。
+const WX_CONV=Object.assign(Object.create(null),{
+  math:wxCvSeq,
+  semantics:wxCvSeq,
+  mpadded:wxCvSeq,
+  mstyle:wxCvStyle,
+  mrow:wxCvRow,
+  mi:wxCvMi,
+  mn:wxCvMn,
+  mo:wxCvMo,
+  mtext:wxCvMtext,
+  mspace:wxCvSpace,
+  msup:wxCvSup,
+  msub:wxCvSub,
+  msubsup:wxCvSubSup,
+  mfrac:wxCvFrac,
+  msqrt:wxCvSqrt,
+  mroot:wxCvRoot,
+  mover:wxCvOverUnder,
+  munder:wxCvOverUnder,
+  munderover:wxCvUnderOver,
+  mtable:wxCvTable,
+  mphantom:wxCvPhantom,
+  menclose:wxCvEnclose
+});
 function wxConv(n,ctx){
   const nm=wxName(n),k=wxKids(n);
-  switch(nm){
-    case 'math':case 'semantics':case 'mpadded':return wxSeq(k.length?k:[],ctx);
-    case 'mstyle':{
-      const c=wxColorOf(n.getAttribute('mathcolor')||n.getAttribute('color'));
-      return wxSeq(k,c?Object.assign({},ctx,{color:c}):ctx);
-    }
-    case 'mrow':{
-      if(n.getAttribute('data-mjx-texclass')==='INNER'&&k.length>=2&&wxName(k[0])==='mo'&&wxName(k[k.length-1])==='mo')return wxFence(k,ctx);
-      return wxSeq(k,ctx);
-    }
-    case 'mi':{
-      const t=wxNodeText(n);if(!t)return '';
-      if(WX_CJK.test(t))return wxMR(t,{nor:1},ctx);
-      const mv=n.getAttribute('mathvariant');
-      let o=mv&&WX_VARIANT[mv]?Object.assign({},WX_VARIANT[mv]):{};
-      if(!mv&&t.length>1)o={sty:'p'};
-      return wxMR(t,o,ctx);
-    }
-    case 'mn':return wxMR(wxNodeText(n),{sty:'p'},ctx);
-    case 'mo':{
-      let t=wxNodeText(n);if(!t)return '';
-      if(t==="'")t='′';
-      return wxMR(t,{sty:'p'},ctx);
-    }
-    case 'mtext':{
-      const t=wxNodeText(n);if(!t)return '';
-      return wxMR(t,{nor:1},ctx);
-    }
-    case 'mspace':{const c=wxSpace(n.getAttribute('width')||'0');return c?wxMR(c,{nor:1},ctx):'';}
-    case 'msup':return `<m:sSup>${wxE(wxConv(k[0],ctx))}<m:sup>${wxConv(k[1],ctx)}</m:sup></m:sSup>`;
-    case 'msub':return `<m:sSub>${wxE(wxConv(k[0],ctx))}<m:sub>${wxConv(k[1],ctx)}</m:sub></m:sSub>`;
-    case 'msubsup':return `<m:sSubSup>${wxE(wxConv(k[0],ctx))}<m:sub>${wxConv(k[1],ctx)}</m:sub><m:sup>${wxConv(k[2],ctx)}</m:sup></m:sSubSup>`;
-    case 'mfrac':{
-      const nb=n.getAttribute('linethickness')==='0';
-      return `<m:f><m:fPr><m:type m:val="${nb?'noBar':'bar'}"/></m:fPr><m:num>${wxConv(k[0],ctx)}</m:num><m:den>${wxConv(k[1],ctx)}</m:den></m:f>`;
-    }
-    case 'msqrt':return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>${wxE(wxSeq(k,ctx))}</m:rad>`;
-    case 'mroot':return `<m:rad><m:radPr/><m:deg>${wxConv(k[1],ctx)}</m:deg>${wxE(wxConv(k[0],ctx))}</m:rad>`;
-    case 'mover':case 'munder':{
-      const over=nm==='mover',base=k[0],lim=k[1];
-      let lm=lim;while(lm&&wxName(lm)==='mrow'&&wxKids(lm).length===1)lm=wxKids(lm)[0];
-      if(lm&&wxName(lm)==='mo'){
-        const c=wxNodeText(lm).trim();
-        if(WX_OVERBAR.has(c))return `<m:bar><m:barPr><m:pos m:val="${over?'top':'bot'}"/></m:barPr>${wxE(wxConv(base,ctx))}</m:bar>`;
-        if(over&&'→⇀↔←↼⟶⟵'.includes(c)&&wxNodeText(base).replace(/\s/g,'').length>1)return `<m:groupChr><m:groupChrPr><m:chr m:val="${wxEsc(c)}"/><m:pos m:val="top"/><m:vertJc m:val="bot"/></m:groupChrPr>${wxE(wxConv(base,ctx))}</m:groupChr>`;
-        if(over)return `<m:acc><m:accPr><m:chr m:val="${wxEsc(WX_ACC[c]||c)}"/></m:accPr>${wxE(wxConv(base,ctx))}</m:acc>`;
-      }
-      return over?`<m:limUpp>${wxE(wxConv(base,ctx))}<m:lim>${wxConv(lim,ctx)}</m:lim></m:limUpp>`:`<m:limLow>${wxE(wxConv(base,ctx))}<m:lim>${wxConv(lim,ctx)}</m:lim></m:limLow>`;
-    }
-    case 'munderover':return `<m:limUpp>${wxE(`<m:limLow>${wxE(wxConv(k[0],ctx))}<m:lim>${wxConv(k[1],ctx)}</m:lim></m:limLow>`)}<m:lim>${wxConv(k[2],ctx)}</m:lim></m:limUpp>`;
-    case 'mtable':return wxMtable(n,ctx);
-    case 'mphantom':return `<m:phant><m:phantPr><m:show m:val="0"/></m:phantPr>${wxE(wxSeq(k,ctx))}</m:phant>`;
-    case 'menclose':{
-      const nt=(n.getAttribute('notation')||'box').split(/\s+/);
-      const strike=nt.some(x=>/strike/.test(x));
-      const pr=strike?`<m:hideTop m:val="1"/><m:hideBot m:val="1"/><m:hideLeft m:val="1"/><m:hideRight m:val="1"/>${nt.includes('updiagonalstrike')?'<m:strikeBLTR m:val="1"/>':''}${nt.includes('downdiagonalstrike')?'<m:strikeTLBR m:val="1"/>':''}${nt.includes('horizontalstrike')?'<m:strikeH m:val="1"/>':''}${nt.includes('verticalstrike')?'<m:strikeV m:val="1"/>':''}`:'';
-      return `<m:borderBox><m:borderBoxPr>${pr}</m:borderBoxPr>${wxE(wxSeq(k,ctx))}</m:borderBox>`;
-    }
-    default:return k.length?wxSeq(k,ctx):wxMR(wxNodeText(n),{},ctx);
-  }
+  return (WX_CONV[nm]||wxCvOther)(n,k,ctx,nm);
 }
 
 function wxMmlToOmml(doc,ctx){

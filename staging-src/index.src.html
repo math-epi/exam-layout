@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.58';
+const APP_VER='2.6.59';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 21:10';
+const APP_BUILD='2026-12-21 21:37';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.59',items:[
+    '內部整理（Word 匯出結果完全不變）：Word 匯出裡較長的函式（數學式轉換、版頭、題目、選項、計算題、圖片、封裝 .docx）拆成多個短函式，每個只做一件事。'
+  ]},
   {v:'2.6.58',items:[
     '內部整理（功能完全不變）：程式裡讀取「目前版型」改走 layoutKeyOf()，版型清單改名 LAYOUT_OPTIONS、有學號列的版型清單改名 ID_ROW_LAYOUTS；存檔欄位名稱不變，舊檔照常可開。'
   ]},
