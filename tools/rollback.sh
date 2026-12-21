@@ -1,13 +1,13 @@
 #!/bin/sh
-# 把正式站退回到某個備份標記（例如 release-v2.6.34）。
-# 用法：sh tools/rollback.sh release-v2.6.34        只還原到工作目錄並提交（不推送）
-#       sh tools/rollback.sh release-v2.6.34 push   提交後推送，GitHub Pages 約 1～2 分鐘內換回舊版
+# 把正式站退回到某一版（給標記名稱或提交編號，例如 ab29876 ＝ 正式版 v2.6.34）。
+# 用法：sh tools/rollback.sh ab29876        只還原到工作目錄並提交（不推送）
+#       sh tools/rollback.sh ab29876 push   提交後推送，GitHub Pages 約 1～2 分鐘內換回舊版
 # 只動正式站的檔案（根目錄的頁面、wasm、thumbs…），不碰 staging/、staging-src/、tools/，
 # 所以測試站與原始碼的進度都不會被退掉。這是「新增一個還原的提交」，不會改寫歷史，之後想再發布新版也照常。
 set -e
 TAG="$1"
 [ -n "$TAG" ] || { echo "請給備份標記，例如：sh tools/rollback.sh release-v2.6.34"; exit 1; }
-git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || { echo "找不到標記 $TAG（git tag 可列出全部）"; exit 1; }
+git rev-parse -q --verify "$TAG^{commit}" >/dev/null || { echo "找不到 $TAG（可給標記名稱或提交編號，例如 ab29876）"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "目前有未提交的修改，請先提交或收起來"; exit 1; }
 FILES="index.html manual.html privacy.html third-party.html sw.js manifest.webmanifest icon-192.png icon-512.png googlea592162a3d9e07c4.html wasm thumbs licenses"
 for f in $FILES; do git checkout "$TAG" -- "$f" 2>/dev/null || echo "（標記裡沒有 $f，略過）"; done
