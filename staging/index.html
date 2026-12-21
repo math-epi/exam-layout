@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.56';
+const APP_VER='2.6.57';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 19:14';
+const APP_BUILD='2026-12-21 20:42';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.57',items:[
+    '內部整理（Word 匯出結果完全不變）：Word 匯出的程式依功能分成六個檔案（output/word/）：數學式、文字與段落、圖片、版面流程、考卷結構、檔案封裝，每個檔案開頭都有說明。'
+  ]},
   {v:'2.6.56',items:[
     '內部整理（輸出的 LaTeX 完全不變）：LaTeX 產生程式 genTex 拆成 output/tex.js 裡一組各管一件事的函式（版面選項、檔頭、每個大題、每種題型、卷末、小考雙欄），主流程只剩五行。'
   ]},
@@ -11361,11 +11364,14 @@ function buildOverleafZip(ver){
 
 // © math.epi
 
+/* ============================================================
+ * 輸出｜Word（數學式（LaTeX → MathML → Word 的 OMML））
+ * ------------------------------------------------------------
+ * wxTexToMml 把 LaTeX 數學式經 MathJax 轉成 MathML，wxConv 依元素種類轉成 Word 的 OMML（分數、根號、上下標、矩陣、括號、箭頭等），wxMmlToOmml 是入口。
+ * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
+ * ============================================================ */
+
 const WX_MML_NS='http://www.w3.org/1998/Math/MathML';
-
-function wxEsc(s){return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-
-function wxCircled(n){n=parseInt(n,10);if(n>=1&&n<=20)return String.fromCharCode(0x2460+n-1);if(n>=21&&n<=35)return String.fromCharCode(0x3251+n-21);if(n>=36&&n<=50)return String.fromCharCode(0x32B1+n-36);return '('+n+')';}
 
 function wxCircleFix(tex){
   const key='\\enclose{circle}{';let out='',i=0;
@@ -11570,6 +11576,16 @@ function wxMmlToOmml(doc,ctx){
   const root=doc.documentElement;
   return wxConv(root,ctx||{});
 }
+/* ============================================================
+ * 輸出｜Word（文字、段落與字型）
+ * ------------------------------------------------------------
+ * XML 跳脫、圈號、行距與字級狀態、段落屬性 wxPPr／wxP、文字屬性 wxRPr／wxRun、把一段 HTML 文字（含 $…$ 數學式）轉成 run 的 wxText。
+ * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
+ * ============================================================ */
+
+function wxEsc(s){return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function wxCircled(n){n=parseInt(n,10);if(n>=1&&n<=20)return String.fromCharCode(0x2460+n-1);if(n>=21&&n<=35)return String.fromCharCode(0x3251+n-21);if(n>=36&&n<=50)return String.fromCharCode(0x32B1+n-36);return '('+n+')';}
 
 const WX_FONT_EA='Microsoft JhengHei';
 
@@ -11683,6 +11699,12 @@ function wxCollectMath(root){
   while((n=w.nextNode())){const s=n.nodeValue;WX_MATH_RE.lastIndex=0;let m;while((m=WX_MATH_RE.exec(s))){const disp=m[1]==null,tex=disp?m[2]:m[1];set.set((disp?'D':'I')+tex,[tex,disp]);}}
   return set;
 }
+/* ============================================================
+ * 輸出｜Word（圖片）
+ * ------------------------------------------------------------
+ * 把預覽裡的圖（SVG、點陣圖）轉成 PNG，算大小，產生 Word 的 drawing（行內或浮動）。
+ * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
+ * ============================================================ */
 
 // © math.epi
 function wxEmu(tw){return Math.round(tw*635);}
@@ -11751,6 +11773,12 @@ function wxImgRun(img,ctx,anchor,boxW){
   const [cx,cy]=wxImgSize(img,info,ctx,boxW);
   return wxDrawing(info,cx,cy,anchor,ctx);
 }
+/* ============================================================
+ * 輸出｜Word（版面流程：行內內容、拖曳圖、表格與區塊）
+ * ------------------------------------------------------------
+ * wxInline 走訪行內節點，wxFlow／wxFlush 組段落，wxTable／wxHtmlTable 輸出表格，wxBlock／wxBlocks 處理區塊元素與換頁。
+ * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
+ * ============================================================ */
 
 function wxInline(node,st,P,ctx){
   if(node.nodeType===3){wxText(node.nodeValue,st,P,ctx);return;}
@@ -11951,6 +11979,12 @@ function wxBlocks(el,st,ctx,opt){
   if(held)out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));
   return out;
 }
+/* ============================================================
+ * 輸出｜Word（考卷結構）
+ * ------------------------------------------------------------
+ * 版頭、試卷提醒、大題、題目（選項、圖、解答、計算題）與答案卡的列／格，每個函式對應預覽裡的一種區塊。
+ * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
+ * ============================================================ */
 
 function wxNotice(el,st,ctx,opt){
   const out=[];
@@ -12267,6 +12301,12 @@ function wxAsBox(el,st,ctx,opt){
   });
   return [wxTable([{cells,h:Math.max(...cells.map(c=>c.h))}],{width:opt.width,left:opt.left||0,sz:6,color:'000000'}),wxP('',{before:0,after:60,line:100,rule:'exact'},ctx)];
 }
+/* ============================================================
+ * 輸出｜Word（Word 檔案封裝）
+ * ------------------------------------------------------------
+ * 樣式表、設定、頁首頁尾，以及把所有部分組成 .docx（zip）的 wxBuildDocx。
+ * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
+ * ============================================================ */
 
 const WX_STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="${WX_FONT_EA}" w:cs="Times New Roman"/><w:sz w:val="${WX_SZ}"/><w:szCs w:val="${WX_SZ}"/><w:lang w:val="en-US" w:eastAsia="zh-TW" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
 const WX_SETTINGS=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:zoom w:percent="100"/><w:defaultTabStop w:val="480"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat><m:mathPr><m:mathFont m:val="Cambria Math"/><m:brkBin m:val="before"/><m:brkBinSub m:val="--"/><m:smallFrac m:val="0"/><m:dispDef/><m:lMargin m:val="0"/><m:rMargin m:val="0"/><m:defJc m:val="centerGroup"/><m:wrapIndent m:val="1440"/><m:intLim m:val="subSup"/><m:naryLim m:val="undOvr"/></m:mathPr></w:settings>`;

@@ -1,0 +1,206 @@
+/* ============================================================
+ * 輸出｜Word（版面流程：行內內容、拖曳圖、表格與區塊）
+ * ------------------------------------------------------------
+ * wxInline 走訪行內節點，wxFlow／wxFlush 組段落，wxTable／wxHtmlTable 輸出表格，wxBlock／wxBlocks 處理區塊元素與換頁。
+ * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
+ * ============================================================ */
+
+function wxInline(node,st,P,ctx){
+  if(node.nodeType===3){wxText(node.nodeValue,st,P,ctx);return;}
+  if(node.nodeType!==1)return;
+  const tag=node.tagName.toLowerCase(),c=node.classList;
+  if(tag==='script'||tag==='style'||c.contains('lastm')||c.contains('figres')||c.contains('pv-pb'))return;
+  if(c.contains('dgwrap')){wxDragWrap(node,st,P,ctx);return;}
+  if(c.contains('dgfig')){wxFlush(P,ctx);P.out.push(...wxDragFig(node,st,ctx,(P.left||0)+Math.round(Math.max(0,parseFloat(node.style.left)||0)/100*(P.width||ctx.W)),P.width||ctx.W));return;}
+  if(tag==='br'){P.runs+='<w:r><w:br/></w:r>';return;}
+  if(tag==='img'){P.runs+=wxImgRun(node,ctx,false,P.imgW);return;}
+  if(c.contains('cb')){P.runs+=wxRun(c.contains('on')?'■':'□',st);return;}
+  if(tag==='span'&&!node.firstChild&&(c.contains('qz-u')||/(^|;)\s*(width|margin-left)\s*:/.test(node.getAttribute('style')||''))){
+    const w=wxNum(wxStyleAttr(node,'width'))||wxNum(wxStyleAttr(node,'margin-left'));
+    if(c.contains('qz-u'))P.runs+=wxRun('\u00a0'.repeat(Math.max(2,Math.round(w*4))),Object.assign({},st,{u:'single'}));
+    else if(w>0)P.runs+=wxRun('\u2003'.repeat(Math.max(1,Math.round(w))),st);
+    return;
+  }
+  if(c.contains('sp-pt')){P.space=(P.space||0)+wxNum(wxStyleAttr(node,'height'))*WX_EM;return;}
+  if(wxIsBlock(node)){wxFlush(P,ctx);P.out.push(...wxBlock(node,st,ctx,{left:P.left,width:P.width}));return;}
+  const s2=wxStyleFor(node,st);
+  if(c.contains('qz-bl')){
+    const mw=wxNum(wxStyleAttr(node,'min-width'),c.contains('line')?14:6);
+    const inner=new DocumentFragment();const tmp={runs:'',out:[],imgW:P.imgW};
+    [...node.childNodes].forEach(ch=>wxInline(ch,Object.assign({},s2,{u:'single'}),tmp,ctx));
+    const hasTxt=(node.textContent||'').replace(/[​\s]/g,'').length>0;
+    P.runs+=tmp.runs;
+    if(!hasTxt)P.runs+=wxRun(' '.repeat(Math.round(mw*4)),Object.assign({},s2,{u:'single'}));
+    return;
+  }
+  if(c.contains('as-u')){const s3=Object.assign({},s2,{u:'single'});P.runs+=wxRun('  ',s3);[...node.childNodes].forEach(ch=>wxInline(ch,s3,P,ctx));P.runs+=wxRun('  ',s3);return;}
+  [...node.childNodes].forEach(ch=>wxInline(ch,s2,P,ctx));
+}
+
+function wxDragFig(box,st,ctx,left,W,inCell){
+  if(box.classList.contains('dggrp')){
+    const gw=(parseFloat(box.style.width)||26)/100*W,out=[],va={'center':'center','flex-end':'bottom'};
+    [...box.querySelectorAll('.dgrow')].forEach(row=>{
+      const cells=[];let x=0;
+      const add=(w,paras)=>{const x1=Math.min(1,x+w);cells.push({x0:x,x1,vAlign:va[row.style.alignItems]||'top',paras:paras.length?paras:[wxP('',{before:0,after:0},ctx)]});x=x1;};
+      [...row.children].forEach(m=>{const gap=(parseFloat(m.style.marginLeft)||0)/100,mw=(parseFloat(m.style.width)||26)/100;if(gap>0.005)add(gap,[]);add(mw,wxDragFig(m,st,ctx,0,gw,true));});
+      if(x<0.995)add(1-x,[]);
+      out.push(wxTable([{cells}],{width:Math.round(gw),left:Math.max(0,Math.round(left)),borders:false}),wxP('',{before:0,after:0,line:60,rule:'exact'},ctx));
+    });
+    return out;
+  }
+  const w=Math.round((parseFloat(box.style.width)||26)/100*W)-(inCell?200:0),out=[],tb=box.querySelector('table'),im=box.querySelector('img'),cap=box.querySelector('.figcap');
+  const x=Math.max(0,Math.round(left));
+  if(tb){const t=wxHtmlTable(tb,st,ctx,{left:x,width:w});out.push(...(inCell?t.map(s=>s.replace(/<w:tblInd w:w="-?\d+" w:type="dxa"\/>/,'<w:jc w:val="center"/>')):t));}
+  else if(im&&ctx.imgs.get(im))out.push(wxP(wxImgRun(im,ctx,false,w),{before:40,after:20,left:x},ctx));
+  if(cap)out.push(wxP(wxRun(cap.textContent,st),inCell?{before:0,after:40,jc:'center'}:{before:0,after:40,jc:'center',left:x,right:Math.max(0,ctx.W-x-w)},ctx));
+  if(!out.length||/<\/w:tbl>$/.test(out[out.length-1]))out.push(wxP('',{before:0,after:0,line:40,rule:'exact'},ctx));
+  return out;
+}
+function wxDragWrap(wrap,st,P,ctx){
+  const W=P.width||ctx.W,left=P.left||0,pct=e=>(parseFloat(e.style.width)||26)/100;
+  [...wrap.children].forEach(ch=>{
+    if(ch.classList.contains('dgl')){[...ch.childNodes].forEach(n=>wxInline(n,st,P,ctx));wxFlush(P,ctx);return;}
+    wxFlush(P,ctx,P.first);
+    const cells=[];let x=0;
+    const add=(w,paras)=>{const x1=Math.min(1,x+w);cells.push({x0:x,x1,vAlign:'top',paras:paras.length?paras:[wxP('',{before:0,after:0},ctx)]});x=x1;};
+    if(ch.classList.contains('dgblock')){
+      const figs=[...ch.children];
+      if(figs.length===1){P.out.push(...wxDragFig(figs[0],st,ctx,left+(parseFloat(figs[0].style.marginLeft)||0)/100*W,W));return;}
+      figs.forEach(f=>{const gap=Math.max(0,(parseFloat(f.style.marginLeft)||0)/100);if(gap>0.005)add(gap,[]);add(pct(f),wxDragFig(f,st,ctx,0,W,true));});
+    }else{
+      const kids=[...ch.children],used=kids.filter(k=>k.classList.contains('dgfig')).reduce((a,f)=>a+pct(f)+0.02,0);
+      kids.forEach(k=>{
+        if(k.classList.contains('dgfig'))add(pct(k)+0.02,wxDragFig(k,st,ctx,0,W,true));
+        else{const w=Math.max(0.1,1-used),paras=[];[...k.children].forEach(l=>paras.push(...wxFlow(l,st,ctx,{left:0,width:w*W-160},{before:0,after:0,line:ctx.line},null)));add(w,paras);}
+      });
+    }
+    if(x<0.995)add(1-x,[]);
+    P.out.push(wxTable([{cells}],{width:W,left,borders:false}),wxP('',{before:0,after:0,line:60,rule:'exact'},ctx));
+  });
+}
+
+function wxNewP(ppr,ppr2,left,width){return {runs:'',out:[],ppr:ppr||{},ppr2:ppr2||ppr||{},first:true,left:left||0,width:width,imgW:null};}
+
+function wxFlush(P,ctx,force){
+  if(!P.runs&&!P.space&&!force)return;
+  const o=Object.assign({},P.first?P.ppr:P.ppr2);
+  if(P.space){o.line=Math.max(P.space,20);o.rule='exact';}
+  P.out.push(wxP(P.runs,o,ctx));P.runs='';P.space=0;P.first=false;
+}
+
+function wxFlow(el,st,ctx,opt,ppr,ppr2){
+  const P=wxNewP(ppr,ppr2,opt&&opt.left,opt&&opt.width);P.imgW=opt&&opt.width;
+  [...el.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  wxFlush(P,ctx);return P.out;
+}
+
+function wxBorders(sz,color,sides){
+  const all=['top','left','bottom','right'];sides=sides||all;
+  return all.map(k=>sides.includes(k)?`<w:${k} w:val="single" w:sz="${sz}" w:space="0" w:color="${color}"/>`:`<w:${k} w:val="nil"/>`).join('');
+}
+
+// © math.epi
+function wxTable(rows,opt){
+  const W=opt.width,left=opt.left||0;
+  const cuts=new Set([0,1]);rows.forEach(r=>r.cells.forEach(c=>{cuts.add(Math.round(c.x0*1000)/1000);cuts.add(Math.round(c.x1*1000)/1000);}));
+  const g=[...cuts].sort((a,b)=>a-b);
+  const grid=g.slice(1).map((v,i)=>Math.max(60,Math.round((v-g[i])*W)));
+  const idx=v=>g.findIndex(x=>Math.abs(x-v)<0.0015);
+  const col=opt.color||WX_LINE,bz=opt.sz||8;
+  const tbb=opt.borders===false?['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="nil"/>`).join(''):['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="${bz}" w:space="0" w:color="${col}"/>`).join('');
+  let x=`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblInd w:w="${left}" w:type="dxa"/><w:tblBorders>${tbb}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${opt.padV==null?40:opt.padV}" w:type="dxa"/><w:left w:w="${opt.padH==null?80:opt.padH}" w:type="dxa"/><w:bottom w:w="${opt.padV==null?40:opt.padV}" w:type="dxa"/><w:right w:w="${opt.padH==null?80:opt.padH}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
+  rows.forEach(r=>{
+    x+=`<w:tr><w:trPr><w:cantSplit/>${r.h?`<w:trHeight w:val="${Math.round(r.h)}" w:hRule="atLeast"/>`:''}</w:trPr>`;
+    r.cells.forEach(c=>{
+      const a=idx(Math.round(c.x0*1000)/1000),b=idx(Math.round(c.x1*1000)/1000);
+      const span=Math.max(1,b-a);let w=0;for(let i=a;i<a+span;i++)w+=grid[i]||0;
+      x+=`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${span>1?`<w:gridSpan w:val="${span}"/>`:''}${c.borders?`<w:tcBorders>${c.borders}</w:tcBorders>`:''}${c.shd?`<w:shd w:val="clear" w:color="auto" w:fill="${c.shd}"/>`:''}${c.vAlign?`<w:vAlign w:val="${c.vAlign}"/>`:''}</w:tcPr>${c.paras.length?c.paras.join(''):'<w:p/>'}</w:tc>`;
+    });
+    x+='</w:tr>';
+  });
+  return x+'</w:tbl>';
+}
+
+function wxHtmlTable(el,st,ctx,opt){
+  const rows=[...el.querySelectorAll('tr')];if(!rows.length)return [];
+  const nc=Math.max(1,...rows.map(r=>r.children.length));
+  const noB=el.classList.contains('nb'),leftAl=el.classList.contains('l');
+  const cw=Array.from({length:nc},(_,j)=>Math.max(2.2,...rows.map(r=>r.children[j]?wxEstW(r.children[j])*1.1+1.4:0)));
+  let tot=cw.reduce((a,v)=>a+v,0)*WX_EM;const cap=Math.min(opt.width||ctx.W,ctx.W);
+  const k=tot>cap?cap/tot:1;tot=Math.round(tot*k);
+  const sp={before:0,after:0,line:260,jc:leftAl?'left':'center'};
+  let x=0;
+  const trs=rows.map(r=>{x=0;return {cells:[...r.children].map((td,j)=>{const w=cw[j]*WX_EM*k/tot;const c={x0:x,x1:x+w,vAlign:'center',paras:wxFlow(td,td.tagName==='TH'?Object.assign({},st,{b:true}):st,ctx,{left:0,width:cw[j]*WX_EM*k},sp)};x+=w;return c;})};});
+  trs.forEach(r=>{const l=r.cells[r.cells.length-1];if(l)l.x1=1;});
+  const tb=wxTable(trs,{width:tot,left:opt.left||0,borders:!noB,sz:6,color:'000000'});
+  return [tb,wxP('',{before:0,after:60,line:120,rule:'exact'},ctx)];
+}
+
+function wxPageBreak(ctx){ctx.pbNext=true;return [];}
+
+function wxBlock(el,st,ctx,opt){
+  if(WX_K!==1&&!WX_FIXED&&el.classList&&(el.classList.contains('hd')||el.classList.contains('pv-notice'))){
+    const a=[WX_SZ,WX_EM];WX_SZ=22;WX_EM=220;WX_FIXED=true;
+    try{return wxBlock(el,Object.assign({},st,{sz:22}),ctx,opt);}finally{WX_SZ=a[0];WX_EM=a[1];WX_FIXED=false;}
+  }
+  opt=opt||{left:0,width:ctx.W};
+  const c=el.classList,tag=el.tagName.toLowerCase();
+  if(tag==='script'||tag==='style')return [];
+  if(c.contains('pv-pb'))return wxPageBreak(ctx);
+  if(tag==='table')return wxHtmlTable(el,st,ctx,opt);
+  if(c.contains('hd'))return wxHeader(el,st,ctx,opt);
+  if(c.contains('pv-sec'))return wxSec(el,st,ctx,opt);
+  if(c.contains('pvq'))return wxQuestion(el,st,ctx,opt);
+  if(c.contains('opts'))return wxOpts(el,st,ctx,opt);
+  if(c.contains('psol'))return wxSol(el,st,ctx,opt);
+  if(c.contains('sli'))return wxSli(el,st,ctx,opt);
+  if(c.contains('pv-calc'))return wxCalc(el,st,ctx,opt);
+  if(c.contains('as-row'))return wxAsRow(el,st,ctx,opt);
+  if(c.contains('as-box')||c.contains('as-pair'))return wxAsBox(el,st,ctx,opt);
+  if(c.contains('figside'))return wxFigSide(el,st,ctx,opt);
+  if(c.contains('figbox'))return wxFig(el,st,ctx,opt);
+  if(c.contains('cspace')){const h=wxNum(wxStyleAttr(el,'height'));return [wxP('',{before:0,after:0,line:Math.max(60,ctx.calcH||1800),rule:'exact'},ctx)];}
+  if(c.contains('pv-notice')||c.contains('pvn')||c.contains('pvn-in'))return wxNotice(el,st,ctx,opt);
+  const al=wxStyleAttr(el,'text-align');
+  const jc=al==='center'?'center':al==='right'?'right':null;
+  const s2=wxStyleFor(el,st);
+  const pp={left:opt.left,jc,before:0,after:0,line:ctx.line};
+  return wxFlow(el,s2,ctx,opt,pp,pp);
+}
+
+// 靠右的表格／圖組（預覽中文字繞排在左邊）：與緊接著的那一題併成「左文字、右圖表」的無框表格，Word 內才會跟預覽一樣在旁邊
+function wxPairFloat(fig,q,st,ctx){
+  const W=ctx.W,grp=fig.querySelector('.figgrp');
+  let need=grp?[...grp.children].reduce((a,it)=>a+wxNum(it.dataset.w,26)/100*W,0):wxNum(wxStyleAttr(fig,'width'),50)/100*W;
+  const fw=Math.round(Math.min(Math.max(need+160,W*0.2),W*0.55)),lw=W-fw;
+  const cell=(x0,x1,paras)=>({x0,x1,vAlign:'top',paras});
+  const left=wxBlock(q,st,ctx,{left:0,width:lw-160});
+  const right=wxFig(fig,st,ctx,{left:0,width:fw-160});
+  return [wxTable([{cells:[cell(0,lw/W,left),cell(lw/W,1,right)]}],{width:W,left:0,borders:false}),wxP('',{before:0,after:0,line:120,rule:'exact'},ctx)];
+}
+function wxBlocks(el,st,ctx,opt){
+  const out=[];let held=null;const skip=new Set();
+  [...el.childNodes].forEach(ch=>{
+    if(skip.has(ch))return;
+    if(ch.nodeType===1){
+      if(ch.classList.contains('figbox')&&ch.classList.contains('figwrap')&&(ch.querySelector('.figgrp')||ch.querySelector('table'))){
+        const nx=ch.nextElementSibling;
+        if(nx&&nx.classList.contains('pvq')&&!nx.querySelector('.figbox')){
+          if(held){out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=null;}
+          skip.add(nx);out.push(...wxPairFloat(ch,nx,st,ctx));return;
+        }
+      }
+      if(ch.classList.contains('figbox')&&ch.classList.contains('figwrap')&&!ch.querySelector('.figgrp')){
+        const im=ch.querySelector('img');
+        if(im&&ctx.imgs.get(im)){const bw=wxNum(wxStyleAttr(ch,'width'),26)/100*ctx.W;ctx.pendingFig=wxImgRun(im,ctx,true,bw);return;}
+      }
+
+      if(ch.classList.contains('figwrap')&&ch.querySelector('.figgrp')){if(held)out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=ch;return;}
+      out.push(...wxBlock(ch,st,ctx,{left:0,width:ctx.W}));
+      if(held&&ch.classList.contains('pvq')){out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=null;}
+    }
+  });
+  if(held)out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));
+  return out;
+}

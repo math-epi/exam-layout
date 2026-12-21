@@ -1,0 +1,212 @@
+/* ============================================================
+ * 輸出｜Word（數學式（LaTeX → MathML → Word 的 OMML））
+ * ------------------------------------------------------------
+ * wxTexToMml 把 LaTeX 數學式經 MathJax 轉成 MathML，wxConv 依元素種類轉成 Word 的 OMML（分數、根號、上下標、矩陣、括號、箭頭等），wxMmlToOmml 是入口。
+ * Word 匯出的整體流程：預覽的 HTML → wxBuildDocx（package.js）→ wxBlocks／wxHeader…（flow.js、exam.js）→ 文字、圖、數學式（text.js、image.js、math.js）。
+ * ============================================================ */
+
+const WX_MML_NS='http://www.w3.org/1998/Math/MathML';
+
+function wxCircleFix(tex){
+  const key='\\enclose{circle}{';let out='',i=0;
+  while(i<tex.length){
+    const j=tex.indexOf(key,i);
+    if(j<0){out+=tex.slice(i);break;}
+    out+=tex.slice(i,j);
+    let d=1,k=j+key.length;
+    for(;k<tex.length&&d>0;k++){const c=tex[k];if(c==='\\'){k++;continue;}if(c==='{')d++;else if(c==='}')d--;}
+    const inner=tex.slice(j+key.length,k-1);
+    const m=/(?:\\small\s*|\}|\s)(\d{1,3})(?:\}|\s)*$/.exec(inner);
+    out+=m?'\\text{'+wxCircled(m[1])+'}':'\\text{○}';
+    i=k;
+  }
+  return out;
+}
+const wxMmlCache=new Map();
+
+async function wxTexToMml(tex,disp){
+  const key=(disp?'D':'I')+tex;if(wxMmlCache.has(key))return wxMmlCache.get(key);
+  let doc=null;
+  try{
+    await MathJax.startup.promise;
+    const src=wxCircleFix(tex);
+    let s;
+    if(MathJax.tex2mmlPromise)s=await MathJax.tex2mmlPromise(src,{display:!!disp});
+    else if(MathJax.tex2mml)s=MathJax.tex2mml(src,{display:!!disp});
+    else{const node=MathJax.startup.document.convert(src,{display:!!disp,end:MathJax._.core.MathItem.STATE.CONVERT});s=MathJax.startup.toMML(node);}
+    doc=new DOMParser().parseFromString(s,'application/xml');
+    if(doc.getElementsByTagName('parsererror').length||doc.getElementsByTagName('merror').length)doc=null;
+  }catch(e){doc=null;}
+  wxMmlCache.set(key,doc);return doc;
+}
+const WX_NARY=new Set('∑∏∐⋂⋃⨁⨂⨀∫∬∭∮'.split(''));
+const WX_REL=new Set('=<>≤≥≠≈≡≅∼∝∈∉⊂⊃⊆⊇→←⇒⇔⟹⟺+-−±∓,;'.split(''));
+const WX_OVERBAR=new Set(['‾','¯','―','—','_','ˉ','−','-','─']);
+const WX_ACC={'^':'̂','ˆ':'̂','~':'̃','˜':'̃','→':'⃗','⃗':'⃗','⇀':'⃑','↼':'⃐','˙':'̇','·':'̇','.':'̇','¨':'̈','ˇ':'̌','`':'̀','´':'́','˘':'̆','↔':'⃡','⃡':'⃡'};
+const WX_VARIANT={'double-struck':{scr:'double-struck'},script:{scr:'script'},'bold-script':{scr:'script',sty:'b'},fraktur:{scr:'fraktur'},'bold-fraktur':{scr:'fraktur',sty:'b'},'sans-serif':{scr:'sans-serif'},monospace:{scr:'monospace'},bold:{sty:'b'},italic:{sty:'i'},'bold-italic':{sty:'bi'},normal:{sty:'p'}};
+
+// © math.epi
+function wxKids(n){return [...n.childNodes].filter(x=>x.nodeType===1);}
+
+function wxName(n){return n&&n.localName;}
+
+function wxNodeText(n){return (n.textContent||'').replace(/[⁡⁢⁣⁤]/g,'');}
+
+function wxColorOf(v){
+  if(!v)return null;v=String(v).trim();
+  if(/^#[0-9a-fA-F]{6}$/.test(v))return v.slice(1).toUpperCase();
+  if(/^#[0-9a-fA-F]{3}$/.test(v))return v.slice(1).split('').map(c=>c+c).join('').toUpperCase();
+  const N={red:'FF0000',blue:'0000FF',black:'000000',green:'008000',gray:'808080',grey:'808080'};return N[v.toLowerCase()]||null;
+}
+
+function wxMR(t,o,ctx){
+  if(t==='')return '';
+  o=o||{};const rp=[];
+  if(o.nor)rp.push('<m:nor/>');
+  if(o.scr)rp.push(`<m:scr m:val="${o.scr}"/>`);
+  if(o.sty)rp.push(`<m:sty m:val="${o.sty}"/>`);
+  const wp=[];
+  wp.push(`<w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:eastAsia="${WX_FONT_EA}" w:cs="Cambria Math"/>`);
+  if(ctx&&ctx.color)wp.push(`<w:color w:val="${ctx.color}"/>`);
+  if(ctx&&ctx.sz)wp.push(`<w:sz w:val="${ctx.sz}"/><w:szCs w:val="${ctx.sz}"/>`);
+  return `<m:r>${rp.length?'<m:rPr>'+rp.join('')+'</m:rPr>':''}<w:rPr>${wp.join('')}</w:rPr><m:t xml:space="preserve">${wxEsc(t)}</m:t></m:r>`;
+}
+const WX_CJK=/[⺀-鿿豈-﫿＀-￯　-〿㄀-ㄯ]/;
+
+function wxE(inner){return `<m:e>${inner}</m:e>`;}
+
+// © math.epi
+function wxNaryOf(n){
+  const nm=wxName(n);
+  if(nm==='mo'){const t=wxNodeText(n);return WX_NARY.has(t)?{chr:t,sub:null,sup:null,und:t!=='∫'&&!/[∬∭∮]/.test(t)}:null;}
+  if(['msub','msup','msubsup','munder','mover','munderover'].includes(nm)){
+    const k=wxKids(n);if(!k.length||wxName(k[0])!=='mo')return null;const t=wxNodeText(k[0]);if(!WX_NARY.has(t))return null;
+    const sub=(nm==='msub'||nm==='msubsup'||nm==='munder'||nm==='munderover')?k[1]:null;
+    const sup=(nm==='msup')?k[1]:(nm==='msubsup'||nm==='munderover')?k[2]:(nm==='mover')?k[1]:null;
+    return {chr:t,sub,sup,und:nm.startsWith('munder')||nm==='mover'};
+  }
+  return null;
+}
+
+function wxIsRel(n){
+  if(wxName(n)!=='mo')return false;const t=wxNodeText(n).trim();return t.length>0&&WX_REL.has(t);
+}
+
+function wxSeq(list,ctx){
+  let out='';
+  for(let i=0;i<list.length;i++){
+    const n=list[i],ny=wxNaryOf(n);
+    if(ny){
+      const body=[];let j=i+1;
+      while(j<list.length&&!wxIsRel(list[j])){body.push(list[j]);j++;}
+      const hide=(v)=>v?'':'<m:subHide m:val="1"/>';
+      out+=`<m:nary><m:naryPr><m:chr m:val="${wxEsc(ny.chr)}"/><m:limLoc m:val="${ny.und?'undOvr':'subSup'}"/>${ny.sub?'':'<m:subHide m:val="1"/>'}${ny.sup?'':'<m:supHide m:val="1"/>'}</m:naryPr><m:sub>${ny.sub?wxConv(ny.sub,ctx):''}</m:sub><m:sup>${ny.sup?wxConv(ny.sup,ctx):''}</m:sup>${wxE(wxSeq(body,ctx))}</m:nary>`;
+      i=j-1;continue;
+    }
+    out+=wxConv(n,ctx);
+  }
+  return out;
+}
+
+function wxSpace(w){
+  const v=parseFloat(w);if(!(v>0))return '';
+  const c=v>=0.9?' ':v>=0.45?' ':v>=0.3?' ':v>=0.2?' ':v>=0.1?' ':'';
+  return c;
+}
+
+function wxFence(k,ctx){
+  const f=k[0],l=k[k.length-1];
+  const b=wxNodeText(f).trim(),e=wxNodeText(l).trim();
+  const inner=k.slice(1,-1);
+  return `<m:d><m:dPr><m:begChr m:val="${wxEsc(b)}"/><m:endChr m:val="${wxEsc(e)}"/><m:grow m:val="1"/></m:dPr>${wxE(wxSeq(inner,ctx))}</m:d>`;
+}
+
+function wxMtable(n,ctx){
+  const rows=wxKids(n).filter(r=>/^(mtr|mlabeledtr)$/.test(wxName(r)));
+  const al=(n.getAttribute('columnalign')||'').trim();
+  const sidey=/\b(left|right)\b/.test(al);
+  const cellsOf=r=>wxKids(r).filter(c=>wxName(c)==='mtd');
+  if(sidey){
+    const alt=/^right/.test(al);
+    return '<m:eqArr><m:eqArrPr><m:maxDist m:val="1"/></m:eqArrPr>'+rows.map(r=>{
+      const cs=cellsOf(r);let s='';
+      cs.forEach((c,i)=>{
+        if(i>0)s+=alt?(i%2?'<m:r><m:rPr><m:aln/></m:rPr><w:rPr/><m:t></m:t></m:r>':''):wxMR(' ',{nor:1},ctx);
+        s+=wxSeq(wxKids(c),ctx);
+      });
+      return wxE(s);
+    }).join('')+'</m:eqArr>';
+  }
+  const nc=Math.max(1,...rows.map(r=>cellsOf(r).length));
+  return `<m:m><m:mPr><m:mcs><m:mc><m:mcPr><m:count m:val="${nc}"/><m:mcJc m:val="center"/></m:mcPr></m:mc></m:mcs></m:mPr>`+rows.map(r=>'<m:mr>'+cellsOf(r).map(c=>wxE(wxSeq(wxKids(c),ctx))).join('')+'</m:mr>').join('')+'</m:m>';
+}
+
+// © math.epi
+function wxConv(n,ctx){
+  const nm=wxName(n),k=wxKids(n);
+  switch(nm){
+    case 'math':case 'semantics':case 'mpadded':return wxSeq(k.length?k:[],ctx);
+    case 'mstyle':{
+      const c=wxColorOf(n.getAttribute('mathcolor')||n.getAttribute('color'));
+      return wxSeq(k,c?Object.assign({},ctx,{color:c}):ctx);
+    }
+    case 'mrow':{
+      if(n.getAttribute('data-mjx-texclass')==='INNER'&&k.length>=2&&wxName(k[0])==='mo'&&wxName(k[k.length-1])==='mo')return wxFence(k,ctx);
+      return wxSeq(k,ctx);
+    }
+    case 'mi':{
+      const t=wxNodeText(n);if(!t)return '';
+      if(WX_CJK.test(t))return wxMR(t,{nor:1},ctx);
+      const mv=n.getAttribute('mathvariant');
+      let o=mv&&WX_VARIANT[mv]?Object.assign({},WX_VARIANT[mv]):{};
+      if(!mv&&t.length>1)o={sty:'p'};
+      return wxMR(t,o,ctx);
+    }
+    case 'mn':return wxMR(wxNodeText(n),{sty:'p'},ctx);
+    case 'mo':{
+      let t=wxNodeText(n);if(!t)return '';
+      if(t==="'")t='′';
+      return wxMR(t,{sty:'p'},ctx);
+    }
+    case 'mtext':{
+      const t=wxNodeText(n);if(!t)return '';
+      return wxMR(t,{nor:1},ctx);
+    }
+    case 'mspace':{const c=wxSpace(n.getAttribute('width')||'0');return c?wxMR(c,{nor:1},ctx):'';}
+    case 'msup':return `<m:sSup>${wxE(wxConv(k[0],ctx))}<m:sup>${wxConv(k[1],ctx)}</m:sup></m:sSup>`;
+    case 'msub':return `<m:sSub>${wxE(wxConv(k[0],ctx))}<m:sub>${wxConv(k[1],ctx)}</m:sub></m:sSub>`;
+    case 'msubsup':return `<m:sSubSup>${wxE(wxConv(k[0],ctx))}<m:sub>${wxConv(k[1],ctx)}</m:sub><m:sup>${wxConv(k[2],ctx)}</m:sup></m:sSubSup>`;
+    case 'mfrac':{
+      const nb=n.getAttribute('linethickness')==='0';
+      return `<m:f><m:fPr><m:type m:val="${nb?'noBar':'bar'}"/></m:fPr><m:num>${wxConv(k[0],ctx)}</m:num><m:den>${wxConv(k[1],ctx)}</m:den></m:f>`;
+    }
+    case 'msqrt':return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>${wxE(wxSeq(k,ctx))}</m:rad>`;
+    case 'mroot':return `<m:rad><m:radPr/><m:deg>${wxConv(k[1],ctx)}</m:deg>${wxE(wxConv(k[0],ctx))}</m:rad>`;
+    case 'mover':case 'munder':{
+      const over=nm==='mover',base=k[0],lim=k[1];
+      let lm=lim;while(lm&&wxName(lm)==='mrow'&&wxKids(lm).length===1)lm=wxKids(lm)[0];
+      if(lm&&wxName(lm)==='mo'){
+        const c=wxNodeText(lm).trim();
+        if(WX_OVERBAR.has(c))return `<m:bar><m:barPr><m:pos m:val="${over?'top':'bot'}"/></m:barPr>${wxE(wxConv(base,ctx))}</m:bar>`;
+        if(over&&'→⇀↔←↼⟶⟵'.includes(c)&&wxNodeText(base).replace(/\s/g,'').length>1)return `<m:groupChr><m:groupChrPr><m:chr m:val="${wxEsc(c)}"/><m:pos m:val="top"/><m:vertJc m:val="bot"/></m:groupChrPr>${wxE(wxConv(base,ctx))}</m:groupChr>`;
+        if(over)return `<m:acc><m:accPr><m:chr m:val="${wxEsc(WX_ACC[c]||c)}"/></m:accPr>${wxE(wxConv(base,ctx))}</m:acc>`;
+      }
+      return over?`<m:limUpp>${wxE(wxConv(base,ctx))}<m:lim>${wxConv(lim,ctx)}</m:lim></m:limUpp>`:`<m:limLow>${wxE(wxConv(base,ctx))}<m:lim>${wxConv(lim,ctx)}</m:lim></m:limLow>`;
+    }
+    case 'munderover':return `<m:limUpp>${wxE(`<m:limLow>${wxE(wxConv(k[0],ctx))}<m:lim>${wxConv(k[1],ctx)}</m:lim></m:limLow>`)}<m:lim>${wxConv(k[2],ctx)}</m:lim></m:limUpp>`;
+    case 'mtable':return wxMtable(n,ctx);
+    case 'mphantom':return `<m:phant><m:phantPr><m:show m:val="0"/></m:phantPr>${wxE(wxSeq(k,ctx))}</m:phant>`;
+    case 'menclose':{
+      const nt=(n.getAttribute('notation')||'box').split(/\s+/);
+      const strike=nt.some(x=>/strike/.test(x));
+      const pr=strike?`<m:hideTop m:val="1"/><m:hideBot m:val="1"/><m:hideLeft m:val="1"/><m:hideRight m:val="1"/>${nt.includes('updiagonalstrike')?'<m:strikeBLTR m:val="1"/>':''}${nt.includes('downdiagonalstrike')?'<m:strikeTLBR m:val="1"/>':''}${nt.includes('horizontalstrike')?'<m:strikeH m:val="1"/>':''}${nt.includes('verticalstrike')?'<m:strikeV m:val="1"/>':''}`:'';
+      return `<m:borderBox><m:borderBoxPr>${pr}</m:borderBoxPr>${wxE(wxSeq(k,ctx))}</m:borderBox>`;
+    }
+    default:return k.length?wxSeq(k,ctx):wxMR(wxNodeText(n),{},ctx);
+  }
+}
+
+function wxMmlToOmml(doc,ctx){
+  const root=doc.documentElement;
+  return wxConv(root,ctx||{});
+}
