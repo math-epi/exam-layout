@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.53';
+const APP_VER='2.6.54';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 14:26';
+const APP_BUILD='2026-12-21 17:51';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.54',items:[
+    '「我的版型」新增「挑選套用…」：可以只套用版型的某幾塊（版頭、頁首頁尾、紙張與邊線、版面樣式與字型、試卷提醒、答案卡），沒勾的維持現在的設定，題目都不會動。',
+    '內部整理：版型檔的舊格式讀取獨立成一張「版本→讀取函式」對照表（layouts/pack.js），以後改格式只要補一個讀取函式；舊版型檔照常能讀。'
+  ]},
   {v:'2.6.53',items:[
     '內部整理（外觀與功能不變）：每個版型的專屬程式（資料、版頭繪製、設定面板、登錄宣告）各自獨立成一個檔案：三列、兩列、段考、自訂、小考、學測。以後新增版型只要新增一個檔案並登錄一行。',
   ]},
@@ -4710,6 +4714,7 @@ function myTplBox(close){
   const hasTitle=x=>!!(x&&x.data&&cval(x.data.titleText));
   const apply=x=>{if(!cleanTpl(x.data)){say('這個版型的資料有問題，無法套用。',true);return;}close();swapHead(()=>putTpl(x.data),`已套用版型「${x.name}」，題目沒有更動。`+(hasTitle(x)?'大標題文字也換成版型裡的了。':'大標題文字沒有變。'));};
   const applyHead=x=>{if(!cleanTpl(x.data)){say('這個版型的資料有問題，無法套用。',true);return;}close();swapHead(()=>putTpl(x.data,['head']),`已套用版型「${x.name}」的版頭（標題、校名、班級座號姓名等），頁首頁尾、版面樣式與題目都沒有更動。`);};
+  const applyParts=(x,parts)=>{if(!cleanTpl(x.data)){say('這個版型的資料有問題，無法套用。',true);return;}const names=PACK_SECS.filter(([k])=>parts.includes(k)).map(([,n])=>n).join('、');close();swapHead(()=>putTpl(x.data,parts),`已套用版型「${x.name}」的${names}，其他設定與題目都沒有更動。`);};
   const NOTE='這是版型，不是考卷檔；考卷還沒存。';
   const draw=()=>{
     const T2=readTpls();
@@ -4729,10 +4734,19 @@ function myTplBox(close){
       const del=btn('刪除','del',()=>{},{class:'btn small danger'});
       twoClick(del,()=>edit(x.id,(t,y)=>{t.list=t.list.filter(z=>z.id!==y.id);if(t.def===y.id)t.def=null;},`已刪除「${x.name}」。`),'再按一次刪除');
       const thumb=h('div',{class:'tplpick',role:'button',tabindex:'0',title:'按一下套用這個版型',onclick:()=>apply(x),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();apply(x);}}},tplThumb(x.data));
+      const picker=h('div',{class:'tplparts',hidden:true});
+      const has=packFromFlat(x.data),boxes=PACK_SECS.map(([k,label])=>{
+        const cb=h('input',{type:'checkbox','data-part':k});cb.disabled=has[k]===undefined;
+        return h('label',{style:'display:inline-flex;gap:4px;align-items:center;margin-right:10px;cursor:pointer'},cb,h('span',{},label));});
+      picker.append(h('div',{class:'hint'},'只套用勾選的部分，其他維持現在的設定（題目都不會動）：'),...boxes,
+        btn('套用勾選的','applyparts',()=>{
+          const parts=boxes.map(l=>l.firstChild).filter(c=>c.checked).map(c=>c.dataset.part);
+          if(!parts.length){say('請先勾選要套用的部分。',true);return;}
+          applyParts(x,parts);}));
       return h('div',{class:'tpl','data-tpl':x.id},title,thumb,h('div',{class:'tplacts'},
-        btn('套用','apply',()=>apply(x),{class:'btn small primary'}),btn('只換版頭','applyhd',()=>applyHead(x)),btn('改名','ren',rename),
+        btn('套用','apply',()=>apply(x),{class:'btn small primary'}),btn('只換版頭','applyhd',()=>applyHead(x)),btn('挑選套用…','pick',()=>{picker.hidden=!picker.hidden;}),btn('改名','ren',rename),
         btn(isDef?'取消預設':'設為預設','def',()=>edit(x.id,(t,y)=>{t.def=isDef?null:y.id;},isDef?'已取消預設。':`之後按「新考卷」會用「${x.name}」。`)),
-        btn('匯出','exp',()=>{exportTpls([x],`版型_${fileName(x.name)}.json`);say('版型檔已送出下載。'+NOTE);}),del));
+        btn('匯出','exp',()=>{exportTpls([x],`版型_${fileName(x.name)}.json`);say('版型檔已送出下載。'+NOTE);}),del),picker);
     }));
   };
   const nameIn=h('input',{type:'text',id:'tplName',placeholder:'版型名稱，例如：段考用',maxlength:40,'data-nobox':'1'});

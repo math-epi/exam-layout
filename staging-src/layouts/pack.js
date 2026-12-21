@@ -35,6 +35,15 @@ function packPick(flat,parts){
   const d=packToFlat(q);if(!parts.includes('head'))delete d.hdStyle;
   return d;
 }
+// ───── 舊格式讀取（版本轉換）─────
+// 版型檔的格式用版號 v 標示；每個版號對應一個「讀取函式」，把該版的 data 轉成程式內部用的平格式（flat）。
+// 讀進來之後一律是平格式，再存檔、匯出就一定是最新版（PACK_VER）。
+// 改格式時：PACK_VER 加 1，並在這張表補一個讀取函式；舊版本的函式不要刪（老師手上的舊檔可能放很久）。
+const PACK_READERS={
+  1:data=>data,           // v1：平格式，直接就是內部格式
+  2:data=>packToFlat(data) // v2：分區格式（head／hf／page／format／notes／answer）
+};
+function packReadData(v,data){const read=PACK_READERS[v];return read?read(data):null;}
 function packCheck(raw){
   // 回傳 {ok,items:[{name,data}],bad,why}；只認白名單欄位，不收圖片、程式碼或超大檔
   if(typeof raw!=='string'||raw.length>PACK_MAX_FILE)return {ok:false,why:'檔案太大，不像版型檔。'};
@@ -47,7 +56,7 @@ function packCheck(raw){
     const name=isObj(x)&&typeof x.name==='string'?x.name.replace(/[\u0000-\u001f]/g,'').trim().slice(0,40):'';
     let ok=!!name&&isObj(x.data);
     if(ok){try{ok=JSON.stringify(x.data).length<=PACK_MAX_ONE;}catch(e){ok=false;}}
-    const flat=ok?(j.v>=2?packToFlat(x.data):x.data):null;
+    const flat=ok?packReadData(j.v,x.data):null;
     const data=flat?cleanTpl(flat):null;
     if(data&&JSON.stringify(data).length<=PACK_MAX_ONE)items.push({name,data});else bad++;
   });
