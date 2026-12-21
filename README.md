@@ -20,6 +20,7 @@
 - `staging-src/index.src.html`：主程式。裡面的 `/*@include layouts/xxx.js*/` 會在建置時換成對應檔案。
 - `staging-src/layouts/`：每個版型一個檔（`three.js`、`title.js`、`exam2.js`、`custom.js`、`quiz.js`、`gsat.js`），檔內放該版型的資料、版頭繪製、設定面板與一筆 `LAYOUT_XXX` 宣告；`registry.js` 只負責把它們登錄成 `LAYOUTS`。
 - `staging-src/layouts/pack.js`：版型包 v2 格式、匯入過濾、版型存取與套用。
+- `staging-src/output/tex.js`：LaTeX 產生（`genTex` 與它呼叫的 `texContext`、`texClassOptions`、`texPreamble`、`texBody`、`texTail`、`texQuizColumns` 等，一個函式管一件事）。
 - `staging-src/layouts/preset.js`：版型「進入設定」的通用套用與還原（`presetApply`／`presetRestore`）；目前段考版型使用。
 - `staging-src/checks/`：檢查提醒模組。`index.js` 是入口與流程（單題→大題→全卷），`question.js`、`section.js`、`figure.js`、`document.js` 依檢查來源分類；新增檢查寫一個 `chkXxx(rep,c)` 再加進 `index.js` 的清單。
 - `staging-src/core/numbering.js`：版面計算核心 `compute()`。`computeEnv` 決定作答方式旗標，`beginSection` 開大題，`numberChoice`／`numberFill`／`numberOpen` 依題型編號，`finalLabel` 決定最後印出的題號。

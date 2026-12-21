@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.55';
+const APP_VER='2.6.56';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 18:25';
+const APP_BUILD='2026-12-21 19:14';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.56',items:[
+    '內部整理（輸出的 LaTeX 完全不變）：LaTeX 產生程式 genTex 拆成 output/tex.js 裡一組各管一件事的函式（版面選項、檔頭、每個大題、每種題型、卷末、小考雙欄），主流程只剩五行。'
+  ]},
   {v:'2.6.55',items:[
     '內部整理（外觀與功能不變）：段考版型進入時要改的設定（紙張、讀卡、選項樣式、標題後綴、頁首頁尾、答案卷）整理成一份資料（layouts/preset.js），套用與還原由通用函式處理。'
   ]},
@@ -4104,172 +4107,7 @@ function plainEsc(t){
 }
 const rawEsc=t=>t.replace(/(^|[^\\])%/g,'$1\\%').replace(/(^|[^\\])%/g,'$1\\%');
 
-function genTex(){
-  const C=S.cfg,L=[],gs=GS_ST(C.hdStyle),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
-  const kv=(k,v)=>`  ${k} = {${v}},`;
-  const st=[];
-  st.push(kv('school',plainEsc(schoolOf(C))),kv('year',plainEsc(C.year)),kv('semester',plainEsc(C.semester)),kv('exam-type',plainEsc(C.examType)),
-    kv('grade',plainEsc(C.grade)),kv('subject',plainEsc(C.subject)),kv('title-suffix',plainEsc(C.titleSuffix)),kv('scope',plainEsc(C.scope)),
-    `  card = ${C.card},`,...(C.card==='math'&&cardSlots()!==50?[`  card-slots = ${cardSlots()},`]:[]),`  recycle = ${C.recycle?'true':'false'},`,kv('note',plainEsc(C.note)));
-  if(LAY(C).texPre)LAY(C).texPre(st);
-  if(C.titleFit&&LAY(C).titleFit)st.push('  title-fit = true,');
-  if(ID_STYLES.includes(C.hdStyle)){const ip=idPosOf(C),it=idTextOf(C);if(ip!=='r2')st.push(`  id-position = ${ip},`);if(it)st.push(kv('id-text',plainEsc(it)));}
-  if(LAY(C).texPost)LAY(C).texPost(st);
-  {const mb=pickOf(MB_OPTS,C.mathBreak,'tex');if(mb!=='tex')st.push(`  math-break = ${mb},`);}
-  {const bs=pickOf(LINE_STYLES,C.boxStyle,'solid'),bw=pickOf(LINE_WIDTHS,C.boxW,'thin');
-    if(bs!=='solid')st.push(`  box-style = ${bs},`);if(bw!=='thin')st.push(`  box-width = ${BOX_PT[bw]},`);
-    [['D','desc'],['T','text'],['N','note']].forEach(([K,n])=>{const a=C['boxStyle'+K],b=C['boxW'+K];if(LINE_STYLES.some(x=>x[0]===a))st.push(`  ${n}-box-style = ${a},`);if(b&&BOX_PT[b])st.push(`  ${n}-box-width = ${BOX_PT[b]},`);const c=C['boxColor'+K];if(c==='black'||c==='blue')st.push(`  ${n}-box-color = ${c},`);});
-    if(C.boxColor==='blue')st.push('  box-color = blue,');}
-  if(C.frameOn)st.push('  page-frame = true,',`  frame-style = ${pickOf(LINE_STYLES,C.frameStyle,'solid')},`,`  frame-width = ${LINE_PT[C.frameW]||'1pt'},`,`  frame-color = ${pickOf(LINE_COLORS,C.frameColor,'black')},`);
-
-  if(C.titleMode==='free')st.push(kv('title',plainEsc(freeTitle(C)).split('$').map((x,i)=>i%2?x:x.replace(/ /g,'\\ ')).join('$')||'~'));
-  if(C.schoolHide&&C.titleMode!=='free'){const i=st.findIndex(x=>x.startsWith('  school = '));st[i]=kv('school','');}
-  st.push(kv('notice',''));
-  st.push(`  option-style = ${C.optStyle},`,`  multi-options = ${C.multiN},`,`  single-options = ${C.singleN},`,
-    `  multi-pts = ${C.multiPts||0},`,`  single-pts = ${C.singlePts||0},`,`  fill-pts = ${C.fillPts||0},`,kv('fill-name',plainEsc(C.fillName||'選填題')));
-  if(C.mixedPts!=='')st.push(`  mixed-pts = ${C.mixedPts},`);
-  if(String(C.calcPts||'').trim()!=='')st.push(`  calc-pts = ${String(C.calcPts).trim()},`);
-  if(num(C.calcRows)>0&&num(C.calcRows)!==6)st.push(`  calc-rows = ${Math.round(num(C.calcRows))},`);
-  st.push(`  paper = ${C.paper},`);
-  st.push(`  vec-style = ${['classic','fixed','package'].includes(C.vecStyle)?C.vecStyle:'harpoon'},`,`  circle-style = ${C.circStyle==='classic'?'classic':'teacher'},`);
-  if(C.hdRows&&C.hdRows!=='auto')st.push(`  header-rows = ${C.hdRows},`);
-  if(C.hdRepeat===false)st.push('  header-repeat = false,');
-  st.push('  page-format = none,',...hfTex(getHF(C)));
-  if(C.expectedTotal.trim()!=='')st.push(`  expected-total = ${C.expectedTotal.trim()},`);
-  if(ansCol().toUpperCase()!==ANS_DEF)st.push(`  answer-color = {${ansRGB()}},`);
-  if(C.lineSpacing.trim()!=='')st.push(`  line-spacing = ${C.lineSpacing.trim()},`);
-  if(bodyPt(C)!==12)st.push(`  body-size = ${bodyPt(C)}pt,`);
-  if(!gs&&(C.align==='l'||C.align==='r'))st.push(`  align = ${C.align==='l'?'left':'right'},`);
-  if(C.flexLine===false)st.push('  flex-lines = false,');
-  if(C.keepQ===false)st.push('  keep-questions = false,');
-  if(num(C.choiceSkip)>0)st.push(`  choice-skip = ${num(C.choiceSkip)}pt,`);
-  if(num(C.fillSkip)>0)st.push(`  fill-skip = ${num(C.fillSkip)}pt,`);
-  if(C.secBefore!==''&&C.secBefore!=null&&!isNaN(parseFloat(C.secBefore)))st.push(`  section-before = ${num(C.secBefore)}pt,`);
-  if(C.secAfter!==''&&C.secAfter!=null&&!isNaN(parseFloat(C.secAfter)))st.push(`  section-after = ${num(C.secAfter)}pt,`);
-  if(num(C.stemSkip)>0)st.push(`  stem-skip = ${num(C.stemSkip)}pt,`);
-  if(num(C.paraSkip)>0)st.push(`  para-skip = ${num(C.paraSkip)}pt,`);
-  const fm={sans:'font-sans',sansBold:'font-sans-bold',serif:'font-serif',serifBold:'font-serif-bold',latin:'font-latin',math:'font-math'};
-  for(const k in fm)if(C.fonts[k].trim())st.push(kv(fm[k],C.fonts[k].trim()));
-  if(C.showAnswers)st.push('  answers = true,');
-  if(gs){
-    const drop=/^  (card|card-slots|paper|header-repeat|page-format|page-head-\w+|page-foot-\w+|page-frame|frame-\w+|option-style) =/;
-    for(let i=st.length-1;i>=0;i--)if(drop.test(st[i])&&(gnew||!/^  card-slots =/.test(st[i])))st.splice(i,1);
-    if(!st.some(x=>/^  line-spacing =/.test(x)))st.push('  line-spacing = 1.35,');
-    st.push('  card = math,','  paper = a4,','  page-format = none,',`  option-style = ${C.optStyle==='letter'?'letter':'number'},`);
-  }
-  if(quiz){
-    for(let i=st.length-1;i>=0;i--)if(/^  (card|card-slots|header-style|header-rows|header-repeat|title) =/.test(st[i]))st.splice(i,1);
-    const t=C.titleMode==='free'?plainEsc(freeTitle(C)).split('$').map((x,i)=>i%2?x:x.replace(/ /g,'\\ ')).join('$')||'~':quizTitleGroups(C).map(x=>plainEsc(x)).join('\\quad ');
-    if(qzLand())st[st.findIndex(x=>/^  paper =/.test(x))]='  paper = b4l,';
-    st.push('  card = none,','  header-style = quiz,','  header-repeat = false,',kv('title',t));
-  }
-  if(ex2){
-    for(let i=st.length-1;i>=0;i--)if(/^  (card|card-slots|header-style|header-rows|header-repeat) =/.test(st[i]))st.splice(i,1);
-    st.push('  card = none,','  header-style = exam,','  header-repeat = false,');
-  }
-  if(lf){const w=qzBlankDef();st.push(`  blank-width = {${w==='line'?'line':w+'cm'}},`);}
-  L.push('%!TEX program = xelatex','% 由「考卷排版工作台」產生。請與 examsheet.cls 放在同一個資料夾（Overleaf 同一個專案），用 XeLaTeX 編譯兩次。',
-    '\\documentclass{examsheet}',...(figExtraLibs().length?['\\usetikzlibrary{'+figExtraLibs().join(',')+'}']:[]),...(S.sections.some(x=>x.qs.some(q=>q.inc!==false&&solOn(q)&&solBlocks(q.sol,q).some(b=>b.item)))?[SOL_ITEM_TEX]:[]),...(S.sections.some(x=>x.qs.some(q=>q.kind==='fill'&&normAns(q.ans,minusOf(q),sgnPos(q)).includes('\\snplus')))?['\\providecommand{\\snplus}{+} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),'',...(sheet?['\\providecommand{\\AsAns}[2]{\\underline{\\makebox[#1][c]{#2}}} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),...(sheet&&hasSheetBody(comp)?['\\ExamHasAnswerSheet']:[]),...(lf?['\\ExamFillLine',sheet?'\\ExamFillLetters':'\\ExamChoiceParen']:[]),...(mix?['\\ExamCardChoicesOnly']:[]),'\\ExamSetup{',...st,'}',...(gs?[gsSetupTex()]:[]),'','\\begin{document}',...(gs?(getGs().cover?gsCoverTex():[]):['\\examheader']),'');
-  {const tn=noteList('top');if(tn.length)L.push('\\ExamTopNote{%',...noteTex(tn).map(x=>x+'%'),'}','');}
-  const gsFirst=s=>{const mm=gsMinOf(s);return mm&&s.qs.some(q=>q.inc!==false)?mm:0;};
-  let pend=false,inCalc=false;const flushPb=()=>{if(pend){if(inCalc)L.push('\\calcflush');L.push(...(quiz&&qzTwo()?['\\ExamNoteFlush']:[]),'\\newpage','');pend=false;}};
-  S.sections.forEach(s=>{
-    if(gs&&!s.qs.some(q=>q.inc!==false))return;
-    flushPb();
-    inCalc=s.type==='calc';
-    const calcOn=s.qs.filter(q=>q.inc!==false).length;
-    const cmd={multi:'\\multisection',single:'\\singlesection',tf:'\\singlesection',fill:'\\fillsection',mixed:'\\mixedsection',calc:'\\calcsection',custom:'\\examsection'}[s.type];
-    const keys=[`name={${plainEsc(s.name)}}`,`pts={${s.pts}}`];
-    if(inCalc)keys.push(`cols=${calcColsOf(s)}`);
-    const perBk=perBlankSec(s);if(perBk)keys.push('unit={格}');
-    {const dd=secDesc(s);if(dd)keys.push(`desc={${descBoxed(s)?descTex(dd):plainEsc(dd)}}`);else if(line||(s.type==='multi'&&String(s.pts).trim()===''))keys.push('desc={}');if(ptsBoxed(s))keys.push('pts-box');if(dd&&descBoxed(s))keys.push('desc-box');}
-    if(gs){
-      const g=gsec[s.id];
-      if(gsFirst(s))L.push(`\\GsatNeed{${gsFirst(s)+30}mm}`);
-      if(g.part)L.push(`\\GsatPart{${gsTx(g.part)}}`);
-      const gk=[`name={${gsTx(g.title)}}`,`pts={${s.pts}}`,`desc={${gsTx(g.desc)}}`];
-      if(inCalc)gk.push(`cols=${calcColsOf(s)}`);
-      L.push('%% ===== '+s.name+' =====',`${!gnew?cmd:inCalc?'\\calcsection':'\\singlesection'}[${gk.join(', ')}]`,'');
-    }else L.push('%% ===== '+s.name+' =====',`${cmd}[${keys.join(', ')}]`,'');
-    s.qs.forEach(q=>{
-      if(q.inc===false)return;
-      flushPb();
-      const qmin=q.kind==='group'?0:gsMinOf(s);
-      if(qmin)L.push(`\\GsatQBegin{${qmin}mm}`);
-      const o=[];
-      if((gnew||lf)&&q.kind!=='group')o.push('label={'+plainEsc(comp.info[q.id].label.replace(/\.$/,''))+'}');
-      else if(q.kind!=='group'&&(q.label||'').trim())o.push('label={'+plainEsc(q.label.trim())+'}');
-      if(!gs&&(q.align==='j'||q.align==='l'||q.align==='r'))o.push('align='+({j:'justify',l:'left',r:'right'})[q.align]);
-      if(q.kind!=='group'&&lsOf(q))o.push('spread='+lsFmt(lsOf(q)));
-      if(q.kind!=='group'&&!gs){if(q.keep==='yes'||q.keep==='no')o.push('keep='+q.keep);if(q.withNext)o.push('withnext');}
-      if(gapOK(q)&&!gs){if(gapOf(q,'gapB'))o.push('before='+gapOf(q,'gapB')+'pt');if(gapOf(q,'gapA'))o.push('after='+gapOf(q,'gapA')+'pt');if(q.rule==='solid'||q.rule==='dashed')o.push('rule='+q.rule);}
-      if(q.kind==='single'||q.kind==='multi'){
-        o.push(`n=${q.opts.length}`);
-        if(isTfQ(s,q))o.push('tf');
-        if(q.pts!=='')o.push(`pts=${q.pts}`);
-        if(q.cols>0)o.push(`cols=${q.cols}`);
-        pushFig(q,o);
-        if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
-
-        L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n')+ptsNoteTxt(q,s))}}`);
-        q.opts.forEach((x,i)=>{const ft=optFigTex(q,i);const tx=isTfQ(s,q)?'':rawEsc(qpT(q,x).trim());L.push(`  {${tx}${ft?(tx?'\\quad ':'')+ft:''}}`);});
-        L.push(`  {${q.ans.trim()}}`,'');
-      }else if(q.kind==='fill'){
-
-        if(perBk&&(q.pts!==''||s.pts!==''))o.push(`pts=${fmt(ptsOf(q,s))}`);
-        else if(q.pts!=='')o.push(`pts=${q.pts}`);
-        if(lf&&qzWidth(q.blankW)){const w=qzWidth(q.blankW);o.push(`blank=${w==='line'?'line':w+'cm'}`);}
-        pushFig(q,o);
-        if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
-        L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s))}}`,`  {${normAns(q.ans,minusOf(q),sgnPos(q)).trim()}}`,'');
-      }else if(q.kind==='open'){
-        if(q.pts!=='')o.push(`pts=${q.pts}`);
-        if(num(q.space)>0&&!solOn(q))o.push(`space=${num(q.space)}pt`);
-        if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
-        pushFig(q,o);
-        L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s))}}`,'');
-      }else if(q.kind==='calc'){
-        o.push(`rows=${calcRows(q)}`);
-        if(q.pts!=='')o.push(`pts=${q.pts}`);
-        {const figs=figsOf(q),k=calcColsOf(s)===1?1:0.5;
-          if(figs.length===1&&!figBelow(q)){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figOneTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
-          else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
-        if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
-        L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s),calcColsOf(s)===1?1:0.5)}}`,'');
-      }else if(q.kind==='group'&&!gnew&&!cval(q.stem)&&!figsOf(q).length){
-        /* 空的題幹敘述不輸出 */
-      }else if(q.kind==='group'){
-        pushFig(q,o);
-        const gh=gnew?gsGroupHead(s,q,comp):'';
-        L.push(`\\examgroup${o.length?'['+o.join(', ')+']':''}{${gh?gh+'\\\\\n':''}${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()))}}`,'');
-      }
-      if(figDrag(q)&&q.figPad>0&&q.kind!=='calc'){while(L[L.length-1]==='')L.pop();L.push(`\\par\\nobreak\\vspace{${q.figPad}em}`,'');}
-      if(qmin){while(L[L.length-1]==='')L.pop();L.push(`\\GsatQEnd{${qmin}mm}`,'');}
-      if(q.pbAfter)pend=true;
-    });
-    if(s.pbAfter)pend=true;
-  });
-  {const en=noteList('end');if(en.length){const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
-    L.push(`\\ExamEndNote{${f(p)}}{${f(1-p)}}{%`,...noteTex(en).map(x=>x+'%'),'}','');}}
-  if(gs&&gsHasRef())L.push(...gsRefTex(),'');
-  {const b=L.indexOf('\\begin{document}');
-    if(b>=0&&L.slice(b+1).every(x=>!x||x==='\\examheader'))L.push('\\mbox{} % 目前沒有題目：仍印出一張只有版頭的考卷','');}
-  if(sheet&&hasSheetBody(comp))L.push(...sheetTex(C,comp,quiz));
-  L.push('\\end{document}','');
-  if(quiz&&qzTwo()){
-
-    const a=L.indexOf('\\examheader'),b=L.findIndex((x,i)=>i>a&&x.startsWith('%% ====='));
-    if(a>=0){
-      const end=b<0?a+1:b,head=L.slice(a,end).filter(x=>x&&!x.startsWith('\\mbox{}'));
-      const rw=getQuiz().rule?'0.4pt':'0pt';
-      let from=a;
-      if(qzSpan()){L.splice(a,end-a,`\\ExamTwoColumn{${rw}}{%`,...head.map(x=>x+(x.endsWith('%')?'':'%')),'}','');from=a+head.length+2;}
-      else L.splice(a,0,`\\ExamTwoColumnLeft{${rw}}`);
-      for(let i=from;i<L.length;i++)L[i]=L[i].split('\\textwidth').join('\\columnwidth');
-    }
-  }
-  return L.join('\n');
-}
+/*@include output/tex.js*/
 
 function sheetMath(m){
   const one=x=>x.trim()?'$\\displaystyle '+commaBreak(x)+'$':'';
