@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.49';
+const APP_VER='2.6.50';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 13:45';
+const APP_BUILD='2026-12-21 13:57';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.50',items:[
+    '內部整理（外觀與功能不變）：把「檢查提醒」從 compute() 裡拆出來，依來源分成單題、大題、附圖、全卷四類，各自獨立成檔；以後新增檢查只要加一個小函式。',
+  ]},
   {v:'2.6.49',items:[
     '選填題的解答裡如果留下空的根號或分數（例如按了「＋根號」卻沒填數字），檢查提醒會貼在那一題旁邊，提醒補上。',
   ]},
@@ -3879,41 +3882,295 @@ function secDescBox(text){
 // 是非題：題目只有一段敘述，不印選項；解答存成 1＝是、2＝否（一般卡對應 A、B）。作答說明印在大題標題旁（見 secDesc）
 function tfOpts(){return ['是','否'];}
 function tfNorm(s){const o=tfOpts();s.qs.forEach(q=>{if(q.kind!=='single'||!isTfQ(s,q))return;if(q.opts.length!==2||q.opts[0]!==o[0]||q.opts[1]!==o[1])q.opts=o.slice();q.cols=0;if(!/^[12]$/.test(String(q.ans||'').trim()))q.ans=/^[AaBb]$/.test(String(q.ans||'').trim())?(/^[Aa]$/.test(String(q.ans).trim())?'1':'2'):String(q.ans||'').trim()===''?'':q.ans;});}
+/* ============================================================
+ * 檢查｜單題檢查（來源：某一題的內容）
+ * ------------------------------------------------------------
+ * 每個函式檢查「一題」，簽名一律是 (rep, c)：
+ *   rep.add(文字, 定位)   回報一則提醒
+ *   c.s / c.q / c.qi      這題所在的大題、題目本身、編號時算好的資料
+ *   c.at                  編號時記下的位置說法（例如「第 3 題」「選填題 B」）
+ *   c.env                 全卷的作答方式旗標（見 checks/index.js）
+ * 檢查只讀取、不修改題目與編號。
+ * ============================================================ */
+
+// 詳解裡放了 TikZ 圖：詳解只能放文字和數學式，圖會讓編譯失敗。
+function chkTikzInSolution(rep,c){
+  const {q}=c;
+  if(!/\\begin\{tikzpicture\}/.test(q.sol||''))return;
+  const head=String(q.stem||'').replace(/\s+/g,' ').slice(0,14);
+  rep.add(`「${head}…」這題的詳解裡放了 TikZ 圖。詳解只能放文字和數學式，圖會讓編譯失敗；請把圖移到題目的「附圖」，或從詳解刪掉。`,{q:q.id,f:'stem'});
+}
+
+// 單選／多選題：解答沒填、超出選項範圍、單選卻填了多個。
+function chkChoiceAnswer(rep,c){
+  const {q,qi,at}=c;
+  if(q.kind!=='single'&&q.kind!=='multi')return;
+  const go={q:q.id,f:'ans'},idx=qi.idx;
+  if(!idx.length)rep.add(`${at}（${kn(q.kind)}）還沒有填解答。`,go);
+  else if(idx.some(i=>i<1||i>q.opts.length))rep.add(`${at}的解答超出選項範圍。`,go);
+  else if(q.kind==='single'&&idx.length>1)rep.add(`${at}是單選題，解答有多個選項。`,go);
+}
+
+// 選填題：空格數、解答是否填、答案卡格子、空的根號／分數。
+function chkFillAnswer(rep,c){
+  const {q,qi,at,env}=c;
+  if(q.kind!=='fill')return;
+  const blanks=blankCount(q.stem),ans={q:q.id,f:'ans'};
+  if(blanks===0)rep.add(`${at}的題目裡沒有空格（用「＋空格」插入 \\blank）。`,{q:q.id,f:'stem'});
+  else if(blanks!==qi.items.length)rep.add(`${at}有 ${blanks} 個空格，但解答欄有 ${qi.items.length} 段（多個空格的答案請用分號 ； 分隔）。`,ans);
+  if(q.ans.trim()==='')rep.add(`${at}還沒有填解答。`,ans);
+  else if(qi.used===0&&env.fillCard)rep.add(`${at}的解答裡沒有數字或正負號，不會產生答案卡格子。`,ans);
+  if(hasEmptyRootOrFrac(q.ans))rep.add(`${at}的解答裡有空的根號或分數（大括號裡面沒填），請補上數字。`,ans);
+}
+// 解答裡有 \sqrt{}、\frac{…}{}、\frac{}{…} 這種大括號是空的。
+function hasEmptyRootOrFrac(ans){
+  return /\\sqrt\s*(?:\[[^\]]*\])?\s*\{\s*\}|\\d?frac\s*(?:\{[^{}]*\})?\s*\{\s*\}/.test(ans||'');
+}
+
+// 數學式 $…$ 裡有中文或全形字元（可用「一鍵修正」處理）。
+function chkMathCjk(rep,c){
+  const {q,qi}=c,info=mathCjkInfo(q);
+  if(!info.n)return;
+  rep.add(`${cjkQuestionName(c)}的數學式 $…$ 裡有中文或全形字元（${info.n} 處）。到該題按「一鍵修正」：中文會移到 $…$ 外面或加上 \\text{}，全形字元改成半形。`,{q:q.id,f:'cjk'});
+}
+// 提醒文字裡怎麼稱呼這一題：依大題的編號方式（每大題重編、連續編號、混合卡…）而不同。
+function cjkQuestionName(c){
+  const {s,q,qi,own,env}=c,no=qi.label.replace(/\.$/,'');
+  if(q.kind==='group')return '題幹敘述';
+  if(own)return `大題「${noBox(s.name)}」第 ${no} 題`;
+  if(env.cont||env.mix)return `第 ${no} 題`;
+  const isChoice=q.kind==='single'||q.kind==='multi';
+  if(q.kind==='fill'||(s.type==='mixed'&&isChoice))return '選填題 '+no;
+  if(isChoice)return `第 ${no} 題`;
+  return `大題「${s.name}」第 ${no} 題`;
+}
+
+/* ============================================================
+ * 檢查｜大題檢查（來源：某一個大題的設定）
+ * ------------------------------------------------------------
+ * 簽名 (rep, c)：c.s 是大題，c.env 是全卷作答方式旗標。
+ * ============================================================ */
+
+// 配分：有題目沒配分；或大題標題印了「每題 N 分」，但某些題的「這題配分」不同。
+function chkSectionPoints(rep,c){
+  const {s,env}=c,has=v=>String(v==null?'':v).trim()!=='';
+  const on=s.qs.filter(q=>q.inc!==false&&q.kind!=='group');
+  const none=on.filter(q=>!has(q.pts)&&!has(s.pts));
+  const diff=has(s.pts)?on.filter(q=>has(q.pts)&&num(q.pts)!==num(s.pts)&&!ptsNoteTxt(q,s)):[];
+  const name=noBox(s.name),unit=ptsUnit(s);
+  if(none.length&&!(env.quiz&&none.length===on.length))
+    rep.add(`大題「${name}」有 ${none.length} 題還沒有配分。整個大題同分就到「作答與配分」填「每${unit}配分」；各題分數不同就到各題填「這題配分」。`,{q:none[0].id,f:'pts'});
+  if(diff.length)
+    rep.add(`大題「${name}」的標題會印「每${unit} ${s.pts} 分」，但有 ${diff.length} 題的「這題配分」不同。各題分數不同時，請把「每${unit}配分」留空。`,{cfg:'cfg_secpts_'+s.id,pane:'opt'});
+}
+
+// 整個大題的題目都沒排進考卷。
+function chkSectionEmpty(rep,c){
+  const {s,env}=c;
+  if(env.gs||!s.qs.every(q=>q.inc===false))return;
+  rep.add(`大題「${noBox(s.name)}」沒有排進考卷的題目。`,{s:s.id,later:!s.qs.length});
+}
+
+/* ============================================================
+ * 檢查｜附圖檢查（來源：題目的附圖與題幹裡的【插圖】標記）
+ * ------------------------------------------------------------
+ * 簽名 (rep, c)：c.env 是全卷旗標，c.total / c.qn 等在這裡用不到。
+ * 只看有排進考卷（inc!==false）的題目。
+ * ============================================================ */
+
+// 走訪每一道有排進考卷的題目：fn(題目, 所在大題)。
+function eachIncludedQuestion(fn){
+  S.sections.forEach(s=>s.qs.forEach(q=>{if(q.inc!==false)fn(q,s);}));
+}
+
+// 題目指定的附圖已經不在圖庫。
+function chkFigureMissing(rep){
+  eachIncludedQuestion(q=>eachFigRef(q,id=>{
+    if(!findFig(id))rep.add('有題目指定的附圖（圖 '+id+'）已不在圖庫。',{q:q.id,f:'fig'});
+  }));
+}
+
+// 用到圖片檔：提醒下載 zip 會包含，只複製 main.tex 要自己上傳圖片。
+function chkImageFileNote(rep){
+  const files=new Set();
+  eachIncludedQuestion(q=>eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image')files.add(f.file);}));
+  if(!files.size)return;
+  rep.add('圖片檔 '+[...files].join('、')+'：用「列印 / 存檔」下載 Overleaf zip 會自動包含；若只複製 main.tex，要把圖片上傳到 Overleaf 專案（與 main.tex 同一層），檔名要完全一致。');
+}
+
+// 題幹寫了【插圖】，但這題沒有附圖。
+function chkFigureMarkWithoutFigure(rep){
+  eachIncludedQuestion((q,s)=>{
+    if(hasFigMark(q)&&!figsOf(q).length)rep.add(`有題目的題幹寫了【插圖】，但還沒有附圖（大題「${noBox(s.name)}」）。`,{q:q.id,f:'fig'});
+  });
+}
+
+// 【插圖】標記和附圖對不起來：指定的圖號不存在、【插圖右】後面沒文字、圖號重複、兩個以上沒指定圖號。
+function chkFigurePlan(rep){
+  eachIncludedQuestion((q,s)=>{
+    if(!hasFigMark(q)||!figsOf(q).length)return;
+    const p=figPlan(q),at={q:q.id,f:'fig'},where=`大題「${noBox(s.name)}」`;
+    if(p.missing.length)rep.add(`題幹的插圖位置指定了第 ${[...new Set(p.missing)].join('、')} 張圖，但這題只附了 ${p.n} 張（${where}）。`,at);
+    if(hasEmptySideText(q,p))rep.add(`【插圖右】後面沒有文字，圖左邊會是空白；請把標記放在要排在圖左邊的文字前面（${where}）。`,at);
+    if(p.dup.length)rep.add(`題幹的插圖位置重複指定了第 ${[...new Set(p.dup)].join('、')} 張圖，只會放在第一個位置（${where}）。`,at);
+    if(p.marks.filter(m=>!m.length).length>1)rep.add(`題幹有兩個以上沒指定圖號的【插圖】，只有第一個有作用（${where}）。`,at);
+  });
+}
+// 有「圖在右」的標記，但標記後面（扣掉換行與空白）沒有任何文字。
+function hasEmptySideText(q,p){
+  const tail=figClean(q.stem).split(FIG_MARK_RE);
+  return p.sides.some((side,i)=>side&&p.groups[i].length&&!tail[2*i+2].replace(/\\\\|\\par(?![a-zA-Z])|\\newline(?![a-zA-Z])|\s/g,''));
+}
+
+/* ============================================================
+ * 檢查｜全卷檢查（來源：整份考卷的設定與合計）
+ * ------------------------------------------------------------
+ * 簽名 (rep, c)：
+ *   c.env     作答方式旗標（見 checks/index.js）
+ *   c.total   全卷配分合計
+ *   c.secs    各大題的合計（{sum,count,no}）
+ *   c.qn      答案卡用掉的格數
+ * ============================================================ */
+
+// 數學卡格數不夠。
+function chkCardSlots(rep,c){
+  const {env,qn}=c,slots=cardSlots();
+  if(env.gnew||!env.math||qn<=slots)return;
+  rep.add(`數學卡的答案只有 ${slots} 格（可在「作答與配分」設定修改數學卡格數），目前選擇題與選填格子共 ${qn} 格，超過 ${qn-slots} 格。第 ${slots+1} 格起不會畫圈圈編號，請減少題數或選填的格子數。`,{cfg:'cfg_cardSlots'});
+}
+
+// 完全沒有題目。
+function chkNoQuestion(rep){
+  if(S.sections.some(s=>s.qs.some(q=>q.inc!==false)))return;
+  rep.add('目前沒有題目，編譯或列印只會得到版頭。',{later:true});
+}
+
+// 全卷配分合計和設定的滿分不符。
+function chkTotalScore(rep,c){
+  const {total,secs}=c,expected=S.cfg.expectedTotal.trim();
+  if(expected===''||num(expected)===total)return;
+  const parts=S.sections.filter(s=>s.qs.some(q=>q.inc!==false&&q.kind!=='group'))
+    .map(s=>`${secs[s.id].no}.${noBox(s.name)} ${fmt(secs[s.id].sum)} 分`).join('、');
+  const diff=Math.abs(total-num(expected));
+  rep.add(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${expected} 分不符（${total>num(expected)?'多':'少'}了 ${fmt(diff)} 分）。合計包含各題單獨設定的配分。各大題：${parts}。`,{cfg:'cfg_expectedTotal'});
+}
+
+// 還沒填學校名稱：大標題用了【學校】標記，或版頭本來就會印校名。
+function chkSchoolName(rep,c){
+  const {env}=c,cfg=S.cfg,free=cfg.titleMode==='free';
+  if(env.gs||cfg.schoolHide||cval(cfg.school))return;
+  if(free&&!String(cfg.titleText).includes('【學校】'))return;
+  if(free)rep.add('大標題用了【學校】標記，但還沒有填學校名稱，目前會印「○○高級中學」（到「版頭」把大標題輸入方式改成「填空式」，填學校名稱）。',{cfg:'cfg_titleText'});
+  else rep.add('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
+}
+
+// 大標題是空的（自訂版頭沒有標題格時不算）。
+function chkTitleEmpty(rep,c){
+  const {env}=c,cfg=S.cfg;
+  if(env.gs||cfg.titleMode!=='free'||cval(freeTitle(cfg)))return;
+  const hasTitleCell=!LAY(cfg).custom||getCust().rows.some(r=>r.cells.some(cell=>cell.type==='title'));
+  if(hasTitleCell)rep.add('大標題是空的，列印時這一行不會印出任何字。',{cfg:'cfg_titleText'});
+}
+
+// 作答方式是不畫卡，試卷提醒卻還寫「答案卡／劃記」。
+function chkNoCardNotes(rep,c){
+  if(!c.env.nc||!noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))return;
+  rep.add('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請直接在預覽上修改試卷提醒。',{cfg:'',pane:'head',sel:'#noteTop'});
+}
+
+// 答案卡說明文字的提醒（學測、小考、段考版頭不檢查）。
+function chkCardText(rep,c){
+  const {env}=c;
+  if(env.gs||env.quiz||env.ex2)return;
+  const text=cardTextWarn();
+  if(text)rep.add(text,{cfg:'',pane:'head',sel:'.hdedit'});
+}
+
+/* ============================================================
+ * 檢查模組｜入口與流程
+ * ------------------------------------------------------------
+ * 目的：告訴老師「這份考卷哪裡可能出問題」，提醒貼在有問題的地方旁邊。
+ *
+ * 流程（每次內容改變，compute() 算完題號與配分就呼叫 runChecks 一次）：
+ *   1. 逐題：QUESTION_CHECKS     （checks/question.js ）看這一題的內容
+ *   2. 逐大題：SECTION_CHECKS    （checks/section.js  ）看這個大題的設定
+ *      （每個大題先檢查它的題目，再檢查它自己，所以提醒的順序跟著考卷由上到下）
+ *   3. 全卷：DOCUMENT_CHECKS     （checks/figure.js、checks/document.js）看附圖與整份考卷
+ *
+ * 新增檢查的方法：寫一個 chkXxx(rep,c) 函式，放進對應來源的檔案，
+ *   再把名字加進下面對應的清單。檢查只能讀取，不可以修改題目或編號。
+ *
+ * 輸入 ctx（由 compute() 提供）：
+ *   env       作答方式旗標 {gs,gnew,quiz,ex2,nc,sheet,mix,cont,perSec,math,fillCard}
+ *   info      每題的編號資料（以題目 id 為鍵）
+ *   at        每題的位置說法（編號當下記下，例如「第 3 題」）
+ *   secs      各大題合計 {sum,count,no}
+ *   secOwn    各大題是否「每大題重新編號」
+ *   total, qn 全卷配分合計、答案卡用掉的格數
+ * 輸出：{warns:[文字…], gos:[定位…]}（兩個陣列一一對應）
+ * ============================================================ */
+
+// 單題檢查，依序執行。
+const QUESTION_CHECKS=[chkTikzInSolution,chkChoiceAnswer,chkFillAnswer,chkMathCjk];
+// 大題檢查，依序執行。
+const SECTION_CHECKS=[chkSectionPoints,chkSectionEmpty];
+// 全卷檢查，依序執行（順序就是提醒出現的順序）。
+const DOCUMENT_CHECKS=[
+  chkFigureMissing,chkImageFileNote,         // 附圖
+  chkCardSlots,chkNoQuestion,chkTotalScore,  // 卡格與配分
+  chkSchoolName,chkTitleEmpty,chkNoCardNotes,// 版頭與提醒
+  chkFigureMarkWithoutFigure,chkFigurePlan,  // 題幹的【插圖】標記
+  chkCardText
+];
+
+// 收集提醒的容器：add(文字, 定位) 會同時記下文字與定位。
+function makeReport(){
+  const rep={warns:[],gos:[],add(text,go){rep.warns.push(text);rep.gos.push(go||null);}};
+  return rep;
+}
+
+function runChecks(ctx){
+  const rep=makeReport(),env=ctx.env;
+  S.sections.forEach(s=>{
+    s.qs.forEach(q=>{
+      if(q.inc===false)return;
+      const c={s,q,qi:ctx.info[q.id],at:ctx.at[q.id],own:ctx.secOwn[s.id],env};
+      QUESTION_CHECKS.forEach(check=>check(rep,c));
+    });
+    SECTION_CHECKS.forEach(check=>check(rep,{s,env}));
+  });
+  const doc={env,total:ctx.total,secs:ctx.secs,qn:ctx.qn};
+  DOCUMENT_CHECKS.forEach(check=>check(rep,doc));
+  return {warns:rep.warns,gos:rep.gos};
+}
+
 function compute(){
   const gs=isGsat(),gnew=isGsNew(),quiz=isQuiz(),ex2=isEx2(),nc=noCard(),sheet=sheetOn();
 
   const mix=mixOn(),numCont=(nc||mix)&&S.cfg.numCont===true;
   const perSec=nc&&!numCont,cont=numCont,seq=gnew||cont,math=!nc&&(gs||S.cfg.card==='math'),fillCard=math&&!mix;
   let el=0;
-  let gn=0,qn=0,fl=0,total=0;const info={},secs={},warns=[],gos=[];
-  const warn=(t,go)=>{warns.push(t);gos.push(go||null);};
+  let gn=0,qn=0,fl=0,total=0;const info={},secs={},at={},secOwn={};
   S.sections.forEach((s,si)=>{
     let open=0,sum=0,count=0,sn=0;
     if(s.type==='tf'||s.qs.some(q=>q.tf))tfNorm(s);
 
     const hasCardQ=mix&&s.qs.some(q=>q.inc!==false&&isChoiceQ(q)),own=perSec||(mix&&!cont&&!hasCardQ);
+    secOwn[s.id]=own;
     s.qs.forEach(q=>{
       if(q.inc===false){info[q.id]={off:true,label:'—'};return;}
       const qi={};
-      if(/\\begin\{tikzpicture\}/.test(q.sol||''))warn(`「${String(q.stem||'').replace(/\s+/g,' ').slice(0,14)}…」這題的詳解裡放了 TikZ 圖。詳解只能放文字和數學式，圖會讓編譯失敗；請把圖移到題目的「附圖」，或從詳解刪掉。`,{q:q.id,f:'stem'});
       if(seq&&q.kind!=='group')gn++;
       if(q.kind==='single'||q.kind==='multi'){
         qn++;if(s.type==='mixed'){fl++;qi.label=fillLetter(fl)+'.';}else qi.label=qn+'.';qi.cardNo=qn;if(seq)qi.label=gn+'.';count++;sum+=ptsOf(q,s);
         const idx=parseChoiceAns(q.ans);qi.idx=idx;
         if(mix){if(cont){qn=gn;qi.cardNo=gn;}qi.label=qi.cardNo+'.';}
-        const chNm=()=>perSec?`大題「${noBox(s.name)}」第 ${sn+1} 題`:`第 ${cont?gn:qn} 題`;
-        if(!idx.length)warn(`${chNm()}（${kn(q.kind)}）還沒有填解答。`,{q:q.id,f:'ans'});
-        else if(idx.some(i=>i<1||i>q.opts.length))warn(`${chNm()}的解答超出選項範圍。`,{q:q.id,f:'ans'});
-        else if(q.kind==='single'&&idx.length>1)warn(`${chNm()}是單選題，解答有多個選項。`,{q:q.id,f:'ans'});
+        at[q.id]=perSec?`大題「${noBox(s.name)}」第 ${sn+1} 題`:`第 ${cont?gn:qn} 題`;   // 檢查提醒用的位置說法
       }else if(q.kind==='fill'){
         fl++;qi.label=fillLetter(fl)+'.';count++;sum+=ptsOf(q,s);
         const items=splitAns(normAns(q.ans,minusOf(q),sgnPos(q)));let used=0;items.forEach(it=>used+=slotCount(it));
-        const nb=blankCount(q.stem),nm=own?`大題「${noBox(s.name)}」第 ${sn+1} 題`:cont?`第 ${gn} 題`:mix?`第 ${qn+1} 題`:`選填題 ${fillLetter(fl)} `;
-        if(nb===0)warn(`${nm}的題目裡沒有空格（用「＋空格」插入 \\blank）。`,{q:q.id,f:'stem'});
-        else if(nb!==items.length)warn(`${nm}有 ${nb} 個空格，但解答欄有 ${items.length} 段（多個空格的答案請用分號 ； 分隔）。`,{q:q.id,f:'ans'});
-        if(q.ans.trim()==='')warn(`${nm}還沒有填解答。`,{q:q.id,f:'ans'});
-        else if(used===0&&fillCard)warn(`${nm}的解答裡沒有數字或正負號，不會產生答案卡格子。`,{q:q.id,f:'ans'});
-        if(/\\sqrt\s*(?:\[[^\]]*\])?\s*\{\s*\}|\\d?frac\s*(?:\{[^{}]*\})?\s*\{\s*\}/.test(q.ans||''))warn(`${nm}的解答裡有空的根號或分數（大括號裡面沒填），請補上數字。`,{q:q.id,f:'ans'});
+        const nb=blankCount(q.stem);
+        at[q.id]=own?`大題「${noBox(s.name)}」第 ${sn+1} 題`:cont?`第 ${gn} 題`:mix?`第 ${qn+1} 題`:`選填題 ${fillLetter(fl)} `;   // 檢查提醒用的位置說法
         qi.items=items;qi.used=used;
         if(fillCard&&used>0){qi.from=qn+1;qi.to=qn+used;qn+=used;}
         if(gnew){qi.label=gn+'.';qi.gq=((q.label||'').trim()||String(gn));}
@@ -3926,42 +4183,12 @@ function compute(){
       else if(mix&&!cont&&q.kind!=='group'&&!isChoiceQ(q))qi.label=(++qn)+'.';
       if(q.kind!=='group'&&(q.label||'').trim())qi.label=q.label.trim()+'.';
       info[q.id]=qi;
-      {const mi=mathCjkInfo(q);if(mi.n){
-        const nm=qi.label.replace(/\.$/,'');
-        const lb=q.kind==='group'?'題幹敘述':own?`大題「${noBox(s.name)}」第 ${nm} 題`:cont||mix?`第 ${nm} 題`:q.kind==='fill'||(s.type==='mixed'&&(q.kind==='single'||q.kind==='multi'))?'選填題 '+nm:q.kind==='single'||q.kind==='multi'?`第 ${nm} 題`:`大題「${s.name}」第 ${nm} 題`;
-        warn(`${lb}的數學式 $…$ 裡有中文或全形字元（${mi.n} 處）。到該題按「一鍵修正」：中文會移到 $…$ 外面或加上 \\text{}，全形字元改成半形。`,{q:q.id,f:'cjk'});
-      }}
     });
     secs[s.id]={sum,count,no:CNUM[si]||String(si+1)};total+=sum;
-    {const on=s.qs.filter(q=>q.inc!==false&&q.kind!=='group'),has=v=>String(v==null?'':v).trim()!=='';
-     const none=on.filter(q=>!has(q.pts)&&!has(s.pts)),diff=has(s.pts)?on.filter(q=>has(q.pts)&&num(q.pts)!==num(s.pts)&&!ptsNoteTxt(q,s)):[];
-
-     if(none.length&&!(quiz&&none.length===on.length))warn(`大題「${noBox(s.name)}」有 ${none.length} 題還沒有配分。整個大題同分就到「作答與配分」填「每${ptsUnit(s)}配分」；各題分數不同就到各題填「這題配分」。`,{q:none[0].id,f:'pts'});
-     if(diff.length)warn(`大題「${noBox(s.name)}」的標題會印「每${ptsUnit(s)} ${s.pts} 分」，但有 ${diff.length} 題的「這題配分」不同。各題分數不同時，請把「每${ptsUnit(s)}配分」留空。`,{cfg:'cfg_secpts_'+s.id,pane:'opt'});}
-
-    if(!gs&&s.qs.every(q=>q.inc===false))warn(`大題「${noBox(s.name)}」沒有排進考卷的題目。`,{s:s.id,later:!s.qs.length});
   });
-  const imgs=new Set();
-  S.sections.forEach(s=>s.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(!f)warn('有題目指定的附圖（圖 '+id+'）已不在圖庫。',{q:q.id,f:'fig'});else if(f.kind==='image')imgs.add(f.file);});}));
-  if(imgs.size)warn('圖片檔 '+[...imgs].join('、')+'：用「列印 / 存檔」下載 Overleaf zip 會自動包含；若只複製 main.tex，要把圖片上傳到 Overleaf 專案（與 main.tex 同一層），檔名要完全一致。');
-  if(!gnew&&math&&qn>cardSlots())warn(`數學卡的答案只有 ${cardSlots()} 格（可在「作答與配分」設定修改數學卡格數），目前選擇題與選填格子共 ${qn} 格，超過 ${qn-cardSlots()} 格。第 ${cardSlots()+1} 格起不會畫圈圈編號，請減少題數或選填的格子數。`,{cfg:'cfg_cardSlots'});
-  if(!S.sections.some(x=>x.qs.some(q=>q.inc!==false)))warn('目前沒有題目，編譯或列印只會得到版頭。',{later:true});
-  const ex=S.cfg.expectedTotal.trim();
-  if(ex!==''&&num(ex)!==total){
-    const part=S.sections.filter(x=>x.qs.some(q=>q.inc!==false&&q.kind!=='group')).map(x=>`${secs[x.id].no}.${noBox(x.name)} ${fmt(secs[x.id].sum)} 分`).join('、');
-    warn(`全卷配分合計 ${fmt(total)} 分，與設定的滿分 ${ex} 分不符（${total>num(ex)?'多':'少'}了 ${fmt(Math.abs(total-num(ex)))} 分）。合計包含各題單獨設定的配分。各大題：${part}。`,{cfg:'cfg_expectedTotal'});
-  }
-  if(!gs&&!S.cfg.schoolHide&&!cval(S.cfg.school)&&(S.cfg.titleMode!=='free'||String(S.cfg.titleText).includes('【學校】')))S.cfg.titleMode==='free'?warn('大標題用了【學校】標記，但還沒有填學校名稱，目前會印「○○高級中學」（到「版頭」把大標題輸入方式改成「填空式」，填學校名稱）。',{cfg:'cfg_titleText'}):warn('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
-  if(!gs&&S.cfg.titleMode==='free'&&!cval(freeTitle(S.cfg))&&(!LAY(S.cfg).custom||getCust().rows.some(r=>r.cells.some(c=>c.type==='title'))))warn('大標題是空的，列印時這一行不會印出任何字。',{cfg:'cfg_titleText'});
-  if(nc&&noteList('top').some(x=>/答案卡|劃記|畫卡/.test(JSON.stringify(x))))warn('目前的作答方式是不畫卡，但試卷提醒還寫著「答案卡／劃記」，請直接在預覽上修改試卷提醒。',{cfg:'',pane:'head',sel:'#noteTop'});
-  S.sections.forEach(x=>x.qs.forEach(q=>{if(q.inc!==false&&hasFigMark(q)&&!figsOf(q).length)warn(`有題目的題幹寫了【插圖】，但還沒有附圖（大題「${noBox(x.name)}」）。`,{q:q.id,f:'fig'});}));
-  S.sections.forEach(x=>x.qs.forEach(q=>{if(q.inc===false||!hasFigMark(q)||!figsOf(q).length)return;const p=figPlan(q),at={q:q.id,f:'fig'};
-    if(p.missing.length)warn(`題幹的插圖位置指定了第 ${[...new Set(p.missing)].join('、')} 張圖，但這題只附了 ${p.n} 張（大題「${noBox(x.name)}」）。`,at);
-    const tail=figClean(q.stem).split(FIG_MARK_RE);
-    if(p.sides.some((v,i)=>v&&p.groups[i].length&&!tail[2*i+2].replace(/\\\\|\\par(?![a-zA-Z])|\\newline(?![a-zA-Z])|\s/g,'')))warn(`【插圖右】後面沒有文字，圖左邊會是空白；請把標記放在要排在圖左邊的文字前面（大題「${noBox(x.name)}」）。`,at);
-    if(p.dup.length)warn(`題幹的插圖位置重複指定了第 ${[...new Set(p.dup)].join('、')} 張圖，只會放在第一個位置（大題「${noBox(x.name)}」）。`,at);
-    if(p.marks.filter(m=>!m.length).length>1)warn(`題幹有兩個以上沒指定圖號的【插圖】，只有第一個有作用（大題「${noBox(x.name)}」）。`,at);}));
-  const cw=gs||quiz||ex2?'':cardTextWarn();if(cw)warn(cw,{cfg:'',pane:'head',sel:'.hdedit'});
+  // 編號與合計都算完了，交給檢查模組產生提醒（見 checks/index.js）
+  const env={gs,gnew,quiz,ex2,nc,sheet,mix,cont,perSec,math,fillCard};
+  const {warns,gos}=runChecks({env,info,at,secOwn,secs,total,qn});
   return {info,secs,warns,gos,total,qn};
 }
 
