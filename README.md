@@ -12,3 +12,14 @@
 - 第三方元件（MathJax、MathLive、BusyTeX 編譯引擎、字型等）著作權屬原作者，依各自授權條款，詳見 [third-party.html](third-party.html) 與 `licenses/`。瀏覽器內編譯頁（`wasm/compile.html`）依 AGPL-3.0-or-later 提供。
 
 聯絡信箱：mathepi@mathedu.tw
+
+## 開發：原始檔與建置（測試站 staging）
+
+`staging/index.html` 是**建置產物**（老師拿到的仍是單一檔案，免安裝）。原始碼在 `staging-src/`：
+
+- `staging-src/index.src.html`：主程式。裡面的 `/*@include layouts/xxx.js*/` 會在建置時換成對應檔案。
+- `staging-src/layouts/registry.js`：版型登錄表（每種版型的名稱、特性、版頭繪製、LaTeX 版頭、設定面板、版型專屬資料）。
+- `staging-src/layouts/pack.js`：版型包 v2 格式、匯入過濾、版型存取與套用。
+- `node tools/build.js`：產生 `staging/index.html`；`node tools/build.js --check`：確認產物與原始檔一致。
+
+修改時改 `staging-src/`，再建置，兩者一起提交。正式站（根目錄 `index.html`）仍由使用者同意發布時才從 `staging/index.html` 複製。
