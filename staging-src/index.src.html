@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.50';
+const APP_VER='2.6.51';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 13:57';
+const APP_BUILD='2026-12-21 14:05';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.51',items:[
+    '內部整理（外觀與功能不變）：把題號、答案卡格子與配分合計的計算（compute）拆成獨立檔，依題型分成選擇題、選填題、非選擇題各自編號，最後印出的題號由專門的函式決定。',
+  ]},
   {v:'2.6.50',items:[
     '內部整理（外觀與功能不變）：把「檢查提醒」從 compute() 裡拆出來，依來源分成單題、大題、附圖、全卷四類，各自獨立成檔；以後新增檢查只要加一個小函式。',
   ]},
@@ -3817,53 +3820,7 @@ function tfNorm(s){const o=tfOpts();s.qs.forEach(q=>{if(q.kind!=='single'||!isTf
 /*@include checks/figure.js*/
 /*@include checks/document.js*/
 /*@include checks/index.js*/
-function compute(){
-  const gs=isGsat(),gnew=isGsNew(),quiz=isQuiz(),ex2=isEx2(),nc=noCard(),sheet=sheetOn();
-
-  const mix=mixOn(),numCont=(nc||mix)&&S.cfg.numCont===true;
-  const perSec=nc&&!numCont,cont=numCont,seq=gnew||cont,math=!nc&&(gs||S.cfg.card==='math'),fillCard=math&&!mix;
-  let el=0;
-  let gn=0,qn=0,fl=0,total=0;const info={},secs={},at={},secOwn={};
-  S.sections.forEach((s,si)=>{
-    let open=0,sum=0,count=0,sn=0;
-    if(s.type==='tf'||s.qs.some(q=>q.tf))tfNorm(s);
-
-    const hasCardQ=mix&&s.qs.some(q=>q.inc!==false&&isChoiceQ(q)),own=perSec||(mix&&!cont&&!hasCardQ);
-    secOwn[s.id]=own;
-    s.qs.forEach(q=>{
-      if(q.inc===false){info[q.id]={off:true,label:'—'};return;}
-      const qi={};
-      if(seq&&q.kind!=='group')gn++;
-      if(q.kind==='single'||q.kind==='multi'){
-        qn++;if(s.type==='mixed'){fl++;qi.label=fillLetter(fl)+'.';}else qi.label=qn+'.';qi.cardNo=qn;if(seq)qi.label=gn+'.';count++;sum+=ptsOf(q,s);
-        const idx=parseChoiceAns(q.ans);qi.idx=idx;
-        if(mix){if(cont){qn=gn;qi.cardNo=gn;}qi.label=qi.cardNo+'.';}
-        at[q.id]=perSec?`大題「${noBox(s.name)}」第 ${sn+1} 題`:`第 ${cont?gn:qn} 題`;   // 檢查提醒用的位置說法
-      }else if(q.kind==='fill'){
-        fl++;qi.label=fillLetter(fl)+'.';count++;sum+=ptsOf(q,s);
-        const items=splitAns(normAns(q.ans,minusOf(q),sgnPos(q)));let used=0;items.forEach(it=>used+=slotCount(it));
-        const nb=blankCount(q.stem);
-        at[q.id]=own?`大題「${noBox(s.name)}」第 ${sn+1} 題`:cont?`第 ${gn} 題`:mix?`第 ${qn+1} 題`:`選填題 ${fillLetter(fl)} `;   // 檢查提醒用的位置說法
-        qi.items=items;qi.used=used;
-        if(fillCard&&used>0){qi.from=qn+1;qi.to=qn+used;qn+=used;}
-        if(gnew){qi.label=gn+'.';qi.gq=((q.label||'').trim()||String(gn));}
-        if(cont)qi.label=gn+'.';
-        if(sheet)qi.letters=Array.from({length:nb},()=>fillLetter(++el));
-      }else if(q.kind==='open'||q.kind==='calc'){open++;qi.label=open+'.';count++;sum+=ptsOf(q,s);}
-      else qi.label='題幹敘述';
-      if(seq&&(q.kind==='open'||q.kind==='calc'))qi.label=gn+'.';
-      if(own&&q.kind!=='group')qi.label=(++sn)+'.';
-      else if(mix&&!cont&&q.kind!=='group'&&!isChoiceQ(q))qi.label=(++qn)+'.';
-      if(q.kind!=='group'&&(q.label||'').trim())qi.label=q.label.trim()+'.';
-      info[q.id]=qi;
-    });
-    secs[s.id]={sum,count,no:CNUM[si]||String(si+1)};total+=sum;
-  });
-  // 編號與合計都算完了，交給檢查模組產生提醒（見 checks/index.js）
-  const env={gs,gnew,quiz,ex2,nc,sheet,mix,cont,perSec,math,fillCard};
-  const {warns,gos}=runChecks({env,info,at,secOwn,secs,total,qn});
-  return {info,secs,warns,gos,total,qn};
-}
+/*@include core/numbering.js*/
 
 // © math.epi
 
