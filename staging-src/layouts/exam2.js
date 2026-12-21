@@ -37,23 +37,22 @@ function ex2State(full){
 const ex2HfBox=()=>{const C=S.cfg,g={'一年級':'高一','二年級':'高二','三年級':'高三'}[cval(C.grade)]||cval(C.grade),t=g+String(cval(C.subject)||'').replace(/科$/,'');return t?'\\ExamFrame{'+t+'}':'';};
 const EX2_HR='第 【頁碼】 頁／共 【總頁數】 頁';
 
+// 段考版型進入時改的設定：紙張 B4、不讀卡、選項用 (A)(B)、標題後綴「試題卷」、頁首頁尾、附答案卷
+const EX2_PRESET={
+  prevKey:'ex2Prev',
+  set:{paper:'b4',card:'none',optStyle:'letter',titleSuffix:'試題卷',suffixCustom:true},
+  always:{titleSuffix:['suffixCustom']},
+  hf:()=>({hl:ex2HfBox(),hc:'',hr:EX2_HR,fl:'',fc:'',fr:'',onePage:true}),
+  hfKeys:['hl','hr'],
+  sheetOn:true
+};
+
 function ex2Apply(){
-  const C=S.cfg;
-
-  C.ex2Prev=clone({paper:C.paper,card:C.card,optStyle:C.optStyle,titleSuffix:C.titleSuffix,suffixCustom:!!C.suffixCustom,sheet:getSheet().on,hf:C.hf||null});
-  Object.assign(C,{hdStyle:'exam2',paper:'b4',card:'none',optStyle:'letter',titleSuffix:'試題卷',suffixCustom:true});
-  C.hf={hl:ex2HfBox(),hc:'',hr:EX2_HR,fl:'',fc:'',fr:'',onePage:true};
-  getSheet().on=true;
+  S.cfg.hdStyle='exam2';
+  presetApply(EX2_PRESET);
 }
 
-function ex2Leave(){
-  const C=S.cfg,P=isObj(C.ex2Prev)?C.ex2Prev:defaultCfg(),F=getHF(C);
-  if(F.hl===ex2HfBox()&&F.hr===EX2_HR){if(P.hf)C.hf=clone(P.hf);else delete C.hf;}
-  [['paper','b4'],['card','none'],['optStyle','letter']].forEach(([k,v])=>{if(C[k]===v&&P[k]!==undefined)C[k]=P[k];});
-  if(C.titleSuffix==='試題卷'){C.titleSuffix=P.titleSuffix;C.suffixCustom=!!P.suffixCustom;}
-  getSheet().on=P.sheet===true;
-  delete C.ex2Prev;
-}
+function ex2Leave(){presetRestore(EX2_PRESET);}
 
 function ex2HeadEl(){
   const t=h('div',{class:'ex2-t'});titleFill(t,S.cfg);

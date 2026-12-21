@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.54';
+const APP_VER='2.6.55';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 17:51';
+const APP_BUILD='2026-12-21 18:25';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.55',items:[
+    '內部整理（外觀與功能不變）：段考版型進入時要改的設定（紙張、讀卡、選項樣式、標題後綴、頁首頁尾、答案卷）整理成一份資料（layouts/preset.js），套用與還原由通用函式處理。'
+  ]},
   {v:'2.6.54',items:[
     '「我的版型」新增「挑選套用…」：可以只套用版型的某幾塊（版頭、頁首頁尾、紙張與邊線、版面樣式與字型、試卷提醒、答案卡），沒勾的維持現在的設定，題目都不會動。',
     '內部整理：版型檔的舊格式讀取獨立成一張「版本→讀取函式」對照表（layouts/pack.js），以後改格式只要補一個讀取函式；舊版型檔照常能讀。'
@@ -1777,6 +1780,47 @@ const LAYOUT_THREE={name:'三列版型',titleFit:true,titleSimple:true};
 const LAYOUT_TITLE={name:'兩列版型',idRow:true,titleFit:true,solo:true,two:true,texPre:st=>{st.push('  header-style = title,');}};
 
 /* ============================================================
+ * 版型的「進入設定」（preset）：進入某個版型時要一起改的文件設定，寫成一份資料；套用與還原由下面兩個通用函式處理。
+ * ------------------------------------------------------------
+ * preset 的欄位：
+ *   prevKey   把進入前的值存在 S.cfg 的哪個欄位（離開版型時用來還原；舊存檔用 'ex2Prev'，名稱不可改）
+ *   set       要設定的欄位 { 欄位: 值 }
+ *   always    離開時「不管進入前有沒有值」都還原的欄位 { 欄位: [一起還原的布林欄位] }
+ *   hf        頁首頁尾的內容（函式，因為內容會跟著年級、科目變）
+ *   hfKeys    離開時用哪幾個頁首頁尾欄位判斷「老師沒改過」，沒改過才還原
+ *   sheetOn   答案卷要不要打開
+ * ============================================================ */
+
+/** 進入版型：先記下目前的值，再套上 preset。 */
+function presetApply(P){
+  const C=S.cfg,prev={};
+  Object.entries(P.set).forEach(([k,v])=>{prev[k]=typeof v==='boolean'?!!C[k]:C[k];});
+  if(P.sheetOn!==undefined)prev.sheet=getSheet().on;
+  if(P.hf)prev.hf=C.hf||null;
+  C[P.prevKey]=clone(prev);
+  Object.assign(C,P.set);
+  if(P.hf)C.hf=P.hf();
+  if(P.sheetOn!==undefined)getSheet().on=P.sheetOn;
+}
+
+/** 離開版型：只還原「還是 preset 的值」的欄位，老師自己改過的不動。 */
+function presetRestore(P){
+  const C=S.cfg,prev=isObj(C[P.prevKey])?C[P.prevKey]:defaultCfg();
+  if(P.hf){
+    const now=getHF(C),mine=P.hf();
+    if(P.hfKeys.every(k=>now[k]===mine[k])){if(prev.hf)C.hf=clone(prev.hf);else delete C.hf;}
+  }
+  const followers=new Set(Object.values(P.always||{}).flat());
+  Object.entries(P.set).forEach(([k,v])=>{
+    if(followers.has(k)||C[k]!==v)return;
+    if(P.always&&P.always[k]){C[k]=prev[k];P.always[k].forEach(f=>{C[f]=!!prev[f];});}
+    else if(prev[k]!==undefined)C[k]=prev[k];
+  });
+  if(P.sheetOn!==undefined)getSheet().on=prev.sheet===true;
+  delete C[P.prevKey];
+}
+
+/* ============================================================
  * 版型｜段考版型（兩列無框，附答案卷）
  * ------------------------------------------------------------
  * 狀態整理（ex2State）、進入／離開時的設定（ex2Apply／ex2Leave）、版頭繪製（ex2HeadEl）、設定面板（tuneHeadEx2）。
@@ -1815,23 +1859,22 @@ function ex2State(full){
 const ex2HfBox=()=>{const C=S.cfg,g={'一年級':'高一','二年級':'高二','三年級':'高三'}[cval(C.grade)]||cval(C.grade),t=g+String(cval(C.subject)||'').replace(/科$/,'');return t?'\\ExamFrame{'+t+'}':'';};
 const EX2_HR='第 【頁碼】 頁／共 【總頁數】 頁';
 
+// 段考版型進入時改的設定：紙張 B4、不讀卡、選項用 (A)(B)、標題後綴「試題卷」、頁首頁尾、附答案卷
+const EX2_PRESET={
+  prevKey:'ex2Prev',
+  set:{paper:'b4',card:'none',optStyle:'letter',titleSuffix:'試題卷',suffixCustom:true},
+  always:{titleSuffix:['suffixCustom']},
+  hf:()=>({hl:ex2HfBox(),hc:'',hr:EX2_HR,fl:'',fc:'',fr:'',onePage:true}),
+  hfKeys:['hl','hr'],
+  sheetOn:true
+};
+
 function ex2Apply(){
-  const C=S.cfg;
-
-  C.ex2Prev=clone({paper:C.paper,card:C.card,optStyle:C.optStyle,titleSuffix:C.titleSuffix,suffixCustom:!!C.suffixCustom,sheet:getSheet().on,hf:C.hf||null});
-  Object.assign(C,{hdStyle:'exam2',paper:'b4',card:'none',optStyle:'letter',titleSuffix:'試題卷',suffixCustom:true});
-  C.hf={hl:ex2HfBox(),hc:'',hr:EX2_HR,fl:'',fc:'',fr:'',onePage:true};
-  getSheet().on=true;
+  S.cfg.hdStyle='exam2';
+  presetApply(EX2_PRESET);
 }
 
-function ex2Leave(){
-  const C=S.cfg,P=isObj(C.ex2Prev)?C.ex2Prev:defaultCfg(),F=getHF(C);
-  if(F.hl===ex2HfBox()&&F.hr===EX2_HR){if(P.hf)C.hf=clone(P.hf);else delete C.hf;}
-  [['paper','b4'],['card','none'],['optStyle','letter']].forEach(([k,v])=>{if(C[k]===v&&P[k]!==undefined)C[k]=P[k];});
-  if(C.titleSuffix==='試題卷'){C.titleSuffix=P.titleSuffix;C.suffixCustom=!!P.suffixCustom;}
-  getSheet().on=P.sheet===true;
-  delete C.ex2Prev;
-}
+function ex2Leave(){presetRestore(EX2_PRESET);}
 
 function ex2HeadEl(){
   const t=h('div',{class:'ex2-t'});titleFill(t,S.cfg);
