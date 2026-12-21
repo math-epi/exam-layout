@@ -68,6 +68,7 @@ input.mono{font-family:var(--font-mono);font-size:13.5px}
 .top h1{font-size:18px;margin:0;flex:1;min-width:200px}
 .top h1 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:8px}
 .banner{margin:12px 20px 0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13.5px}
+.layout.v-pv>.left,.layout.v-pv .rzh{display:none}.layout.v-pv{grid-template-columns:1fr}.layout.v-ed>.rpane{display:none}.layout.v-ed{grid-template-columns:minmax(380px,900px);justify-content:center}
 .layout{display:grid;grid-template-columns:var(--lw,minmax(380px,520px)) 1fr;gap:16px;padding:16px 20px 90px;align-items:start}
 @media(max-width:980px){.layout{grid-template-columns:1fr}}
 .left{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -509,6 +510,7 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .qrule{position:absolute;left:0;right:0;height:0;border-top:1px solid #333;pointer-events:none}.qrule.dashed{border-top-style:dashed}
 .qgrip{position:absolute;left:-2.5em;top:.1em;width:1.3em;text-align:center;font-size:1.1em;line-height:1.4;color:#2a6df4;cursor:grab;opacity:0;border-radius:4px;touch-action:none;user-select:none;z-index:3}
 .pvq:hover>.qgrip,.pvcalc:hover>.qgrip,.qgrip:hover{opacity:1}.qgrip:hover{background:rgba(42,109,244,.12)}
+.secb-bar{display:flex;flex-wrap:wrap;gap:6px}.sec-more{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel2,#f6f7fa)}.sec-more[hidden]{display:none}
 .secb{margin:0 0 8px}.secb-body{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2,#f6f7fa)}.secb-body[hidden]{display:none}.secb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:3px 0}
 .qdrag{opacity:.4}
 .opts .o.oarm{background:rgba(42,109,244,.12);border-radius:3px}
@@ -1016,6 +1018,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 <div class="top">
   <h1>考卷排版工作台<small>輸出 XeLaTeX 考卷</small><span class="brk" aria-hidden="true"></span><button type="button" id="verBtn" title="看這一版改了什麼" style="margin-left:10px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.6;padding:2px 10px;border:0;border-radius:999px;background:#1E407C;color:#fff;vertical-align:middle;cursor:pointer">GitHub版</button><button type="button" id="copyTop" class="copytop" title="使用聲明">©<span class="ctext"> math.epi</span></button><a class="contact" id="contactTop" href="mailto:mathepi@mathedu.tw?subject=%E8%80%83%E5%8D%B7%E6%8E%92%E7%89%88%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1" title="操作上有問題或想回報，請寫信給我">✉<span class="ctext"> mathepi@mathedu.tw</span></a></h1>
   <button class="btn small primary" id="btnPrint" type="button" title="列印、存成 PDF，或存成考卷檔／Overleaf 專案">列印 / 存檔</button>
+  <button class="btn small" id="btnView" type="button" title="切換畫面：兩欄（編輯＋預覽）／只看預覽／只看編輯。小螢幕想看清楚預覽或專心打字時很好用">▥ 兩欄</button>
   <button class="btn small" id="btnFocus" type="button" title="先專心打題目：用大畫面輸入，同時看這一題的排版">✎ 專注出題</button>
   <button class="btn small hist-undo" id="btnUndo" type="button" title="回到上一步（Ctrl+Z／⌘Z）" disabled>↶ 上一步</button>
   <button class="btn small hist-redo" id="btnRedo" type="button" title="下一步：重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）" disabled>↷ 下一步</button>
@@ -1257,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.45';
+const APP_VER='2.6.46';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 11:15';
+const APP_BUILD='2026-12-21 11:25';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1277,6 +1280,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.46',items:[
+    '上方工具列新增「檢視」按鈕：一按在「兩欄」「只看預覽」「只看編輯」之間切換（會記住），小螢幕想看清楚預覽或專心打字時，可以把另一邊暫時收起來。',
+    '大題標題列變清爽：只留上下移動、收合與「⋯」；「移到…」、「這個大題結束後換頁」和「刪除大題」收進「⋯」。「作答與配分」和「整個大題一次設定」併在同一列，大題上方少佔兩三列。'
+  ]},
   {v:'2.6.45',items:[
     '小螢幕（例如學校電腦 1366×768 或有放大比例）更好用：上方工具列縮成一行、預覽上方的工具列變矮，預覽與題目區多出約一成空間；「考卷設定」的分頁在字型較寬的電腦上不再互相疊字，會自動換行排整齊。'
   ]},
@@ -4293,7 +4300,7 @@ function ruleSelect(q){
 }
 // 整個大題一次設定：每題題後留空白、整題不拆頁、清除單題調整（可復原）
 const SECB_OPEN=new Set();
-function secBatch(s){
+function secBatch(s,lead){
   const wrap=h('div',{class:'secb'});
   const btn=h('button',{class:'btn small',type:'button',title:'一次把這個大題每一題的留空白、整題不拆頁設好，不用一題一題設定'},'');
   const body=h('div',{class:'secb-body'});
@@ -4314,7 +4321,7 @@ function secBatch(s){
       h('button',{class:'btn small',type:'button',onclick:()=>apply(q=>{if(q.kind!=='group')q.keep='yes';},n=>'這個大題每一題都設成「整題不拆頁」。')},'每題都整題不拆頁'),
       h('button',{class:'btn small',type:'button',onclick:()=>apply(q=>{delete q.keep;delete q.withNext;},n=>'這個大題的換頁設定已恢復成自動。')},'恢復自動')),
     h('div',{class:'secb-row'},h('button',{class:'btn small danger',type:'button',title:'清除這個大題每一題的題前題後空白、分隔線、不拆頁、與下一題同頁',onclick:()=>apply(q=>{F.forEach(k=>delete q[k]);},n=>'已清除這個大題所有單題的空白、分隔線與換頁調整。')},'清除這個大題的單題調整')));
-  paint();wrap.append(btn,body);return wrap;
+  paint();wrap.append(h('div',{class:'secb-bar'},...(lead?[lead]:[]),btn),body);return wrap;
 }
 function colsPicker(q){
   const wrap=h('span',{class:'cpk',role:'radiogroup','aria-label':'選項排列'});
@@ -7013,23 +7020,26 @@ function qCard(s,q){
 }
 
 // © math.epi
+const SEC_MORE=new Set();
 function secCard(s,si){
   const card=h('div',{class:'sec'+(s.collapsed?' collapsed':''),'data-sid':s.id,style:tcStyle(s.type)});
   const grip=h('span',{class:'grip',title:'按住拖曳排序大題'},'⠿');
   const tot=h('span',{class:'sec-total','data-stot':s.id});
   const hd=h('div',{class:'sec-h'},grip,h('span',{class:'sec-title','data-stitle':s.id},''),tot,
     mvPair(S.sections,s,'整個大題','[data-sid="'+s.id+'"]'),
-    mvJumpBtn(S.sections,s,'整個大題','[data-sid="'+s.id+'"]',(it,c)=>{const sc=c.secs[it.id];return (sc?sc.no+'. ':'')+noBox(it.name);}),
     h('button',{class:'btn small',type:'button',onclick:()=>toggleCollapse(s,'[data-sid="'+s.id+'"]')},s.collapsed?'展開':'收合'),
-    twoClick(h('button',{class:'btn small danger',type:'button'},'刪除大題'),()=>{S.sections.splice(S.sections.indexOf(s),1);rerender();}));
-  card.append(hd);makeDrag(card,grip,S.sections,s);
-  const b=h('div',{class:'sec-b'});
-  b.append(h('div',{style:'margin:0 0 6px'},h('button',{class:'btn small',type:'button',title:'題型名稱、每題配分、說明，請到「作答與配分」視窗設定',onclick:()=>openCfg('opt')},'作答與配分')));
-  if(s.type==='calc')b.append(h('div',{class:'slotinfo','data-calcinfo':s.id}));
+    h('button',{class:'btn small secmore-b',type:'button',title:'更多：移到指定位置、整個大題後換頁、刪除大題','aria-expanded':String(SEC_MORE.has(s.id)),onclick:e=>{const m=card.querySelector('.sec-more');SEC_MORE.has(s.id)?SEC_MORE.delete(s.id):SEC_MORE.add(s.id);m.hidden=!SEC_MORE.has(s.id);e.currentTarget.setAttribute('aria-expanded',String(SEC_MORE.has(s.id)));}},'⋯'));
   const spbCb=h('input',{type:'checkbox'});spbCb.checked=!!s.pbAfter;
   spbCb.addEventListener('change',()=>{s.pbAfter=spbCb.checked;changed();});
-  b.append(h('label',{class:'chk',style:'font-size:12.5px;margin:2px 0 8px'},spbCb,'這個大題結束後，下一個大題從新的一頁開始（整個大題之後換頁）'));
-  b.append(secBatch(s));
+  const more=h('div',{class:'sec-more'},
+    mvJumpBtn(S.sections,s,'整個大題','[data-sid="'+s.id+'"]',(it,c)=>{const sc=c.secs[it.id];return (sc?sc.no+'. ':'')+noBox(it.name);}),
+    h('label',{class:'chk',style:'font-size:12.5px',title:'勾選後，下一個大題會從新的一頁開始'},spbCb,'這個大題結束後換頁'),
+    twoClick(h('button',{class:'btn small danger',type:'button'},'刪除大題'),()=>{S.sections.splice(S.sections.indexOf(s),1);rerender();}));
+  more.hidden=!SEC_MORE.has(s.id);
+  card.append(hd,more);makeDrag(card,grip,S.sections,s);
+  const b=h('div',{class:'sec-b'});
+  if(s.type==='calc')b.append(h('div',{class:'slotinfo','data-calcinfo':s.id}));
+  b.append(secBatch(s,h('button',{class:'btn small',type:'button',title:'題型名稱、每題配分、說明，請到「作答與配分」視窗設定',onclick:()=>openCfg('opt')},'作答與配分')));
 
   if(TYPE_INFO[s.type].kinds.includes('fill'))b.append(h('div',{class:'hint blanktip',style:'margin:0 0 8px'},'填充題：學生要作答的地方，請按題目欄位上的「＋空格 \\blank」插入，不要自己打底線或畫格子。'));
   const list=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
@@ -7680,7 +7690,19 @@ function fitFloatAdd(){
 })();
 let secVisible=true;
 
+const VIEWS=[['','▥ 兩欄'],['pv','▤ 只看預覽'],['ed','▮ 只看編輯']];
+function setView(v){
+  const lay=document.querySelector('.layout'),b=document.getElementById('btnView');
+  if(!VIEWS.some(x=>x[0]===v))v='';
+  lay.classList.toggle('v-pv',v==='pv');lay.classList.toggle('v-ed',v==='ed');
+  if(b)b.textContent=VIEWS.find(x=>x[0]===v)[1];
+  lay.dataset.view=v;
+  try{localStorage.setItem('exam-view',v);}catch(e){}
+  setTimeout(()=>{try{if(v!=='ed')keepScroll(renderOut);updateFloat();}catch(e){}},0);
+}
 function initPane(){
+  {const b=document.getElementById('btnView');if(b)b.addEventListener('click',()=>{const lay=document.querySelector('.layout');const i=VIEWS.findIndex(x=>x[0]===(lay.dataset.view||''));setView(VIEWS[(i+1)%VIEWS.length][0]);});
+   let v='';try{v=localStorage.getItem('exam-view')||'';}catch(e){}if(v)setView(v);}
   const lay=document.querySelector('.layout'),h0=document.getElementById('rzh'),main=document.getElementById('outMain');
   const setLW=px=>{if(px==null)lay.style.removeProperty('--lw');else lay.style.setProperty('--lw',Math.round(px)+'px');};
   try{const v=parseFloat(localStorage.getItem('exam-lw'));if(v>=300)setLW(Math.min(v,innerWidth-420));}catch(e){}
