@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.48';
+const APP_VER='2.6.49';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 13:10';
+const APP_BUILD='2026-12-21 13:45';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.49',items:[
+    '選填題的解答裡如果留下空的根號或分數（例如按了「＋根號」卻沒填數字），檢查提醒會貼在那一題旁邊，提醒補上。',
+  ]},
   {v:'2.6.48',items:[
     '拿掉「自訂題型」，統一用「混合題」：混合題可以放所有小題（單選、是非、多選、填充、非選擇、題幹敘述、計算證明），大題名稱可以自己改。舊檔裡的自訂題型大題開啟時會自動變成混合題。',
   ]},
@@ -3840,6 +3843,7 @@ function compute(){
         else if(nb!==items.length)warn(`${nm}有 ${nb} 個空格，但解答欄有 ${items.length} 段（多個空格的答案請用分號 ； 分隔）。`,{q:q.id,f:'ans'});
         if(q.ans.trim()==='')warn(`${nm}還沒有填解答。`,{q:q.id,f:'ans'});
         else if(used===0&&fillCard)warn(`${nm}的解答裡沒有數字或正負號，不會產生答案卡格子。`,{q:q.id,f:'ans'});
+        if(/\\sqrt\s*(?:\[[^\]]*\])?\s*\{\s*\}|\\d?frac\s*(?:\{[^{}]*\})?\s*\{\s*\}/.test(q.ans||''))warn(`${nm}的解答裡有空的根號或分數（大括號裡面沒填），請補上數字。`,{q:q.id,f:'ans'});
         qi.items=items;qi.used=used;
         if(fillCard&&used>0){qi.from=qn+1;qi.to=qn+used;qn+=used;}
         if(gnew){qi.label=gn+'.';qi.gq=((q.label||'').trim()||String(gn));}
