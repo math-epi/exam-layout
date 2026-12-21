@@ -257,11 +257,11 @@ function hdfBar(){
       C.titleText=t;C.titleMode='free';if(f)f.textContent=t;hdeStale=true;changed();}),
       ...(LAY(C).titleFit?[hdfBtn('標題自動縮小成一行','標題太長時自動縮小字級，讓它維持一行（印出來也一樣）；再按一次取消',()=>{
         const a=document.activeElement;if(a&&a.blur)a.blur();HIST.commit();C.titleFit=!C.titleFit;rebuildHead();},!!C.titleFit,false,{t:C,k:['titleFit'],f:()=>{C.titleFit=true;}})]:[]))));
-    if((key==='title'||key==='id')&&ID_STYLES.includes(C.hdStyle)){
+    if((key==='title'||key==='id')&&ID_ROW_LAYOUTS.includes(layoutKeyOf(C))){
       rows.push(h('div',{class:'hdf-r'},hdfG('班級座號姓名位置',...idPosList(C).map(([v])=>hdfBtn(ID_POS_SHORT[v]||v,'',()=>{
         const a=document.activeElement;if(a&&a.blur)a.blur();C.idPos=v;rebuildHead();},idPosOf(C)===v,false,{t:C,k:['idPos'],f:()=>{C.idPos=v;}})))));
     }
-    if((key==='title'||key==='id')&&!LAY(C).quiz&&(ID_STYLES.includes(C.hdStyle)||LAY(C).titleSimple))
+    if((key==='title'||key==='id')&&!LAY(C).quiz&&(ID_ROW_LAYOUTS.includes(layoutKeyOf(C))||LAY(C).titleSimple))
       rows.push(h('div',{class:'hdf-r'},hdfBtn('自由調整版頭…','轉成自訂版頭，用格線自己排（可按「復原」）',()=>{const a=document.activeElement;if(a&&a.blur)a.blur();hdfHide();tuneAsCustom();})));
   }
   if(rows.length){

@@ -54,7 +54,7 @@ function validCust(c){
 }
 
 function tuneAsCustom(){
-  const st=S.cfg.hdStyle,two=st==='title'||st==='exam2',src=two?'title':'three';
+  const st=layoutKeyOf(),two=st==='title'||st==='exam2',src=two?'title':'three';
   swapHead(()=>{
     if(two){
       const keep=S.cfg.custom;

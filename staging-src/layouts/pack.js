@@ -64,7 +64,7 @@ function packCheck(raw){
 }
 function packCapCust(c){c.rows.forEach(r=>r.cells.forEach(x=>{if(typeof x.text==='string')x.text=x.text.slice(0,2000);}));}
 function cleanTpl(d){
-  if(!isObj(d)||!HD_STYLES.some(x=>x[0]===d.hdStyle))return null;
+  if(!isObj(d)||!LAYOUT_OPTIONS.some(x=>x[0]===d.hdStyle))return null;
   const o={hdStyle:d.hdStyle};
   if(isObj(d.sheet))o.sheet=sheetNorm(Object.assign({},d.sheet));
   TPL_STR.forEach(k=>{if(typeof d[k]==='string')o[k]=d[k].slice(0,5000);});
@@ -88,11 +88,11 @@ function cleanTpl(d){
 
 function currentTpl(withTitle){
   const C=S.cfg;
-  const d={hdStyle:C.hdStyle,hf:clone(getHF(C)),top:cleanBlocks(C.top),end:cleanBlocks(C.end),endPos:cleanPos(C.endPos)};
+  const d={hdStyle:layoutKeyOf(C),hf:clone(getHF(C)),top:cleanBlocks(C.top),end:cleanBlocks(C.end),endPos:cleanPos(C.endPos)};
   [...TPL_STR,...TPL_BOOL].forEach(k=>{if(k==='titleText'&&!withTitle)return;if(C[k]!=null)d[k]=C[k];});
   {const f={};TPL_FMT_STR.forEach(k=>{if(C[k]!=null)f[k]=String(C[k]);});TPL_FMT_BOOL.forEach(k=>{if(C[k]!=null)f[k]=!!C[k];});f.fonts=Object.assign({},C.fonts||{});d.fmt=f;}
   if(LAY(C).packSave)LAY(C).packSave(C,d);
-  if(!GS_ST(C.hdStyle))d.sheet=clone(getSheet());
+  if(!GS_ST(layoutKeyOf(C)))d.sheet=clone(getSheet());
   return d;
 }
 

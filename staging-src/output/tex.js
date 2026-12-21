@@ -14,7 +14,7 @@ function texKv(k,v){return `  ${k} = {${v}},`;}
 
 /** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.B 是換頁與計算題的暫存狀態。 */
 function texContext(){
-  const C=S.cfg,L=[],gs=GS_ST(C.hdStyle),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
+  const C=S.cfg,L=[],gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
   return {C,L,gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
 }
 
@@ -28,7 +28,7 @@ function texOptSchoolAndHeader(X,st){
     `  card = ${C.card},`,...(C.card==='math'&&cardSlots()!==50?[`  card-slots = ${cardSlots()},`]:[]),`  recycle = ${C.recycle?'true':'false'},`,texKv('note',plainEsc(C.note)));
   if(LAY(C).texPre)LAY(C).texPre(st);
   if(C.titleFit&&LAY(C).titleFit)st.push('  title-fit = true,');
-  if(ID_STYLES.includes(C.hdStyle)){const ip=idPosOf(C),it=idTextOf(C);if(ip!=='r2')st.push(`  id-position = ${ip},`);if(it)st.push(texKv('id-text',plainEsc(it)));}
+  if(ID_ROW_LAYOUTS.includes(layoutKeyOf(C))){const ip=idPosOf(C),it=idTextOf(C);if(ip!=='r2')st.push(`  id-position = ${ip},`);if(it)st.push(texKv('id-text',plainEsc(it)));}
   if(LAY(C).texPost)LAY(C).texPost(st);
 }
 

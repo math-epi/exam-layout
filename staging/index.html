@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.57';
+const APP_VER='2.6.58';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 20:42';
+const APP_BUILD='2026-12-21 21:10';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.58',items:[
+    '內部整理（功能完全不變）：程式裡讀取「目前版型」改走 layoutKeyOf()，版型清單改名 LAYOUT_OPTIONS、有學號列的版型清單改名 ID_ROW_LAYOUTS；存檔欄位名稱不變，舊檔照常可開。'
+  ]},
   {v:'2.6.57',items:[
     '內部整理（Word 匯出結果完全不變）：Word 匯出的程式依功能分成六個檔案（output/word/）：數學式、文字與段落、圖片、版面流程、考卷結構、檔案封裝，每個檔案開頭都有說明。'
   ]},
@@ -1951,7 +1954,7 @@ function validCust(c){
 }
 
 function tuneAsCustom(){
-  const st=S.cfg.hdStyle,two=st==='title'||st==='exam2',src=two?'title':'three';
+  const st=layoutKeyOf(),two=st==='title'||st==='exam2',src=two?'title':'three';
   swapHead(()=>{
     if(two){
       const keep=S.cfg.custom;
@@ -2218,9 +2221,9 @@ $\phantom{\sigma_{X}}=\sqrt{\dfrac{1}{n}[(x_{1}^{2}+x_{2}^{2}+\cdots +x_{n}^{2})
 const GS_DEF={qmin:40,title:'○○學年度學科能力測驗模擬考試',subject:'數學A考科',headA:'○○年學測模擬考',headB:'數學A考科',remind:'請記得在答題卷簽名欄位以正楷簽全名',sign:'請於考試開始鈴響起，在答題卷簽名欄位以正楷簽全名',noticeTitle:'作答注意事項',notice:GS_NOTICE,refTitle:'參考公式及可能用到的數值',ref:GS_REF,cover:true,refOn:true};
 const GS_KEYS=Object.keys(GS_DEF);
 
-const gsMinOf=s=>GS_ST(S.cfg.hdStyle)&&s.type!=='mixed'?Math.max(0,Math.min(200,Math.round(num(getGs().qmin)))):0;
+const gsMinOf=s=>GS_ST(layoutKeyOf())&&s.type!=='mixed'?Math.max(0,Math.min(200,Math.round(num(getGs().qmin)))):0;
 const GS_ST=s=>!!(LAYOUTS[s]&&LAYOUTS[s].gsat);
-const isGsat=()=>GS_ST(S.cfg.hdStyle),isGsNew=()=>!!LAY().gsNew;
+const isGsat=()=>GS_ST(layoutKeyOf()),isGsNew=()=>!!LAY().gsNew;
 
 const GS_CDEF={notice:GS_NOTICE_C,sign:'請於考試開始鈴響起，在答案卡上填寫班級、座號、姓名',remind:'請記得在答案卡上填寫班級、座號、姓名'};
 const gsDefaults=()=>isGsNew()?GS_DEF:{...GS_DEF,...GS_CDEF};
@@ -2402,8 +2405,11 @@ const LAYOUT_GSAT={name:'學測模擬考版型（大考中心新式）',gsat:tru
 // 新增版型＝新增一個 layouts/xxx.js（裡面放該版型的資料、版頭繪製、設定面板與一筆 LAYOUT_XXX 宣告），再到下面的 LAYOUTS 登錄一行，不必到處改 if。
 // 每個版型各一個檔：three／title／exam2／custom／quiz／gsat（學測兩種共用一檔）。
 const LAYOUTS={three:LAYOUT_THREE,title:LAYOUT_TITLE,exam2:LAYOUT_EXAM2,custom:LAYOUT_CUSTOM,quiz:LAYOUT_QUIZ,gsatc:LAYOUT_GSATC,gsat:LAYOUT_GSAT};
-const LAY=C=>LAYOUTS[(C&&C.hdStyle)||(S.cfg&&S.cfg.hdStyle)]||{};
-const HD_STYLES=Object.keys(LAYOUTS).map(k=>[k,LAYOUTS[k].name]);
+// 目前用哪個版型：存檔欄位沿用舊名 hdStyle（改名會讓舊檔讀不到），程式一律透過這個函式讀，不直接碰欄位名。
+const layoutKeyOf=C=>((C||S.cfg)||{}).hdStyle;
+const LAY=C=>LAYOUTS[(C&&layoutKeyOf(C))||(S.cfg&&layoutKeyOf())]||{};
+// 下拉選單用的 [版型代號, 顯示名稱] 清單
+const LAYOUT_OPTIONS=Object.keys(LAYOUTS).map(k=>[k,LAYOUTS[k].name]);
 /* ============================================================
  * 版頭｜線條與框線樣式
  * ------------------------------------------------------------
@@ -3033,11 +3039,11 @@ function hdfBar(){
       C.titleText=t;C.titleMode='free';if(f)f.textContent=t;hdeStale=true;changed();}),
       ...(LAY(C).titleFit?[hdfBtn('標題自動縮小成一行','標題太長時自動縮小字級，讓它維持一行（印出來也一樣）；再按一次取消',()=>{
         const a=document.activeElement;if(a&&a.blur)a.blur();HIST.commit();C.titleFit=!C.titleFit;rebuildHead();},!!C.titleFit,false,{t:C,k:['titleFit'],f:()=>{C.titleFit=true;}})]:[]))));
-    if((key==='title'||key==='id')&&ID_STYLES.includes(C.hdStyle)){
+    if((key==='title'||key==='id')&&ID_ROW_LAYOUTS.includes(layoutKeyOf(C))){
       rows.push(h('div',{class:'hdf-r'},hdfG('班級座號姓名位置',...idPosList(C).map(([v])=>hdfBtn(ID_POS_SHORT[v]||v,'',()=>{
         const a=document.activeElement;if(a&&a.blur)a.blur();C.idPos=v;rebuildHead();},idPosOf(C)===v,false,{t:C,k:['idPos'],f:()=>{C.idPos=v;}})))));
     }
-    if((key==='title'||key==='id')&&!LAY(C).quiz&&(ID_STYLES.includes(C.hdStyle)||LAY(C).titleSimple))
+    if((key==='title'||key==='id')&&!LAY(C).quiz&&(ID_ROW_LAYOUTS.includes(layoutKeyOf(C))||LAY(C).titleSimple))
       rows.push(h('div',{class:'hdf-r'},hdfBtn('自由調整版頭…','轉成自訂版頭，用格線自己排（可按「復原」）',()=>{const a=document.activeElement;if(a&&a.blur)a.blur();hdfHide();tuneAsCustom();})));
   }
   if(rows.length){
@@ -3095,7 +3101,7 @@ function initHdFloat(){
 // © math.epi
 const ID_DEF='班級：　　座號：　　姓名：';
 const ID_POS_ALL=[['r2','第二列・靠右（預設）'],['c2','第二列・置中'],['l2','第二列・靠左'],['same','與標題同一列'],['none','不印']];
-const ID_STYLES=Object.keys(LAYOUTS).filter(k=>LAYOUTS[k].idRow);
+const ID_ROW_LAYOUTS=Object.keys(LAYOUTS).filter(k=>LAYOUTS[k].idRow);
 const idPosList=C=>LAY(C).quiz?ID_POS_ALL.filter(x=>x[0]!=='same'):ID_POS_ALL;
 const idPosOf=C=>{const l=idPosList(C);return l.some(x=>x[0]===C.idPos)?C.idPos:'r2';};
 const idTextOf=C=>cval(C.idText);
@@ -3600,7 +3606,7 @@ function openSampleDlg(at){
   }));
   const shut=h('button',{type:'button',class:'btn',onclick:close},'關閉');
   const group=g=>{
-    const cur=S.cfg.hdStyle===g.hd,blank=g.items.find(isBlankItem);
+    const cur=layoutKeyOf()===g.hd,blank=g.items.find(isBlankItem);
     const act=(label,a,fn,cls)=>h('button',{type:'button',class:'btn small'+(cls||''),'data-act':a,'aria-label':g.name+'：'+label,onclick:()=>{close();fn();}},label);
     return h('section',{class:'sm-group'+(cur?' cur':''),'data-hd':g.hd},
       h('div',{class:'sm-gh'},h('h3',{},g.name),cur?h('span',{class:'tpldef'},'目前使用'):'',h('span',{class:'sm-acts'},
@@ -3710,7 +3716,7 @@ function sheetData(comp){
 
 function paperMM(){const m=PAPER_MM[S.cfg.paper]||PAPER_MM.b4;return qzLand()?[m[1],m[0]]:m;}
 
-function bodyPt(C){C=C||S.cfg;if(GS_ST(C.hdStyle))return 12;const v=parseFloat(C.bodyPt);return isFinite(v)&&v>=10&&v<=18?Math.round(v*10)/10:12;}
+function bodyPt(C){C=C||S.cfg;if(GS_ST(layoutKeyOf(C)))return 12;const v=parseFloat(C.bodyPt);return isFinite(v)&&v>=10&&v<=18?Math.round(v*10)/10:12;}
 const bodyK=C=>bodyPt(C)/12;
 
 function alignOf(q,C){C=C||S.cfg;const ok=v=>v==='j'||v==='l'||v==='r';return ok(q&&q.align)?q.align:(ok(C.align)?C.align:'j');}
@@ -3871,7 +3877,7 @@ function hdSugSync(){
   let el=document.getElementById('hdSug');
   const C=S.cfg,main=document.getElementById('outMain');
   const t=(outTab==='preview'&&main&&!isGsat())?main.querySelector('.paper .hd .c.t'):null;
-  const key=String(C.titleText||'')+'|'+C.hdStyle;
+  const key=String(C.titleText||'')+'|'+layoutKeyOf(C);
   const show=!!(t&&t.offsetParent&&!C.titleFit&&(LAY(C).titleFit)&&sugOff!==key&&!hdfEl&&!PEEK.shown&&(t.firstElementChild||t).getClientRects().length>1);
   if(!show){if(el)el.remove();return;}
   if(!el){
@@ -4007,7 +4013,7 @@ function swapChoiceAns(ans,a,b){
 /* 本題配分與大題標題不同時，題目後面註明（本題 6 分） */
 function ptsNoteTxt(q,s){
   if(!s)for(const x of S.sections)if(x.qs.includes(q)){s=x;break;}
-  if(!s||q.kind==='group'||q.noPtsNote||GS_ST(S.cfg.hdStyle))return '';
+  if(!s||q.kind==='group'||q.noPtsNote||GS_ST(layoutKeyOf()))return '';
   const has=v=>String(v==null?'':v).trim()!=='';
   if(!has(q.pts)||!has(s.pts)||!(num(q.pts)>=0)||num(q.pts)===num(s.pts))return '';
   return '（本題'+(q.kind==='fill'&&perBlankSec(s)?'每'+ptsUnit(s)+' ':' ')+fmt(num(q.pts))+' 分）';
@@ -5060,7 +5066,7 @@ function placeFigs(root){
 }
 
 function buildPreview(){
-  const C=S.cfg,comp=compute(),gs=GS_ST(C.hdStyle),gnew=LAY(C).gsNew,gsec=gs?gsSections(comp):null,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,nc=noCard(),sheet=sheetOn(),math=!nc&&(gs||C.card==='math'),ansOn=C.showAnswers;
+  const C=S.cfg,comp=compute(),gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,gsec=gs?gsSections(comp):null,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,nc=noCard(),sheet=sheetOn(),math=!nc&&(gs||C.card==='math'),ansOn=C.showAnswers;
   const ctx={n:1,math};
   const KB=bodyK(C),BP=bodyPt(C);
 
@@ -5800,7 +5806,7 @@ function texKv(k,v){return `  ${k} = {${v}},`;}
 
 /** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.B 是換頁與計算題的暫存狀態。 */
 function texContext(){
-  const C=S.cfg,L=[],gs=GS_ST(C.hdStyle),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
+  const C=S.cfg,L=[],gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
   return {C,L,gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
 }
 
@@ -5814,7 +5820,7 @@ function texOptSchoolAndHeader(X,st){
     `  card = ${C.card},`,...(C.card==='math'&&cardSlots()!==50?[`  card-slots = ${cardSlots()},`]:[]),`  recycle = ${C.recycle?'true':'false'},`,texKv('note',plainEsc(C.note)));
   if(LAY(C).texPre)LAY(C).texPre(st);
   if(C.titleFit&&LAY(C).titleFit)st.push('  title-fit = true,');
-  if(ID_STYLES.includes(C.hdStyle)){const ip=idPosOf(C),it=idTextOf(C);if(ip!=='r2')st.push(`  id-position = ${ip},`);if(it)st.push(texKv('id-text',plainEsc(it)));}
+  if(ID_ROW_LAYOUTS.includes(layoutKeyOf(C))){const ip=idPosOf(C),it=idTextOf(C);if(ip!=='r2')st.push(`  id-position = ${ip},`);if(it)st.push(texKv('id-text',plainEsc(it)));}
   if(LAY(C).texPost)LAY(C).texPost(st);
 }
 
@@ -6494,7 +6500,7 @@ function termField(C,label,key,modeKey,userKey,now,choices,id){
 
 // © math.epi
 function idFields(C){
-  if(!ID_STYLES.includes(C.hdStyle))return [];
+  if(!ID_ROW_LAYOUTS.includes(layoutKeyOf(C)))return [];
   const sel=bindInput(C,'idPos',{id:'cfg_idPos',type:'select',options:idPosList(C)});
   sel.value=idPosOf(C);
   const out=[field('班級座號姓名的位置',sel,'「與標題同一列」＝標題置中、班級座號姓名靠右；標題太長會自動縮小。文字本身直接點預覽上的班級座號姓名修改（沒改＝印預設的填寫處）。')];
@@ -6606,7 +6612,7 @@ function packCheck(raw){
 }
 function packCapCust(c){c.rows.forEach(r=>r.cells.forEach(x=>{if(typeof x.text==='string')x.text=x.text.slice(0,2000);}));}
 function cleanTpl(d){
-  if(!isObj(d)||!HD_STYLES.some(x=>x[0]===d.hdStyle))return null;
+  if(!isObj(d)||!LAYOUT_OPTIONS.some(x=>x[0]===d.hdStyle))return null;
   const o={hdStyle:d.hdStyle};
   if(isObj(d.sheet))o.sheet=sheetNorm(Object.assign({},d.sheet));
   TPL_STR.forEach(k=>{if(typeof d[k]==='string')o[k]=d[k].slice(0,5000);});
@@ -6630,11 +6636,11 @@ function cleanTpl(d){
 
 function currentTpl(withTitle){
   const C=S.cfg;
-  const d={hdStyle:C.hdStyle,hf:clone(getHF(C)),top:cleanBlocks(C.top),end:cleanBlocks(C.end),endPos:cleanPos(C.endPos)};
+  const d={hdStyle:layoutKeyOf(C),hf:clone(getHF(C)),top:cleanBlocks(C.top),end:cleanBlocks(C.end),endPos:cleanPos(C.endPos)};
   [...TPL_STR,...TPL_BOOL].forEach(k=>{if(k==='titleText'&&!withTitle)return;if(C[k]!=null)d[k]=C[k];});
   {const f={};TPL_FMT_STR.forEach(k=>{if(C[k]!=null)f[k]=String(C[k]);});TPL_FMT_BOOL.forEach(k=>{if(C[k]!=null)f[k]=!!C[k];});f.fonts=Object.assign({},C.fonts||{});d.fmt=f;}
   if(LAY(C).packSave)LAY(C).packSave(C,d);
-  if(!GS_ST(C.hdStyle))d.sheet=clone(getSheet());
+  if(!GS_ST(layoutKeyOf(C)))d.sheet=clone(getSheet());
   return d;
 }
 
@@ -6692,13 +6698,13 @@ function hdBar(width){
     h('button',{type:'button',class:'btn small primary',id:'pvHdBtn',onclick:openHdDlg},'版型'));
 }
 function pickHd(k){
-  if(S.cfg.hdStyle!==k)swapHead(()=>{
-    const from=LAYOUTS[S.cfg.hdStyle],to=LAYOUTS[k];
+  if(layoutKeyOf()!==k)swapHead(()=>{
+    const from=LAYOUTS[layoutKeyOf()],to=LAYOUTS[k];
     if(from&&from.leave)from.leave();
     if(to&&to.enter&&to.ex2){to.enter();return;}
     S.cfg.hdStyle=k;
     if(to&&to.enter)to.enter();
-  },(LAYOUTS[k]&&LAYOUTS[k].enterMsg)||`已套用「${HD_STYLES.find(x=>x[0]===k)[1]}」版頭，題目沒有變動。`);
+  },(LAYOUTS[k]&&LAYOUTS[k].enterMsg)||`已套用「${LAYOUT_OPTIONS.find(x=>x[0]===k)[1]}」版頭，題目沒有變動。`);
   else flashMsg('目前已經是這個版型。');
   if(k==='custom')focusCustomHead();
 }
@@ -6791,7 +6797,7 @@ function openHdDlg(){openSampleDlg();}
 const SG_COLOR={'小考版頭':'violet','紙張版面':'violet','作答空間':'amber','數學卡':'teal','解答版本與樣式':'blue','版型':'blue','作答方式':'amber','題目卷回收':'amber','標題文字':'teal','讀卡與回收':'amber','版頭其他':'green','紙張與邊線':'blue','行距與間距':'teal','選項與題型':'blue','全卷滿分檢查':'green','輸出版本與樣式':'blue','題目文字自動處理':'teal','內文字級':'violet','字型':'amber','加入圖形':'blue'};
 
 function alignField(C){
-  if(GS_ST(C.hdStyle))return h('div',{class:'hint'},'學測模擬考版型的題幹對齊固定，不能更改。');
+  if(GS_ST(layoutKeyOf(C)))return h('div',{class:'hint'},'學測模擬考版型的題幹對齊固定，不能更改。');
   const OPT=[['j','左右對齊（預設）'],['l','靠左'],['r','靠右']];
   const row=h('div',{class:'addrow',style:'gap:6px;flex-wrap:wrap'});
   const draw=()=>row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.al===(C.align||'j'))));
@@ -6803,7 +6809,7 @@ function alignField(C){
 
 function bodyPtField(C){
   const PRE=['11','12','13','14','16'];
-  if(GS_ST(C.hdStyle))return h('div',{class:'hint'},'學測模擬考版型的內文字級固定是 12 pt。');
+  if(GS_ST(layoutKeyOf(C)))return h('div',{class:'hint'},'學測模擬考版型的內文字級固定是 12 pt。');
   const row=h('div',{class:'addrow',style:'gap:6px;align-items:center;flex-wrap:wrap'});
   const inp=h('input',{type:'number',id:'cfg_bodyPt',min:10,max:18,step:0.5,placeholder:'自訂',style:'width:84px','aria-label':'自訂字級（pt）'});
   const draw=()=>{
@@ -6901,7 +6907,7 @@ function buildSettings(){
   head.replaceChildren(
     sgroup('版型',
       h('div',{class:'hint',id:'cfg_hdOwn'},'這裡的版頭設定屬於這份考卷，會一起存進考卷檔。'),
-      field('版型',bindInput(C,'hdStyle',{id:'cfg_hdStyle',type:'select',options:HD_STYLES,after:()=>{rerender();rebuildHead();if(LAY(C).custom)focusCustomHead();}}),LAY(C).ex2?'沒有框線的兩列版頭：第一行標題、（共 n 頁），靠右班級、座號、姓名。左上框起的科目與右上頁次在「版面與間距」的頁首頁尾修改。':LAY(C).quiz?'兩行版頭：第一行標題，第二行靠右的班級、座號、姓名。填空只印底線。':solo?'大標題下面是靠右的班級、座號、姓名，沒有框線。':cust?'列數、欄數、內容與框線都自己決定（直接點右邊考卷上方的版頭，旁邊會浮出調整列）。':'版頭固定三列、有框線。'),
+      field('版型',bindInput(C,'hdStyle',{id:'cfg_hdStyle',type:'select',options:LAYOUT_OPTIONS,after:()=>{rerender();rebuildHead();if(LAY(C).custom)focusCustomHead();}}),LAY(C).ex2?'沒有框線的兩列版頭：第一行標題、（共 n 頁），靠右班級、座號、姓名。左上框起的科目與右上頁次在「版面與間距」的頁首頁尾修改。':LAY(C).quiz?'兩行版頭：第一行標題，第二行靠右的班級、座號、姓名。填空只印底線。':solo?'大標題下面是靠右的班級、座號、姓名，沒有框線。':cust?'列數、欄數、內容與框線都自己決定（直接點右邊考卷上方的版頭，旁邊會浮出調整列）。':'版頭固定三列、有框線。'),
       h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn small',id:'cfg_hdPick',onclick:()=>openSampleDlg('mine')},'存為我的版型／叫出…'),
         cust?null:h('button',{type:'button',class:'btn small',id:'cfg_toCustom',onclick:tuneAsCustom},'要改欄位或框線 → 用自訂版型調整'))),
     ...(cust?[]:[sgroup('標題文字',...titleFields(C))]),
@@ -7623,7 +7629,7 @@ function qCard(s,q){
     alSel.value=q.align||'';
     alSel.addEventListener('change',()=>{if(alSel.value)q.align=alSel.value;else delete q.align;changed();});
     const alRow=h('div',{class:'addrow'},h('span',{class:'hint'},'題幹對齊'),alSel,h('span',{class:'hint'},'只改這題的題幹、題幹敘述與詳解；選項不動。'));
-    if(!GS_ST(S.cfg.hdStyle))strip.append(alRow);
+    if(!GS_ST(layoutKeyOf()))strip.append(alRow);
     strip.append(afcRow,fracRow,amRow);if(q.kind!=='group')strip.append(pnRow);
     card._proc=()=>{
       const mi=mathCjkInfo(q);

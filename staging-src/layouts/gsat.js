@@ -61,9 +61,9 @@ $\phantom{\sigma_{X}}=\sqrt{\dfrac{1}{n}[(x_{1}^{2}+x_{2}^{2}+\cdots +x_{n}^{2})
 const GS_DEF={qmin:40,title:'○○學年度學科能力測驗模擬考試',subject:'數學A考科',headA:'○○年學測模擬考',headB:'數學A考科',remind:'請記得在答題卷簽名欄位以正楷簽全名',sign:'請於考試開始鈴響起，在答題卷簽名欄位以正楷簽全名',noticeTitle:'作答注意事項',notice:GS_NOTICE,refTitle:'參考公式及可能用到的數值',ref:GS_REF,cover:true,refOn:true};
 const GS_KEYS=Object.keys(GS_DEF);
 
-const gsMinOf=s=>GS_ST(S.cfg.hdStyle)&&s.type!=='mixed'?Math.max(0,Math.min(200,Math.round(num(getGs().qmin)))):0;
+const gsMinOf=s=>GS_ST(layoutKeyOf())&&s.type!=='mixed'?Math.max(0,Math.min(200,Math.round(num(getGs().qmin)))):0;
 const GS_ST=s=>!!(LAYOUTS[s]&&LAYOUTS[s].gsat);
-const isGsat=()=>GS_ST(S.cfg.hdStyle),isGsNew=()=>!!LAY().gsNew;
+const isGsat=()=>GS_ST(layoutKeyOf()),isGsNew=()=>!!LAY().gsNew;
 
 const GS_CDEF={notice:GS_NOTICE_C,sign:'請於考試開始鈴響起，在答案卡上填寫班級、座號、姓名',remind:'請記得在答案卡上填寫班級、座號、姓名'};
 const gsDefaults=()=>isGsNew()?GS_DEF:{...GS_DEF,...GS_CDEF};
