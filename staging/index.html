@@ -1260,13 +1260,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.47';
+const APP_VER='2.6.48';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 12:38';
+const APP_BUILD='2026-12-21 13:10';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1280,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.48',items:[
+    '拿掉「自訂題型」，統一用「混合題」：混合題可以放所有小題（單選、是非、多選、填充、非選擇、題幹敘述、計算證明），大題名稱可以自己改。舊檔裡的自訂題型大題開啟時會自動變成混合題。',
+  ]},
   {v:'2.6.47',items:[
     '「混合題」和「自訂題型」現在可以加「是非題」：大題下方多了「＋ 是非題」按鈕；已有的單選題也可以勾「這題是是非題」，只寫一段敘述，解答選「是／否」，預覽、LaTeX 與讀卡都會照是非題處理。',
     '「自訂題型」補上「計算證明題」，可以放所有種類的小題（單選、是非、多選、填充、非選擇、題幹敘述、計算證明），不再和混合題一模一樣。',
@@ -1712,14 +1715,13 @@ const TYPE_INFO={
   single:{name:'單選題',kinds:['single']},
   tf:{name:'是非題',kinds:['single']},
   fill:{name:'選填題',kinds:['fill']},
-  mixed:{name:'混合題',kinds:['single','tf','multi','fill','open','group']},
+  mixed:{name:'混合題',kinds:['single','tf','multi','fill','open','group','calc']},
   calc:{name:'計算證明題',kinds:['calc']},
-  custom:{name:'自訂題型',kinds:['single','tf','multi','fill','open','group','calc']}
 };
 const KIND_NAME={tf:'是非題',multi:'多選題',single:'單選題',fill:'選填題',open:'非選擇題',group:'題幹敘述',calc:'計算證明題'};
 const kn=k=>k==='fill'?(S.cfg.fillName||'選填題'):KIND_NAME[k];
 // 是非題：整個大題是「是非題」型，或混合／自訂大題裡標成是非的單選題（q.tf）
-const isTfQ=(s,q)=>!!s&&(s.type==='tf'||((s.type==='mixed'||s.type==='custom')&&!!q&&q.kind==='single'&&q.tf===true));
+const isTfQ=(s,q)=>!!s&&(s.type==='tf'||(s.type==='mixed'&&!!q&&q.kind==='single'&&q.tf===true));
 const knS=(s,k)=>s&&s.type==='tf'?'是非題':kn(k);
 const TYPE_COLOR={single:{c:'#2A5A94',t:'var(--b-ecf2f9)',l:'#9CC3F5'},tf:{c:'#8A4B1F',t:'var(--b-f7f0ea)',l:'#EDB88B'},multi:{c:'#46407E',t:'var(--b-f0eff7)',l:'#BCB2FA'},fill:{c:'#1F625E',t:'var(--b-ebf4f3)',l:'#82DCD2'},mixed:{c:'#74582C',t:'var(--b-f6f2ea)',l:'#EAC583'},calc:{c:'#7C3648',t:'var(--b-f7eef0)',l:'#F4A3B7'},custom:{c:'#4B5568',t:'var(--b-eef0f4)',l:'#C0CAE0'}};
 const tcStyle=type=>`--tc:${TYPE_COLOR[type].c};--tt:${TYPE_COLOR[type].t};--tl:${TYPE_COLOR[type].l}`;
@@ -2836,6 +2838,7 @@ function migrate(st){
   st.cfg.fonts=Object.assign(d.fonts,(st.cfg||{}).fonts||{});
   st.figs=Array.isArray(st.figs)?st.figs:[];st.nextFig=Math.max(st.nextFig||1,...st.figs.map(f=>(f.id||0)+1),1);
   st.sections=(st.sections||[]).map(s=>Object.assign({collapsed:false,desc:'',pts:'',pbAfter:false,qs:[]},s,{qs:(s.qs||[]).map(q=>Object.assign({inc:true,pbAfter:false,sol:'',opts:[],optFigs:[],optFigW:20,ans:'',pts:'',cols:0,fig:'',figId:null,figWrap:true,figPos:'auto',figX:100,figW:26,space:'60',collapsed:false,stem:''},q))}));
+  st.sections.forEach(s=>{if(s.type==='custom')s.type='mixed';});   // 舊版的「自訂題型」併入混合題
   st.sections.forEach(s=>{
     if(s.type!=='multi'){delete s.p1;delete s.p2;delete s.p3;return;}
     const c=st.cfg,blank=v=>String(v==null?'':v).trim()==='';
@@ -6791,7 +6794,7 @@ function qCard(s,q){
       solAfter=h('div',{class:'grid2'},field('解答',sel),field('這題配分（留空＝用大題的設定）',ptsInput(q))));
   }else if(q.kind==='single'||q.kind==='multi'){
     const box=h('div',{style:'display:flex;flex-direction:column;gap:6px'});
-    if(q.kind==='single'&&(s.type==='mixed'||s.type==='custom')){
+    if(q.kind==='single'&&s.type==='mixed'){
       const tfCb=h('input',{type:'checkbox'});tfCb.checked=q.tf===true;
       tfCb.addEventListener('change',()=>{
         if(tfCb.checked){q.tf=true;q.opts=tfOpts();q.cols=0;if(!/^[12]$/.test(String(q.ans||'').trim()))q.ans='';}
@@ -7303,8 +7306,8 @@ function rerender(keepOnlyStructure){buildSettingsIfNeeded();buildFigLib();rende
 let settingsBuilt=false;
 
 function buildSettingsIfNeeded(){if(!settingsBuilt){buildSettings();settingsBuilt=true;}}
-const TYPE_ORDER=['tf','single','multi','fill','mixed','calc','custom'];
-const TYPE_HINT={single:'共用連續題號',tf:'共用連續題號；解答用下拉選「是／否」，數學卡 1 是（○）、2 否（×）；一般卡 A 是、B 否',multi:'共用連續題號',fill:'字母編號、答案卡格子',mixed:'可放單選、是非、多選、填充、非選擇、題幹敘述',calc:'每題一個框線方格，下方留書寫空間（1 題整行寬、2 題以上各半行寬）',custom:'自己命名，可放任何小題（單選、是非、多選、填充、非選擇、題幹敘述、計算證明）'};
+const TYPE_ORDER=['tf','single','multi','fill','mixed','calc'];
+const TYPE_HINT={single:'共用連續題號',tf:'共用連續題號；解答用下拉選「是／否」，數學卡 1 是（○）、2 否（×）；一般卡 A 是、B 否',multi:'共用連續題號',fill:'字母編號、答案卡格子',mixed:'可放所有小題：單選、是非、多選、填充、非選擇、題幹敘述、計算證明；題號共用，可以自己改大題名稱',calc:'每題一個框線方格，下方留書寫空間（1 題整行寬、2 題以上各半行寬）',};
 const typeLabel=t=>t==='fill'?(S.cfg.fillName||'選填題'):TYPE_INFO[t].name;
 let typeArm=null,typeArmTimer=0,lastFocusQ=null,userScrolled=true,progAt=0,floatKey='',floatWhere=null,insSide='after',updPartialUI=()=>{};
 const markProg=()=>{progAt=Date.now();};
@@ -7342,7 +7345,7 @@ function renderTypePicker(){
       rerender();
     });
     const row=h('div',{class:'typerow',style:tcStyle(t)},h('label',{class:'chk'},cb,h('span',{class:'tdot'}),h('span',{class:'tn'},typeLabel(t))));row.title=TYPE_HINT[t]+(list.length>1?`（目前有 ${list.length} 個）`:'');
-    if(list.length>0&&(t==='custom'||t==='mixed'))row.append(h('button',{class:'btn small',type:'button',onclick:()=>addSection(t)},'＋ 再加一個'));
+    if(list.length>0&&t==='mixed')row.append(h('button',{class:'btn small',type:'button',onclick:()=>addSection(t)},'＋ 再加一個'));
     row.append(note);
     const wrap=h('div',{});
     list.forEach((sec,k)=>{
@@ -12287,7 +12290,7 @@ function texParseItem(raw,secType){
     const hasBlank=/\\blank/.test(t)||texBlankify(t,false).count>0;
     if(secType==='calc')kind='calc';
     else if(secType==='fill'||(label&&/填/.test(label))||hasBlank)kind='fill';
-    else if(secType==='mixed'||secType==='custom'||secType==='unclassified')kind='open';
+    else if(secType==='mixed'||secType==='unclassified')kind='open';
     else kind=null;
   }
   if(!kind)return {fail:true,raw:texCleanStem(raw)};
@@ -12322,7 +12325,7 @@ function texParse(files){
                .replace(/\\(?:Opensolutionfile|Closesolutionfile)\s*\{[^}]*\}(?:\[[^\]]*\])?/g,'');
   const hs=texFindHeaders(body);
   const sections=[];
-  const fallback={type:'custom',name:'未分類（請手動整理）',pts:'',qs:[]};
+  const fallback={type:'mixed',name:'未分類（請手動整理）',pts:'',qs:[]};
   if(!hs.length){
     warns.push('沒有找到「單選題／多選題／選填題／混合題」之類的大題標題，所有題目都放進「未分類」。');
     const sp=texSplitItems(body);
@@ -13779,7 +13782,7 @@ function docxParse(ent){
       const original=stem;
       let o=null,kind=null;
       if(isChoice)stem=stem.replace(/\$([^$]+)\$/g,(m,x)=>{const re=/(?:\s{2,}|\\quad\s*|\u3000\s*)\(\s*([1-5])\s*\)(?=\s)/g;if((x.match(re)||[]).length<2)return m;return ('$'+x.replace(re,'$$ ($1) $$')+'$').replace(/\$\s*\$/g,'');});
-      if(isChoice||s.type==='mixed'||s.type==='custom'||s.type==='unclassified')o=dxSplitOptions(stem,isChoice);
+      if(isChoice||s.type==='mixed'||s.type==='unclassified')o=dxSplitOptions(stem,isChoice);
 
       let tailQ=null;
       if(o&&s.type==='mixed'){const x=o.opts[o.opts.length-1],k=/[\s\u3000]*[（(]\s*[2-9]\s*[）)](?=[\s\u3000]*[\u4e00-\u9fff])/.exec(x);if(k){tailQ=x.slice(k.index).trim();o.opts[o.opts.length-1]=x.slice(0,k.index);}}
@@ -13803,7 +13806,7 @@ function docxParse(ent){
 
           if(s.type==='fill'){const got=[];stem=stem.replace(/【\s*([^【】\u4e00-\u9fff]*(?:或[^【】\u4e00-\u9fff]*)?)\s*】/g,(m,a)=>{if(!a.trim())return ' \\blank ';got.push(a.trim());return ' \\blank ';});if(!ans&&got.length)ans=got.map(dxAnsTex).join('；');}
           const hasBlank=/\\blank/.test(stem);
-          kind=s.type==='calc'?'calc':s.type==='fill'||hasBlank?'fill':s.type==='mixed'||s.type==='custom'?'open':'calc';
+          kind=s.type==='calc'?'calc':s.type==='fill'||hasBlank?'fill':s.type==='mixed'?'open':'calc';
           if(kind==='fill'){
             if(!ans&&red.length)ans=red.join('；');
             let al=ans.split('\n').filter(x=>x.trim());
