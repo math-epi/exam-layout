@@ -170,7 +170,7 @@ function texClassOptions(X){
 function texPreamble(X,st){
   const {L,gs,sheet,mix,lf,comp}=X;
   L.push('%!TEX program = xelatex','% 由「考卷排版工作台」產生。請與 examsheet.cls 放在同一個資料夾（Overleaf 同一個專案），用 XeLaTeX 編譯兩次。',
-    '\\documentclass{examsheet}',...(figExtraLibs().length?['\\usetikzlibrary{'+figExtraLibs().join(',')+'}']:[]),...(S.sections.some(x=>x.qs.some(q=>q.inc!==false&&solOn(q)&&solBlocks(q.sol,q).some(b=>b.item)))?[SOL_ITEM_TEX]:[]),...(S.sections.some(x=>x.qs.some(q=>q.kind==='fill'&&normAns(q.ans,minusOf(q),sgnPos(q)).includes('\\snplus')))?['\\providecommand{\\snplus}{+} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),'',...(sheet?['\\providecommand{\\AsAns}[2]{\\underline{\\makebox[#1][c]{#2}}} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),...(sheet&&hasSheetBody(comp)?['\\ExamHasAnswerSheet']:[]),...(lf?['\\ExamFillLine',sheet?'\\ExamFillLetters':'\\ExamChoiceParen']:[]),...(mix?['\\ExamCardChoicesOnly']:[]),'\\ExamSetup{',...st,'}',...(gs?[gsSetupTex()]:[]),'','\\begin{document}',...(gs?(getGs().cover?gsCoverTex():[]):['\\examheader']),'');
+    '\\documentclass{examsheet}',...(figExtraLibs().length?['\\usetikzlibrary{'+figExtraLibs().join(',')+'}']:[]),...(S.sections.some(x=>x.qs.some(q=>q.inc!==false&&solOn(q)&&solBlocks(q.sol||'',q).some(b=>b.item)))?[SOL_ITEM_TEX]:[]),...(S.sections.some(x=>x.qs.some(q=>q.kind==='fill'&&normAns(q.ans,minusOf(q),sgnPos(q)).includes('\\snplus')))?['\\providecommand{\\snplus}{+} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),'',...(sheet?['\\providecommand{\\AsAns}[2]{\\underline{\\makebox[#1][c]{#2}}} % 資料夾裡若是舊版 examsheet.cls 也能編譯']:[]),...(sheet&&hasSheetBody(comp)?['\\ExamHasAnswerSheet']:[]),...(lf?['\\ExamFillLine',sheet?'\\ExamFillLetters':'\\ExamChoiceParen']:[]),...(mix?['\\ExamCardChoicesOnly']:[]),'\\ExamSetup{',...st,'}',...(gs?[gsSetupTex()]:[]),'','\\begin{document}',...(gs?(getGs().cover?gsCoverTex():[]):['\\examheader']),'');
   {const tn=noteList('top');if(tn.length)L.push('\\ExamTopNote{%',...noteTex(tn).map(x=>x+'%'),'}','');}
 }
 
@@ -230,7 +230,7 @@ function texChoiceQ(X,s,q,o){
   if(q.pts!=='')o.push(`pts=${q.pts}`);
   if(q.cols>0)o.push(`cols=${q.cols}`);
   pushFig(q,o);
-  if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
+  if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q)}}`);
 
   L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n')+ptsNoteTxt(q,s))}}`);
   q.opts.forEach((x,i)=>{const ft=optFigTex(q,i);const tx=isTfQ(s,q)?'':rawEsc(qpT(q,x).trim());L.push(`  {${tx}${ft?(tx?'\\quad ':'')+ft:''}}`);});
@@ -247,7 +247,7 @@ function texFillQ(X,s,q,o){
   else if(q.pts!=='')o.push(`pts=${q.pts}`);
   if(lf&&qzWidth(q.blankW)){const w=qzWidth(q.blankW);o.push(`blank=${w==='line'?'line':w+'cm'}`);}
   pushFig(q,o);
-  if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
+  if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q)}}`);
   L.push(`\\fillin${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s))}}`,`  {${normAns(q.ans,minusOf(q),sgnPos(q)).trim()}}`,'');
 }
 
@@ -258,7 +258,7 @@ function texOpenQ(X,s,q,o){
   const {L}=X;
   if(q.pts!=='')o.push(`pts=${q.pts}`);
   if(num(q.space)>0&&!solOn(q))o.push(`space=${num(q.space)}pt`);
-  if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
+  if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q)}}`);
   pushFig(q,o);
   L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s))}}`,'');
 }
@@ -273,7 +273,7 @@ function texCalcQ(X,s,q,o){
   {const figs=figsOf(q),k=calcColsOf(s)===1?1:0.5;
     if(figs.length===1&&!figBelow(q)){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figOneTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
     else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
-  if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol,q)}}`);
+  if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q,calcColsOf(s)===1?1:0.5)}}`);
   L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s),calcColsOf(s)===1?1:0.5)}}`,'');
 }
 
