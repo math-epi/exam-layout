@@ -120,7 +120,7 @@ function bankSol(sol,n){
 
 /** 題庫的一題 → 考卷的一題（附圖、附表一起放進圖庫）。 */
 function bankToQ(x,type){
-  const kind=type==='mixed'?(x.options.length?'single':'calc'):TYPE_INFO[type].kinds[0],q=newQ(kind),nm='題庫 '+x.id;
+  const kind=type==='mixed'?(x.options.length?'single':'open'):TYPE_INFO[type].kinds[0],q=newQ(kind),nm='題庫 '+x.id;
   q.stem=x.stem;q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section};
   if(kind==='single'||kind==='multi'){
     if(type==='tf')q.tf=true;
@@ -129,13 +129,12 @@ function bankToQ(x,type){
     x.optionFigures.forEach((b,i)=>{if(b.trim())optFigsSet(q,i,String(bankFig(nm+' 選項 '+String.fromCharCode(65+i),b)));});
   }
   q.ans=bankAnswer(x,kind);
-  if(kind==='calc'&&x.answer.trim()&&!q.sol.includes(x.answer.trim()))q.sol='答：'+x.answer.trim()+(q.sol?'\n'+q.sol:'');
+  if((kind==='calc'||kind==='open')&&x.answer.trim()&&!q.sol.includes(x.answer.trim()))q.sol='答：'+x.answer.trim()+(q.sol?'\n'+q.sol:'');
   const ids=[];
   if(x.figure.trim())ids.push(bankFig(nm+' 附圖',x.figure));
   if(x.table)ids.push(bankTable(nm+' 附表',x.table));
   setFigIds(q,ids);
-  // 考卷的詳解欄不能放圖，詳解附圖先收進圖庫，老師要用時再取
-  if(x.solutionFigure.trim())bankFig(nm+' 詳解附圖',x.solutionFigure);
+  if(x.solutionFigure.trim())setSolFigs(q,[bankFig(nm+' 詳解附圖',x.solutionFigure)]);
   // 欄數多的表格放在題目旁邊會太擠，改放在題目下面
   if(x.table&&Math.max(...x.table.map(r=>r.length))>5&&!hasFigMark(q)){q.stem=q.stem.replace(/\s+$/,'')+'\n'+FIG_MARK;q.figW=60;}
   if(S.cfg.autoFixCjk!==false)mathCjkApply(q,true);
@@ -181,7 +180,7 @@ function bankCard(x,used,onPick,onSwap){
   }
   if(bankFilter.sol){
     body.append(h('div',{class:'bksol'},h('b',{},'答案：'),rich(x.answer||'（題庫沒有附答案）','display:inline-block'),x.solution?rich(x.solution):null,
-      x.solutionFigure.trim()?drawing(x.solutionFigure):null,x.solutionFigure.trim()?h('div',{class:'hint'},'加入考卷後，詳解的圖會放在圖庫，不會印在詳解裡。'):null));
+      x.solutionFigure.trim()?drawing(x.solutionFigure):null));
   }
   const tags=[x.type,x.level&&'難度 '+x.level,x.section,x.source,x.variant?x.variantName||'改編':''].filter(Boolean).join('｜');
   return h('div',{class:'bkcard'+(inExam?' used':'')},cb,h('div',{style:'flex:1;min-width:0'},h('div',{class:'hint'},tags,inExam?h('b',{},'　已在考卷裡'):null),body),
@@ -198,9 +197,8 @@ async function openBankDlg(){
   modalBox('bankDlg','掛載題庫',null,close=>{
     put=(list,note)=>{
       const used=bankUsed(),L=list.filter(x=>!used.has(x.id));if(!L.length)return;
-      const sf=L.filter(x=>x.solutionFigure.trim()).length;
       bankAdd(L);L.forEach(x=>bankPicked.delete(x.key));f.picked=false;close();
-      toast('已加入 '+L.length+' 題。'+(note||'')+(sf?'有 '+sf+' 題的詳解附圖放在圖庫，沒有印在詳解裡。':''),()=>HIST.undo());
+      toast('已加入 '+L.length+' 題。'+(note||''),()=>HIST.undo());
     };
     add.onclick=()=>put([...bankPicked.values()]);
     return [h('div',{style:'display:flex;align-items:center;gap:10px;flex-wrap:wrap'},h('b',{style:'font-size:17px;flex:1'},'掛載題庫'),

@@ -266,6 +266,7 @@ function wxSol(el,st,ctx,opt){
   const P=wxNewP({before:60,after:0,line:ctx.line,left,jc},{before:0,after:0,line:ctx.line,left,jc},left,opt.width);P.imgW=opt.width;
   [...el.childNodes].forEach(ch=>{
     if(ch.nodeType===1&&ch.classList.contains('pslb')){P.runs+=wxRun(ch.textContent,Object.assign({},st,{b:true}));return;}
+    if(ch.nodeType===1&&ch.classList.contains('solfig')){wxFlush(P,ctx);P.out.push(...wxFig(ch,st,ctx,{left,width:opt.width}));return;}
     if(ch.nodeType===1&&ch.tagName==='DIV'&&!ch.classList.contains('sli')&&/height/.test(ch.getAttribute('style')||'')&&!(ch.textContent||'').trim()){wxFlush(P,ctx);P.out.push(wxP('',{before:0,after:0,line:100,rule:'exact'},ctx));return;}
     wxInline(ch,st,P,ctx);
   });
