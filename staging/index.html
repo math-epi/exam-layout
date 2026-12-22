@@ -7008,7 +7008,7 @@ function bankSol(sol,n){
 /** 題庫的一題 → 考卷的一題（附圖、附表一起放進圖庫）。 */
 function bankToQ(x,type){
   const kind=type==='mixed'?(x.options.length?'single':'open'):TYPE_INFO[type].kinds[0],q=newQ(kind),nm='題庫 '+x.id;
-  q.stem=x.stem;q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section};
+  q.stem=x.stem;q.nl=x.stem.includes('\n');q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section};
   if(kind==='single'||kind==='multi'){
     if(type==='tf')q.tf=true;
     q.sol=bankSol(x.solution,Math.max(x.options.length,x.optionFigures.length));
@@ -7057,7 +7057,7 @@ function bankLevelEl(lv){
 function bankCard(x,used,onPick,onSwap){
   const inExam=used.has(x.id);
   const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
-  const rich=(t,st)=>{const e=h('div',{style:st||''});e.innerHTML=richHtml(t,()=>'<span class="bkblank"></span>');return e;};
+  const rich=(t,st)=>{const e=h('div',{style:'white-space:pre-line;'+(st||'')});e.innerHTML=richHtml(t,()=>'<span class="bkblank"></span>');return e;};
   const drawing=b=>{
     const box=h('div',{class:'bkfig'});
     if(b.image){box.append(h('img',{src:b.image,alt:'',style:'max-width:min(100%,'+(b.w?Math.min(b.w,420):420)+'px);max-height:300px'}));return box;}
