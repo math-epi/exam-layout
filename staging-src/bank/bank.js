@@ -19,6 +19,8 @@ const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒�
 const bankFilter={pubs:new Set(),sections:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
 const bankPicked=new Map(); // 題目鍵 → 題目
 const bankWant=new Map(); // 自動抽題：「題型＋難度」→ 題數
+// 「加密另存」只給製作題庫的人用：網址加上 ?bankmaker 才會出現。老師掛載加密題庫後不能改密碼，也不能另存成沒加密的檔案
+const BANK_MAKER=new URLSearchParams(location.search).has('bankmaker');
 
 /** 對題庫資料庫的兩個表（meta 清單、data 內容）做一次交易。 */
 function bankDb(mode,fn){
@@ -46,8 +48,8 @@ function bankPic(v){
 }
 const bankPics=v=>(Array.isArray(v)?v:[v]).map(bankPic).filter(Boolean);
 
-/** 解析題庫檔，整理欄位；不是題庫檔就丟出錯誤。 */
-function bankParse(text,key){
+/** 解析題庫檔，整理欄位；不是題庫檔就丟出錯誤。locked＝題目來自加密題庫。 */
+function bankParse(text,key,locked){
   let d;try{d=JSON.parse(text);}catch(e){throw new Error('檔案內容不是完整的 JSON');}
   if(!d||d.type!=='exam-bank'||!Array.isArray(d.items))throw new Error('這不是題庫檔');
   if(d.v!==1)throw new Error('題庫檔的格式版本是 '+d.v+'，這一版工作台只能讀版本 1');
@@ -58,7 +60,7 @@ function bankParse(text,key){
     const id=bankStr(x.id).trim(),stem=bankStr(x.stem);
     if(!id||!stem.trim()||seen.has(id))return;
     seen.add(id);
-    items.push({key:key+'/'+id,id,stem,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,
+    items.push({key:key+'/'+id,id,stem,locked:!!locked,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,
       level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),
       options:bankStrs(x.options),answer:bankStr(x.answer),solution:bankStr(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
       optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(bankStrs):null});
@@ -84,8 +86,8 @@ async function bankMount(file){
   const d=lockRead(buf);
   if(!d){const text=new TextDecoder().decode(buf),r=bankParse(text,key);return bankKeep(key,r.title||base,r,text,{});}
   let out=null;
-  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',run:async(pass,keep)=>{
-    const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key);
+  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+    const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key,true);
     out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});
   }});
   return out;
@@ -93,8 +95,8 @@ async function bankMount(file){
 /** 重新打開網頁後，解開之前掛載的加密題庫。 */
 async function bankUnlock(m){
   const d=lockRead(await bankDb('readonly',(x,st)=>st.get(m.key)));
-  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',run:async(pass,keep)=>{
-    const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key).items);
+  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+    const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key,true).items);
     if(keep)await bankDb('readwrite',x=>x.put({...m,lock:k})).catch(()=>{});
   }});
 }
@@ -112,7 +114,7 @@ async function bankItems(key){
   if(!bankCache.has(key)){
     const [m,v]=await Promise.all([bankDb('readonly',x=>x.get(key)),bankDb('readonly',(x,d)=>d.get(key))]);
     if(m.locked&&!m.lock)return null; // 還沒輸入密碼
-    bankCache.set(key,bankParse(m.locked?await lockOpen(lockRead(v),m.lock):v,key).items);
+    bankCache.set(key,bankParse(m.locked?await lockOpen(lockRead(v),m.lock):v,key,m.locked).items);
   }
   return bankCache.get(key);
 }
@@ -184,7 +186,7 @@ function bankSol(sol,n){
 /** 題庫的一題 → 考卷的一題（附圖、附表一起放進圖庫）。 */
 function bankToQ(x,type){
   const kind=type==='mixed'?(x.options.length?'single':'open'):TYPE_INFO[type].kinds[0],q=newQ(kind),nm='題庫 '+x.id;
-  q.stem=x.stem;q.nl=x.stem.includes('\n');q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section};
+  q.stem=x.stem;q.nl=x.stem.includes('\n');q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section,...(x.locked?{locked:true}:{})};
   if(kind==='single'||kind==='multi'){
     if(type==='tf')q.tf=true;
     q.sol=bankSol(x.solution,Math.max(x.options.length,x.optionFigures.length));
@@ -392,7 +394,7 @@ async function openBankDlg(){
   function drawMounts(){
     mounts.replaceChildren(...(metas.length?metas.map(m=>h('div',{class:'bkmount'},h('span',{},h('b',{},m.name),h('small',{},m.count.toLocaleString('zh-TW')+' 題'+(m.locked?m.shut?'，已上鎖':'，加密題庫':''))),
       m.shut?h('button',{type:'button',class:'btn small primary','data-act':'unlock',onclick:async()=>{if(await bankUnlock(m)){await reload();say('已打開「'+m.name+'」。');}}},'輸入密碼'):null,
-      stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
+      BANK_MAKER&&stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
       h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進考卷的題目不受影響',onclick:async()=>{
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
         bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))

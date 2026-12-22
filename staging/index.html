@@ -1342,7 +1342,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.63';
+const APP_VER='2.6.64';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
@@ -1362,6 +1362,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.64',items:[
+    '考卷檔可以設密碼：在「列印 / 存檔」（或「存到 Google 雲端硬碟」）勾選「用密碼保護這個考卷檔」，之後用「開啟舊檔」開啟時要輸入密碼。沒有設密碼的考卷檔照常開啟。',
+    '考卷裡有加密題庫的題目時，存檔視窗會提醒把考卷檔也設密碼。',
+    '「掛載題庫」不再顯示「加密另存」；有密碼的題庫輸入密碼就能使用，密碼由製作題庫的人設定。'
+  ]},
   {v:'2.6.63',items:[
     '掛載題庫：同時掛載好幾家出版社的題庫時，可以只選其中幾家',
     '各家出版社的相同單元合併成一列；節名不同時並列顯示',
@@ -6819,15 +6824,15 @@ async function lockOpen(d,key){
   return new TextDecoder().decode(await lockPipe(z,new DecompressionStream('gzip')));
 }
 
-/** 密碼視窗。run(密碼, 是否記住) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
-function lockAsk({title,note,ok,twice,run}){
+/** 密碼視窗。remember＝顯示「在這台電腦記住」；run(密碼, 是否記住) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
+function lockAsk({title,note,ok,twice,remember,run}){
   return new Promise(res=>{
     let done=false;
     // 這個視窗疊在「掛載題庫」上面：Esc 只關這一層
     const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
     const dlg=modalBox('lockDlg',title,()=>{window.removeEventListener('keydown',esc,true);res(done);},close=>{
       const pw=(id,label)=>h('input',{type:'password',id,'aria-label':label,placeholder:label,autocomplete:twice?'new-password':'current-password',style:'display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)'});
-      const a=pw('lockPw','密碼'),b=twice?pw('lockPw2','再輸入一次密碼'):null,keep=twice?null:h('input',{type:'checkbox',id:'lockKeep'});
+      const a=pw('lockPw','密碼'),b=twice?pw('lockPw2','再輸入一次密碼'):null,keep=!remember?null:h('input',{type:'checkbox',id:'lockKeep'});
       const err=h('div',{id:'lockErr',role:'alert',style:'min-height:1.7em;margin-top:6px;color:var(--danger)'}),go=h('button',{type:'submit',class:'btn primary',id:'lockOk'},ok);
       const submit=async e=>{
         e.preventDefault();if(go.disabled)return;err.textContent='';
@@ -6845,6 +6850,54 @@ function lockAsk({title,note,ok,twice,run}){
     },460);
     window.addEventListener('keydown',esc,true);
   });
+}
+
+// © math.epi
+// 加密考卷檔：存檔時可以設密碼，開啟時要輸入密碼。加密和解密都在瀏覽器裡做，密碼不會上傳，也不會記在任何地方。
+// 檔案仍是 .json（電腦選檔、Google 雲端硬碟都照舊）：{注意,type:'exam-locked',v:1,iter,salt,iv,data}
+//   data = base64(AES-256-GCM(gzip(考卷檔 JSON)))，金鑰由密碼經 PBKDF2-SHA-256 算出（lockKey，和加密題庫檔相同）
+// S.locked＝true 表示這份考卷要加密存檔，會跟著考卷保存：開啟加密考卷後再存，預設仍然加密。
+const EXAM_LOCK='exam-locked';
+function examB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s);}
+async function examLockMake(text,pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const z=await crypto.subtle.encrypt({name:'AES-GCM',iv},await lockKey(pass,salt,LOCK_ITER),await lockPipe(text,new CompressionStream('gzip')));
+  return JSON.stringify({'注意':'這是有密碼的考卷檔，請用考卷排版工作台的「開啟舊檔」開啟。',type:EXAM_LOCK,v:1,iter:LOCK_ITER,salt:lockB64(salt),iv:lockB64(iv),data:examB64(new Uint8Array(z))});
+}
+/** 解開加密考卷檔，回傳考卷檔 JSON 文字；密碼不對就丟出錯誤。 */
+async function examLockOpen(o,pass){
+  if(o.v!==1)throw new Error('這個加密考卷檔要用新版的工作台開啟');
+  if(!(o.iter>=1&&o.iter<=5e6))throw new Error('加密考卷檔不完整');
+  let iv,salt,data,z;
+  try{iv=lockUn64(o.iv);salt=lockUn64(o.salt);data=lockUn64(o.data);}catch(e){throw new Error('加密考卷檔不完整');}
+  const key=await lockKey(pass,salt,o.iter);
+  try{z=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,data);}catch(e){throw new Error('密碼不對，請再試一次');}
+  return new TextDecoder().decode(await lockPipe(z,new DecompressionStream('gzip')));
+}
+/** 問密碼並打開加密考卷檔；按取消回傳 null。 */
+async function examUnlock(o,name){
+  let text=null;
+  await lockAsk({title:'輸入考卷密碼',note:'「'+name+'」有設密碼，要輸入密碼才能開啟。',ok:'開啟考卷',run:async pass=>{text=await examLockOpen(o,pass);}});
+  return text;
+}
+/** 要存的考卷檔內容：state 沒有要加密就是原本的文字；要加密就先請老師設密碼。按取消回傳 null。 */
+async function examFileData(text,state){
+  if(!(state||S).locked)return text;
+  let out=null;
+  await lockAsk({title:'設定考卷密碼',note:'下次開啟這個考卷檔要輸入這個密碼。密碼忘了沒有辦法救回，請記好。',ok:'加密並存檔',twice:true,run:async pass=>{out=await examLockMake(text,pass);}});
+  return out;
+}
+async function examSaveFile(text,state){
+  const data=await examFileData(text,state);
+  if(data!==null)await saveFile(examJsonName(state),data);
+}
+/** 存檔視窗裡的「用密碼保護」勾選；考卷裡有加密題庫的題目時多一行提醒。 */
+function examLockOpt(id,onchange){
+  const n=S.sections.flatMap(s=>s.qs).filter(q=>q.bank&&q.bank.locked).length;
+  const box=h('input',{type:'checkbox',id,checked:!!S.locked,onchange:()=>{if(box.checked)S.locked=true;else delete S.locked;save();if(onchange)onchange();}});
+  return h('div',{style:'margin-top:6px'},h('label',{style:'display:flex;gap:8px;align-items:center'},box,h('b',{},'用密碼保護這個考卷檔')),
+    h('div',{class:'hint'},'勾選後，存檔時會請你設密碼，沒有密碼就看不到內容。只保護考卷檔，PDF、Word、zip、main.tex 不會加密。'),
+    n?h('div',{class:'hint',id:id+'Bank',style:'color:var(--danger)'},'這份考卷有 '+n+' 題來自加密題庫。考卷檔沒有設密碼的話，拿到檔案的人不用題庫密碼也看得到這些題目，建議勾選。'):null);
 }
 
 // © math.epi
@@ -6868,6 +6921,8 @@ const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒�
 const bankFilter={pubs:new Set(),sections:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
 const bankPicked=new Map(); // 題目鍵 → 題目
 const bankWant=new Map(); // 自動抽題：「題型＋難度」→ 題數
+// 「加密另存」只給製作題庫的人用：網址加上 ?bankmaker 才會出現。老師掛載加密題庫後不能改密碼，也不能另存成沒加密的檔案
+const BANK_MAKER=new URLSearchParams(location.search).has('bankmaker');
 
 /** 對題庫資料庫的兩個表（meta 清單、data 內容）做一次交易。 */
 function bankDb(mode,fn){
@@ -6895,8 +6950,8 @@ function bankPic(v){
 }
 const bankPics=v=>(Array.isArray(v)?v:[v]).map(bankPic).filter(Boolean);
 
-/** 解析題庫檔，整理欄位；不是題庫檔就丟出錯誤。 */
-function bankParse(text,key){
+/** 解析題庫檔，整理欄位；不是題庫檔就丟出錯誤。locked＝題目來自加密題庫。 */
+function bankParse(text,key,locked){
   let d;try{d=JSON.parse(text);}catch(e){throw new Error('檔案內容不是完整的 JSON');}
   if(!d||d.type!=='exam-bank'||!Array.isArray(d.items))throw new Error('這不是題庫檔');
   if(d.v!==1)throw new Error('題庫檔的格式版本是 '+d.v+'，這一版工作台只能讀版本 1');
@@ -6907,7 +6962,7 @@ function bankParse(text,key){
     const id=bankStr(x.id).trim(),stem=bankStr(x.stem);
     if(!id||!stem.trim()||seen.has(id))return;
     seen.add(id);
-    items.push({key:key+'/'+id,id,stem,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,
+    items.push({key:key+'/'+id,id,stem,locked:!!locked,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,
       level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),
       options:bankStrs(x.options),answer:bankStr(x.answer),solution:bankStr(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
       optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(bankStrs):null});
@@ -6933,8 +6988,8 @@ async function bankMount(file){
   const d=lockRead(buf);
   if(!d){const text=new TextDecoder().decode(buf),r=bankParse(text,key);return bankKeep(key,r.title||base,r,text,{});}
   let out=null;
-  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',run:async(pass,keep)=>{
-    const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key);
+  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+    const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key,true);
     out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});
   }});
   return out;
@@ -6942,8 +6997,8 @@ async function bankMount(file){
 /** 重新打開網頁後，解開之前掛載的加密題庫。 */
 async function bankUnlock(m){
   const d=lockRead(await bankDb('readonly',(x,st)=>st.get(m.key)));
-  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',run:async(pass,keep)=>{
-    const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key).items);
+  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+    const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key,true).items);
     if(keep)await bankDb('readwrite',x=>x.put({...m,lock:k})).catch(()=>{});
   }});
 }
@@ -6961,7 +7016,7 @@ async function bankItems(key){
   if(!bankCache.has(key)){
     const [m,v]=await Promise.all([bankDb('readonly',x=>x.get(key)),bankDb('readonly',(x,d)=>d.get(key))]);
     if(m.locked&&!m.lock)return null; // 還沒輸入密碼
-    bankCache.set(key,bankParse(m.locked?await lockOpen(lockRead(v),m.lock):v,key).items);
+    bankCache.set(key,bankParse(m.locked?await lockOpen(lockRead(v),m.lock):v,key,m.locked).items);
   }
   return bankCache.get(key);
 }
@@ -7033,7 +7088,7 @@ function bankSol(sol,n){
 /** 題庫的一題 → 考卷的一題（附圖、附表一起放進圖庫）。 */
 function bankToQ(x,type){
   const kind=type==='mixed'?(x.options.length?'single':'open'):TYPE_INFO[type].kinds[0],q=newQ(kind),nm='題庫 '+x.id;
-  q.stem=x.stem;q.nl=x.stem.includes('\n');q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section};
+  q.stem=x.stem;q.nl=x.stem.includes('\n');q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section,...(x.locked?{locked:true}:{})};
   if(kind==='single'||kind==='multi'){
     if(type==='tf')q.tf=true;
     q.sol=bankSol(x.solution,Math.max(x.options.length,x.optionFigures.length));
@@ -7241,7 +7296,7 @@ async function openBankDlg(){
   function drawMounts(){
     mounts.replaceChildren(...(metas.length?metas.map(m=>h('div',{class:'bkmount'},h('span',{},h('b',{},m.name),h('small',{},m.count.toLocaleString('zh-TW')+' 題'+(m.locked?m.shut?'，已上鎖':'，加密題庫':''))),
       m.shut?h('button',{type:'button',class:'btn small primary','data-act':'unlock',onclick:async()=>{if(await bankUnlock(m)){await reload();say('已打開「'+m.name+'」。');}}},'輸入密碼'):null,
-      stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
+      BANK_MAKER&&stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
       h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進考卷的題目不受影響',onclick:async()=>{
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
         bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
@@ -11979,7 +12034,7 @@ function examFileBase(state){
   t=noBox(t).replace(/【[^】]*】/g,' ').replace(/\\%/g,'%').replace(/\\[A-Za-z]+\*?|\\.|[{}$~^]/g,' ').replace(/[\/\\]/g,'-').replace(/[:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,'');
   return Array.from(t).slice(0,80).join('').replace(/^[. \-]+|[. \-]+$/g,'')||'考卷';
 }
-const examJsonName=state=>examFileBase(state)+'.json';
+const examJsonName=state=>examFileBase(state)+((state||S).locked?'_加密':'')+'.json';
 
 const examPdfBase=v=>examFileBase()+(v==='student'?'':'_'+verName(v));
 
@@ -13317,7 +13372,7 @@ function openSave(){
     if(await openCompileTab())say('編譯分頁已經開著，內容已送過去重新編譯（不必重新載入引擎）。請切換到那個分頁看結果。');
     else say('已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。');
   });
-  b3.addEventListener('click',async()=>{await saveFile(examJsonName(),projectFile(1));});
+  b3.addEventListener('click',async()=>{await examSaveFile(projectFile(1));});
 
   const bg=GD_ON&&!DEMO?h('button',{class:'btn',type:'button',id:'saveDrive',style:'width:100%',onclick:()=>{close();openDrive('save');}},'存到 Google 雲端硬碟'):null;
   if(bg)gdLoad().catch(()=>{});
@@ -13353,11 +13408,11 @@ function openSave(){
   const body=h('div',{id:'saveBody',style:'flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 20px'},
     h('div',{id:'saveVerNote',style:'padding:7px 12px;margin-bottom:8px;border-radius:8px;background:var(--soft);font-size:13.5px'},'預設輸出版本：',h('b',{},verName(verOf())),pvVerOf()!==verOf()?`（右邊預覽目前看的是${verName(pvVerOf())}，不影響這裡）`:'','。要改預設，到左邊「考卷設定」的「解答與樣式」。'),
     wbox,
-    h('div',{id:'saveSecret',role:'note',style:'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 存出的檔案含答案，請勿傳給學生。'),'考卷檔（.json）、main.tex、zip 打開就看得到答案與詳解，選學生版下載也一樣。要給學生請提供學生版的 PDF。'),
+    h('div',{id:'saveSecret',role:'note',style:'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 存出的檔案含答案，請勿傳給學生。'),'考卷檔（.json，有設密碼的除外）、main.tex、zip 打開就看得到答案與詳解，選學生版下載也一樣。要給學生請提供學生版的 PDF。'),
     h('div',{class:'hint'},(CAN_COMPILE?'要印出正式考卷，請用「編譯成 PDF」（或下載 Overleaf 專案）':'要印出正式考卷，請用「下載 Overleaf 專案」')+'；要之後接著改，存成「考卷檔」就夠了。「列印 / 另存 PDF」是備用，由瀏覽器排版，結果和 LaTeX 編譯有差異。'),
     CAN_COMPILE?row(bw,'用 XeLaTeX 直接在這個瀏覽器編譯成 PDF，排版與 Overleaf 完全相同，不需要 Overleaf 帳號。第一次使用要下載約 110 MB（約 1 分鐘），之後只要幾秒。編譯頁上方可以切換學生版、簡答版、詳解版。'):'',
     row(b0,'用瀏覽器內建的列印功能，可選版本（學生版／簡答版／詳解版）並預覽。【備用】由瀏覽器排版輸出，不是用 LaTeX 編譯，字型、行距、數學式和分頁可能和 LaTeX 編譯的結果不同。建議只在其他輸出方式不能用時使用。'),
-    row(b3,h('span',{},h('b',{},'存整份考卷'),'：題目、圖庫圖片、版頭與所有設定。下次按「開啟舊檔」接著改。檔名會用考卷的大標題。')),
+    row(b3,h('span',{},h('b',{},'存整份考卷'),'：題目、圖庫圖片、版頭與所有設定。下次按「開啟舊檔」接著改。檔名會用考卷的大標題。',examLockOpt('saveLock'))),
     bg?row(bg,h('span',{},'把考卷檔（.json）直接存到你的 Google 雲端硬碟，之後按上方「開啟舊檔」選「Google 雲端硬碟」接著改；開過或存過的檔可以直接更新原檔。')):'',
     acOn()&&!DEMO?row(h('button',{class:'btn',type:'button',id:'saveCard',style:'width:100%',onclick:()=>{close();openAnswerCard();}},`標準答案卡（${acSpec().nm}）`),h('span',{},`依考卷的解答，把標準答案直接印到空白${acSpec().nm}上，不用手畫。`,h('b',{},`只適合銘圃資訊 ${acSpec().model} 的卡。`))):'',
     row(h('div',{},wS,wA,wD,wAll),h('span',{},h('b',{},'Word 檔（.docx）'),'：數學式會轉成 Word 的原生公式，可以直接點開修改；題目、選項、附圖、答案卷都會帶進去，簡答版與詳解版有紅字答案。','版面是依預覽排成的近似版（排版、字型和 LaTeX 編譯版會有差異，分頁位置請在 Word 裡再調整），需要精準版面請用 PDF。Word 檔不能再匯回這個工具，要接著改請存考卷檔。')),
@@ -13477,8 +13532,9 @@ function openDrive(mode){
     if(isSave){
       const name=h('input',{type:'text',id:'gdName',value:(S.gd&&S.gd.name)||examJsonName(),style:'width:100%;margin-top:4px'});
       const fname=()=>{const n=name.value.trim().replace(/[\/\\]/g,'-')||examJsonName();return /\.json$/i.test(n)?n:n+'.json';};
-      const saveNew=async folder=>{say('上傳中…');const f=await gdCreate(fname(),projectFile(1),folder&&folder.id);gdLink(f);close();flashMsg('已存到雲端硬碟：'+f.name);toast('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
-      kids.push(h('div',{role:'note',style:'margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 考卷檔含答案，'),'請不要放在和學生共用的資料夾。'));
+      const saveNew=async folder=>{const data=await examFileData(projectFile(1));if(data===null){say('已取消，尚未儲存。');return;}say('上傳中…');const f=await gdCreate(fname(),data,folder&&folder.id);gdLink(f);close();flashMsg('已存到雲端硬碟：'+f.name);toast('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
+      kids.push(h('div',{role:'note',style:'margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 考卷檔含答案，'),'請不要放在和學生共用的資料夾。'),
+        examLockOpt('gdLock',()=>{const n=fname().replace(/(_加密)?\.json$/i,'');name.value=n+(S.locked?'_加密':'')+'.json';}));
       if(S.gd){
         let seen='';
         const link=S.gd;
@@ -13488,7 +13544,8 @@ function openDrive(mode){
             let m;try{m=await gdMeta(link.id);}catch(e){if(e.message!=='gone')throw e;m=null;}
             if(!m||m.trashed){say('雲端上的原檔已刪除、在垃圾桶，或目前登入的帳號打不開。請用下面的「另存新檔」。',true);return;}
             if(link.mt&&m.modifiedTime!==link.mt&&seen!==m.modifiedTime){seen=m.modifiedTime;say('雲端上的這個檔在別處改過（'+new Date(m.modifiedTime).toLocaleString('zh-TW')+'）。確定要用目前畫面的內容蓋掉，請再按一次「更新」。',true);return;}
-            say('上傳中…');const f=await gdUpdate(link.id,projectFile(1));gdLink(f);close();flashMsg('已更新雲端硬碟的 '+f.name);toast('已更新雲端硬碟的「'+f.name+'」。');
+            const data=await examFileData(projectFile(1));if(data===null){say('已取消，尚未更新。');return;}
+            say('上傳中…');const f=await gdUpdate(link.id,data);gdLink(f);close();flashMsg('已更新雲端硬碟的 '+f.name);toast('已更新雲端硬碟的「'+f.name+'」。');
           })),
           h('div',{style:'margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-weight:700'},'另存新檔'));
       }
@@ -13530,7 +13587,7 @@ function openWhere(){
 
 // © math.epi
 
-function exportProject(){saveFile(examJsonName(),projectFile(1));}
+function exportProject(){examSaveFile(projectFile(1));}
 
 /* © math.epi：AI 轉檔常把 JSON 裡沒跳脫的 \a \b \f \v（\alpha、\beta、\frac…）變成控制字元，編譯會失敗；開檔時自動還原（\t、\r 只還原後面緊接常見指令名稱的情況） */
 function repairCtrlChars(root){
@@ -13544,7 +13601,9 @@ function repairCtrlChars(root){
 }
 function importProject(file,gd){
   const bad=()=>flashMsg('這不是有效的考卷檔。',true);
-  const load=txt=>{let st,fixN=0;try{st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;fixN=repairCtrlChars(st);st=applyOpenVer(migrate(st));delete st.gd;if(gd)st.gd=gd;}catch(e){bad();return;}
+  const load=(txt,opened)=>{let st,fixN=0;try{st=JSON.parse(txt);
+    if(st&&st.type===EXAM_LOCK&&!opened){examUnlock(st,file.name).then(t=>{if(t!==null)load(t,true);});return;}
+    if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;fixN=repairCtrlChars(st);st=applyOpenVer(migrate(st));delete st.gd;if(gd)st.gd=gd;if(opened)st.locked=true;}catch(e){bad();return;}
     replaceExam({title:'要開啟「'+file.name+'」嗎？',why:'開啟「'+file.name+'」之前',ok:'開啟（取代目前考卷）',go:()=>{S=st;lastFocusQ=null;settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');if(fixN){const m='這個檔案有 '+fixN+' 處反斜線指令被轉成看不見的控制字元（例如 \\ay 變成亂碼，常見於 AI 轉檔），已自動還原；請核對數學式。';toast(m);flashMsg(m);}}});};
   if(/\.tex$/i.test(file.name)){
     file.text().then(t=>{const d=texReadData(t);
@@ -13985,7 +14044,7 @@ async function texOpen(list){
 
   const pjs=files.filter(f=>/\.json$/i.test(f.name)).sort((a,b)=>/exam-project\.json$/i.test(b.name)-/exam-project\.json$/i.test(a.name));
   for(const pj of pjs){
-    let d=null;try{const st=JSON.parse(pj.text);if(st&&st.v===1&&st.cfg&&Array.isArray(st.sections))d={st,changed:false,body:''};}catch(e){}
+    let d=null;try{const st=JSON.parse(pj.text);if(st&&st.type===EXAM_LOCK){importProject(new File([pj.text],base(pj.name)));return;}if(st&&st.v===1&&st.cfg&&Array.isArray(st.sections))d={st,changed:false,body:''};}catch(e){}
     if(d){openTexRestore(d,/exam-project\.json$/i.test(pj.name)?'zip 裡的考卷檔':pj.name,images);return;}
   }
   if(!texs.length){flashMsg('沒有找到 .tex 檔。',true);toast('沒有找到 .tex 檔。');return;}
@@ -18230,7 +18289,7 @@ async function openBackupDlg(){
     const when=new Date(x.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
     return h('div',{class:'bkrow',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'},
       h('div',{style:'flex:1;min-width:220px'},h('b',{},when),' ・ '+x.why+' ・ '+x.n+' 題',x.peek?h('div',{class:'hint',style:'overflow-wrap:anywhere'},x.peek):null),
-      h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>{let st=null;try{st=JSON.parse(x.data);}catch(e){}saveFile(examJsonName(st),x.data);}},'下載考卷檔'),
+      h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>{let st=null;try{st=JSON.parse(x.data);}catch(e){}examSaveFile(x.data,st||{});}},'下載考卷檔'),
       h('button',{type:'button',class:'btn small primary','data-act':'bkopen',onclick:async e=>{
         e.target.disabled=true;
         let next;try{next=migrate(JSON.parse(x.data));}catch(er){flashMsg('這份留底讀不出來。',true);return;}

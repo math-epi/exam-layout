@@ -36,15 +36,15 @@ async function lockOpen(d,key){
   return new TextDecoder().decode(await lockPipe(z,new DecompressionStream('gzip')));
 }
 
-/** 密碼視窗。run(密碼, 是否記住) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
-function lockAsk({title,note,ok,twice,run}){
+/** 密碼視窗。remember＝顯示「在這台電腦記住」；run(密碼, 是否記住) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
+function lockAsk({title,note,ok,twice,remember,run}){
   return new Promise(res=>{
     let done=false;
     // 這個視窗疊在「掛載題庫」上面：Esc 只關這一層
     const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
     const dlg=modalBox('lockDlg',title,()=>{window.removeEventListener('keydown',esc,true);res(done);},close=>{
       const pw=(id,label)=>h('input',{type:'password',id,'aria-label':label,placeholder:label,autocomplete:twice?'new-password':'current-password',style:'display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)'});
-      const a=pw('lockPw','密碼'),b=twice?pw('lockPw2','再輸入一次密碼'):null,keep=twice?null:h('input',{type:'checkbox',id:'lockKeep'});
+      const a=pw('lockPw','密碼'),b=twice?pw('lockPw2','再輸入一次密碼'):null,keep=!remember?null:h('input',{type:'checkbox',id:'lockKeep'});
       const err=h('div',{id:'lockErr',role:'alert',style:'min-height:1.7em;margin-top:6px;color:var(--danger)'}),go=h('button',{type:'submit',class:'btn primary',id:'lockOk'},ok);
       const submit=async e=>{
         e.preventDefault();if(go.disabled)return;err.textContent='';
