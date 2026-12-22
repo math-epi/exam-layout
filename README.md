@@ -24,7 +24,7 @@
 - `staging-src/output/word/`：Word 匯出，依功能分六檔（`math.js` 數學式、`text.js` 文字段落、`image.js` 圖片、`flow.js` 版面流程、`exam.js` 考卷結構、`package.js` 封裝成 .docx）。
 - `staging-src/layouts/preset.js`：版型「進入設定」的通用套用與還原（`presetApply`／`presetRestore`）；目前段考版型使用。
 - `staging-src/checks/`：檢查提醒模組。`index.js` 是入口與流程（單題→大題→全卷），`question.js`、`section.js`、`figure.js`、`document.js` 依檢查來源分類；新增檢查寫一個 `chkXxx(rep,c)` 再加進 `index.js` 的清單。
-- `staging-src/bank/bank.js`：「掛載題庫」：題庫檔格式（寫在檔頭）、瀏覽器內儲存、篩選、自動抽題、加進考卷；視窗樣式在 `bank.css`。題庫檔本身不放進這個 repo。
+- `staging-src/bank/bank.js`：「掛載題庫」：題庫檔格式（寫在檔頭）、瀏覽器內儲存、篩選、自動抽題、加進考卷；視窗樣式在 `bank.css`；加密題庫檔（`.exambank`）的格式與加解密在 `lock.js`。題庫檔本身不放進這個 repo。
 - `staging-src/core/numbering.js`：版面計算核心 `compute()`。`computeEnv` 決定作答方式旗標，`beginSection` 開大題，`numberChoice`／`numberFill`／`numberOpen` 依題型編號，`finalLabel` 決定最後印出的題號。
 - `staging-src/header/`：版頭相關程式，依作用分檔（`style.js` 線條樣式、`cells.js` 儲存格內容、`render.js` 繪製與 LaTeX、`title.js` 大標題與校名、`float.js` 浮動工具列）。
 - `node tools/build.js`：產生 `staging/index.html`；`node tools/build.js --check`：確認產物與原始檔一致。

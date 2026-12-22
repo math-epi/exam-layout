@@ -1271,7 +1271,7 @@ const APP_VER='2.6.62';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-22 10:32';
+const APP_BUILD='2026-12-22 11:04';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1286,7 +1286,9 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.62',items:[
-    '「掛載題庫」視窗重新設計：上方顯示題庫、符合條件與已選的題數，左邊設定範圍和題數，右邊的題目卡用顏色標示題型和難易度，下方即時顯示已選題目的題型分布。點題目卡的任何地方都可以勾選，題庫檔也可以直接拖進視窗。'
+    '「掛載題庫」視窗重新設計：上方顯示題庫、符合條件與已選的題數，左邊設定範圍和題數，右邊的題目卡用顏色標示題型和難易度，下方即時顯示已選題目的題型分布。點題目卡的任何地方都可以勾選，題庫檔也可以直接拖進視窗。',
+    '題庫可以設密碼：在「掛載題庫」按「加密另存」，會下載一個加密的題庫檔，掛載時要輸入密碼才能使用。密碼和題庫內容都不會上傳。',
+    '題庫檔可以附圖片（例如照片），一題也可以有好幾張附圖。'
   ]},
   {v:'2.6.61',items:[
     '新增「掛載題庫」：選電腦裡的題庫檔（.json），勾選範圍，依題型和難易度填題數抽題，右邊會列出完整的題目和圖；不滿意可以「換一題」，也可以自己逐題勾選，或不看題目直接帶入。題目、答案、詳解、出處、難易度會填進每題對應的欄位，圖和表格放進圖庫並接到那一題，同題型排在同一大題。題庫只留在自己的瀏覽器，不會上傳，用完可以卸載。',
@@ -4538,6 +4540,7 @@ const TPL_FONT_KEYS=['sans','sansBold','serif','serifBold','latin','math'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include layouts/pack.js*/
+/*@include bank/lock.js*/
 /*@include bank/bank.js*/
 
 function swapHead(fn,msg){
@@ -11579,7 +11582,7 @@ const UPD=(function(){
     try{
       const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
       const t=await r.text();
-      const b=/\nconst APP_BUILD='2026-12-22 10:32';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
+      const b=/\nconst APP_BUILD='2026-12-22 11:04';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
       if(b&&v&&b[1]>APP_BUILD&&b[1]!==later)show(v[1],b[1]);
     }catch(e){}
   };
