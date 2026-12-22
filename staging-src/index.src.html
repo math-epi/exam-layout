@@ -1265,7 +1265,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.63';
+const APP_VER='2.6.64';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
@@ -1285,6 +1285,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.64',items:[
+    '考卷檔可以設密碼：在「列印 / 存檔」（或「存到 Google 雲端硬碟」）勾選「用密碼保護這個考卷檔」，之後用「開啟舊檔」開啟時要輸入密碼。沒有設密碼的考卷檔照常開啟。',
+    '考卷裡有加密題庫的題目時，存檔視窗會提醒把考卷檔也設密碼。',
+    '「掛載題庫」不再顯示「加密另存」；有密碼的題庫輸入密碼就能使用，密碼由製作題庫的人設定。'
+  ]},
   {v:'2.6.63',items:[
     '掛載題庫：同時掛載好幾家出版社的題庫時，可以只選其中幾家',
     '各家出版社的相同單元合併成一列；節名不同時並列顯示',
@@ -4546,6 +4551,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include layouts/pack.js*/
 /*@include bank/lock.js*/
+/*@include output/examlock.js*/
 /*@include bank/bank.js*/
 
 function swapHead(fn,msg){
@@ -9257,7 +9263,7 @@ function examFileBase(state){
   t=noBox(t).replace(/【[^】]*】/g,' ').replace(/\\%/g,'%').replace(/\\[A-Za-z]+\*?|\\.|[{}$~^]/g,' ').replace(/[\/\\]/g,'-').replace(/[:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,'');
   return Array.from(t).slice(0,80).join('').replace(/^[. \-]+|[. \-]+$/g,'')||'考卷';
 }
-const examJsonName=state=>examFileBase(state)+'.json';
+const examJsonName=state=>examFileBase(state)+((state||S).locked?'_加密':'')+'.json';
 
 const examPdfBase=v=>examFileBase()+(v==='student'?'':'_'+verName(v));
 
@@ -9441,7 +9447,7 @@ function openSave(){
     if(await openCompileTab())say('編譯分頁已經開著，內容已送過去重新編譯（不必重新載入引擎）。請切換到那個分頁看結果。');
     else say('已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。');
   });
-  b3.addEventListener('click',async()=>{await saveFile(examJsonName(),projectFile(1));});
+  b3.addEventListener('click',async()=>{await examSaveFile(projectFile(1));});
 
   const bg=GD_ON&&!DEMO?h('button',{class:'btn',type:'button',id:'saveDrive',style:'width:100%',onclick:()=>{close();openDrive('save');}},'存到 Google 雲端硬碟'):null;
   if(bg)gdLoad().catch(()=>{});
@@ -9477,11 +9483,11 @@ function openSave(){
   const body=h('div',{id:'saveBody',style:'flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 20px'},
     h('div',{id:'saveVerNote',style:'padding:7px 12px;margin-bottom:8px;border-radius:8px;background:var(--soft);font-size:13.5px'},'預設輸出版本：',h('b',{},verName(verOf())),pvVerOf()!==verOf()?`（右邊預覽目前看的是${verName(pvVerOf())}，不影響這裡）`:'','。要改預設，到左邊「考卷設定」的「解答與樣式」。'),
     wbox,
-    h('div',{id:'saveSecret',role:'note',style:'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 存出的檔案含答案，請勿傳給學生。'),'考卷檔（.json）、main.tex、zip 打開就看得到答案與詳解，選學生版下載也一樣。要給學生請提供學生版的 PDF。'),
+    h('div',{id:'saveSecret',role:'note',style:'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 存出的檔案含答案，請勿傳給學生。'),'考卷檔（.json，有設密碼的除外）、main.tex、zip 打開就看得到答案與詳解，選學生版下載也一樣。要給學生請提供學生版的 PDF。'),
     h('div',{class:'hint'},(CAN_COMPILE?'要印出正式考卷，請用「編譯成 PDF」（或下載 Overleaf 專案）':'要印出正式考卷，請用「下載 Overleaf 專案」')+'；要之後接著改，存成「考卷檔」就夠了。「列印 / 另存 PDF」是備用，由瀏覽器排版，結果和 LaTeX 編譯有差異。'),
     CAN_COMPILE?row(bw,'用 XeLaTeX 直接在這個瀏覽器編譯成 PDF，排版與 Overleaf 完全相同，不需要 Overleaf 帳號。第一次使用要下載約 110 MB（約 1 分鐘），之後只要幾秒。編譯頁上方可以切換學生版、簡答版、詳解版。'):'',
     row(b0,'用瀏覽器內建的列印功能，可選版本（學生版／簡答版／詳解版）並預覽。【備用】由瀏覽器排版輸出，不是用 LaTeX 編譯，字型、行距、數學式和分頁可能和 LaTeX 編譯的結果不同。建議只在其他輸出方式不能用時使用。'),
-    row(b3,h('span',{},h('b',{},'存整份考卷'),'：題目、圖庫圖片、版頭與所有設定。下次按「開啟舊檔」接著改。檔名會用考卷的大標題。')),
+    row(b3,h('span',{},h('b',{},'存整份考卷'),'：題目、圖庫圖片、版頭與所有設定。下次按「開啟舊檔」接著改。檔名會用考卷的大標題。',examLockOpt('saveLock'))),
     bg?row(bg,h('span',{},'把考卷檔（.json）直接存到你的 Google 雲端硬碟，之後按上方「開啟舊檔」選「Google 雲端硬碟」接著改；開過或存過的檔可以直接更新原檔。')):'',
     acOn()&&!DEMO?row(h('button',{class:'btn',type:'button',id:'saveCard',style:'width:100%',onclick:()=>{close();openAnswerCard();}},`標準答案卡（${acSpec().nm}）`),h('span',{},`依考卷的解答，把標準答案直接印到空白${acSpec().nm}上，不用手畫。`,h('b',{},`只適合銘圃資訊 ${acSpec().model} 的卡。`))):'',
     row(h('div',{},wS,wA,wD,wAll),h('span',{},h('b',{},'Word 檔（.docx）'),'：數學式會轉成 Word 的原生公式，可以直接點開修改；題目、選項、附圖、答案卷都會帶進去，簡答版與詳解版有紅字答案。','版面是依預覽排成的近似版（排版、字型和 LaTeX 編譯版會有差異，分頁位置請在 Word 裡再調整），需要精準版面請用 PDF。Word 檔不能再匯回這個工具，要接著改請存考卷檔。')),
@@ -9601,8 +9607,9 @@ function openDrive(mode){
     if(isSave){
       const name=h('input',{type:'text',id:'gdName',value:(S.gd&&S.gd.name)||examJsonName(),style:'width:100%;margin-top:4px'});
       const fname=()=>{const n=name.value.trim().replace(/[\/\\]/g,'-')||examJsonName();return /\.json$/i.test(n)?n:n+'.json';};
-      const saveNew=async folder=>{say('上傳中…');const f=await gdCreate(fname(),projectFile(1),folder&&folder.id);gdLink(f);close();flashMsg('已存到雲端硬碟：'+f.name);toast('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
-      kids.push(h('div',{role:'note',style:'margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 考卷檔含答案，'),'請不要放在和學生共用的資料夾。'));
+      const saveNew=async folder=>{const data=await examFileData(projectFile(1));if(data===null){say('已取消，尚未儲存。');return;}say('上傳中…');const f=await gdCreate(fname(),data,folder&&folder.id);gdLink(f);close();flashMsg('已存到雲端硬碟：'+f.name);toast('已存到雲端硬碟'+(folder?'的「'+folder.name+'」資料夾':'（我的雲端硬碟）')+'：'+f.name);};
+      kids.push(h('div',{role:'note',style:'margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 考卷檔含答案，'),'請不要放在和學生共用的資料夾。'),
+        examLockOpt('gdLock',()=>{const n=fname().replace(/(_加密)?\.json$/i,'');name.value=n+(S.locked?'_加密':'')+'.json';}));
       if(S.gd){
         let seen='';
         const link=S.gd;
@@ -9612,7 +9619,8 @@ function openDrive(mode){
             let m;try{m=await gdMeta(link.id);}catch(e){if(e.message!=='gone')throw e;m=null;}
             if(!m||m.trashed){say('雲端上的原檔已刪除、在垃圾桶，或目前登入的帳號打不開。請用下面的「另存新檔」。',true);return;}
             if(link.mt&&m.modifiedTime!==link.mt&&seen!==m.modifiedTime){seen=m.modifiedTime;say('雲端上的這個檔在別處改過（'+new Date(m.modifiedTime).toLocaleString('zh-TW')+'）。確定要用目前畫面的內容蓋掉，請再按一次「更新」。',true);return;}
-            say('上傳中…');const f=await gdUpdate(link.id,projectFile(1));gdLink(f);close();flashMsg('已更新雲端硬碟的 '+f.name);toast('已更新雲端硬碟的「'+f.name+'」。');
+            const data=await examFileData(projectFile(1));if(data===null){say('已取消，尚未更新。');return;}
+            say('上傳中…');const f=await gdUpdate(link.id,data);gdLink(f);close();flashMsg('已更新雲端硬碟的 '+f.name);toast('已更新雲端硬碟的「'+f.name+'」。');
           })),
           h('div',{style:'margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-weight:700'},'另存新檔'));
       }
@@ -9654,7 +9662,7 @@ function openWhere(){
 
 // © math.epi
 
-function exportProject(){saveFile(examJsonName(),projectFile(1));}
+function exportProject(){examSaveFile(projectFile(1));}
 
 /* © math.epi：AI 轉檔常把 JSON 裡沒跳脫的 \a \b \f \v（\alpha、\beta、\frac…）變成控制字元，編譯會失敗；開檔時自動還原（\t、\r 只還原後面緊接常見指令名稱的情況） */
 function repairCtrlChars(root){
@@ -9668,7 +9676,9 @@ function repairCtrlChars(root){
 }
 function importProject(file,gd){
   const bad=()=>flashMsg('這不是有效的考卷檔。',true);
-  const load=txt=>{let st,fixN=0;try{st=JSON.parse(txt);if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;fixN=repairCtrlChars(st);st=applyOpenVer(migrate(st));delete st.gd;if(gd)st.gd=gd;}catch(e){bad();return;}
+  const load=(txt,opened)=>{let st,fixN=0;try{st=JSON.parse(txt);
+    if(st&&st.type===EXAM_LOCK&&!opened){examUnlock(st,file.name).then(t=>{if(t!==null)load(t,true);});return;}
+    if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;fixN=repairCtrlChars(st);st=applyOpenVer(migrate(st));delete st.gd;if(gd)st.gd=gd;if(opened)st.locked=true;}catch(e){bad();return;}
     replaceExam({title:'要開啟「'+file.name+'」嗎？',why:'開啟「'+file.name+'」之前',ok:'開啟（取代目前考卷）',go:()=>{S=st;lastFocusQ=null;settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');if(fixN){const m='這個檔案有 '+fixN+' 處反斜線指令被轉成看不見的控制字元（例如 \\ay 變成亂碼，常見於 AI 轉檔），已自動還原；請核對數學式。';toast(m);flashMsg(m);}}});};
   if(/\.tex$/i.test(file.name)){
     file.text().then(t=>{const d=texReadData(t);
@@ -10109,7 +10119,7 @@ async function texOpen(list){
 
   const pjs=files.filter(f=>/\.json$/i.test(f.name)).sort((a,b)=>/exam-project\.json$/i.test(b.name)-/exam-project\.json$/i.test(a.name));
   for(const pj of pjs){
-    let d=null;try{const st=JSON.parse(pj.text);if(st&&st.v===1&&st.cfg&&Array.isArray(st.sections))d={st,changed:false,body:''};}catch(e){}
+    let d=null;try{const st=JSON.parse(pj.text);if(st&&st.type===EXAM_LOCK){importProject(new File([pj.text],base(pj.name)));return;}if(st&&st.v===1&&st.cfg&&Array.isArray(st.sections))d={st,changed:false,body:''};}catch(e){}
     if(d){openTexRestore(d,/exam-project\.json$/i.test(pj.name)?'zip 裡的考卷檔':pj.name,images);return;}
   }
   if(!texs.length){flashMsg('沒有找到 .tex 檔。',true);toast('沒有找到 .tex 檔。');return;}
@@ -14354,7 +14364,7 @@ async function openBackupDlg(){
     const when=new Date(x.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
     return h('div',{class:'bkrow',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'},
       h('div',{style:'flex:1;min-width:220px'},h('b',{},when),' ・ '+x.why+' ・ '+x.n+' 題',x.peek?h('div',{class:'hint',style:'overflow-wrap:anywhere'},x.peek):null),
-      h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>{let st=null;try{st=JSON.parse(x.data);}catch(e){}saveFile(examJsonName(st),x.data);}},'下載考卷檔'),
+      h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>{let st=null;try{st=JSON.parse(x.data);}catch(e){}examSaveFile(x.data,st||{});}},'下載考卷檔'),
       h('button',{type:'button',class:'btn small primary','data-act':'bkopen',onclick:async e=>{
         e.target.disabled=true;
         let next;try{next=migrate(JSON.parse(x.data));}catch(er){flashMsg('這份留底讀不出來。',true);return;}
