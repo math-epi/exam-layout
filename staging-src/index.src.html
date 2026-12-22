@@ -1265,7 +1265,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.62';
+const APP_VER='2.6.63';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
@@ -1285,6 +1285,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.63',items:[
+    '掛載題庫：同時掛載好幾家出版社的題庫時，可以只選其中幾家',
+    '各家出版社的相同單元合併成一列；節名不同時並列顯示',
+    '不同出版社的同一題會標示出來，自動抽題時只抽其中一題',
+  ]},
   {v:'2.6.62',items:[
     '「掛載題庫」視窗重新設計：上方顯示題庫、符合條件與已選的題數，左邊設定範圍和題數，右邊的題目卡用顏色標示題型和難易度，下方即時顯示已選題目的題型分布。點題目卡的任何地方都可以勾選，題庫檔也可以直接拖進視窗。',
     '題庫可以設密碼：在「掛載題庫」按「加密另存」，會下載一個加密的題庫檔，掛載時要輸入密碼才能使用。密碼和題庫內容都不會上傳。',
