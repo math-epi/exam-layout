@@ -1342,7 +1342,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.64';
+const APP_VER='2.6.65';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
@@ -1362,6 +1362,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.65',items:[
+    '修正：TikZ 圖上的算式標籤（例如 x−3y=0、841×1189）在預覽時只顯示運算符號前面的部分；圖邊緣較長的標籤也不會再被切掉。'
+  ]},
   {v:'2.6.64',items:[
     '考卷檔可以設密碼：在「列印 / 存檔」（或「存到 Google 雲端硬碟」）勾選「用密碼保護這個考卷檔」，之後用「開啟舊檔」開啟時要輸入密碼。沒有設密碼的考卷檔照常開啟。',
     '考卷裡有加密題庫的題目時，存檔視窗會提醒把考卷檔也設密碼。',
@@ -9167,6 +9170,9 @@ function mathSvg(svgText){
   const doc=new DOMParser().parseFromString(svgText,'image/svg+xml');
   const svg=doc.documentElement;
   if(!svg||svg.nodeName.toLowerCase()!=='svg'||doc.querySelector('parsererror'))return null;
+  // MathJax 4 會把行內算式在運算符號處拆成好幾個 svg；圖上的標籤要整條一個，先關掉折行
+  let lb=null,lbOld;try{lb=MathJax.startup.document.outputJax.options.linebreaks;lbOld=lb.inline;lb.inline=false;}catch(e){lb=null;}
+  const box=[];
   svg.querySelectorAll('text[data-tex]').forEach(t=>{
     try{
       const fs=parseFloat(t.getAttribute('font-size'))||16;
@@ -9181,10 +9187,21 @@ function mathSvg(svgText){
       inner.setAttribute('width',w);inner.setAttribute('height',hh);inner.setAttribute('overflow','visible');
       inner.style.color='#111';
       t.replaceWith(inner);
+      // 只處理平移（tikzToSvg 整張圖包在一層平移裡）；有旋轉、縮放的標籤不處理
+      let dx=0,dy=0,ok=true;
+      for(let g=inner.parentNode;g&&g!==svg;g=g.parentNode){const tr=g.getAttribute('transform');if(!tr)continue;
+        const m=tr.match(/^\s*translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)\s*$/);if(!m){ok=false;break;}dx+=+m[1];dy+=+(m[2]||0);}
+      if(ok)box.push([+inner.getAttribute('x')+dx,+inner.getAttribute('y')+dy,w,hh]);
     }catch(e){}
   });
+  if(lb)lb.inline=lbOld;
   const vb=(svg.getAttribute('viewBox')||'').split(/\s+/).map(Number);
-  if(vb.length===4){svg.setAttribute('width',vb[2]);svg.setAttribute('height',vb[3]);}
+  if(vb.length===4){
+    // 標籤實際寬度可能比估計的大：把圖框放大到裝得下，免得邊緣的標籤被切掉
+    let [x0,y0,w0,h0]=vb,x1=x0+w0,y1=y0+h0;
+    box.forEach(([x,y,w,h])=>{x0=Math.min(x0,x-2);y0=Math.min(y0,y-2);x1=Math.max(x1,x+w+2);y1=Math.max(y1,y+h+2);});
+    vb.splice(0,4,x0,y0,x1-x0,y1-y0);svg.setAttribute('viewBox',vb.join(' '));
+    svg.setAttribute('width',vb[2]);svg.setAttribute('height',vb[3]);}
   return document.importNode(svg,true);
 }
 
