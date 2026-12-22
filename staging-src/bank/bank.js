@@ -160,9 +160,16 @@ function bankAdd(list){
 }
 
 /* ── 視窗 ── */
+const bankTypeStyle=t=>tcStyle(BANK_TYPES[t]||'calc');
+const bankTypeColor=t=>TYPE_COLOR[BANK_TYPES[t]||'calc'].l; // 深色底部列用的亮色
+/** 難易度：文字加上三格刻度（易 1 格、中 2 格、難 3 格）。 */
+function bankLevelEl(lv){
+  const i=BANK_LEVELS.indexOf(lv),n=i<0?0:i<1?1:i<4?2:3,c=['none','easy','mid','hard'][n];
+  return h('span',{class:'bklv',style:`--c:var(--bk-${c})`},h('i',{'aria-hidden':'true'},[1,2,3].map(k=>h('b',{class:k<=n?'f':''}))),lv?'難度 '+lv:'未標示難度');
+}
 function bankCard(x,used,onPick,onSwap){
   const inExam=used.has(x.id);
-  const cb=h('input',{type:'checkbox',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
+  const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
   const rich=(t,st)=>{const e=h('div',{style:st||''});e.innerHTML=richHtml(t,()=>'<span class="bkblank"></span>');return e;};
   const drawing=b=>{
     const box=h('div',{class:'bkfig'});
@@ -179,35 +186,37 @@ function bankCard(x,used,onPick,onSwap){
     body.append(h('div',{class:'bkopts'},Array.from({length:n},(_,i)=>h('div',{class:'bkopt'},h('span',{},'('+String.fromCharCode(65+i)+') '),rich(x.options[i]||''),(x.optionFigures[i]||'').trim()?drawing(x.optionFigures[i]):null))));
   }
   if(bankFilter.sol){
-    body.append(h('div',{class:'bksol'},h('b',{},'答案：'),rich(x.answer||'（題庫沒有附答案）','display:inline-block'),x.solution?rich(x.solution):null,
+    body.append(h('div',{class:'bksol'},h('div',{class:'bkans'},'答案',rich(x.answer||'（題庫沒有附答案）')),x.solution?rich(x.solution):null,
       x.solutionFigure.trim()?drawing(x.solutionFigure):null));
   }
-  const tags=[x.type,x.level&&'難度 '+x.level,x.section,x.source,x.variant?x.variantName||'改編':''].filter(Boolean).join('｜');
-  return h('div',{class:'bkcard'+(inExam?' used':'')},cb,h('div',{style:'flex:1;min-width:0'},h('div',{class:'hint'},tags,inExam?h('b',{},'　已在考卷裡'):null),body),
-    onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同範圍、同題型、同難度的另一題',style:'align-self:flex-start',onclick:()=>onSwap(x)},'換一題'):null);
+  const meta=h('div',{class:'bkmeta'},h('span',{class:'bktype',style:bankTypeStyle(x.type)},x.type||'未標示題型'),bankLevelEl(x.level),
+    [x.section,x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),inExam?h('span',{class:'bkin'},'已在考卷裡'):null,
+    onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同範圍、同題型、同難度的另一題',onclick:()=>onSwap(x)},'換一題'):null);
+  // 點卡片任何地方都能勾選；正在選取文字、或點到按鈕時不算
+  return h('div',{class:'bkcard'+(inExam?' used':''),onclick:e=>{if(inExam||e.target.closest('button,input,a')||String(getSelection()))return;cb.click();}},cb,h('div',{style:'min-width:0'},meta,body));
 }
 
 async function openBankDlg(){
   if(document.getElementById('bankDlg'))return;
   const f=bankFilter,all=[];let metas=[],stored=true;
-  const mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{class:'hint',id:'bankMsg',role:'status'});
+  const mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{id:'bankMsg',role:'status'}),mix=h('div',{id:'bankMix'});
+  const stat=(id,label)=>h('div',{id},h('dt',{},label),h('dd',{},'0')),stats=h('dl',{class:'bkstats'},stat('bankStAll','題庫'),stat('bankStHit','符合'),stat('bankStPick','已選')),setStat=(i,n)=>{stats.children[i].lastChild.textContent=n.toLocaleString('zh-TW');};
+  const panes=h('div',{class:'bkpanes'},h('div',{class:'bkpane bkside'},mounts,scope,auto),h('div',{class:'bkpane bkmain'},filters,list));
   const file=h('input',{type:'file',accept:'.json,application/json',multiple:true,hidden:true,id:'bankFile'});
-  const add=h('button',{type:'button',class:'btn primary',id:'bankAdd'}),clear=h('button',{type:'button',class:'btn',id:'bankClear',onclick:()=>{bankPicked.clear();f.picked=false;draw();}},'取消全部選取');
+  const add=h('button',{type:'button',class:'btn bkgo',id:'bankAdd'}),clear=h('button',{type:'button',class:'btn bkghost',id:'bankClear',onclick:()=>{bankPicked.clear();f.picked=false;draw();}},'取消全部選取');
   let put=()=>{};
-  modalBox('bankDlg','掛載題庫',null,close=>{
+  const {ov}=modalBox('bankDlg','掛載題庫',null,close=>{
     put=(list,note)=>{
       const used=bankUsed(),L=list.filter(x=>!used.has(x.id));if(!L.length)return;
       bankAdd(L);L.forEach(x=>bankPicked.delete(x.key));f.picked=false;close();
       toast('已加入 '+L.length+' 題。'+(note||''),()=>HIST.undo());
     };
     add.onclick=()=>put([...bankPicked.values()]);
-    return [h('div',{style:'display:flex;align-items:center;gap:10px;flex-wrap:wrap'},h('b',{style:'font-size:17px;flex:1'},'掛載題庫'),
-      h('button',{type:'button',class:'btn small',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn small',id:'bankClose',onclick:close},'關閉')),
-      h('div',{class:'hint'},'題庫檔只在這個瀏覽器裡讀取，不會上傳。用公用電腦時，用完請按「卸載」。'),file,msg,
-      h('div',{class:'bkpanes'},h('div',{class:'bkpane'},mounts,scope,auto),h('div',{class:'bkpane'},filters,list)),
-      h('div',{class:'bkfoot'},clear,add)];
+    return [h('div',{class:'bkhead'},h('h2',{},'掛載題庫',h('span',{class:'bksafe'},'只在這個瀏覽器裡讀取，不會上傳')),stats,
+      h('span',{class:'addrow'},h('button',{type:'button',class:'btn bkghost',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn bkghost',id:'bankClose',onclick:close},'關閉'))),
+      file,msg,panes,h('div',{class:'bkfoot'},mix,clear,add)];
   },1500);
-  const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'';};
+  const say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('bad',!!bad);};
 
   const reload=async()=>{
     try{metas=await bankMetas();stored=true;}catch(e){stored=false;}
@@ -221,8 +230,7 @@ async function openBankDlg(){
     if(!all.some(x=>x.variant))f.variant='';
     draw();
   };
-  file.onchange=async()=>{
-    const L=[...file.files];file.value='';
+  const mountFiles=async L=>{
     const ok=[],bad=[];let lost=false;
     for(const fl of L){
       try{const r=await bankMount(fl);ok.push((r.replaced?'已更新「':'已掛載「')+r.name+'」'+r.count+' 題'+(r.skipped?'（另有 '+r.skipped+' 題缺題目或代號重複，沒有讀入）':''));if(!r.kept){lost=true;metas.push({key:r.key,name:r.name});}}
@@ -231,9 +239,15 @@ async function openBankDlg(){
     await reload();
     say([...ok,...bad].join('；')+(lost?'。這個瀏覽器無法記住題庫，關掉網頁後要重新選檔。':''),bad.length>0);
   };
+  file.onchange=()=>{const L=[...file.files];file.value='';mountFiles(L);};
+  // 題庫檔也可以直接拖進視窗
+  ov.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();ov.classList.add('over');}});
+  ov.addEventListener('dragleave',e=>{if(!ov.contains(e.relatedTarget))ov.classList.remove('over');});
+  ov.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();ov.classList.remove('over');const L=[...e.dataTransfer.files];if(L.length)mountFiles(L);});
   const changedFilter=()=>{f.page=0;drawList();};
-  const chips=(label,values,set)=>h('div',{class:'bkrowf',role:'group','aria-label':label},h('span',{class:'bklab'},label),
-    values.map(v=>h('button',{type:'button',class:'btn small','data-v':v,'aria-pressed':set.has(v),onclick:e=>{if(set.has(v))set.delete(v);else set.add(v);e.currentTarget.setAttribute('aria-pressed',set.has(v));changedFilter();}},v||'未標示')));
+  const chips=(label,values,set)=>h('span',{role:'group','aria-label':label},h('span',{class:'bklab'},label),h('span',{class:'bkseg'},
+    values.map(v=>h('button',{type:'button','data-v':v,'aria-pressed':String(set.has(v)),onclick:e=>{if(set.has(v))set.delete(v);else set.add(v);e.currentTarget.setAttribute('aria-pressed',set.has(v));changedFilter();}},v||'未標示'))));
+  const toTop=()=>{if(innerWidth<=900)filters.scrollIntoView({block:'start'});else filters.parentElement.scrollTop=0;};
   const uniq=p=>[...new Set(all.map(x=>x[p]))];
   const order=(L,O)=>L.sort((a,b)=>(O.indexOf(a)+1||99)-(O.indexOf(b)+1||99));
   const TYPES=Object.keys(BANK_TYPES);
@@ -243,16 +257,16 @@ async function openBankDlg(){
     all.forEach(x=>{const c=[x.course,x.chapter].join('\u0001');if(!tree.has(c))tree.set(c,new Map());const m=tree.get(c),u=bankUnit(x);m.set(u,(m.get(u)||0)+1);});
     const sum=h('span',{class:'hint',id:'bankScopeSum'});
     const after=()=>{sum.textContent=f.sections.size?'已選 '+f.sections.size+' 個單元':'沒有勾選＝全部單元';drawAuto();changedFilter();};
+    const most=Math.max(...[...tree.values()].flatMap(m=>[...m.values()]));
     const groups=[...tree].map(([c,m])=>{
       const units=[...m.keys()],head=h('input',{type:'checkbox'}),subs=units.map(u=>h('input',{type:'checkbox',checked:f.sections.has(u),'data-unit':u.split('\u0001')[2],onchange:e=>{if(e.target.checked)f.sections.add(u);else f.sections.delete(u);sync();after();}}));
       const sync=()=>{const n=subs.filter(b=>b.checked).length;head.checked=n===subs.length;head.indeterminate=n>0&&n<subs.length;};sync();
       head.onchange=()=>{subs.forEach((b,i)=>{b.checked=head.checked;if(b.checked)f.sections.add(units[i]);else f.sections.delete(units[i]);});sync();after();};
-      return h('div',{class:'bkunit'},h('label',{class:'chk'},head,h('b',{},c.split('\u0001').filter(Boolean).join('　')||'未分類')),
-        h('div',{class:'bkunits'},units.map((u,i)=>h('label',{class:'chk'},subs[i],(u.split('\u0001')[2]||'未標示單元')+'（'+m.get(u)+'）'))));
+      return h('div',{class:'bkunit'},h('label',{},head,h('b',{},c.split('\u0001').filter(Boolean).join('　')||'未分類')),
+        h('div',{class:'bkunits'},units.map((u,i)=>h('label',{},subs[i],h('span',{},u.split('\u0001')[2]||'未標示單元'),h('em',{},m.get(u)+' 題'),h('i',{'aria-hidden':'true',style:'--w:'+Math.round(m.get(u)/most*100)+'%'})))));
     });
-    const vr=h('select',{id:'bankVariant'},[['','原題和改編題'],['orig','只用原題'],['var','只用改編題']].map(([v,n])=>h('option',{value:v},n)));
-    vr.value=f.variant;vr.onchange=()=>{f.variant=vr.value;drawAuto();changedFilter();};
-    scope.replaceChildren(h('div',{class:'bkh'},'1. 範圍　',sum),h('div',{class:'bktree'},groups),all.some(x=>x.variant)?h('div',{class:'bkrowf'},h('label',{class:'bklab',for:'bankVariant'},'題目'),vr):null);
+    const vr=h('div',{class:'bkseg',id:'bankVariant',role:'group','aria-label':'原題或改編題'},[['','原題和改編'],['orig','只用原題'],['var','只用改編']].map(([v,n])=>h('button',{type:'button','data-variant':v,'aria-pressed':String(f.variant===v),onclick:()=>{f.variant=v;[...vr.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.variant===v)));drawAuto();changedFilter();}},n)));
+    scope.replaceChildren(h('div',{class:'bkh'},'範圍',sum),h('div',{class:'bktree'},groups),all.some(x=>x.variant)?vr:'');
     sum.textContent=f.sections.size?'已選 '+f.sections.size+' 個單元':'沒有勾選＝全部單元';
   }
   function drawAuto(){
@@ -275,17 +289,18 @@ async function openBankDlg(){
       bankPicked.clear();got.forEach(x=>bankPicked.set(x.key,x));
       f.picked=true;f.page=0;drawFilters();drawList();drawFoot();
       say('抽到 '+got.length+' 題；不滿意可以按「換一題」，或取消勾選。'+note);
-      list.scrollIntoView({block:'start'});
+      toTop();
     };
     direct.onclick=()=>{const {got,note}=draw();put(got,note);};
     const cell=(t,l)=>{
-      const k=t+'\u0001'+l,max=count.get(k)||0;if(!max)return h('td',{class:'hint'},'—');
+      const k=t+'\u0001'+l,max=count.get(k)||0;if(!max)return h('td',{},h('div',{class:'bkcell none',title:'這個範圍沒有這種題目'},'—'));
+      const box=h('div',{class:'bkcell'}),mark=()=>box.classList.toggle('on',!!bankWant.get(k));
       const i=h('input',{type:'number',min:0,max,value:bankWant.get(k)?Math.min(bankWant.get(k),max):'',placeholder:'0','data-cell':t+'|'+l,'aria-label':(t||'未標示題型')+'、難度'+(l||'未標示')+'的題數，最多 '+max+' 題',
-        oninput:()=>{const n=Math.max(0,Math.min(max,parseInt(i.value,10)||0));if(n)bankWant.set(k,n);else bankWant.delete(k);paint();},onchange:()=>{i.value=bankWant.get(k)||'';}});
-      return h('td',{},i,h('span',{class:'hint'},' / '+max));
+        oninput:()=>{const n=Math.max(0,Math.min(max,parseInt(i.value,10)||0));if(n)bankWant.set(k,n);else bankWant.delete(k);mark();paint();},onchange:()=>{i.value=bankWant.get(k)||'';}});
+      box.append(i,h('span',{},'/ '+max));mark();return h('td',{},box);
     };
-    auto.replaceChildren(h('div',{class:'bkh'},'2. 題數　',h('span',{class:'hint'},'填要幾題。也可以不填，直接勾選題目。')),
-      h('table',{class:'bktab'},h('tr',{},h('th',{},'題型'),levels.map(l=>h('th',{},l||'未標示'))),types.map(t=>h('tr',{},h('th',{},t||'未標示'),levels.map(l=>cell(t,l))))),h('div',{class:'bkrowf'},go,direct));
+    auto.replaceChildren(h('div',{class:'bkh'},'題數',h('span',{class:'hint'},'每格填要抽幾題')),
+      h('table',{class:'bktab'},h('tr',{},h('th',{},'題型'),levels.map(l=>h('th',{},l||'未標示'))),types.map(t=>h('tr',{},h('th',{},t||'未標示'),levels.map(l=>cell(t,l))))),h('div',{class:'bkacts'},go,direct));
     paint();
   }
   // 換一題：同範圍、同題型、同難度，而且不和其他已選的題目同一道原題（可以換成這一題自己的改編）
@@ -296,32 +311,38 @@ async function openBankDlg(){
   }
   function drawFilters(){
     if(!all.length){filters.replaceChildren();return;}
-    const txt=h('input',{type:'text',id:'bankText',placeholder:'題目、出處或題號裡的字',value:f.text,style:'max-width:260px'});
+    const txt=h('input',{type:'text',id:'bankText',placeholder:'找題目、出處或題號',value:f.text,'aria-label':'找題目'});
     let t=0;txt.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{f.text=txt.value.trim();changedFilter();},250);};
     const only=h('input',{type:'checkbox',id:'bankOnly',checked:f.picked,onchange:()=>{f.picked=only.checked;changedFilter();}});
     const sol=h('input',{type:'checkbox',id:'bankSol',checked:f.sol,onchange:()=>{f.sol=sol.checked;drawList();}});
-    filters.replaceChildren(h('div',{class:'bkh'},'3. 看題目、挑題目'),
-      chips('難度',order(uniq('level'),BANK_LEVELS),f.levels),chips('題型',order(uniq('type'),TYPES),f.types),
-      h('div',{class:'bkrowf'},h('label',{class:'bklab',for:'bankText'},'找字'),txt,h('label',{class:'chk'},only,'只看已選的題目'),h('label',{class:'chk'},sol,'顯示答案與詳解')));
+    filters.replaceChildren(h('div',{class:'bkbar'},txt,h('label',{class:'bksw'},only,'只看已選'),h('label',{class:'bksw'},sol,'顯示答案與詳解')),
+      h('div',{class:'bkbar'},chips('難度',order(uniq('level'),BANK_LEVELS),f.levels),chips('題型',order(uniq('type'),TYPES),f.types)));
   }
   function drawMounts(){
-    mounts.replaceChildren(...(metas.length?metas.map(m=>h('div',{class:'bkmount'},h('span',{style:'flex:1;min-width:0'},h('b',{},m.name),'　'+m.count+' 題'),
+    mounts.replaceChildren(...(metas.length?metas.map(m=>h('div',{class:'bkmount'},h('span',{},h('b',{},m.name),h('small',{},m.count.toLocaleString('zh-TW')+' 題')),
       h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進考卷的題目不受影響',onclick:async()=>{
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
         bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
-      :[h('div',{style:'padding:18px 0;text-align:center'},'還沒有掛載題庫。按右上角「選題庫檔…」，選電腦裡的題庫檔（.json），可以一次選好幾個。')]));
-    filters.parentElement.hidden=!metas.length;
+      :[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'或從電腦選檔（.json），可以一次選好幾個'),h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'))]));
+    filters.parentElement.hidden=stats.hidden=!metas.length;panes.classList.toggle('empty',!metas.length);setStat(0,all.length);
   }
   function drawList(){
     if(!all.length){list.replaceChildren();return;}
     const hit=f.picked?[...bankPicked.values()]:all.filter(x=>bankMatch(x,f)),pages=Math.max(1,Math.ceil(hit.length/BANK_PAGE));f.page=Math.min(f.page,pages-1);
-    const used=bankUsed(),go=d=>()=>{f.page+=d;drawList();list.scrollIntoView({block:'start'});};
+    setStat(1,f.picked?all.filter(x=>bankMatch(x,f)).length:hit.length);
+    const used=bankUsed(),go=d=>()=>{f.page+=d;drawList();toTop();};
     const pager=()=>pages>1?h('span',{class:'addrow'},h('button',{type:'button',class:'btn small',disabled:f.page===0,onclick:go(-1)},'上一頁'),h('span',{class:'hint'},(f.page+1)+' / '+pages),h('button',{type:'button',class:'btn small',disabled:f.page>=pages-1,onclick:go(1)},'下一頁')):null;
     const cards=h('div',{class:'bkcards'},hit.slice(f.page*BANK_PAGE,(f.page+1)*BANK_PAGE).map(x=>bankCard(x,used,drawFoot,f.picked?swap:null)));
     list.replaceChildren(h('div',{class:'bkcount'},h('b',{id:'bankCount'},f.picked?'已選 '+hit.length+' 題':hit.length?'符合 '+hit.length+' 題':'沒有符合的題目，請放寬條件。'),pager()),cards,h('div',{class:'bkcount'},h('span',{}),pager()||''));
     typeset(cards);
   }
-  function drawFoot(){const n=bankPicked.size;add.textContent=n?'加入考卷（'+n+' 題）':'加入考卷';add.disabled=!n;clear.hidden=!n;}
+  function drawFoot(){
+    const n=bankPicked.size,by=new Map();bankPicked.forEach(x=>by.set(x.type,(by.get(x.type)||0)+1));
+    add.textContent=n?'加入考卷（'+n+' 題）':'加入考卷';add.disabled=!n;clear.hidden=!n;setStat(2,n);stats.children[2].classList.toggle('on',n>0);
+    const L=order([...by.keys()],TYPES),color=t=>'--c:'+bankTypeColor(t);
+    if(n)mix.replaceChildren(h('div',{class:'bkmix','aria-hidden':'true'},L.map(t=>h('i',{style:color(t)+';flex:'+by.get(t)}))),h('div',{class:'bkkey'},L.map(t=>h('span',{style:color(t)},(t||'未標示題型')+' '+by.get(t)))));
+    else mix.replaceChildren(metas.length?'還沒有選題目。勾選右邊的題目，或填題數抽題。':'');
+  }
   function draw(){drawMounts();drawScope();drawAuto();drawFilters();drawList();drawFoot();}
   drawFoot();say('讀取中…');await reload();if(msg.textContent==='讀取中…')say('');
 }
