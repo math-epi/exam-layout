@@ -11,7 +11,7 @@
 //   origin 原題的代號、duplicateOf 重複的那一題的代號：自動抽題用來避免同一份考卷抽到原題和它的改編
 const BANK_DB='exam_bank',BANK_PAGE=20;
 const BANK_TYPES={'單選題':'single','多選題':'multi','多重選擇題':'multi','是非題':'tf','填充題':'fill','選填題':'fill','混合題':'mixed','非選題':'calc','非選擇題':'calc','計算題':'calc','計算證明題':'calc'};
-const BANK_LEVELS=['易','中','難'];
+const BANK_LEVELS=['易','中偏易','中','中偏難','難'],BANK_DIFFS=BANK_LEVELS; // 跟題目卡「難易度」選單的選項一致
 const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒有了，下次再從 IndexedDB 讀）
 const bankFilter={sections:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
 const bankPicked=new Map(); // 題目鍵 → 題目
@@ -121,7 +121,7 @@ function bankSol(sol,n){
 /** 題庫的一題 → 考卷的一題（附圖、附表一起放進圖庫）。 */
 function bankToQ(x,type){
   const kind=type==='mixed'?(x.options.length?'single':'calc'):TYPE_INFO[type].kinds[0],q=newQ(kind),nm='題庫 '+x.id;
-  q.stem=x.stem;q.sol=x.solution;q.collapsed=true;q.bank={id:x.id,level:x.level,source:x.source,section:x.section};
+  q.stem=x.stem;q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section};
   if(kind==='single'||kind==='multi'){
     if(type==='tf')q.tf=true;
     q.sol=bankSol(x.solution,Math.max(x.options.length,x.optionFigures.length));
@@ -134,6 +134,8 @@ function bankToQ(x,type){
   if(x.figure.trim())ids.push(bankFig(nm+' 附圖',x.figure));
   if(x.table)ids.push(bankTable(nm+' 附表',x.table));
   setFigIds(q,ids);
+  // 考卷的詳解欄不能放圖，詳解附圖先收進圖庫，老師要用時再取
+  if(x.solutionFigure.trim())bankFig(nm+' 詳解附圖',x.solutionFigure);
   // 欄數多的表格放在題目旁邊會太擠，改放在題目下面
   if(x.table&&Math.max(...x.table.map(r=>r.length))>5&&!hasFigMark(q)){q.stem=q.stem.replace(/\s+$/,'')+'\n'+FIG_MARK;q.figW=60;}
   if(S.cfg.autoFixCjk!==false)mathCjkApply(q,true);
@@ -179,7 +181,7 @@ function bankCard(x,used,onPick,onSwap){
   }
   if(bankFilter.sol){
     body.append(h('div',{class:'bksol'},h('b',{},'答案：'),rich(x.answer||'（題庫沒有附答案）','display:inline-block'),x.solution?rich(x.solution):null,
-      x.solutionFigure.trim()?drawing(x.solutionFigure):null,x.solutionFigure.trim()?h('div',{class:'hint'},'詳解的圖只在這裡看，不會加進考卷。'):null));
+      x.solutionFigure.trim()?drawing(x.solutionFigure):null,x.solutionFigure.trim()?h('div',{class:'hint'},'加入考卷後，詳解的圖會放在圖庫，不會印在詳解裡。'):null));
   }
   const tags=[x.type,x.level&&'難度 '+x.level,x.section,x.source,x.variant?x.variantName||'改編':''].filter(Boolean).join('｜');
   return h('div',{class:'bkcard'+(inExam?' used':'')},cb,h('div',{style:'flex:1;min-width:0'},h('div',{class:'hint'},tags,inExam?h('b',{},'　已在考卷裡'):null),body),
@@ -192,18 +194,21 @@ async function openBankDlg(){
   const mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{class:'hint',id:'bankMsg',role:'status'});
   const file=h('input',{type:'file',accept:'.json,application/json',multiple:true,hidden:true,id:'bankFile'});
   const add=h('button',{type:'button',class:'btn primary',id:'bankAdd'}),clear=h('button',{type:'button',class:'btn',id:'bankClear',onclick:()=>{bankPicked.clear();f.picked=false;draw();}},'取消全部選取');
-  const box=modalBox('bankDlg','掛載題庫',null,close=>{
-    add.onclick=()=>{
-      const used=bankUsed(),L=[...bankPicked.values()].filter(x=>!used.has(x.id));if(!L.length)return;
+  let put=()=>{};
+  modalBox('bankDlg','掛載題庫',null,close=>{
+    put=(list,note)=>{
+      const used=bankUsed(),L=list.filter(x=>!used.has(x.id));if(!L.length)return;
       const sf=L.filter(x=>x.solutionFigure.trim()).length;
-      bankAdd(L);bankPicked.clear();f.picked=false;close();
-      toast('已加入 '+L.length+' 題。'+(sf?'其中 '+sf+' 題的詳解有附圖，附圖沒有帶進考卷。':''),()=>HIST.undo());
+      bankAdd(L);L.forEach(x=>bankPicked.delete(x.key));f.picked=false;close();
+      toast('已加入 '+L.length+' 題。'+(note||'')+(sf?'有 '+sf+' 題的詳解附圖放在圖庫，沒有印在詳解裡。':''),()=>HIST.undo());
     };
+    add.onclick=()=>put([...bankPicked.values()]);
     return [h('div',{style:'display:flex;align-items:center;gap:10px;flex-wrap:wrap'},h('b',{style:'font-size:17px;flex:1'},'掛載題庫'),
       h('button',{type:'button',class:'btn small',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn small',id:'bankClose',onclick:close},'關閉')),
-      h('div',{class:'hint'},'題庫檔只在這個瀏覽器裡讀取，不會上傳。用公用電腦時，用完請按「卸載」。'),file,msg,mounts,scope,auto,filters,list,
+      h('div',{class:'hint'},'題庫檔只在這個瀏覽器裡讀取，不會上傳。用公用電腦時，用完請按「卸載」。'),file,msg,
+      h('div',{class:'bkpanes'},h('div',{class:'bkpane'},mounts,scope,auto),h('div',{class:'bkpane'},filters,list)),
       h('div',{class:'bkfoot'},clear,add)];
-  },980);
+  },1500);
   const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'';};
 
   const reload=async()=>{
@@ -257,25 +262,32 @@ async function openBankDlg(){
     const pool=bankPool(all,f,bankUsed()),count=new Map(),types=order(uniq('type'),TYPES),levels=order(uniq('level'),BANK_LEVELS);
     // 可抽的題數以「原題」計：原題和它的改編只能抽一題
     const fam=new Map();pool.forEach(x=>{const c=bankCell(x);if(!fam.has(c))fam.set(c,new Set());fam.get(c).add(bankFamily(x));});fam.forEach((v,k)=>count.set(k,v.size));
-    const go=h('button',{type:'button',class:'btn primary',id:'bankDraw'}),total=()=>[...bankWant].reduce((a,[k,n])=>a+Math.min(n,count.get(k)||0),0);
-    const paint=()=>{const n=total();go.textContent=n?'自動抽 '+n+' 題':'自動抽題';go.disabled=!n;};
-    go.onclick=()=>{
+    const go=h('button',{type:'button',class:'btn primary',id:'bankDraw',title:'抽出來先列在畫面上，看過再加入'}),direct=h('button',{type:'button',class:'btn',id:'bankDirect',title:'抽題後不看題目，直接放進考卷'},'不看題目，直接帶入考卷');
+    const total=()=>[...bankWant].reduce((a,[k,n])=>a+Math.min(n,count.get(k)||0),0);
+    const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;};
+    const draw=()=>{
       const taken=new Set(),got=[];let ask=0;
       // 可抽題數少的格子先抽，避免同一道原題被別格先用掉
       [...bankWant].filter(([k,n])=>n&&count.get(k)).sort((a,b)=>count.get(a[0])-count.get(b[0])).forEach(([k,n])=>{n=Math.min(n,count.get(k));ask+=n;got.push(...bankDraw(pool.filter(x=>bankCell(x)===k),n,taken));});
-      bankPicked.clear();got.sort((a,b)=>types.indexOf(a.type)-types.indexOf(b.type)||levels.indexOf(a.level)-levels.indexOf(b.level)).forEach(x=>bankPicked.set(x.key,x));
+      got.sort((a,b)=>types.indexOf(a.type)-types.indexOf(b.type)||levels.indexOf(a.level)-levels.indexOf(b.level));
+      return {got,note:got.length<ask?'有 '+(ask-got.length)+' 題抽不到，因為同一道原題和它的改編只會抽一題。':''};
+    };
+    go.onclick=()=>{
+      const {got,note}=draw();
+      bankPicked.clear();got.forEach(x=>bankPicked.set(x.key,x));
       f.picked=true;f.page=0;drawFilters();drawList();drawFoot();
-      say('抽到 '+got.length+' 題，列在下面；不滿意可以按「換一題」，或取消勾選。'+(got.length<ask?'有 '+(ask-got.length)+' 題抽不到，因為同一道原題和它的改編只會抽一題。':''));
+      say('抽到 '+got.length+' 題；不滿意可以按「換一題」，或取消勾選。'+note);
       list.scrollIntoView({block:'start'});
     };
+    direct.onclick=()=>{const {got,note}=draw();put(got,note);};
     const cell=(t,l)=>{
       const k=t+'\u0001'+l,max=count.get(k)||0;if(!max)return h('td',{class:'hint'},'—');
       const i=h('input',{type:'number',min:0,max,value:bankWant.get(k)?Math.min(bankWant.get(k),max):'',placeholder:'0','data-cell':t+'|'+l,'aria-label':(t||'未標示題型')+'、難度'+(l||'未標示')+'的題數，最多 '+max+' 題',
         oninput:()=>{const n=Math.max(0,Math.min(max,parseInt(i.value,10)||0));if(n)bankWant.set(k,n);else bankWant.delete(k);paint();},onchange:()=>{i.value=bankWant.get(k)||'';}});
       return h('td',{},i,h('span',{class:'hint'},' / '+max));
     };
-    auto.replaceChildren(h('div',{class:'bkh'},'2. 題數　',h('span',{class:'hint'},'填要幾題，再按自動抽題；也可以跳過這一步，在下面自己勾選。')),
-      h('table',{class:'bktab'},h('tr',{},h('th',{},'題型'),levels.map(l=>h('th',{},l||'未標示'))),types.map(t=>h('tr',{},h('th',{},t||'未標示'),levels.map(l=>cell(t,l))))),h('div',{style:'margin-top:6px'},go));
+    auto.replaceChildren(h('div',{class:'bkh'},'2. 題數　',h('span',{class:'hint'},'填要幾題。也可以不填，直接勾選題目。')),
+      h('table',{class:'bktab'},h('tr',{},h('th',{},'題型'),levels.map(l=>h('th',{},l||'未標示'))),types.map(t=>h('tr',{},h('th',{},t||'未標示'),levels.map(l=>cell(t,l))))),h('div',{class:'bkrowf'},go,direct));
     paint();
   }
   // 換一題：同範圍、同題型、同難度，而且不和其他已選的題目同一道原題（可以換成這一題自己的改編）
@@ -300,6 +312,7 @@ async function openBankDlg(){
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
         bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
       :[h('div',{style:'padding:18px 0;text-align:center'},'還沒有掛載題庫。按右上角「選題庫檔…」，選電腦裡的題庫檔（.json），可以一次選好幾個。')]));
+    filters.parentElement.hidden=!metas.length;
   }
   function drawList(){
     if(!all.length){list.replaceChildren();return;}

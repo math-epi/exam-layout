@@ -604,15 +604,19 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .figbox .pvtbl mjx-container svg{max-width:none!important}
 .bkh{font-weight:700;margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line)}.bkh .hint{font-weight:400}
 .bkmount{display:flex;gap:10px;align-items:center;padding:6px 0}
-.bktree{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+.bktree{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
 .bkunit{padding:4px 0}.bkunits{display:flex;flex-wrap:wrap;gap:2px 16px;padding-left:24px}
 .bkrowf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.bkrowf select,.bkrowf input[type=text]{width:auto;max-width:260px}.bklab{width:3em;font-weight:700}
-.bktab{border-collapse:collapse}.bktab th,.bktab td{border:1px solid var(--line);padding:4px 10px;text-align:center;white-space:nowrap}.bktab input{width:4.2em;text-align:right}
+.bktab{border-collapse:collapse}.bktab th,.bktab td{border:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}.bktab input{width:3.6em;padding:4px 6px;text-align:right}
 .bkcount{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
 .bkcard{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}.bkcard.used{opacity:.6}.bkcard>input{margin-top:4px;width:18px;height:18px;flex:none}
 .bkbody{overflow-wrap:anywhere;overflow-x:auto}.bkfig{text-align:center;margin:6px 0}.bkopts{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:4px}.bkopt{display:flex;gap:4px;align-items:baseline}
 .bksol{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);color:var(--danger)}.bkblank{display:inline-block;width:5em;border-bottom:1px solid currentColor}
-.bkfoot{position:sticky;bottom:-18px;background:var(--b-ffffff);border-top:1px solid var(--line);padding:10px 0 14px;display:flex;gap:8px;justify-content:flex-end}
+.bkfoot{border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px;justify-content:flex-end}
+#bankDlg>div{display:flex;flex-direction:column;overflow:hidden!important}
+.bkpanes{flex:1;min-height:0;display:grid;grid-template-columns:390px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:20px}.bkpane{overflow:auto;padding-right:6px}.bkpane[hidden]{display:none}
+.bkpane>div:first-child>.bkh:first-child{border-top:0;margin-top:0}
+@media(max-width:900px){.bkpanes{display:block;overflow:auto}.bkpane{overflow:visible}}
 .tbl-ed{display:flex;flex-direction:column;gap:6px;margin:4px 0}
 .tbl-ed input[type=text]{width:100%;min-width:0;box-sizing:border-box}
 .opts{font-family:'Times New Roman','Noto Serif TC',serif}
@@ -1280,7 +1284,7 @@ const APP_VER='2.6.61';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-22 10:02';
+const APP_BUILD='2026-12-22 10:12';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1295,7 +1299,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.6.61',items:[
-    '新增「掛載題庫」：選電腦裡的題庫檔（.json），勾選範圍，依題型和難易度填題數，就能自動抽題；不滿意可以「換一題」，也可以自己逐題勾選。題目連同答案、詳解、附圖、附表加進考卷，同題型排在同一大題。題庫只留在自己的瀏覽器，不會上傳，用完可以卸載。',
+    '新增「掛載題庫」：選電腦裡的題庫檔（.json），勾選範圍，依題型和難易度填題數抽題，右邊會列出完整的題目和圖；不滿意可以「換一題」，也可以自己逐題勾選，或不看題目直接帶入。題目、答案、詳解、出處、難易度會填進每題對應的欄位，圖和表格放進圖庫，同題型排在同一大題。題庫只留在自己的瀏覽器，不會上傳，用完可以卸載。',
     '修正：欄數多的表格放在題目旁邊時，預覽會超出紙張。現在會縮小到放得下。'
   ]},
   {v:'2.6.60',items:[
@@ -11555,7 +11559,7 @@ const UPD=(function(){
     try{
       const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
       const t=await r.text();
-      const b=/\nconst APP_BUILD='([\d: -]+)';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
+      const b=/\nconst APP_BUILD='2026-12-22 10:12';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
       if(b&&v&&b[1]>APP_BUILD&&b[1]!==later)show(v[1],b[1]);
     }catch(e){}
   };
