@@ -9,12 +9,13 @@
 //   figure 附圖　solutionFigure 詳解附圖　optionFigures 各選項的圖（陣列）　table 附表（二維陣列）
 //   圖可以是 TikZ 字串，或圖片 {image:'data:image/png;base64,…',w,h}（照片、還沒重繪的圖）；附圖和詳解附圖有好幾張時用陣列
 //   variant 0＝原題，其他＝改編　variantName 改編方式的名稱
+//   publisher 出版社：同時掛載好幾家時可以篩選；各家相同章、相同節號的單元會合併成一列
 //   origin 原題的代號、duplicateOf 重複的那一題的代號：自動抽題用來避免同一份考卷抽到原題和它的改編
 const BANK_DB='exam_bank',BANK_PAGE=20;
-const BANK_TYPES={'單選題':'single','多選題':'multi','多重選擇題':'multi','是非題':'tf','填充題':'fill','選填題':'fill','混合題':'mixed','非選題':'calc','非選擇題':'calc','計算題':'calc','計算證明題':'calc'};
+const BANK_TYPES={'單選題':'single','多選題':'multi','多重選擇題':'multi','是非題':'tf','填充題':'fill','選填題':'fill','混合題':'mixed','非選題':'calc','非選擇題':'calc','計算題':'calc','計算證明題':'calc','證明題':'calc','作圖題':'calc'};
 const BANK_LEVELS=['易','中偏易','中','中偏難','難'],BANK_DIFFS=BANK_LEVELS; // 跟題目卡「難易度」選單的選項一致
 const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒有了，下次再從 IndexedDB 讀）
-const bankFilter={sections:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
+const bankFilter={pubs:new Set(),sections:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
 const bankPicked=new Map(); // 題目鍵 → 題目
 const bankWant=new Map(); // 自動抽題：「題型＋難度」→ 題數
 
@@ -56,7 +57,7 @@ function bankParse(text,key){
     const id=bankStr(x.id).trim(),stem=bankStr(x.stem);
     if(!id||!stem.trim()||seen.has(id))return;
     seen.add(id);
-    items.push({key:key+'/'+id,id,stem,course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),
+    items.push({key:key+'/'+id,id,stem,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),
       level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),
       options:bankStrs(x.options),answer:bankStr(x.answer),solution:bankStr(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
       optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(bankStrs):null});
@@ -115,9 +116,12 @@ async function bankItems(key){
   return bankCache.get(key);
 }
 
-const bankUnit=x=>[x.course,x.chapter,x.section].join('\u0001');
+/** 單元的鍵。節名有節號（1-3 …）時只看節號：各家出版社的節號相同，節名常常不同。 */
+const bankUnit=x=>[x.course,x.chapter,(x.section.match(/^\d+-\d+/)||[x.section])[0]].join('\u0001');
+/** 單元的名稱；幾家節名不同時並列，例如「3-3 平面向量的應用／面積與二階行列式」。 */
+const bankUnitName=L=>L.map((s,i)=>i?s.replace(/^\d+-\d+\s*/,''):s).join('／');
 function bankMatch(x,f){
-  return (!f.sections.size||f.sections.has(bankUnit(x)))
+  return (!f.pubs.size||f.pubs.has(x.publisher))&&(!f.sections.size||f.sections.has(bankUnit(x)))
     &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
     &&(!f.variant||(f.variant==='orig')===(x.variant===0))
     &&(!f.text||f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).toLowerCase().includes(t)));
@@ -125,7 +129,22 @@ function bankMatch(x,f){
 
 /* ── 自動抽題 ── */
 const bankCell=x=>x.type+'\u0001'+x.level;
-const bankFamily=x=>x.key.slice(0,x.key.indexOf('/'))+'/'+x.family;
+const bankOwnFamily=x=>x.key.slice(0,x.key.indexOf('/'))+'/'+x.family;
+const bankFamily=x=>x.kin||bankOwnFamily(x);
+/** 題目和選項去掉空白、標點和排版指令後的文字，用來找出不同題庫裡的同一題。 */
+const bankSig=x=>x.sig||(x.sig=[x.stem,...x.options].join('|').replace(/\\(?:left|right|displaystyle|quad|[,;!: ])(?![a-zA-Z])/g,'').replace(/\\[dt]frac/g,'\\frac').replace(/[\s${}，。、；：,.;:？?（）()]/g,''));
+/** 不同題庫的同一題算成同一道原題（kin），自動抽題就不會兩題都抽到；twins 是另外幾家也有這一題的出版社。 */
+function bankLink(all){
+  const by=new Map(),kin=new Map();
+  all.forEach(x=>{x.kin='';x.twins=[];if(x.variant)return;const k=bankSig(x);if(!by.has(k))by.set(k,[]);by.get(k).push(x);});
+  const root=k=>{while(kin.has(k))k=kin.get(k);return k;};
+  by.forEach(L=>{
+    if(L.length<2)return;
+    const first=root(bankOwnFamily(L[0])),pubs=[...new Set(L.map(x=>x.publisher))];
+    L.forEach(x=>{const k=root(bankOwnFamily(x));if(k!==first)kin.set(k,first);x.twins=pubs.filter(p=>p&&p!==x.publisher);});
+  });
+  if(kin.size)all.forEach(x=>{x.kin=root(bankOwnFamily(x));});
+}
 /** 可以抽的題目：符合範圍，而且不在考卷裡。 */
 function bankPool(all,f,used){return all.filter(x=>!used.has(x.id)&&bankMatch(x,{...f,levels:new Set(),types:new Set(),text:''}));}
 /** 從 L 隨機抽 n 題；同一道原題和它的改編只抽其中一題（taken 記錄已經抽過的）。 */
@@ -234,7 +253,7 @@ function bankCard(x,used,onPick,onSwap){
       x.solutionFigures.map(drawing)));
   }
   const meta=h('div',{class:'bkmeta'},h('span',{class:'bktype',style:bankTypeStyle(x.type)},x.type||'未標示題型'),bankLevelEl(x.level),
-    [x.section,x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),inExam?h('span',{class:'bkin'},'已在考卷裡'):null,
+    [bankFilter.manyPubs?x.publisher:'',x.section,x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,inExam?h('span',{class:'bkin'},'已在考卷裡'):null,
     onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同範圍、同題型、同難度的另一題',onclick:()=>onSwap(x)},'換一題'):null);
   // 點卡片任何地方都能勾選；正在選取文字、或點到按鈕時不算
   return h('div',{class:'bkcard'+(inExam?' used':''),onclick:e=>{if(inExam||e.target.closest('button,input,a')||String(getSelection()))return;cb.click();}},cb,h('div',{style:'min-width:0'},meta,body));
@@ -270,7 +289,8 @@ async function openBankDlg(){
     if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
     // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到
     {const units=new Set(all.map(bankUnit));[...f.sections].forEach(u=>{if(!units.has(u))f.sections.delete(u);});}
-    [['levels','level'],['types','type']].forEach(([k,p])=>[...f[k]].forEach(v=>{if(!all.some(x=>x[p]===v))f[k].delete(v);}));
+    bankLink(all);f.manyPubs=uniq('publisher').length>1;
+    [['pubs','publisher'],['levels','level'],['types','type']].forEach(([k,p])=>[...f[k]].forEach(v=>{if(!all.some(x=>x[p]===v))f[k].delete(v);}));
     if(!all.some(x=>x.variant))f.variant='';
     draw();
   };
@@ -297,20 +317,26 @@ async function openBankDlg(){
   const TYPES=Object.keys(BANK_TYPES);
   function drawScope(){
     if(!all.length){scope.replaceChildren();return;}
-    const tree=new Map();
-    all.forEach(x=>{const c=[x.course,x.chapter].join('\u0001');if(!tree.has(c))tree.set(c,new Map());const m=tree.get(c),u=bankUnit(x);m.set(u,(m.get(u)||0)+1);});
+    const tree=new Map(),names=new Map(),pubs=uniq('publisher');
+    all.forEach(x=>{const n=bankUnit(x);if(!names.has(n))names.set(n,new Set());names.get(n).add(x.section);});
+    all.filter(x=>!f.pubs.size||f.pubs.has(x.publisher)).forEach(x=>{const c=[x.course,x.chapter].join('\u0001');if(!tree.has(c))tree.set(c,new Map());const m=tree.get(c),u=bankUnit(x);m.set(u,(m.get(u)||0)+1);});
     const sum=h('span',{class:'hint',id:'bankScopeSum'});
     const after=()=>{sum.textContent=f.sections.size?'已選 '+f.sections.size+' 個單元':'沒有勾選＝全部單元';drawAuto();changedFilter();};
     const most=Math.max(...[...tree.values()].flatMap(m=>[...m.values()]));
     const groups=[...tree].map(([c,m])=>{
-      const units=[...m.keys()],head=h('input',{type:'checkbox'}),subs=units.map(u=>h('input',{type:'checkbox',checked:f.sections.has(u),'data-unit':u.split('\u0001')[2],onchange:e=>{if(e.target.checked)f.sections.add(u);else f.sections.delete(u);sync();after();}}));
+      const units=[...m.keys()],head=h('input',{type:'checkbox'}),subs=units.map(u=>h('input',{type:'checkbox',checked:f.sections.has(u),'data-unit':[...names.get(u)][0],onchange:e=>{if(e.target.checked)f.sections.add(u);else f.sections.delete(u);sync();after();}}));
       const sync=()=>{const n=subs.filter(b=>b.checked).length;head.checked=n===subs.length;head.indeterminate=n>0&&n<subs.length;};sync();
       head.onchange=()=>{subs.forEach((b,i)=>{b.checked=head.checked;if(b.checked)f.sections.add(units[i]);else f.sections.delete(units[i]);});sync();after();};
       return h('div',{class:'bkunit'},h('label',{},head,h('b',{},c.split('\u0001').filter(Boolean).join('　')||'未分類')),
-        h('div',{class:'bkunits'},units.map((u,i)=>h('label',{},subs[i],h('span',{},u.split('\u0001')[2]||'未標示單元'),h('em',{},m.get(u)+' 題'),h('i',{'aria-hidden':'true',style:'--w:'+Math.round(m.get(u)/most*100)+'%'})))));
+        h('div',{class:'bkunits'},units.map((u,i)=>h('label',{},subs[i],h('span',{},bankUnitName([...names.get(u)])||'未標示單元'),h('em',{},m.get(u)+' 題'),h('i',{'aria-hidden':'true',style:'--w:'+Math.round(m.get(u)/most*100)+'%'})))));
     });
     const vr=h('div',{class:'bkseg',id:'bankVariant',role:'group','aria-label':'原題或改編題'},[['','原題和改編'],['orig','只用原題'],['var','只用改編']].map(([v,n])=>h('button',{type:'button','data-variant':v,'aria-pressed':String(f.variant===v),onclick:()=>{f.variant=v;[...vr.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.variant===v)));drawAuto();changedFilter();}},n)));
-    scope.replaceChildren(h('div',{class:'bkh'},'範圍',sum),h('div',{class:'bktree'},groups),all.some(x=>x.variant)?vr:'');
+    // 換出版社以後單元清單會變，沒有列出來的單元要取消勾選，否則會篩不到題目
+    const pub=h('div',{class:'bkseg',id:'bankPubs',role:'group','aria-label':'出版社'},pubs.map(v=>h('button',{type:'button','data-pub':v,'aria-pressed':String(f.pubs.has(v)),onclick:()=>{
+      if(f.pubs.has(v))f.pubs.delete(v);else f.pubs.add(v);
+      const units=new Set(all.filter(x=>!f.pubs.size||f.pubs.has(x.publisher)).map(bankUnit));[...f.sections].forEach(u=>{if(!units.has(u))f.sections.delete(u);});
+      drawScope();drawAuto();changedFilter();}},v||'未標示')));
+    scope.replaceChildren(pubs.length>1?h('div',{class:'bkpubs'},h('div',{class:'bkh'},'出版社',h('span',{class:'hint'},'沒有選＝全部')),pub):'',h('div',{class:'bkh'},'範圍',sum),h('div',{class:'bktree'},groups),all.some(x=>x.variant)?vr:'');
     sum.textContent=f.sections.size?'已選 '+f.sections.size+' 個單元':'沒有勾選＝全部單元';
   }
   function drawAuto(){
