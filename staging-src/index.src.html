@@ -600,6 +600,19 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .pvtbl th{font-weight:700}
 .pvtbl.nb td,.pvtbl.nb th{border:none}
 .pvtbl.l td,.pvtbl.l th{text-align:left}
+.figbox .pvtbl td,.figbox .pvtbl th{white-space:nowrap}
+.figbox .pvtbl mjx-container svg{max-width:none!important}
+.bkh{font-weight:700;margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line)}.bkh .hint{font-weight:400}
+.bkmount{display:flex;gap:10px;align-items:center;padding:6px 0}
+.bktree{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+.bkunit{padding:4px 0}.bkunits{display:flex;flex-wrap:wrap;gap:2px 16px;padding-left:24px}
+.bkrowf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.bkrowf select,.bkrowf input[type=text]{width:auto;max-width:260px}.bklab{width:3em;font-weight:700}
+.bktab{border-collapse:collapse}.bktab th,.bktab td{border:1px solid var(--line);padding:4px 10px;text-align:center;white-space:nowrap}.bktab input{width:4.2em;text-align:right}
+.bkcount{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.bkcard{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}.bkcard.used{opacity:.6}.bkcard>input{margin-top:4px;width:18px;height:18px;flex:none}
+.bkbody{overflow-wrap:anywhere;overflow-x:auto}.bkfig{text-align:center;margin:6px 0}.bkopts{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:4px}.bkopt{display:flex;gap:4px;align-items:baseline}
+.bksol{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);color:var(--danger)}.bkblank{display:inline-block;width:5em;border-bottom:1px solid currentColor}
+.bkfoot{position:sticky;bottom:-18px;background:var(--b-ffffff);border-top:1px solid var(--line);padding:10px 0 14px;display:flex;gap:8px;justify-content:flex-end}
 .tbl-ed{display:flex;flex-direction:column;gap:6px;margin:4px 0}
 .tbl-ed input[type=text]{width:100%;min-width:0;box-sizing:border-box}
 .opts{font-family:'Times New Roman','Noto Serif TC',serif}
@@ -1025,6 +1038,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <button class="btn small" id="btnNew" type="button">新考卷</button>
   <button class="btn small" id="btnImport" type="button" title="開啟之前存的考卷檔">開啟舊檔</button>
   <button class="btn small" id="btnImportTex" type="button" title="匯入 Word 考卷或題庫（.docx）、PDF（請 AI 協助辨識），或 LaTeX 題目（.tex、.zip），自動分到各題型">匯入 Word／PDF／LaTeX</button>
+  <button class="btn small" id="btnBank" type="button" title="開啟電腦裡的題庫檔，依範圍、難易度、題型、題數挑題">掛載題庫</button>
   <button class="btn small" id="btnReset" type="button">版型</button>
   <button class="btn small" id="btnMore" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" title="找回考卷、看示範試卷、操作導覽、使用手冊、系統設定">更多 ▾</button>
   <div id="moreMenu" class="moremenu" role="group" aria-label="更多功能" hidden>
@@ -1260,13 +1274,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.60';
+const APP_VER='2.6.61';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-21 22:32';
+const APP_BUILD='2026-12-22 10:02';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1280,6 +1294,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.61',items:[
+    '新增「掛載題庫」：選電腦裡的題庫檔（.json），勾選範圍，依題型和難易度填題數，就能自動抽題；不滿意可以「換一題」，也可以自己逐題勾選。題目連同答案、詳解、附圖、附表加進考卷，同題型排在同一大題。題庫只留在自己的瀏覽器，不會上傳，用完可以卸載。',
+    '修正：欄數多的表格放在題目旁邊時，預覽會超出紙張。現在會縮小到放得下。'
+  ]},
   {v:'2.6.60',items:[
     '在瀏覽器內編譯：編譯分頁已經開著時，再按「在瀏覽器內編譯」不再另開新分頁，而是把新內容送到那個分頁直接重編，省下重新載入編譯引擎與字型的時間（第二次以後約 6 秒就好，原本要十幾秒）。編譯到一半又送一次會排隊，編完自動再編。'
   ]},
@@ -1706,7 +1724,7 @@ const CAN_COMPILE=true;
 const AI_FIG_URL='https://claude.ai/artifact/56eVkXvhqNSSEhcP3tvxmn#fig-convert'+(/\/staging(\/|$)/.test(location.pathname)?'-test':'');
 
 function typeset(el){
-  mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>{try{const lb=MathJax.startup.document.outputJax.options.linebreaks;if(lb)lb.inline=mbOf()!=='none';}catch(e){}return MathJax.typesetPromise([el]);});}).catch(()=>{}).then(()=>{try{flexLines(el);}catch(e){}try{fixOpts(el);}catch(e){}try{fitQuizTitle(el);fitLineBlanks(el);}catch(e){}try{placeFigs(el);}catch(e){}});
+  mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>{try{const lb=MathJax.startup.document.outputJax.options.linebreaks;if(lb)lb.inline=mbOf()!=='none';}catch(e){}return MathJax.typesetPromise([el]);});}).catch(()=>{}).then(()=>{try{flexLines(el);}catch(e){}try{fixOpts(el);}catch(e){}try{fitTables(el);}catch(e){}try{fitQuizTitle(el);fitLineBlanks(el);}catch(e){}try{placeFigs(el);}catch(e){}});
 }
 
 // © math.epi
@@ -1718,6 +1736,15 @@ function flexLines(el){
     if(!on||svgs.length!==1||!m.closest('.paper'))return;
 
     if(parseFloat(svgs[0].getAttribute('height'))>3.5)m.classList.add('tall');
+  });
+}
+
+/** 預覽裡的附表比所在的欄寬時，縮小到放得下。 */
+function fitTables(root){
+  root.querySelectorAll('.figbox .pvtbl').forEach(t=>{
+    t.style.fontSize='';const room=t.parentElement.clientWidth,fs=parseFloat(getComputedStyle(t).fontSize);
+    // 框線不隨字級縮小，所以縮完再量，最多三次
+    for(let i=0,k=1;i<3&&room>0&&t.offsetWidth>room+1;i++){k*=room/t.offsetWidth*.995;t.style.fontSize=(fs*k).toFixed(2)+'px';}
   });
 }
 
@@ -2238,7 +2265,7 @@ function openDemo(key){
 }
 
 function initDemoBar(it){
-  ['btnNew','btnImport','btnImportTex','btnBackups','sysInstall','btnDemo','btnHelp'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
+  ['btnNew','btnImport','btnImportTex','btnBank','btnBackups','sysInstall','btnDemo','btnHelp'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none';});
   const g=document.getElementById('guide');if(g)g.hidden=true;
   document.title='示範：'+it.name+'｜考卷排版工作台';
   const tip=h('span',{class:'hint',id:'demoTip',role:'status'});
@@ -4516,6 +4543,7 @@ const TPL_FONT_KEYS=['sans','sansBold','serif','serifBold','latin','math'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include layouts/pack.js*/
+/*@include bank/bank.js*/
 
 function swapHead(fn,msg){
   const keys=['hdStyle','custom','customDrafts','gsat','quiz','sheet','card','cardMix','numCont','paper','optStyle','ex2Prev','hf','top','end','endPos',...TPL_STR,...TPL_BOOL,...TPL_FMT_STR,...TPL_FMT_BOOL,'fonts'],before={};
@@ -11586,6 +11614,7 @@ const UPD=(function(){
 $('#btnImport').onclick=()=>{if(GD_ON)openWhere();else $('#fileImport').click();};
 $('#fileImport').onchange=e=>{if(e.target.files[0])importProject(e.target.files[0]);e.target.value='';};
 $('#btnImportTex').onclick=()=>$('#fileTex').click();
+$('#btnBank').onclick=openBankDlg;
 $('#fileTex').onchange=e=>{if(e.target.files.length)texImportFiles(e.target.files);e.target.value='';};
 
 function bulkCounts(){
@@ -14724,7 +14753,7 @@ const CMDP=(function(){
     add('編輯','檢查提醒','警告 檢查 提醒 問題',btn('#btnWarn').run,btn('#btnWarn').ok);
     // 檔案與其他
     [['#btnPrint','列印／存成 PDF／存檔','列印 存檔 輸出 pdf word tex overleaf 下載'],['#btnFocus','專注出題','大畫面 專心 打題目'],['#btnNew','新考卷','新增考卷 清空 重新開始'],
-     ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnReset','版型','換版型 版頭樣式'],
+     ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnBank','掛載題庫','題庫 選題 抽題 光碟'],['#btnReset','版型','換版型 版頭樣式'],
      ['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
     ].forEach(([id,n,kw])=>add('其他',n,kw,btn(id).run,btn(id).ok));
     return L;
