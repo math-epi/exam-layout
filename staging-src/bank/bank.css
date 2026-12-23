@@ -29,7 +29,7 @@ html.dark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-car
 
 .bkh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px;font-size:15px;font-weight:700}
 .bkmount{display:flex;gap:10px;align-items:center;padding:8px 10px 8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);font-size:13.5px;line-height:1.45}
-.bkmount>span:first-child{flex:1;min-width:0}.bkmount small{display:block;color:var(--muted);font-size:12.5px}
+.bkmount>span:first-child{flex:1;min-width:0}.bkmount small{display:block;color:var(--muted);font-size:12.5px}.bknet{cursor:pointer}.bknet input{width:18px;height:18px}
 .bktree{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);padding:4px 0}
 .bkunit label{display:flex;align-items:center;gap:9px;padding:6px 12px;cursor:pointer}.bkunit label:hover{background:var(--bk-tint)}
 .bkunit input,.bkcard .bkpick{accent-color:var(--bk-sel)}.bkunit input{width:16px;height:16px;flex:none;margin:0}

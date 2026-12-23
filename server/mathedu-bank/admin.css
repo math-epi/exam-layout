@@ -1,0 +1,22 @@
+#mbank{max-width:1080px;font-size:14px}
+#mbank .card{max-width:none;margin:16px 0 0;padding:16px 20px;border:1px solid #dcdcde;border-radius:8px;background:#fff}
+#mbank h2{margin:0 0 10px;font-size:17px}
+#mbank .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#mbank .hint{color:#646970}
+#mbank .bad{color:#b32d2e}
+#mbank .good{color:#00702f}
+#mbank .scroll{overflow-x:auto}
+#mbank table{width:100%;border-collapse:collapse;margin-top:12px}
+#mbank th{text-align:left;font-weight:600;padding:6px 8px}
+#mbank td{padding:8px;border-top:1px solid #e5e5e5;vertical-align:middle}
+#mbank .users{min-width:860px}
+#mbank .log{min-width:900px;font-size:13px}
+#mbank .log td{padding:5px 8px}
+#mbank code{font-size:16px;user-select:all}
+#mbank .msg{min-height:1.6em;margin-top:12px;white-space:pre-line}
+#mbank .pass{margin-top:12px;padding:12px 16px;border-left:4px solid #2271b1;background:#f0f6fc}
+#mbank .state{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#mbank dialog{border:0;border-radius:10px;padding:20px 24px;max-width:640px;width:calc(100% - 40px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#mbank dialog::backdrop{background:rgba(0,0,0,.5)}
+#mbank dialog .list{max-height:45vh;overflow:auto;margin:8px 0;line-height:2}
+#mbank dialog label{display:block}

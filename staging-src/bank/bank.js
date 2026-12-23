@@ -1,6 +1,7 @@
 // © math.epi
 // 掛載題庫：開啟老師自己電腦裡的題庫檔（.json，或 lock.js 說明的加密檔 .exambank），或從雲端分享連結載入（cloud.js），依單元、難度、題型挑題，加進目前的考卷。
 // 題庫只存在這個瀏覽器（IndexedDB），不會上傳；卸載就刪掉。
+// 線上題庫（net.js）的題目先只有目錄（stub:true），畫到那一頁或加進考卷時才向伺服器拿內容。
 //
 // 題庫檔格式（type:'exam-bank'、v:1）：{type,v,title,items:[…]}，每題的欄位：
 //   id 題庫內不重複的代號（必填）　stem 題目（必填，數學式用 $…$，空格用 \blank）
@@ -127,7 +128,7 @@ function bankMatch(x,f){
   return (!f.pubs.size||f.pubs.has(x.publisher))&&(!f.sections.size||f.sections.has(bankUnit(x)))
     &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
     &&(!f.variant||(f.variant==='orig')===(x.variant===0))
-    &&(!f.text||f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).toLowerCase().includes(t)));
+    &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).toLowerCase().includes(t))));
 }
 
 /* ── 自動抽題 ── */
@@ -283,23 +284,35 @@ async function openBankDlg(){
   const add=h('button',{type:'button',class:'btn bkgo',id:'bankAdd'}),clear=h('button',{type:'button',class:'btn bkghost',id:'bankClear',onclick:()=>{bankPicked.clear();f.picked=false;draw();}},'取消全部選取');
   let put=()=>{};
   const {ov}=modalBox('bankDlg','掛載題庫',null,close=>{
-    put=(list,note)=>{
+    put=async(list,note)=>{
       const used=bankUsed(),L=list.filter(x=>!used.has(x.id));if(!L.length)return;
+      if(L.some(x=>x.stub)){
+        ov.inert=true;say('讀取題目中…');
+        try{await netFill(L);}catch(e){ov.inert=false;await netFail(e);return;}
+        ov.inert=false;if(!ov.isConnected)return;
+      }
       const whole=bankAdd(L);L.forEach(x=>bankPicked.delete(x.key));f.picked=false;close();
       toast('已加入 '+L.length+' 題。'+(note||'')+(whole?'有 '+whole+' 題混合題分不出各小題的題型，先整題放進考卷，請自己調整。':''),()=>HIST.undo());
     };
     add.onclick=()=>put([...bankPicked.values()]);
-    return [h('div',{class:'bkhead'},h('h2',{},'掛載題庫',h('span',{class:'bksafe'},'只在這個瀏覽器裡讀取，不會上傳')),stats,
-      h('span',{class:'addrow'},h('button',{type:'button',class:'btn bkghost',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn bkghost',id:'bankCloud',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'),h('button',{type:'button',class:'btn bkghost',id:'bankClose',onclick:close},'關閉'))),
+    return [h('div',{class:'bkhead'},h('h2',{},'掛載題庫',h('span',{class:'bksafe'},NET_ON?'電腦裡的題庫檔只在這個瀏覽器裡讀取，不會上傳':'只在這個瀏覽器裡讀取，不會上傳')),stats,
+      h('span',{class:'addrow'},NET_ON?h('button',{type:'button',class:'btn bkghost',id:'bankNet',onclick:()=>netOpen()},'線上題庫…'):null,h('button',{type:'button',class:'btn bkghost',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn bkghost',id:'bankCloud',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'),h('button',{type:'button',class:'btn bkghost',id:'bankClose',onclick:close},'關閉'))),
       file,msg,panes,h('div',{class:'bkfoot'},mix,clear,add)];
   },1500);
   const say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('bad',!!bad);};
 
+  /* 線上題庫 */
+  const netOpen=async()=>{if(await netLogin()){await reload();say(netMe&&netMe.books.length?'已登入線上題庫。':'這個帳號目前沒有可以用的題庫，請向提供題庫的人詢問。',!(netMe&&netMe.books.length));}};
+  // 線上題庫出錯：帳號不能用時 netCall 已經登出；題庫停用或更新時重新讀清單
+  const netFail=async e=>{if(e.why==='book')try{await netLoad();}catch(x){e=x;}await reload();say(e.message,true);};
+  const netToggle=async(b,on)=>{say(on?'讀取「'+b.title+'」的目錄…':'');try{await netBook(b,on);netSave();}catch(e){await netFail(e);return;}await reload();say('');};
   const reload=async()=>{
     try{metas=await bankMetas();stored=true;}catch(e){stored=false;}
     if(!stored)metas=[...bankCache].map(([key,items])=>({key,name:(metas.find(m=>m.key===key)||{}).name||'題庫',count:items.length}));
     all.length=0;const broken=[];
     for(const m of metas){try{const L=await bankItems(m.key);m.shut=!L;for(const x of L||[])all.push(x);}catch(e){broken.push(m.name);}}
+    if(netMe&&f.text&&netHits.text!==f.text)try{await netSearch(f.text);}catch(e){} // 換了題庫，重新找一次
+    if(netMe)for(const b of netMe.books)if(b.on)for(const x of b.items)all.push(x);
     if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
     // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到
     {const units=new Set(all.map(bankUnit));[...f.sections].forEach(u=>{if(!units.has(u))f.sections.delete(u);});}
@@ -397,29 +410,40 @@ async function openBankDlg(){
   function drawFilters(){
     if(!all.length){filters.replaceChildren();return;}
     const txt=h('input',{type:'text',id:'bankText',placeholder:'找題目、出處或題號',value:f.text,'aria-label':'找題目'});
-    let t=0;txt.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{f.text=txt.value.trim();changedFilter();},250);};
+    let t=0;txt.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{f.text=txt.value.trim();if(netMe&&f.text)try{await netSearch(f.text);}catch(e){await netFail(e);return;}changedFilter();},250);};
     const only=h('input',{type:'checkbox',id:'bankOnly',checked:f.picked,onchange:()=>{f.picked=only.checked;changedFilter();}});
     const sol=h('input',{type:'checkbox',id:'bankSol',checked:f.sol,onchange:()=>{f.sol=sol.checked;drawList();}});
     filters.replaceChildren(h('div',{class:'bkbar'},txt,h('label',{class:'bksw'},only,'只看已選'),h('label',{class:'bksw'},sol,'顯示答案與詳解')),
       h('div',{class:'bkbar'},chips('難度',order(uniq('level'),BANK_LEVELS),f.levels),chips('題型',order(uniq('type'),TYPES),f.types)));
   }
+  function drawNet(){
+    if(!netMe)return [];
+    return [h('div',{class:'bkmount',id:'bankNetMe'},h('span',{},h('b',{},'線上題庫'),h('small',{},'授權給 '+netMe.name+(netMe.expires?'，可用到 '+netMe.expires.split('-').map(Number).join('/'):'')+'。使用情形會記錄。')),
+        h('button',{type:'button',class:'btn small','data-act':'logout',onclick:async()=>{await netLogout();await reload();say('已登出線上題庫。');}},'登出')),
+      ...netMe.books.map(b=>h('label',{class:'bkmount bknet'},h('span',{},h('b',{},b.title),h('small',{},b.count.toLocaleString('zh-TW')+' 題')),h('input',{type:'checkbox',checked:b.on,'aria-label':'使用「'+b.title+'」','data-net':b.title,onchange:e=>netToggle(b,e.target.checked)})))];
+  }
   function drawMounts(){
-    mounts.replaceChildren(...(metas.length?metas.map(m=>h('div',{class:'bkmount'},h('span',{},h('b',{},m.name),h('small',{},m.count.toLocaleString('zh-TW')+' 題'+(m.locked?m.shut?'，已上鎖':'，加密題庫':''))),
+    mounts.replaceChildren(...drawNet(),...(metas.length?metas.map(m=>h('div',{class:'bkmount'},h('span',{},h('b',{},m.name),h('small',{},m.count.toLocaleString('zh-TW')+' 題'+(m.locked?m.shut?'，已上鎖':'，加密題庫':''))),
       m.shut?h('button',{type:'button',class:'btn small primary','data-act':'unlock',onclick:async()=>{if(await bankUnlock(m)){await reload();say('已打開「'+m.name+'」。');}}},'輸入密碼'):null,
       BANK_MAKER&&stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
       h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進考卷的題目不受影響',onclick:async()=>{
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
         bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
-      :[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
+      :netMe?[]:[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',onclick:()=>netOpen()},'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
     filters.parentElement.hidden=stats.hidden=!all.length;panes.classList.toggle('empty',!all.length);setStat(0,all.length);
   }
+  let drawNo=0;
   function drawList(){
+    const no=++drawNo;
     if(!all.length){list.replaceChildren();return;}
     const hit=f.picked?[...bankPicked.values()]:all.filter(x=>bankMatch(x,f)),pages=Math.max(1,Math.ceil(hit.length/BANK_PAGE));f.page=Math.min(f.page,pages-1);
     setStat(1,f.picked?all.filter(x=>bankMatch(x,f)).length:hit.length);
     const used=bankUsed(),go=d=>()=>{f.page+=d;drawList();toTop();};
     const pager=()=>pages>1?h('span',{class:'addrow'},h('button',{type:'button',class:'btn small',disabled:f.page===0,onclick:go(-1)},'上一頁'),h('span',{class:'hint'},(f.page+1)+' / '+pages),h('button',{type:'button',class:'btn small',disabled:f.page>=pages-1,onclick:go(1)},'下一頁')):null;
-    const cards=h('div',{class:'bkcards'},hit.slice(f.page*BANK_PAGE,(f.page+1)*BANK_PAGE).map(x=>bankCard(x,used,drawFoot,f.picked?swap:null)));
+    const show=hit.slice(f.page*BANK_PAGE,(f.page+1)*BANK_PAGE),wait=show.some(x=>x.stub);
+    // 線上題庫：先拿這一頁的題目，拿到再畫；這段時間換了頁或條件就不畫
+    if(wait)netFill(show).then(()=>{if(no===drawNo&&ov.isConnected)drawList();},e=>{if(no===drawNo&&ov.isConnected){if(e.why==='offline'||e.why==='error'){cards.replaceChildren(h('div',{class:'hint'},e.message+'　'),h('button',{type:'button',class:'btn small',onclick:()=>drawList()},'再試一次'));}else netFail(e);}});
+    const cards=h('div',{class:'bkcards'},wait?h('div',{class:'hint'},'讀取題目中…'):show.map(x=>bankCard(x,used,drawFoot,f.picked?swap:null)));
     list.replaceChildren(h('div',{class:'bkcount'},h('b',{id:'bankCount'},f.picked?'已選 '+hit.length+' 題':hit.length?'符合 '+hit.length+' 題':'沒有符合的題目，請放寬條件。'),pager()),cards,h('div',{class:'bkcount'},h('span',{}),pager()||''));
     typeset(cards);
   }
@@ -431,5 +455,7 @@ async function openBankDlg(){
     else mix.replaceChildren(all.length?'還沒有選題目。勾選右邊的題目，或填題數抽題。':'');
   }
   function draw(){drawMounts();drawScope();drawAuto();drawFilters();drawList();drawFoot();}
-  drawFoot();say('讀取中…');await reload();if(msg.textContent==='讀取中…')say('');
+  drawFoot();say('讀取中…');await reload();
+  if(netTok&&!netMe)try{await netLoad();await reload();}catch(e){await netFail(e);}
+  if(msg.textContent==='讀取中…')say('');
 }
