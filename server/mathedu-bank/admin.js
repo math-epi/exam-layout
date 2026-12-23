@@ -1,0 +1,110 @@
+// © math.epi
+// 後台「線上題庫」頁：開放開關、上傳題庫、帳號、使用紀錄。每個動作都由 mathedu-bank.php 的 mbank_admin 處理，做完重新畫一次。
+(() => {
+  const root = document.getElementById('mbank'); if (!root) return;
+  const h = (tag, a, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(a || {})) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); } e.append(...kids.flat().filter(x => x != null && x !== '')); return e; };
+  const btn = (t, on, more) => h('button', {type: 'button', className: 'button', onclick: on, ...more}, t);
+  const day = d => d.split('-').map(Number).join('/');
+  let S = null, busy = false;
+  const msg = h('div', {className: 'msg', role: 'status'}), pass = h('div', {}), main = h('div', {});
+  const say = (t, bad) => { msg.textContent = t || ''; msg.className = 'msg' + (bad ? ' bad' : ''); };
+
+  async function call(q) {
+    let d;
+    try { d = await (await fetch(MBANK.url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'text/plain;charset=utf-8', 'X-WP-Nonce': MBANK.nonce}, body: JSON.stringify(q)})).json(); }
+    catch (e) { throw new Error('連不到網站，請確認網路後再試一次'); }
+    if (d.code) throw new Error('登入過期了，請重新整理這一頁');
+    if (!d.ok) throw new Error(d.why === 'error' ? '沒有成功，請再試一次' : d.why);
+    return d;
+  }
+  async function act(fn, done) {
+    if (busy) return; busy = true; main.inert = true; say('處理中…');
+    try { const d = await fn(); if (d && d.users) S = d; say(done || ''); if (d && d.pass) showPass(d); }
+    catch (e) { say(e.message, true); }
+    busy = false; main.inert = false; draw();
+  }
+  const send = (q, done) => act(() => call(q), done);
+  function showPass(d) {
+    pass.replaceChildren(h('div', {className: 'pass'}, h('b', {}, '「' + d.who + '」的密碼：'), h('code', {}, d.pass), ' ', btn('複製', e => navigator.clipboard.writeText(d.pass).then(() => { e.target.textContent = '已複製'; })), h('div', {className: 'hint'}, '密碼只顯示這一次，請現在傳給他。忘記的話，按「換密碼」產生新的。')));
+  }
+  /** 要按兩次才會做：第一次按改成 ask，5 秒內再按才執行。 */
+  function sure(label, ask, run) {
+    let t = 0; const b = btn(label, () => { if (t) { clearTimeout(t); run(); return; } b.textContent = ask; b.classList.add('button-primary'); t = setTimeout(() => { t = 0; b.textContent = label; b.classList.remove('button-primary'); }, 5000); }); return b;
+  }
+  function dialog(title, body, buttons) {
+    const d = h('dialog', {'aria-label': title}, h('h2', {}, title), body, h('div', {className: 'row', style: 'justify-content:flex-end;margin-top:12px'}, buttons, btn('關閉', () => d.close())));
+    d.addEventListener('close', () => d.remove()); root.append(d); d.showModal(); return d;
+  }
+
+  /* 上傳：在瀏覽器讀檔，分批送出，整冊送完才換掉同名的舊題庫 */
+  async function upload(files) {
+    const bad = []; let ok = 0, last = null;
+    for (const [i, f] of files.entries()) {
+      const head = '上傳 ' + (i + 1) + ' / ' + files.length + '：' + f.name;
+      try {
+        let d; say(head);
+        try { d = JSON.parse(await f.text()); } catch (e) { throw new Error('讀不懂這個檔案，請選沒加密的題庫檔（.json）'); }
+        if (!d || d.type !== 'exam-bank' || d.v !== 1 || !Array.isArray(d.items)) throw new Error('這不是題庫檔');
+        const name = f.name.replace(/\.json$/i, ''), id = (await call({op: 'book_new', name, title: d.title || name})).id;
+        let part = [], size = 0, n = 0;
+        const flush = async () => { if (part.length) { await call({op: 'book_items', id, items: part}); n += part.length; say(head + '（' + n + ' / ' + d.items.length + ' 題）'); part = []; size = 0; } };
+        for (const x of d.items) { const s = JSON.stringify(x).length; if (part.length && (part.length >= 100 || size + s > 5e5)) await flush(); part.push(x); size += s; }
+        await flush(); last = await call({op: 'book_end', id}); ok++;
+      } catch (e) { bad.push(f.name + '：' + e.message); }
+    }
+    if (last) S = last;
+    if (bad.length) throw new Error('已上傳 ' + ok + ' 個。沒有完成：\n' + bad.join('\n'));
+    say('已上傳 ' + ok + ' 個題庫。'); return null;
+  }
+
+  function drawState() {
+    return h('div', {className: 'card state'}, h('b', {}, '目前狀態：'), S.open ? h('b', {className: 'good'}, '開放中') : h('b', {className: 'bad'}, '不開放'),
+      h('span', {className: 'hint'}, S.open ? '所有使用中的帳號都能登入。' : '只有「試用」的帳號能登入，其他老師會看到「尚未開放」。'),
+      S.open ? btn('關閉', () => send({op: 'open', on: false}, '已關閉。')) : sure('開放給老師', '確定開放？', () => send({op: 'open', on: true}, '已開放。')));
+  }
+  function drawBooks() {
+    const pick = h('input', {type: 'file', accept: '.json', multiple: true, hidden: true, id: 'mbFile', onchange: () => { const L = [...pick.files]; pick.value = ''; if (L.length) { act(async () => { await upload(L); return null; }, '上傳完成。'); } }});
+    return h('div', {className: 'card'}, h('h2', {}, '題庫'), h('div', {className: 'row'}, btn('上傳題庫檔…', () => pick.click(), {className: 'button button-primary'}), pick, h('span', {className: 'hint'}, '可以一次選很多個 .json。檔名相同的會換成新的內容。')),
+      S.books.length ? h('div', {className: 'scroll'}, h('table', {}, h('tbody', {}, S.books.map(b => h('tr', {'data-book': b.name}, h('td', {}, h('b', {}, b.title), b.off ? h('span', {className: 'bad'}, '　已停用') : '', h('div', {className: 'hint'}, b.name)), h('td', {}, b.count.toLocaleString('zh-TW') + ' 題'), h('td', {className: 'hint'}, '更新 ' + day(b.updated)),
+        h('td', {}, h('div', {className: 'row'}, b.off ? btn('恢復', () => send({op: 'book_off', id: b.id, off: false}, '「' + b.title + '」可以使用了。')) : sure('停用', '確定停用？', () => send({op: 'book_off', id: b.id, off: true}, '已停用「' + b.title + '」，所有老師都不能再打開。')), sure('刪除', '確定從網站刪除？', () => send({op: 'book_del', id: b.id}, '已刪除「' + b.title + '」。'))))))))) : '');
+  }
+  function pickBooks(u) {
+    const all = h('input', {type: 'radio', name: 'mb', checked: !u.books}), some = h('input', {type: 'radio', name: 'mb', checked: !!u.books});
+    const L = S.books.map(b => h('input', {type: 'checkbox', value: b.name, checked: !u.books || u.books.includes(b.name), onchange: () => { some.checked = true; }}));
+    const d = dialog(u.name + ' 可以用的題庫', h('div', {}, h('label', {}, all, ' 全部（包括以後上傳的）'), h('label', {}, some, ' 只有勾選的'), h('div', {className: 'list', style: 'margin-left:24px'}, S.books.map((b, i) => h('label', {}, L[i], ' ' + b.title)))),
+      btn('儲存', () => { const v = some.checked ? L.filter(x => x.checked).map(x => x.value) : null; d.close(); send({op: 'user_set', id: u.id, books: v}, '已更新「' + u.name + '」可以用的題庫。'); }, {className: 'button button-primary'}));
+  }
+  function devices(u) {
+    const n = h('input', {type: 'number', min: 1, max: 99, value: u.limit, style: 'width:70px'});
+    const d = dialog(u.name + ' 30 天內用過的裝置', h('div', {}, h('div', {className: 'list'}, u.devices.length ? u.devices.map(x => h('div', {}, x.ua + '　最近登入 ' + day(x.last) + '　', h('span', {className: 'hint'}, '代號 ' + x.dev))) : '還沒有登入過。'),
+      h('div', {className: 'row'}, '超過', n, '台就自動暫停', btn('儲存上限', () => { const v = Math.floor(+n.value); if (!(v >= 1 && v <= 99)) { n.focus(); return; } d.close(); send({op: 'user_set', id: u.id, limit: v}, '「' + u.name + '」的裝置上限改成 ' + v + ' 台。'); })),
+      h('p', {className: 'hint'}, '換瀏覽器、清除瀏覽資料、用無痕視窗，都會算成新的裝置。')), btn('清除裝置並全部登出', () => { d.close(); send({op: 'dev_clear', id: u.id}, '已清除「' + u.name + '」的裝置，要重新輸入密碼。'); }));
+  }
+  function drawUser(u) {
+    const date = h('input', {type: 'date', value: u.expires, max: '9999-12-31', 'aria-label': u.name + '的有效期限', onchange: () => { if (!date.validity.badInput) send({op: 'user_set', id: u.id, expires: date.value}, '「' + u.name + '」的期限改成' + (date.value ? ' ' + day(date.value) : '不限期') + '。'); }});
+    const st = u.off ? u.many ? '裝置太多，已暫停' : '已註銷' : u.expires && u.expires < S.today ? '已過期' : !S.open && !u.tester ? '等待開放' : '使用中';
+    return h('tr', {'data-user': u.name}, h('td', {}, h('b', {}, u.name), h('div', {className: st === '使用中' ? 'good' : st === '等待開放' ? 'hint' : 'bad'}, st)), h('td', {}, date),
+      h('td', {}, btn(u.books ? u.books.filter(n => S.books.some(b => b.name === n)).length + ' 冊' : '全部', () => pickBooks(u))), h('td', {}, btn(u.devices.length + ' / ' + u.limit, () => devices(u))),
+      h('td', {}, h('input', {type: 'checkbox', checked: u.tester, 'aria-label': u.name + '是試用帳號', onchange: e => send({op: 'user_set', id: u.id, tester: e.target.checked}, e.target.checked ? '「' + u.name + '」在開放以前就能登入。' : '「' + u.name + '」要等開放才能登入。')})),
+      h('td', {}, h('div', {className: 'row'}, u.off ? btn('恢復', () => send({op: 'user_set', id: u.id, off: false}, '「' + u.name + '」可以繼續使用，裝置重新計算。')) : sure('註銷', '確定註銷？', () => send({op: 'user_set', id: u.id, off: true}, '已註銷「' + u.name + '」，現在起不能再看任何題目。')),
+        sure('換密碼', '確定換掉？', () => send({op: 'user_pass', id: u.id}, '舊密碼已經失效。')), sure('刪除', '確定刪除？', () => send({op: 'user_del', id: u.id}, '已刪除「' + u.name + '」。')))));
+  }
+  function drawUsers() {
+    const name = h('input', {type: 'text', id: 'mbName', placeholder: '名稱，例如：王老師', 'aria-label': '名稱'}), until = h('input', {type: 'date', id: 'mbUntil', max: '9999-12-31', 'aria-label': '有效期限'}), all = h('input', {type: 'date', max: '9999-12-31', 'aria-label': '全部帳號的有效期限'});
+    return h('div', {className: 'card'}, h('h2', {}, '老師帳號'),
+      h('form', {className: 'row', onsubmit: e => { e.preventDefault(); send({op: 'user_add', name: name.value, expires: until.value}, '已新增。'); }}, name, h('label', {}, '期限 ', until), h('button', {className: 'button button-primary', id: 'mbAdd'}, '新增'), h('span', {className: 'hint'}, '密碼自動產生。期限空白＝不限期；當天結束前都能用。')),
+      S.users.length ? h('div', {className: 'scroll'}, h('table', {className: 'users'}, h('thead', {}, h('tr', {}, ['名稱', '有效期限', '可用題庫', '裝置', '試用', ''].map(t => h('th', {}, t)))), h('tbody', {}, S.users.map(drawUser)))) : '',
+      S.users.length > 1 ? h('div', {className: 'row', style: 'margin-top:12px'}, '全部帳號的期限都改成', all, btn('套用', () => { if (!all.value) { all.focus(); return; } send({op: 'user_set', ids: S.users.map(u => u.id), expires: all.value}, '全部帳號的期限改成 ' + day(all.value) + '。'); })) : '');
+  }
+  let log = null;
+  function drawLog() {
+    const load = btn(log ? '重新整理' : '看使用紀錄', () => act(async () => { log = (await call({op: 'log'})).log; }));
+    if (!log) return h('div', {className: 'card'}, h('h2', {}, '使用紀錄'), load);
+    const body = h('tbody', {}), who = h('select', {'aria-label': '只看這個帳號', onchange: () => fill()}, h('option', {value: ''}, '全部帳號'), [...new Set(log.map(x => x[1]))].map(n => h('option', {value: n}, n)));
+    const fill = () => body.replaceChildren(...log.filter(x => !who.value || x[1] === who.value).map(x => h('tr', {}, x.map((v, i) => h('td', {className: i === 6 && v !== '登入' && v !== '看題目' ? 'bad' : ''}, i === 7 ? v ? String(v) : '' : v))))); fill();
+    return h('div', {className: 'card'}, h('h2', {}, '使用紀錄'), h('div', {className: 'row'}, who, load, h('span', {className: 'hint'}, '最近 1,000 筆；同一天、同樣的情形合併成一筆。保留 90 天。')),
+      h('div', {className: 'scroll', style: 'max-height:60vh;overflow-y:auto'}, h('table', {className: 'log'}, h('thead', {}, h('tr', {}, ['時間', '帳號', '題庫檔', '裝置代號', '瀏覽器與系統', '網路位址', '結果', '題數'].map(t => h('th', {}, t)))), body)));
+  }
+  const draw = () => { if (S) main.replaceChildren(drawState(), drawBooks(), drawUsers(), drawLog()); };
+  root.append(msg, pass, main); send({op: 'state'});
+})();

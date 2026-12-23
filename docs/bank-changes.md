@@ -1,7 +1,7 @@
-# 修改紀錄：掛載題庫與密碼保護（v2.6.61～v2.6.70）
+# 修改紀錄：掛載題庫與密碼保護（v2.6.61～v2.6.72）
 
 2026-12-22 由「書商題庫光碟轉換」專案修改，給「考卷排版工作台」專案接手時參考。
-**已隨 v2.6.71 發布到正式站（2026-12-23，提交 `f9ec961`）。**
+**v2.6.70 以前已隨 v2.6.71 發布到正式站（2026-12-23，提交 `f9ec961`）。**
 
 | 版本 | PR | 內容 |
 |---|---|---|
@@ -15,6 +15,7 @@
 | 2.6.68 | [#11](https://github.com/math-epi/exam-layout/pull/11) | 掛載題庫的混合題加入考卷時，拆成題幹敘述＋小題（單選、多選、填充、非選擇）；指數、下標裡的分數不再印得跟內文一樣大（`fracInMath`，所有考卷的預覽、PDF、Word 都受影響） |
 | 2.6.69 | [#12](https://github.com/math-epi/exam-layout/pull/12) | 數學卡、一般卡的考卷，混合題裡的非選擇題、計算題題號接著前面的字母編（J 之後是 K、L；Z 之後是 AA、AB），不再跳回 1、2。學測版、附答案卷、不畫卡的考卷仍用數字；自訂題號不受影響。改在 `core/numbering.js` 的 `numberOpen`，以及 `EXAM_CLS` 的 `\exam_open_step:`、`\exam_open_label:`（兩邊要一致，畫卡時 PDF 的題號由 cls 自己數） |
 | 2.6.70 | [#13](https://github.com/math-epi/exam-layout/pull/13) | 混合題的小題可以一鍵改題型（單選、多選、選填、非選擇） |
+| 2.6.72 | 見 [bank-online.md](bank-online.md) | 線上題庫：老師用密碼登入，題目由 WordPress 外掛一頁一頁送出。**尚未開放**，一般網址的畫面和操作不變 |
 
 ## 改了什麼
 - **掛載題庫**：老師從自己的電腦選題庫檔，依範圍、題型、難易度抽題或自己勾選，加進考卷。題目、答案、詳解、出處、難易度填進每題原有的欄位，圖和表格放進圖庫。題庫只存在瀏覽器（IndexedDB `exam_bank`），不會上傳。
@@ -30,6 +31,7 @@
 - `staging-src/bank/mixed.js`：混合題拆小題的規則（純文字處理，不碰考卷）。
 - `staging-src/core/switchkind.js`：小題改題型。
 - `staging-src/bank/cloud.js`：從雲端載入（`cloudParse` 看懂連結、`cloudRead` 讀檔、`openBankCloud` 視窗）。各家雲端的做法和實測結果寫在交接檔。
+- `staging-src/bank/net.js`：線上題庫的登入、目錄、逐頁讀題；伺服器端是 `server/mathedu-bank/`。
 - `staging-src/bank/lock.js`：加密題庫檔格式、金鑰計算（`lockKey`）、共用的密碼視窗（`lockAsk`）。
 - `staging-src/output/examlock.js`：加密考卷檔。
 - `staging-src/index.src.html`：入口按鈕、存檔與開啟流程、詳解附圖的編輯與預覽。
