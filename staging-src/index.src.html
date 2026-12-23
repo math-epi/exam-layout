@@ -1265,13 +1265,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.67';
+const APP_VER='2.6.68';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-23 10:00';
+const APP_BUILD='2026-12-23 11:30';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1285,6 +1285,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.68',items:[
+    '掛載題庫的混合題，加入考卷後會自動分成「題幹敘述」和各小題：單選、多選小題有選項，填充小題有作答空格，非選擇小題有作答空間，答案和詳解也分到各小題。',
+    '分不出小題的混合題會整題放進考卷，並顯示有幾題需要自己調整。',
+    '修正：指數或下標裡的分數（例如 3/2 次方）會印得跟內文一樣大；現在跟著指數縮小。'
+  ]},
   {v:'2.6.67',items:[
     '掛載題庫可以「從雲端載入」：貼上 Google 雲端硬碟、Dropbox、iCloud 雲碟的分享連結就能載入，不用登入；也可以從自己的 Google 雲端硬碟選檔。加密的題庫一樣會詢問密碼。',
     'OneDrive 不允許網頁直接讀取，請先下載，或從電腦上的同步資料夾選檔。用連結分享題庫時，請用加密檔（.exambank）。',
@@ -2881,7 +2886,7 @@ function solMark(line){
 }
 
 function solBlocks(s,q){
-  const done=x=>cjkSpace(q&&autoMathOn(q)?autoMathTx(x).text:x);
+  const done=x=>cjkSpace(fracFix(q&&autoMathOn(q)?autoMathTx(x).text:x,'s'));
   const out=[];let stack=[],cur=null,gap=false;
 
   const lines=solLines(s),wide={};lines.forEach(l=>{const m=solMark(l);if(m)wide[m.type]=Math.max(wide[m.type]||0,m.w);});
@@ -3627,7 +3632,7 @@ function splitMath(t){
 /* © math.epi：「大的分數」開關同時管大型運算子——積分（符號放大、上下限在旁邊）、求和／連乘（符號放大、上下限在上下）、極限（上下限在下方） */
 const BIGOP={int:'int',iint:'int',iiint:'int',oint:'int',sum:'sum',prod:'sum',coprod:'sum',bigcup:'sum',bigcap:'sum',lim:'lim',limsup:'lim',liminf:'lim'};
 function fracInMath(s,mode){
-  let w;const want=mode==='f'?'frac':'dfrac';
+  let w;const want=mode==='s'?'':mode==='f'?'frac':'dfrac'; // 's'＝只改指數、下標裡的分數（詳解用）
   const re=/\\([A-Za-z]+|[\s\S])/y;
   let out='',i=0,pend=false;const stk=[];
   const inScript=()=>stk.length>0&&stk[stk.length-1];
@@ -3637,13 +3642,13 @@ function fracInMath(s,mode){
       re.lastIndex=i;const m=re.exec(s);
       if(!m){out+=c;i++;continue;}
       const name=m[1];
-      if(name==='frac'||name==='dfrac')out+='\\'+((pend||inScript())?name:want);
+      if(name==='frac'||name==='dfrac')out+='\\'+((pend||inScript())?'frac':want||name); // 指數、下標裡一律用小的分數
       else if(name==='mathop'&&(w=/^\{\\displaystyle\\([A-Za-z]+)\}/.exec(s.slice(i+m[0].length)))&&BIGOP[w[1]]){
         /* 已經是大型運算子的寫法：整段照抄，不重複包 */
         const mm=/^\s*\\(?:no)?limits(?![A-Za-z])/.exec(s.slice(i+m[0].length+w[0].length));
         const len=m[0].length+w[0].length+(mm?mm[0].length:0);out+=s.slice(i,i+len);pend=false;i+=len;continue;
       }
-      else if(mode!=='f'&&BIGOP[name]&&!pend&&!inScript()&&!/^\s*\\(?:no)?limits(?![A-Za-z])/.test(s.slice(i+m[0].length))){
+      else if(want==='dfrac'&&BIGOP[name]&&!pend&&!inScript()&&!/^\s*\\(?:no)?limits(?![A-Za-z])/.test(s.slice(i+m[0].length))){
         /* 大型運算子預設用大的（跟 \dfrac 同一個開關）：積分、求和、連乘、極限 */
         const k=BIGOP[name];
         out+=k==='lim'?'\\'+name+'\\limits':'\\mathop{\\displaystyle\\'+name+'}\\'+(k==='int'?'nolimits':'limits');
@@ -4565,6 +4570,7 @@ const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include bank/lock.js*/
 /*@include bank/cloud.js*/
 /*@include output/examlock.js*/
+/*@include bank/mixed.js*/
 /*@include bank/bank.js*/
 
 function swapHead(fn,msg){

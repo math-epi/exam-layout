@@ -184,8 +184,8 @@ function bankSol(sol,n){
 }
 
 /** 題庫的一題 → 考卷的一題（附圖、附表一起放進圖庫）。 */
-function bankToQ(x,type){
-  const kind=type==='mixed'?(x.options.length?'single':'open'):TYPE_INFO[type].kinds[0],q=newQ(kind),nm='題庫 '+x.id;
+function bankToQ(x,type,sub){
+  const kind=sub||(type==='mixed'?(x.options.length?'single':'open'):TYPE_INFO[type].kinds[0]),q=newQ(kind),nm='題庫 '+x.id;
   q.stem=x.stem;q.nl=x.stem.includes('\n');q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section,...(x.locked?{locked:true}:{})};
   if(kind==='single'||kind==='multi'){
     if(type==='tf')q.tf=true;
@@ -205,12 +205,20 @@ function bankToQ(x,type){
   if(S.cfg.autoFixCjk!==false)mathCjkApply(q,true);
   return q;
 }
+/** 混合題 → [題幹敘述,小題…]；分不出小題時回傳 null（拆題規則見 mixed.js）。附圖、附表放在題幹敘述，出處和難易度印在第一小題。 */
+function bankMixed(x){
+  if(x.options.length||x.optionFigures.some(Boolean))return null;
+  const r=mixSplit(x);if(r.why)return null;
+  const none={options:[],answer:'',solution:'',figures:[],solutionFigures:[],table:null},pics=mixPics(r.subs.map(s=>s.solution),x.solutionFigures);
+  return [bankToQ({...x,...none,stem:r.stem||'請回答下列問題：',figures:x.figures,table:x.table},'mixed','group'),
+    ...r.subs.map((s,i)=>bankToQ({...x,...none,stem:s.stem,options:s.options,answer:s.answer,solution:s.solution,solutionFigures:pics[i],...(i?{source:'',level:''}:{})},'mixed',s.kind))];
+}
 const bankUsed=()=>new Set(S.sections.flatMap(s=>s.qs).map(q=>q.bank&&q.bank.id).filter(Boolean));
 
-/** 每題放進考卷裡同題型的最後一個大題；沒有就照題型順序新增一個大題。 */
+/** 每題放進考卷裡同題型的最後一個大題；沒有就照題型順序新增一個大題。回傳沒有拆成小題的混合題有幾題。 */
 function bankAdd(list){
   HIST.commit();
-  let last=null;
+  let last=null,whole=0;
   list.forEach(x=>{
     const type=BANK_TYPES[x.type]||'calc';
     let s=[...S.sections].reverse().find(y=>y.type===type);
@@ -219,9 +227,11 @@ function bankAdd(list){
       const rank=TYPE_ORDER.indexOf(type),at=S.sections.findIndex(y=>TYPE_ORDER.indexOf(y.type)>rank);
       S.sections.splice(at<0?S.sections.length:at,0,s);
     }
-    last=bankToQ(x,type);s.qs.push(last);
+    const L=type==='mixed'&&bankMixed(x);if(type==='mixed'&&!L)whole++;
+    s.qs.push(...(L||[bankToQ(x,type)]));last=s.qs[s.qs.length-1];
   });
   lastFocusQ=last?last.id:null;settingsBuilt=false;rerender();HIST.commit();
+  return whole;
 }
 
 /* ── 視窗 ── */
@@ -235,7 +245,7 @@ function bankLevelEl(lv){
 function bankCard(x,used,onPick,onSwap){
   const inExam=used.has(x.id);
   const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
-  const rich=(t,st)=>{const e=h('div',{style:'white-space:pre-line;'+(st||'')});e.innerHTML=richHtml(t,inMath=>inMath?quizBlank('2','',true,''):'<span class="bkblank"></span>');return e;};
+  const rich=(t,st)=>{const e=h('div',{style:'white-space:pre-line;'+(st||'')});e.innerHTML=richHtml(fracFix(t,'s'),inMath=>inMath?quizBlank('2','',true,''):'<span class="bkblank"></span>');return e;};
   const drawing=b=>{
     const box=h('div',{class:'bkfig'});
     if(b.image){box.append(h('img',{src:b.image,alt:'',style:'max-width:min(100%,'+(b.w?Math.min(b.w,420):420)+'px);max-height:300px'}));return box;}
@@ -274,8 +284,8 @@ async function openBankDlg(){
   const {ov}=modalBox('bankDlg','掛載題庫',null,close=>{
     put=(list,note)=>{
       const used=bankUsed(),L=list.filter(x=>!used.has(x.id));if(!L.length)return;
-      bankAdd(L);L.forEach(x=>bankPicked.delete(x.key));f.picked=false;close();
-      toast('已加入 '+L.length+' 題。'+(note||''),()=>HIST.undo());
+      const whole=bankAdd(L);L.forEach(x=>bankPicked.delete(x.key));f.picked=false;close();
+      toast('已加入 '+L.length+' 題。'+(note||'')+(whole?'有 '+whole+' 題混合題分不出各小題的題型，先整題放進考卷，請自己調整。':''),()=>HIST.undo());
     };
     add.onclick=()=>put([...bankPicked.values()]);
     return [h('div',{class:'bkhead'},h('h2',{},'掛載題庫',h('span',{class:'bksafe'},'只在這個瀏覽器裡讀取，不會上傳')),stats,
