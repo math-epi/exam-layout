@@ -232,8 +232,8 @@ function texChoiceQ(X,s,q,o){
   pushFig(q,o);
   if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q)}}`);
 
-  L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n')+ptsNoteTxt(q,s))}}`);
-  q.opts.forEach((x,i)=>{const ft=optFigTex(q,i);const tx=isTfQ(s,q)?'':rawEsc(qpT(q,x).trim());L.push(`  {${tx}${ft?(tx?'\\quad ':'')+ft:''}}`);});
+  L.push(`${q.kind==='multi'?'\\multichoice':'\\singlechoice'}[${o.join(', ')}]`,`  {${stemFigTex(q,plainBlankTex(rawEsc(qpT(q,q.stem).trim())).replace(/[ \t]*\n(?:[ \t]*\n)+/g,'\\par\\nobreak\n')+ptsNoteTxt(q,s))}}`);
+  q.opts.forEach((x,i)=>{const ft=optFigTex(q,i);const tx=isTfQ(s,q)?'':plainBlankTex(rawEsc(qpT(q,x).trim()));L.push(`  {${tx}${ft?(tx?'\\quad ':'')+ft:''}}`);});
   L.push(`  {${q.ans.trim()}}`,'');
 }
 
@@ -260,7 +260,7 @@ function texOpenQ(X,s,q,o){
   if(num(q.space)>0&&!solOn(q))o.push(`space=${num(q.space)}pt`);
   if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q)}}`);
   pushFig(q,o);
-  L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s))}}`,'');
+  L.push(`\\openq${o.length?'['+o.join(', ')+']':''}`,`  {${stemFigTex(q,plainBlankTex(rawEsc(qpT(q,q.stem).trim()))+ptsNoteTxt(q,s))}}`,'');
 }
 
 /**
@@ -274,7 +274,7 @@ function texCalcQ(X,s,q,o){
     if(figs.length===1&&!figBelow(q)){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figOneTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
     else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
   if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q,calcColsOf(s)===1?1:0.5)}}`);
-  L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,rawEsc(qpT(q,q.stem).trim())+ptsNoteTxt(q,s),calcColsOf(s)===1?1:0.5)}}`,'');
+  L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,plainBlankTex(rawEsc(qpT(q,q.stem).trim()))+ptsNoteTxt(q,s),calcColsOf(s)===1?1:0.5)}}`,'');
 }
 
 /**
@@ -284,7 +284,7 @@ function texGroupQ(X,s,q,o){
   const {L,gnew,comp}=X;
   pushFig(q,o);
   const gh=gnew?gsGroupHead(s,q,comp):'';
-  L.push(`\\examgroup${o.length?'['+o.join(', ')+']':''}{${gh?gh+'\\\\\n':''}${stemFigTex(q,rawEsc(qpT(q,q.stem).trim()))}}`,'');
+  L.push(`\\examgroup${o.length?'['+o.join(', ')+']':''}{${gh?gh+'\\\\\n':''}${stemFigTex(q,plainBlankTex(rawEsc(qpT(q,q.stem).trim())))}}`,'');
 }
 
 /** 一題：依題型輸出，再處理圖的下方留白、學測的題後空白、之後換頁。 */

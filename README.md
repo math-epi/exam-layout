@@ -25,7 +25,7 @@
 - `staging-src/output/examlock.js`：考卷檔的密碼保護（格式寫在檔頭），密碼視窗與金鑰共用 `bank/lock.js`。
 - `staging-src/layouts/preset.js`：版型「進入設定」的通用套用與還原（`presetApply`／`presetRestore`）；目前段考版型使用。
 - `staging-src/checks/`：檢查提醒模組。`index.js` 是入口與流程（單題→大題→全卷），`question.js`、`section.js`、`figure.js`、`document.js` 依檢查來源分類；新增檢查寫一個 `chkXxx(rep,c)` 再加進 `index.js` 的清單。
-- `staging-src/bank/bank.js`：「掛載題庫」：題庫檔格式（寫在檔頭）、瀏覽器內儲存、篩選、自動抽題、加進考卷；視窗樣式在 `bank.css`；加密題庫檔（`.exambank`）的格式與加解密在 `lock.js`。「加密另存」只給製作題庫的人用，老師的畫面不會出現。題庫檔本身不放進這個 repo。
+- `staging-src/bank/bank.js`：「掛載題庫」：題庫檔格式（寫在檔頭）、瀏覽器內儲存、篩選、自動抽題、加進考卷；視窗樣式在 `bank.css`；加密題庫檔（`.exambank`）的格式與加解密在 `lock.js`；從雲端分享連結載入在 `cloud.js`。「加密另存」只給製作題庫的人用，老師的畫面不會出現。題庫檔本身不放進這個 repo。
 - `staging-src/core/numbering.js`：版面計算核心 `compute()`。`computeEnv` 決定作答方式旗標，`beginSection` 開大題，`numberChoice`／`numberFill`／`numberOpen` 依題型編號，`finalLabel` 決定最後印出的題號。
 - `staging-src/header/`：版頭相關程式，依作用分檔（`style.js` 線條樣式、`cells.js` 儲存格內容、`render.js` 繪製與 LaTeX、`title.js` 大標題與校名、`float.js` 浮動工具列）。
 - `node tools/build.js`：產生 `staging/index.html`；`node tools/build.js --check`：確認產物與原始檔一致。
@@ -33,7 +33,7 @@
 修改時改 `staging-src/`，再建置，兩者一起提交。正式站（根目錄 `index.html`）仍由使用者同意發布時才從 `staging/index.html` 複製。
 
 ## 修改紀錄
-- [掛載題庫與密碼保護（v2.6.61～v2.6.65）](docs/bank-changes.md)：由「書商題庫光碟轉換」專案修改，目前只在測試站。
+- [掛載題庫與密碼保護（v2.6.61～v2.6.67）](docs/bank-changes.md)：由「書商題庫光碟轉換」專案修改，目前只在測試站。發布到正式站前請看[交接檔](docs/bank-release-handoff.md)。
 
 ## 備份與退回正式站
 - 正式站每一版就是 main 歷史裡的一個提交，不會被覆蓋。目前正式站 v2.6.34 ＝ 提交 `ab29876`；上一版 v2.6.5 ＝ `ca921ba`。每次發布都要把這個對應記在發布紀錄裡。
