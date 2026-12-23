@@ -235,7 +235,7 @@ function bankLevelEl(lv){
 function bankCard(x,used,onPick,onSwap){
   const inExam=used.has(x.id);
   const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
-  const rich=(t,st)=>{const e=h('div',{style:'white-space:pre-line;'+(st||'')});e.innerHTML=richHtml(t,()=>'<span class="bkblank"></span>');return e;};
+  const rich=(t,st)=>{const e=h('div',{style:'white-space:pre-line;'+(st||'')});e.innerHTML=richHtml(t,inMath=>inMath?quizBlank('2','',true,''):'<span class="bkblank"></span>');return e;};
   const drawing=b=>{
     const box=h('div',{class:'bkfig'});
     if(b.image){box.append(h('img',{src:b.image,alt:'',style:'max-width:min(100%,'+(b.w?Math.min(b.w,420):420)+'px);max-height:300px'}));return box;}
@@ -399,7 +399,7 @@ async function openBankDlg(){
       h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進考卷的題目不受影響',onclick:async()=>{
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
         bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
-      :[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'或從電腦選檔（.json 或加密的 .exambank），可以一次選好幾個'),h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
+      :[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
     filters.parentElement.hidden=stats.hidden=!all.length;panes.classList.toggle('empty',!all.length);setStat(0,all.length);
   }
   function drawList(){
