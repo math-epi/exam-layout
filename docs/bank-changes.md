@@ -1,7 +1,7 @@
-# 修改紀錄：掛載題庫與密碼保護（v2.6.61～v2.6.69）
+# 修改紀錄：掛載題庫與密碼保護（v2.6.61～v2.6.70）
 
 2026-12-22 由「書商題庫光碟轉換」專案修改，給「考卷排版工作台」專案接手時參考。
-**目前只在測試站（v2.6.69），正式站仍是 v2.6.34，以下功能都還沒發布到正式站。** 要發布時請看 [交接檔](bank-release-handoff.md)。
+**目前只在測試站（v2.6.70），正式站仍是 v2.6.34，以下功能都還沒發布到正式站。** 要發布時請看 [交接檔](bank-release-handoff.md)。
 
 | 版本 | PR | 內容 |
 |---|---|---|
@@ -14,10 +14,12 @@
 | 2.6.67 | [#10](https://github.com/math-epi/exam-layout/pull/10) | 掛載題庫可以從雲端載入（Google 雲端硬碟、Dropbox、iCloud 雲碟的分享連結，或從自己的 Google 雲端硬碟選檔）；修正題目列表裡，寫在數學式中的空格顯示成程式碼 |
 | 2.6.68 | [#11](https://github.com/math-epi/exam-layout/pull/11) | 掛載題庫的混合題加入考卷時，拆成題幹敘述＋小題（單選、多選、填充、非選擇）；指數、下標裡的分數不再印得跟內文一樣大（`fracInMath`，所有考卷的預覽、PDF、Word 都受影響） |
 | 2.6.69 | [#12](https://github.com/math-epi/exam-layout/pull/12) | 數學卡、一般卡的考卷，混合題裡的非選擇題、計算題題號接著前面的字母編（J 之後是 K、L；Z 之後是 AA、AB），不再跳回 1、2。學測版、附答案卷、不畫卡的考卷仍用數字；自訂題號不受影響。改在 `core/numbering.js` 的 `numberOpen`，以及 `EXAM_CLS` 的 `\exam_open_step:`、`\exam_open_label:`（兩邊要一致，畫卡時 PDF 的題號由 cls 自己數） |
+| 2.6.70 | [#13](https://github.com/math-epi/exam-layout/pull/13) | 混合題的小題可以一鍵改題型（單選、多選、選填、非選擇） |
 
 ## 改了什麼
 - **掛載題庫**：老師從自己的電腦選題庫檔，依範圍、題型、難易度抽題或自己勾選，加進考卷。題目、答案、詳解、出處、難易度填進每題原有的欄位，圖和表格放進圖庫。題庫只存在瀏覽器（IndexedDB `exam_bank`），不會上傳。
 - **混合題拆成小題**（`mixSplit`、`bankMixed`）：題庫檔的混合題是一整段文字，加入考卷時才拆，題庫檔不用改。小題編號、選項、答案三者都對得上才拆；有一項對不上就整題放成一題非選擇題，並提示老師有幾題要自己調整，不猜題型。有選項＝單選或多選；標註填充，或沒有標註但有 `\blank`＝填充；其他＝非選擇題（用 `open`，不用 `calc`）。附圖和附表放在題幹敘述；出處與難易度只印在第一小題；「承(1)」改成「承第 1 小題」，因為考卷會重新編號。
+- **小題一鍵改題型**（`switchKind`）：混合題每個小題的題目卡有「題型」按鈕。改成選填題時，題目沒有空格就在最後加一個，再從題庫答案（`q.ansText`）或詳解開頭的「答：」帶入解答；答案不是單一數值、畫卡會出錯的（例如含文字、變數、log），解答留空並提醒老師填。改回原題型時內容都會還原，中間改過的欄位以新的為準。
 - **從雲端載入**：瀏覽器直接向雲端讀檔，不經過第三方，也不會記住連結。讀到以後和從電腦選檔走同一段程式（`mountFiles`），所以加密檔一樣會詢問密碼；從分享連結載入沒加密的檔會提醒。
 - **詳解附圖**：預覽、PDF、Word 的詳解版印在詳解下方。
 - **題庫密碼**：密碼由製作題庫的人設定，老師只能輸入密碼使用。瀏覽器裡存的也是密文；老師可以選擇「在這台電腦記住」。
@@ -26,6 +28,7 @@
 ## 相關檔案
 - `staging-src/bank/bank.js`、`bank.css`：掛載題庫；題庫檔欄位寫在 `bank.js` 檔頭。
 - `staging-src/bank/mixed.js`：混合題拆小題的規則（純文字處理，不碰考卷）。
+- `staging-src/core/switchkind.js`：小題改題型。
 - `staging-src/bank/cloud.js`：從雲端載入（`cloudParse` 看懂連結、`cloudRead` 讀檔、`openBankCloud` 視窗）。各家雲端的做法和實測結果寫在交接檔。
 - `staging-src/bank/lock.js`：加密題庫檔格式、金鑰計算（`lockKey`）、共用的密碼視窗（`lockAsk`）。
 - `staging-src/output/examlock.js`：加密考卷檔。
@@ -33,7 +36,7 @@
 - `staging-src/output/tex.js`、`staging-src/output/word/exam.js`：詳解附圖的 PDF 與 Word 輸出。
 
 ## 資料格式
-- **考卷檔新增的欄位**（都可以沒有，舊考卷檔照常開啟）：`q.solFigs` 詳解附圖的圖庫編號陣列；`q.bank` `{id,section,locked}` 題目來自哪個題庫題；最外層 `locked:true` 這份考卷要加密存檔。
+- **考卷檔新增的欄位**（都可以沒有，舊考卷檔照常開啟）：`q.solFigs` 詳解附圖的圖庫編號陣列；`q.bank` `{id,section,locked}` 題目來自哪個題庫題；`q.ansText` 非選擇題在題庫裡的答案；`q.alts`、`q.swOut`、`q.swTail` 改題型時記住的舊內容；最外層 `locked:true` 這份考卷要加密存檔。
 - **題庫檔** `.json`：`{type:'exam-bank',v:1,title,items}`。
 - **加密題庫檔** `.exambank`：檔頭加密文。題庫名稱和題數不用密碼就看得到，題目看不到。
 - **加密考卷檔** `.json`：`{type:'exam-locked',v:1,iter,salt,iv,data}`，檔名結尾加「_加密」。
