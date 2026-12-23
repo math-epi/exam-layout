@@ -33,3 +33,5 @@
 #mbank .books .cell:has(input:checked){border-color:#2271b1;background:#f0f6fc}
 #mbank .books .cell input{margin:0;flex:none}
 #mbank .books small{display:block;color:#646970}
+#mbank textarea{width:100%;margin-bottom:8px;font-family:inherit}
+#mbank dialog.wide .list table:not(.books){margin:0}
