@@ -75,7 +75,7 @@ async function getBytes(url,label,done){
   for(;;){const {done:d,value}=await rd.read();if(d)break;parts.push(value);got+=value.length;done&&done(got,total);}
   const out=new Uint8Array(got);let p=0;for(const c of parts){out.set(c,p);p+=c.length;}return out;
 }
-let runner=null,files=null,cls=null,busy=false,pdfUrl=null,lastLog='';
+let runner=null,files=null,cls=null,busy=false,pending=false,pdfUrl=null,lastLog='';
 function loadImgs(){return new Promise(res=>{try{const rq=indexedDB.open('exam_wasm',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>res([]);rq.onsuccess=()=>{const g=rq.result.transaction('kv').objectStore('kv').get('imgs');g.onsuccess=()=>{rq.result.close();res((g.result||[]).map(x=>({path:x.path,content:x.bytes})));};g.onerror=()=>res([]);};}catch(e){res([]);}});}
 async function ensureEngine(){
   if(!runner){
@@ -123,13 +123,19 @@ async function go(){
     $('btnLog').style.display='';$('log').textContent=lastLog.slice(-20000);
   }catch(e){
     bar(0);stat('出錯了');sub(String(e&&e.message||e));console.error(e);
-  }finally{busy=false;$('btnGo').disabled=false;}
+  }finally{busy=false;$('btnGo').disabled=false;if(pending){pending=false;reloadInput();setTimeout(go,0);}}
 }
 $('btnGo').addEventListener('click',go);
 $('btnLog').addEventListener('click',()=>{$('logCard').hidden=!$('logCard').hidden;});
 const VN=[['student','學生版'],['answer','簡答版'],['solution','詳解版']];
+/* 讀工作台放在瀏覽器暫存的考卷內容（工作台按「在瀏覽器內編譯」時寫入） */
+function readStored(){
+  let t={},c='student';
+  try{const raw=localStorage.getItem('exam_wasm_tex');if(raw){try{const o=JSON.parse(raw);t=o.texs||{};c=o.cur||'student';}catch(e){t={student:raw};}}}catch(e){}
+  return {t,c};
+}
 let texs={},cur='student',has=false;
-try{const raw=localStorage.getItem('exam_wasm_tex');if(raw){try{const o=JSON.parse(raw);texs=o.texs||{};cur=o.cur||'student';}catch(e){texs={student:raw};}}}catch(e){}
+{const r=readStored();texs=r.t;cur=r.c;}
 has=!!texs[cur]||Object.keys(texs).length>0;
 if(has&&!texs[cur])cur=Object.keys(texs)[0];
 const edited={};
@@ -149,6 +155,26 @@ VN.forEach(([v,n])=>{const b=document.createElement('button');b.type='button';b.
   b.addEventListener('click',()=>{if(busy||v===cur)return;showVer(v);go();});$('vers').append(b);});
 $('tex').value=texs[cur]||'';$('srcCard').hidden=false;
 if(has){go();}else{stat('沒有收到考卷內容');sub('請回到工作台，按「列印 / 存檔」，再按「在瀏覽器內編譯 PDF（實驗）」。也可以把 main.tex 貼到下面的框裡，按「重新編譯」。');$('btnGo').disabled=false;$('srcCard').querySelector('details').open=true;}
+
+/* 編譯分頁已開著時，工作台不再另開分頁，而是通知這裡重新讀取內容並重編（省下重新載入引擎的時間） */
+function reloadInput(){
+  const r=readStored();texs=r.t;cur=r.c;
+  has=!!texs[cur]||Object.keys(texs).length>0;
+  if(has&&!texs[cur])cur=Object.keys(texs)[0];
+  for(const k of Object.keys(origTex))delete origTex[k];
+  Object.assign(origTex,texs);
+  try{examName=localStorage.getItem('exam_wasm_name')||'';}catch(e){examName='';}
+  cls=null;
+  $('tex').value=texs[cur]||'';
+  [...$('vers').children].forEach(b=>{b.disabled=!texs[b._v];b.classList.toggle('on',b._v===cur);});
+  texModSync();
+}
+const bc=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('exam-compile'):null;
+if(bc)bc.onmessage=e=>{
+  const m=e.data||{};
+  if(m.type==='ping')bc.postMessage({type:'ack',busy});
+  else if(m.type==='recompile'){if(busy)pending=true;else{reloadInput();go();}}
+};
 
 // 下載 PDF：Chrome／Edge 跳出「另存新檔」讓老師選位置與檔名（主程式系統設定可關閉）；其他瀏覽器照一般下載
 $('btnDl').addEventListener('click',async e=>{
