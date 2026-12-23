@@ -1,7 +1,7 @@
 // © math.epi
 /* ── 線上題庫：題目放在 mathedu.tw（外掛 server/mathedu-bank），老師用密碼登入，這裡只拿目錄和目前要看的題目。
    題目內容只放在記憶體，不存進瀏覽器；帳號能不能用、能用哪些題庫，每次都由伺服器判斷。 ── */
-const NET_OPEN=false; // 開放給所有老師時改成 true；之前只有網址加 ?banktest 才看得到按鈕
+const NET_OPEN=true; // 改成 false 就收起登入按鈕，只有網址加 ?banktest 才看得到
 const NET_ON=NET_OPEN||new URLSearchParams(location.search).has('banktest');
 const NET_KEY='exam_bank_net',NET_PICK='exam_bank_net_books',NET_MAX=50; // 一次最多拿幾題，伺服器也有同樣限制
 const NET_URL=(location.hostname==='localhost'&&localStorage.getItem('exam_bank_net_url'))||'https://mathedu.tw/wp-json/mathedu-bank/v1/call'; // 本機測試可以改用測試用的 WordPress
