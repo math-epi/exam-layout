@@ -2,42 +2,66 @@
 /**
  * Plugin Name: 學數圈 線上題庫（mathedu-bank）
  * Description: 考卷排版工作台的線上題庫：老師用密碼登入，題目由這個網站一頁一頁送出，沒有整冊下載。啟用後預設「不開放」，只有試用帳號能登入。
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires PHP: 8.0
  * Author: math.epi
  */
 // © math.epi
-// 題庫存在網站的資料庫（{prefix}mbank_*），沒有對外的檔案網址。
+// 題庫存在網站的資料庫（{prefix}mbank_*），沒有對外的檔案網址。題目、詳解、目錄都加密，鑰匙在 wp-content/mathedu-bank-key.php，不在資料庫裡。
 // 老師端：POST /wp-json/mathedu-bank/v1/call，內容是 JSON 文字 {op,…}；用 text/plain 送，不會觸發跨網域的預先詢問。登入後帶 token，不用 cookie。
 // 管理端：POST /wp-json/mathedu-bank/v1/admin，只有網站管理員能用（後台「線上題庫」頁）。
 if (!defined('ABSPATH')) exit;
 
-const MBANK_VER = '0.1.0';
+const MBANK_VER = '0.2.0';
 const MBANK_ORIGINS = ['https://math-epi.github.io']; // 可以從瀏覽器讀取的網站；開發時用常數 MBANK_DEV_ORIGIN 加一個
 const MBANK_LIMIT = 5, MBANK_DAYS = 30;  // 一個帳號在 MBANK_DAYS 天內用到超過 MBANK_LIMIT 台裝置就自動暫停；每個帳號可以另設
 const MBANK_ALERT = 1500;                // 一個帳號一天看超過這麼多題就寄信提醒（只提醒，不限制）
 const MBANK_KEEP_LOG = 90;               // 使用紀錄保留天數
 const MBANK_GET = 50;                    // 一次最多送幾題
+const MBANK_NOTICE = '題庫版權屬各出版社，僅供本校數學科教學使用，請勿轉傳。'; // 老師輸入密碼時看到的提醒，可在後台修改
 const MBANK_WHY = ['none' => '密碼錯誤', 'off' => '已停用', 'many' => '裝置太多，自動暫停', 'expired' => '過期', 'closed' => '尚未開放', 'slow' => '嘗試太多次'];
 
 function mbank_t($name) { global $wpdb; return $wpdb->prefix . 'mbank_' . $name; }
 function mbank_today() { return (new DateTime('now', new DateTimeZone('Asia/Taipei')))->format('Y-m-d'); }
 function mbank_err($why) { return ['ok' => false, 'why' => $why]; }
 
+/* ── 加密 ── */
+define('MBANK_KEY_FILE', WP_CONTENT_DIR . '/mathedu-bank-key.php');
+/** 由鑰匙檔算出不同用途的鑰匙：data 題庫內容、pass 密碼比對。 */
+function mbank_key($use) {
+    static $k = null;
+    $k ??= is_file(MBANK_KEY_FILE) ? include MBANK_KEY_FILE : '';
+    if (!is_string($k) || !preg_match('/^[0-9a-f]{64}$/', $k)) throw new Exception('key file missing');
+    return hash_hmac('sha256', $use, hex2bin($k), true);
+}
+/** 壓縮後用 AES-256-GCM 加密。$for 是這份資料的身分（哪一冊、哪一題），搬到別的位置就解不開。 */
+function mbank_seal($text, $for) {
+    $iv = random_bytes(12); $tag = '';
+    $x = openssl_encrypt(gzdeflate($text), 'aes-256-gcm', mbank_key('data'), OPENSSL_RAW_DATA, $iv, $tag, $for);
+    if ($x === false) throw new Exception('encrypt failed');
+    return base64_encode($iv . $tag . $x);
+}
+function mbank_open($sealed, $for) {
+    $b = base64_decode((string) $sealed, true);
+    $x = $b === false || strlen($b) < 29 ? false : openssl_decrypt(substr($b, 28), 'aes-256-gcm', mbank_key('data'), OPENSSL_RAW_DATA, substr($b, 0, 12), substr($b, 12, 16), $for);
+    if ($x === false) throw new Exception("decrypt failed: $for");
+    return gzinflate($x);
+}
+
 register_activation_hook(__FILE__, 'mbank_install');
 function mbank_install() {
     global $wpdb;
+    if (!is_file(MBANK_KEY_FILE) && !@file_put_contents(MBANK_KEY_FILE, "<?php\n// 線上題庫的鑰匙。刪掉或改掉，網站上的題庫就打不開，老師的密碼也會全部失效。\nreturn '" . bin2hex(random_bytes(32)) . "';\n")) wp_die('線上題庫：無法在 wp-content 寫入鑰匙檔，沒有啟用。');
     $c = $wpdb->get_charset_collate(); $T = 'mbank_t';
     foreach ([
-        "CREATE TABLE IF NOT EXISTS {$T('books')} (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, name VARCHAR(190) NOT NULL, title VARCHAR(190) NOT NULL, count INT NOT NULL DEFAULT 0, off TINYINT NOT NULL DEFAULT 0, ready TINYINT NOT NULL DEFAULT 0, updated DATETIME NOT NULL, idx LONGTEXT NULL, PRIMARY KEY (id), KEY name (name)) $c",
-        "CREATE TABLE IF NOT EXISTS {$T('items')} (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, book_id BIGINT UNSIGNED NOT NULL, qhash CHAR(32) NOT NULL, words LONGTEXT NOT NULL, data LONGTEXT NOT NULL, PRIMARY KEY (id), UNIQUE KEY book_q (book_id, qhash)) $c",
+        "CREATE TABLE IF NOT EXISTS {$T('books')} (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, name VARCHAR(190) NOT NULL, title VARCHAR(190) NOT NULL, count INT NOT NULL DEFAULT 0, off TINYINT NOT NULL DEFAULT 0, ready TINYINT NOT NULL DEFAULT 0, updated DATETIME NOT NULL, idx LONGTEXT NULL, words LONGTEXT NULL, PRIMARY KEY (id), KEY name (name)) $c",
+        "CREATE TABLE IF NOT EXISTS {$T('items')} (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, book_id BIGINT UNSIGNED NOT NULL, qhash CHAR(32) NOT NULL, data LONGTEXT NOT NULL, PRIMARY KEY (id), UNIQUE KEY book_q (book_id, qhash)) $c",
         "CREATE TABLE IF NOT EXISTS {$T('users')} (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, name VARCHAR(100) NOT NULL, pass CHAR(64) NOT NULL, expires VARCHAR(10) NOT NULL DEFAULT '', off TINYINT NOT NULL DEFAULT 0, why VARCHAR(20) NOT NULL DEFAULT '', tester TINYINT NOT NULL DEFAULT 0, dev_limit INT NOT NULL DEFAULT 0, books LONGTEXT NULL, created DATETIME NOT NULL, PRIMARY KEY (id), UNIQUE KEY pass (pass)) $c",
         "CREATE TABLE IF NOT EXISTS {$T('devices')} (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, user_id BIGINT UNSIGNED NOT NULL, dev VARCHAR(12) NOT NULL, ua VARCHAR(60) NOT NULL, first_used DATETIME NOT NULL, last_used DATETIME NOT NULL, PRIMARY KEY (id), UNIQUE KEY user_dev (user_id, dev)) $c",
         "CREATE TABLE IF NOT EXISTS {$T('sessions')} (token CHAR(64) NOT NULL, user_id BIGINT UNSIGNED NOT NULL, dev VARCHAR(12) NOT NULL, until_time DATETIME NOT NULL, PRIMARY KEY (token), KEY user_id (user_id)) $c",
         "CREATE TABLE IF NOT EXISTS {$T('log')} (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, uniq CHAR(32) NOT NULL, day VARCHAR(10) NOT NULL, used_at DATETIME NOT NULL, user_id BIGINT UNSIGNED NOT NULL, user_name VARCHAR(100) NOT NULL, book VARCHAR(190) NOT NULL, dev VARCHAR(12) NOT NULL, ua VARCHAR(60) NOT NULL, ip VARCHAR(45) NOT NULL, result VARCHAR(20) NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (id), UNIQUE KEY uniq (uniq), KEY user_day (user_id, day)) $c",
     ] as $sql) $wpdb->query($sql);
     add_option('mbank_open', 0);
-    add_option('mbank_key', bin2hex(random_bytes(32)), '', false);
     update_option('mbank_ver', MBANK_VER);
 }
 
@@ -52,6 +76,7 @@ function mbank_reply($fn, $r) {
     catch (Throwable $e) { error_log('mathedu-bank: ' . $e->getMessage()); $out = mbank_err('error'); }
     $res = new WP_REST_Response($out);
     $res->header('Cache-Control', 'no-store, private');
+    $res->header('X-Robots-Tag', 'noindex, nofollow');
     return $res;
 }
 // WordPress 預設讓任何網站帶著 cookie 讀 REST；這個外掛只讓工作台的網站讀，而且不收 cookie
@@ -66,7 +91,7 @@ add_filter('rest_pre_serve_request', function ($served, $result, $request) {
 
 /* ── 老師端 ── */
 function mbank_str($v, $n) { return is_string($v) ? mb_substr(trim($v), 0, $n) : ''; }
-function mbank_hash($pass) { return hash_hmac('sha256', strtolower(trim($pass)), get_option('mbank_key')); }
+function mbank_hash($pass) { return hash_hmac('sha256', strtolower(trim($pass)), mbank_key('pass')); }
 /** 帳號現在能不能用；可以就回傳 ''。 */
 function mbank_state($u) {
     if ($u->off) return $u->why === 'many' ? 'many' : 'off';
@@ -86,6 +111,7 @@ function mbank_mail($title, $text) { wp_mail(get_option('admin_email'), $title, 
 function mbank_call($q) {
     $dev = preg_replace('/[^\w-]/', '', mbank_str($q['dev'] ?? '', 12)); $ua = preg_replace('/[^\w .\/-]/', '', mbank_str($q['ua'] ?? '', 60));
     if ($dev === '') return mbank_err('error');
+    if (($q['op'] ?? '') === 'notice') return ['ok' => true, 'text' => get_option('mbank_notice', MBANK_NOTICE)]; // 還沒登入就看得到
     if (($q['op'] ?? '') === 'login') return mbank_login($q, $dev, $ua);
     global $wpdb;
     $u = $wpdb->get_row($wpdb->prepare('SELECT u.* FROM ' . mbank_t('sessions') . ' s JOIN ' . mbank_t('users') . ' u ON u.id = s.user_id WHERE s.token = %s AND s.dev = %s AND s.until_time > %s', hash('sha256', mbank_str($q['token'] ?? '', 100)), $dev, current_time('mysql', true)));
@@ -94,7 +120,7 @@ function mbank_call($q) {
     switch ($q['op'] ?? '') {
         case 'books': return ['ok' => true, 'name' => $u->name, 'expires' => $u->expires, 'books' => array_map(fn($b) => ['id' => (int) $b->id, 'title' => $b->title, 'count' => (int) $b->count], mbank_books($u))];
         case 'index': return mbank_index($u, (int) ($q['book'] ?? 0));
-        case 'search': return mbank_search($u, mbank_str($q['text'] ?? '', 100));
+        case 'search': return mbank_search($u, mbank_str($q['text'] ?? '', 100), $q['books'] ?? null);
         case 'get': return mbank_get($u, $q['items'] ?? null, $dev, $ua);
         case 'logout': $wpdb->delete(mbank_t('sessions'), ['token' => hash('sha256', $q['token'])]); return ['ok' => true];
     }
@@ -139,15 +165,20 @@ function mbank_books($u) {
 function mbank_index($u, $id) {
     global $wpdb;
     if (!in_array($id, array_map(fn($b) => (int) $b->id, mbank_books($u)), true)) return mbank_err('book');
-    return ['ok' => true, 'rows' => json_decode($wpdb->get_var($wpdb->prepare('SELECT idx FROM ' . mbank_t('books') . ' WHERE id = %d', $id)))];
+    return ['ok' => true, 'rows' => json_decode(mbank_open($wpdb->get_var($wpdb->prepare('SELECT idx FROM ' . mbank_t('books') . ' WHERE id = %d', $id)), "idx/$id"))];
 }
-/** 找題目：每個詞都要出現，只回傳符合的題目代號。 */
-function mbank_search($u, $text) {
+/** 找題目：每個詞都要出現，只回傳符合的題目代號。$only 是老師打開的題庫編號。內容有加密，所以一冊一冊解開來找。 */
+function mbank_search($u, $text, $only) {
     global $wpdb;
-    $ids = array_map(fn($b) => (int) $b->id, mbank_books($u)); $words = array_slice(preg_split('/\s+/u', mb_strtolower($text), -1, PREG_SPLIT_NO_EMPTY), 0, 6);
-    if (!$ids || !$words) return ['ok' => true, 'items' => []];
-    $sql = 'SELECT book_id, qhash FROM ' . mbank_t('items') . ' WHERE book_id IN (' . implode(',', $ids) . ')' . str_repeat(' AND words LIKE %s', count($words));
-    return ['ok' => true, 'items' => array_map(fn($r) => $r->book_id . '/' . $r->qhash, $wpdb->get_results($wpdb->prepare($sql, array_map(fn($w) => '%' . $wpdb->esc_like($w) . '%', $words))))];
+    $words = array_slice(preg_split('/\s+/u', mb_strtolower($text), -1, PREG_SPLIT_NO_EMPTY), 0, 6); $out = [];
+    if ($words) foreach (mbank_books($u) as $b) {
+        if (is_array($only) && !in_array((int) $b->id, $only, true)) continue;
+        foreach (json_decode(mbank_open($wpdb->get_var($wpdb->prepare('SELECT words FROM ' . mbank_t('books') . ' WHERE id = %d', $b->id)), "words/$b->id"), true) as $h => $t) {
+            foreach ($words as $w) if (!str_contains($t, $w)) continue 2;
+            $out[] = "$b->id/$h";
+        }
+    }
+    return ['ok' => true, 'items' => $out];
 }
 /** 送出題目內容，一次最多 MBANK_GET 題；items 是 ["題庫編號/題目代號",…]。 */
 function mbank_get($u, $items, $dev, $ua) {
@@ -160,7 +191,7 @@ function mbank_get($u, $items, $dev, $ua) {
     foreach ($want as $id => $L) {
         $L = array_values(array_unique($L));
         $rows = $wpdb->get_results($wpdb->prepare('SELECT qhash, data FROM ' . mbank_t('items') . ' WHERE book_id = %d AND qhash IN (' . implode(',', array_fill(0, count($L), '%s')) . ')', $id, ...$L));
-        foreach ($rows as $r) $out["$id/$r->qhash"] = json_decode($r->data);
+        foreach ($rows as $r) $out["$id/$r->qhash"] = json_decode(mbank_open($r->data, "$id/$r->qhash"));
         mbank_log($u, $books[$id], $dev, $ua, 'get', count($rows));
     }
     $n = (int) $wpdb->get_var($wpdb->prepare('SELECT SUM(n) FROM ' . mbank_t('log') . ' WHERE user_id = %d AND day = %s', $u->id, mbank_today()));
@@ -187,6 +218,7 @@ function mbank_admin($q) {
     switch ($q['op'] ?? '') {
         case 'state': return mbank_overview();
         case 'open': update_option('mbank_open', empty($q['on']) ? 0 : 1); return mbank_overview();
+        case 'notice': update_option('mbank_notice', mbank_str($q['text'] ?? '', 200)); return mbank_overview();
         case 'user_add':
             $name = mbank_str($q['name'] ?? '', 100); if ($name === '') return mbank_err('請填名稱');
             if ($wpdb->get_var($wpdb->prepare("SELECT id FROM $U WHERE name = %s", $name))) return mbank_err("已經有「{$name}」了");
@@ -232,7 +264,7 @@ function mbank_overview() {
     global $wpdb;
     $dev = [];
     foreach ($wpdb->get_results($wpdb->prepare('SELECT user_id, dev, ua, last_used FROM ' . mbank_t('devices') . ' WHERE last_used > %s ORDER BY last_used DESC', gmdate('Y-m-d H:i:s', time() - MBANK_DAYS * DAY_IN_SECONDS))) as $d) $dev[$d->user_id][] = ['dev' => $d->dev, 'ua' => $d->ua, 'last' => get_date_from_gmt($d->last_used, 'Y-m-d')];
-    return ['ok' => true, 'open' => (bool) get_option('mbank_open'), 'today' => mbank_today(),
+    return ['ok' => true, 'open' => (bool) get_option('mbank_open'), 'today' => mbank_today(), 'notice' => get_option('mbank_notice', MBANK_NOTICE),
         'books' => array_map(fn($b) => ['id' => (int) $b->id, 'name' => $b->name, 'title' => $b->title, 'count' => (int) $b->count, 'off' => (bool) $b->off, 'updated' => get_date_from_gmt($b->updated, 'Y-m-d')], $wpdb->get_results('SELECT id, name, title, count, off, updated FROM ' . mbank_t('books') . ' WHERE ready = 1 ORDER BY name')),
         'users' => array_map(fn($u) => ['id' => (int) $u->id, 'name' => $u->name, 'expires' => $u->expires, 'off' => (bool) $u->off, 'many' => $u->why === 'many', 'tester' => (bool) $u->tester, 'limit' => (int) $u->dev_limit ?: MBANK_LIMIT, 'books' => $u->books === null ? null : (array) json_decode($u->books, true), 'devices' => $dev[$u->id] ?? []], $wpdb->get_results('SELECT * FROM ' . mbank_t('users') . ' ORDER BY id'))];
 }
@@ -243,11 +275,15 @@ function mbank_add_items($book, $items) {
     foreach ($items as $x) {
         $id = is_array($x) && is_scalar($x['id'] ?? null) ? trim((string) $x['id']) : ''; $stem = is_array($x) && is_string($x['stem'] ?? null) ? $x['stem'] : '';
         if ($id === '' || trim($stem) === '') continue;
-        $opts = is_array($x['options'] ?? null) ? array_filter($x['options'], 'is_scalar') : [];
-        $words = mb_strtolower(implode(' ', [$stem, ...$opts, is_scalar($x['source'] ?? null) ? $x['source'] : '', $id]));
-        $n += (int) $wpdb->query($wpdb->prepare('INSERT IGNORE INTO ' . mbank_t('items') . ' (book_id, qhash, words, data) VALUES (%d,%s,%s,%s)', $book, md5($id), $words, wp_json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
+        $h = md5($id);
+        $n += (int) $wpdb->query($wpdb->prepare('INSERT IGNORE INTO ' . mbank_t('items') . ' (book_id, qhash, data) VALUES (%d,%s,%s)', $book, $h, mbank_seal(wp_json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "$book/$h")));
     }
     return ['ok' => true, 'added' => $n];
+}
+/** 搜尋用的文字：題目、選項、出處、題號，小寫。 */
+function mbank_words($x) {
+    $s = fn($v) => is_scalar($v) ? (string) $v : '';
+    return mb_strtolower(implode(' ', [$s($x['stem']), ...array_map($s, is_array($x['options'] ?? null) ? $x['options'] : []), $s($x['source'] ?? ''), $s($x['id'])]));
 }
 /** 去掉空白、標點和排版指令的題目文字，用來認出不同題庫的同一題；規則同工作台 bank.js 的 bankSig。 */
 function mbank_sig($x) {
@@ -257,16 +293,16 @@ function mbank_sig($x) {
 }
 function mbank_finish_book($id) {
     global $wpdb;
-    $B = mbank_t('books'); $I = mbank_t('items'); $rows = []; $last = 0;
+    $B = mbank_t('books'); $I = mbank_t('items'); $rows = []; $words = []; $last = 0;
     $b = $wpdb->get_row($wpdb->prepare("SELECT name, ready FROM $B WHERE id = %d", $id)); if (!$b || $b->ready) return mbank_err('error');
     // 分批讀，避免一次把整冊放進記憶體
     while ($L = $wpdb->get_results($wpdb->prepare("SELECT id, qhash, data FROM $I WHERE book_id = %d AND id > %d ORDER BY id LIMIT 300", $id, $last))) foreach ($L as $r) {
-        $last = $r->id; $x = json_decode($r->data, true); $s = fn($k) => is_scalar($x[$k] ?? null) ? (string) $x[$k] : '';
+        $last = $r->id; $x = json_decode(mbank_open($r->data, "$id/$r->qhash"), true); $words[$r->qhash] = mbank_words($x); $s = fn($k) => is_scalar($x[$k] ?? null) ? (string) $x[$k] : '';
         $rows[] = [$r->qhash, $s('id'), $s('course'), $s('chapter'), $s('section'), is_array($x['unit'] ?? null) && count($x['unit']) === 3 ? $x['unit'] : null, $s('level'), $s('type'), (int) $s('variant'), $s('publisher'), $s('duplicateOf') ?: ($s('origin') ?: $s('id')), mbank_sig($x)];
     }
     if (!$rows) { mbank_drop_book($id); return mbank_err('題庫檔裡沒有可以用的題目'); }
     $old = $wpdb->get_results($wpdb->prepare("SELECT id, off FROM $B WHERE name = %s AND ready = 1", $b->name));
-    if ($wpdb->update($B, ['idx' => wp_json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'count' => count($rows), 'off' => $old ? (int) $old[0]->off : 0, 'ready' => 1], ['id' => $id]) === false) return mbank_err('error');
+    if ($wpdb->update($B, ['idx' => mbank_seal(wp_json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "idx/$id"), 'words' => mbank_seal(wp_json_encode($words, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "words/$id"), 'count' => count($rows), 'off' => $old ? (int) $old[0]->off : 0, 'ready' => 1], ['id' => $id]) === false) return mbank_err('error');
     foreach ($old as $o) mbank_drop_book((int) $o->id);
     return mbank_overview();
 }

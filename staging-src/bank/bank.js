@@ -311,6 +311,7 @@ async function openBankDlg(){
     if(!stored)metas=[...bankCache].map(([key,items])=>({key,name:(metas.find(m=>m.key===key)||{}).name||'題庫',count:items.length}));
     all.length=0;const broken=[];
     for(const m of metas){try{const L=await bankItems(m.key);m.shut=!L;for(const x of L||[])all.push(x);}catch(e){broken.push(m.name);}}
+    if(netMe&&f.text&&netHits.text!==f.text)try{await netSearch(f.text);}catch(e){} // 換了題庫，重新找一次
     if(netMe)for(const b of netMe.books)if(b.on)for(const x of b.items)all.push(x);
     if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
     // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到

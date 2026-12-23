@@ -96,6 +96,10 @@
       S.users.length ? h('div', {className: 'scroll'}, h('table', {className: 'users'}, h('thead', {}, h('tr', {}, ['名稱', '有效期限', '可用題庫', '裝置', '試用', ''].map(t => h('th', {}, t)))), h('tbody', {}, S.users.map(drawUser)))) : '',
       S.users.length > 1 ? h('div', {className: 'row', style: 'margin-top:12px'}, '全部帳號的期限都改成', all, btn('套用', () => { if (!all.value) { all.focus(); return; } send({op: 'user_set', ids: S.users.map(u => u.id), expires: all.value}, '全部帳號的期限改成 ' + day(all.value) + '。'); })) : '');
   }
+  function drawNotice() {
+    const t = h('input', {type: 'text', id: 'mbNotice', value: S.notice, maxLength: 200, style: 'flex:1;min-width:280px', 'aria-label': '提醒文字'});
+    return h('div', {className: 'card'}, h('h2', {}, '老師輸入密碼時看到的提醒'), h('form', {className: 'row', onsubmit: e => { e.preventDefault(); send({op: 'notice', text: t.value}, '提醒文字已更新。'); }}, t, h('button', {className: 'button'}, '儲存')));
+  }
   let log = null;
   function drawLog() {
     const load = btn(log ? '重新整理' : '看使用紀錄', () => act(async () => { log = (await call({op: 'log'})).log; }));
@@ -105,6 +109,6 @@
     return h('div', {className: 'card'}, h('h2', {}, '使用紀錄'), h('div', {className: 'row'}, who, load, h('span', {className: 'hint'}, '最近 1,000 筆；同一天、同樣的情形合併成一筆。保留 90 天。')),
       h('div', {className: 'scroll', style: 'max-height:60vh;overflow-y:auto'}, h('table', {className: 'log'}, h('thead', {}, h('tr', {}, ['時間', '帳號', '題庫檔', '裝置代號', '瀏覽器與系統', '網路位址', '結果', '題數'].map(t => h('th', {}, t)))), body)));
   }
-  const draw = () => { if (S) main.replaceChildren(drawState(), drawBooks(), drawUsers(), drawLog()); };
+  const draw = () => { if (S) main.replaceChildren(drawState(), drawBooks(), drawUsers(), drawNotice(), drawLog()); };
   root.append(msg, pass, main); send({op: 'state'});
 })();

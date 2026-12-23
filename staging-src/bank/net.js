@@ -39,8 +39,9 @@ function netForget(){
   netMe=null;netTok='';netHits={text:'',set:new Set()};netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');
 }
 /** 問密碼並登入；按取消回傳 false。 */
-function netLogin(){
-  return lockAsk({title:'開啟線上題庫',note:NET_NOTE,ok:'登入',remember:true,run:async(pass,keep)=>{
+async function netLogin(){
+  let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
+  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
     const d=await netCall({op:'login',pass:pass.trim(),keep});
     netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
     await netLoad();
@@ -57,7 +58,7 @@ async function netLoad(){
 /** 打開或收起一份題庫。打開時只下載目錄（單元、題型、難度），沒有題目內容。 */
 async function netBook(b,on){
   if(on&&!b.items)b.items=(await netCall({op:'index',book:b.id})).rows.map(([hash,id,course,chapter,section,unit,level,type,variant,publisher,family,sig])=>({key:b.key+'/'+id,net:b.id+'/'+hash,stub:true,id,stem:'',locked:true,publisher,course,chapter,section,unit,level,type,variant,variantName:'',family,sig,source:'',options:[],answer:'',solution:'',figures:[],solutionFigures:[],optionFigures:[],table:null}));
-  b.on=on;if(!on)bankForget(b.key);
+  b.on=on;netHits.text='';if(!on)bankForget(b.key);
 }
 const netSave=()=>netPut(localStorage,NET_PICK,netMe.books.filter(b=>b.on).map(b=>b.title).join('\n')||'\n');
 /** 補上題目內容，只拿 L 裡還沒讀過的。 */
@@ -75,7 +76,8 @@ async function netFill(L){
 }
 /** 文字搜尋由伺服器找，只回傳符合的題目代號。 */
 async function netSearch(text){
-  if(!text||!netMe||netHits.text===text)return;
-  const d=await netCall({op:'search',text});netHits={text,set:new Set(d.items)};
+  if(!text||!netMe)return;
+  const books=netMe.books.filter(b=>b.on).map(b=>b.id),d=books.length?await netCall({op:'search',text,books}):{items:[]};
+  netHits={text,set:new Set(d.items)};
 }
 const netHit=(x,text)=>netHits.text===text&&netHits.set.has(x.net);

@@ -1349,7 +1349,7 @@ const APP_VER='2.6.72';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-23 18:02';
+const APP_BUILD='2026-12-23 18:25';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -7071,8 +7071,9 @@ function netForget(){
   netMe=null;netTok='';netHits={text:'',set:new Set()};netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');
 }
 /** 問密碼並登入；按取消回傳 false。 */
-function netLogin(){
-  return lockAsk({title:'開啟線上題庫',note:NET_NOTE,ok:'登入',remember:true,run:async(pass,keep)=>{
+async function netLogin(){
+  let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
+  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
     const d=await netCall({op:'login',pass:pass.trim(),keep});
     netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
     await netLoad();
@@ -7089,7 +7090,7 @@ async function netLoad(){
 /** 打開或收起一份題庫。打開時只下載目錄（單元、題型、難度），沒有題目內容。 */
 async function netBook(b,on){
   if(on&&!b.items)b.items=(await netCall({op:'index',book:b.id})).rows.map(([hash,id,course,chapter,section,unit,level,type,variant,publisher,family,sig])=>({key:b.key+'/'+id,net:b.id+'/'+hash,stub:true,id,stem:'',locked:true,publisher,course,chapter,section,unit,level,type,variant,variantName:'',family,sig,source:'',options:[],answer:'',solution:'',figures:[],solutionFigures:[],optionFigures:[],table:null}));
-  b.on=on;if(!on)bankForget(b.key);
+  b.on=on;netHits.text='';if(!on)bankForget(b.key);
 }
 const netSave=()=>netPut(localStorage,NET_PICK,netMe.books.filter(b=>b.on).map(b=>b.title).join('\n')||'\n');
 /** 補上題目內容，只拿 L 裡還沒讀過的。 */
@@ -7107,8 +7108,9 @@ async function netFill(L){
 }
 /** 文字搜尋由伺服器找，只回傳符合的題目代號。 */
 async function netSearch(text){
-  if(!text||!netMe||netHits.text===text)return;
-  const d=await netCall({op:'search',text});netHits={text,set:new Set(d.items)};
+  if(!text||!netMe)return;
+  const books=netMe.books.filter(b=>b.on).map(b=>b.id),d=books.length?await netCall({op:'search',text,books}):{items:[]};
+  netHits={text,set:new Set(d.items)};
 }
 const netHit=(x,text)=>netHits.text===text&&netHits.set.has(x.net);
 
@@ -7578,6 +7580,7 @@ async function openBankDlg(){
     if(!stored)metas=[...bankCache].map(([key,items])=>({key,name:(metas.find(m=>m.key===key)||{}).name||'題庫',count:items.length}));
     all.length=0;const broken=[];
     for(const m of metas){try{const L=await bankItems(m.key);m.shut=!L;for(const x of L||[])all.push(x);}catch(e){broken.push(m.name);}}
+    if(netMe&&f.text&&netHits.text!==f.text)try{await netSearch(f.text);}catch(e){} // 換了題庫，重新找一次
     if(netMe)for(const b of netMe.books)if(b.on)for(const x of b.items)all.push(x);
     if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
     // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到
