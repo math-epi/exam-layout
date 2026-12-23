@@ -1,5 +1,5 @@
 // © math.epi
-// 掛載題庫：開啟老師自己電腦裡的題庫檔（.json，或 lock.js 說明的加密檔 .exambank），依單元、難度、題型挑題，加進目前的考卷。
+// 掛載題庫：開啟老師自己電腦裡的題庫檔（.json，或 lock.js 說明的加密檔 .exambank），或從雲端分享連結載入（cloud.js），依單元、難度、題型挑題，加進目前的考卷。
 // 題庫只存在這個瀏覽器（IndexedDB），不會上傳；卸載就刪掉。
 //
 // 題庫檔格式（type:'exam-bank'、v:1）：{type,v,title,items:[…]}，每題的欄位：
@@ -78,7 +78,7 @@ async function bankKeep(key,name,r,data,extra){
   }catch(e){kept=false;}
   old.forEach(k=>bankForget(k));
   bankCache.set(key,r.items);
-  return {key,name,count:r.items.length,skipped:r.skipped,kept,replaced:old.length>0};
+  return {key,name,count:r.items.length,skipped:r.skipped,kept,replaced:old.length>0,locked:!!extra.locked};
 }
 /** 掛載一個檔案；加密題庫會先問密碼，按取消回傳 null。瀏覽器裡存的仍是加密過的內容。 */
 async function bankMount(file){
@@ -279,7 +279,7 @@ async function openBankDlg(){
     };
     add.onclick=()=>put([...bankPicked.values()]);
     return [h('div',{class:'bkhead'},h('h2',{},'掛載題庫',h('span',{class:'bksafe'},'只在這個瀏覽器裡讀取，不會上傳')),stats,
-      h('span',{class:'addrow'},h('button',{type:'button',class:'btn bkghost',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn bkghost',id:'bankClose',onclick:close},'關閉'))),
+      h('span',{class:'addrow'},h('button',{type:'button',class:'btn bkghost',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn bkghost',id:'bankCloud',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'),h('button',{type:'button',class:'btn bkghost',id:'bankClose',onclick:close},'關閉'))),
       file,msg,panes,h('div',{class:'bkfoot'},mix,clear,add)];
   },1500);
   const say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('bad',!!bad);};
@@ -297,14 +297,15 @@ async function openBankDlg(){
     if(!all.some(x=>x.variant))f.variant='';
     draw();
   };
-  const mountFiles=async L=>{
-    const ok=[],bad=[];let lost=false;
+  // shared＝來自分享連結：檔案沒加密就提醒
+  const mountFiles=async(L,shared)=>{
+    const ok=[],bad=[],open=[];let lost=false;
     for(const fl of L){
-      try{const r=await bankMount(fl);if(!r)continue;ok.push((r.replaced?'已更新「':'已掛載「')+r.name+'」'+r.count+' 題'+(r.skipped?'（另有 '+r.skipped+' 題缺題目或代號重複，沒有讀入）':''));if(!r.kept){lost=true;metas.push({key:r.key,name:r.name});}}
+      try{const r=await bankMount(fl);if(!r)continue;if(shared&&!r.locked)open.push(r.name);ok.push((r.replaced?'已更新「':'已掛載「')+r.name+'」'+r.count+' 題'+(r.skipped?'（另有 '+r.skipped+' 題缺題目或代號重複，沒有讀入）':''));if(!r.kept){lost=true;metas.push({key:r.key,name:r.name});}}
       catch(e){bad.push(fl.name+'：'+e.message);}
     }
     await reload();
-    say([...ok,...bad].join('；')+(lost?'。這個瀏覽器無法記住題庫，關掉網頁後要重新選檔。':''),bad.length>0);
+    say([...ok,...bad].join('；')+(lost?'。這個瀏覽器無法記住題庫，關掉網頁後要重新選檔。':'')+(open.length?'。提醒：「'+open.join('」「')+'」沒有加密，拿到連結的人都能下載':''),bad.length>0);
   };
   file.onchange=()=>{const L=[...file.files];file.value='';mountFiles(L);};
   // 題庫檔也可以直接拖進視窗
@@ -398,7 +399,7 @@ async function openBankDlg(){
       h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進考卷的題目不受影響',onclick:async()=>{
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
         bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
-      :[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'或從電腦選檔（.json 或加密的 .exambank），可以一次選好幾個'),h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'))]));
+      :[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'或從電腦選檔（.json 或加密的 .exambank），可以一次選好幾個'),h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
     filters.parentElement.hidden=stats.hidden=!all.length;panes.classList.toggle('empty',!all.length);setStat(0,all.length);
   }
   function drawList(){

@@ -1029,7 +1029,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <button class="btn small" id="btnNew" type="button">新考卷</button>
   <button class="btn small" id="btnImport" type="button" title="開啟之前存的考卷檔">開啟舊檔</button>
   <button class="btn small" id="btnImportTex" type="button" title="匯入 Word 考卷或題庫（.docx）、PDF（請 AI 協助辨識），或 LaTeX 題目（.tex、.zip），自動分到各題型">匯入 Word／PDF／LaTeX</button>
-  <button class="btn small" id="btnBank" type="button" title="開啟電腦裡的題庫檔，依範圍、難易度、題型、題數挑題">掛載題庫</button>
+  <button class="btn small" id="btnBank" type="button" title="開啟電腦或雲端的題庫檔，依範圍、難易度、題型、題數挑題">掛載題庫</button>
   <button class="btn small" id="btnReset" type="button">版型</button>
   <button class="btn small" id="btnMore" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" title="找回考卷、看示範試卷、操作導覽、使用手冊、系統設定">更多 ▾</button>
   <div id="moreMenu" class="moremenu" role="group" aria-label="更多功能" hidden>
@@ -1265,13 +1265,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.66';
+const APP_VER='2.6.67';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-23 09:50';
+const APP_BUILD='2026-12-23 10:00';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1285,6 +1285,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.67',items:[
+    '掛載題庫可以「從雲端載入」：貼上 Google 雲端硬碟、Dropbox、iCloud 雲碟的分享連結就能載入，不用登入；也可以從自己的 Google 雲端硬碟選檔。加密的題庫一樣會詢問密碼。',
+    'OneDrive 不允許網頁直接讀取，請先下載，或從電腦上的同步資料夾選檔。用連結分享題庫時，請用加密檔（.exambank）。'
+  ]},
   {v:'2.6.66',items:[
     '修正：混合題、選擇題、計算題的題目裡如果有「空格 \\blank」，預覽和 Word 不會顯示，而且畫卡的考卷會編譯失敗；現在三種輸出都印空白底線。',
     '修正：畫卡的填充題，答案沒有數字時（例如 π、無解），學生版會把答案印在空格上；現在只印空白底線，簡答版與詳解版照常顯示答案。'
@@ -4558,6 +4562,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include layouts/pack.js*/
 /*@include bank/lock.js*/
+/*@include bank/cloud.js*/
 /*@include output/examlock.js*/
 /*@include bank/bank.js*/
 
@@ -9567,16 +9572,18 @@ function gdErrText(e){
     auth:'Google 登入沒有成功，請再試一次。'}[m]||'雲端硬碟操作失敗（'+m+'）。考卷沒有受影響，仍可用「列印 / 存檔」存到電腦。';
 }
 
-function gdPick(folder){
+// opt：選別種檔案時用（title 視窗標題；mime 檔案類型，空字串＝不限）
+function gdPick(folder,opt){
   return new Promise((ok,no)=>{
     try{
       const P=google.picker;
       const view=folder?new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder')
-        :new P.DocsView().setIncludeFolders(true).setMimeTypes('application/json,application/zip,application/x-zip-compressed,application/x-tex,text/x-tex');
+        :new P.DocsView().setIncludeFolders(true);
+      const mime=opt?opt.mime:'application/json,application/zip,application/x-zip-compressed,application/x-tex,text/x-tex';if(!folder&&mime)view.setMimeTypes(mime);
       view.setMode(P.DocsViewMode.LIST);
       let picker=null;
       picker=new P.PickerBuilder().setAppId(GD_APP_ID).setOAuthToken(gdTok).setDeveloperKey(GD_API_KEY).setLocale('zh-TW')
-        .setOrigin(location.protocol+'//'+location.host).addView(view).setTitle(folder?'選擇要存放的資料夾':'選擇考卷檔')
+        .setOrigin(location.protocol+'//'+location.host).addView(view).setTitle(folder?'選擇要存放的資料夾':opt?opt.title:'選擇考卷檔')
         .setSize(Math.min(900,innerWidth-24),Math.min(600,innerHeight-40))
         .setCallback(d=>{
           const a=d[P.Response.ACTION];
@@ -14816,7 +14823,7 @@ const CMDP=(function(){
     add('編輯','檢查提醒','警告 檢查 提醒 問題',btn('#btnWarn').run,btn('#btnWarn').ok);
     // 檔案與其他
     [['#btnPrint','列印／存成 PDF／存檔','列印 存檔 輸出 pdf word tex overleaf 下載'],['#btnFocus','專注出題','大畫面 專心 打題目'],['#btnNew','新考卷','新增考卷 清空 重新開始'],
-     ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnBank','掛載題庫','題庫 選題 抽題 光碟'],['#btnReset','版型','換版型 版頭樣式'],
+     ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnBank','掛載題庫','題庫 選題 抽題 光碟 雲端 連結'],['#btnReset','版型','換版型 版頭樣式'],
      ['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
     ].forEach(([id,n,kw])=>add('其他',n,kw,btn(id).run,btn(id).ok));
     return L;
