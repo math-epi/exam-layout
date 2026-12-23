@@ -86,11 +86,16 @@ function quizBlank(w,a,inMath,L){
   if(inMath){
     const wd=em||12;
     const lb=L?String.raw`\text{(${L})}`:'';
-    return a||L?String.raw`\underline{\mathmakebox[${wd}em][c]{${lb}${a?(L?'\\ ':'')+String.raw`\displaystyle\color{${ansCol()}}{${a}}`:''}}}`:String.raw`\underline{\hspace{${wd}em}}`;
+    return a||L?String.raw`\underline{\mathmakebox[${wd}em][c]{${lb}${a?(L?'\\ ':'')+String.raw`\displaystyle\color{${ansCol()}}{${a}}`:''}}}`:String.raw`\underline{\phantom{${'0'.repeat(Math.max(2,Math.round(wd*2)))}}}`; // 用看不見的數字撐寬度（一個數字約 0.5em）：\hspace 轉成 Word 方程式後會縮成一個空格
   }
   const body=(L?`<span class="qz-let">(${L})${a?' ':''}</span>`:'')+(a?`<span style="color:${ansCol()}">\\(\\displaystyle ${esc(a)}\\)</span>`:(L?'':'&#8203;'));
   return `<span class="qz-bl${em?'':' line'}"${em?` style="min-width:${em}em"`:''}>${body}</span>`;
 }
+
+/* 填充題以外的題目（混合題、選擇題、計算題…）題幹裡的 \blank：沒有對應的解答格，只印一段空白底線。預覽（Word 也用它）和 LaTeX 共用同一個寬度 */
+const plainBlankW=()=>{const w=lineFill()?qzBlankDef():'';return w&&w!=='line'?w:'2';};
+const plainBlank=inMath=>quizBlank(plainBlankW(),'',inMath,'');
+const plainBlankTex=t=>t.replace(/\\blank(?![a-zA-Z])[ \t]*/g,()=>'\\underline{\\hspace{'+plainBlankW()+'cm}}');
 
 function quizState(full){
   const old=S&&S.cfg?S.cfg:null;
