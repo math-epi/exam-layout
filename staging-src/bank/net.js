@@ -5,8 +5,8 @@ const NET_OPEN=false; // 開放給所有老師時改成 true；之前只有網�
 const NET_ON=NET_OPEN||new URLSearchParams(location.search).has('banktest');
 const NET_KEY='exam_bank_net',NET_PICK='exam_bank_net_books',NET_MAX=50; // 一次最多拿幾題，伺服器也有同樣限制
 const NET_URL=(location.hostname==='localhost'&&localStorage.getItem('exam_bank_net_url'))||'https://mathedu.tw/wp-json/mathedu-bank/v1/call'; // 本機測試可以改用測試用的 WordPress
-const NET_NOTE='輸入提供題庫的人給你的密碼。使用時會記錄帳號、時間、題庫、題數、裝置代號、瀏覽器和網路位址，供提供題庫的人查看。';
-const NET_WHY={none:'密碼不對，請再確認一次',off:'這個密碼已經停用，請向提供題庫的人詢問',many:'這個密碼用過的裝置太多，已經自動暫停，請向提供題庫的人詢問',expired:'這個密碼已經過了使用期限，請向提供題庫的人詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 10 分鐘再試',login:'登入已經失效，請重新輸入密碼',book:'有題庫已經停用或更新，請重新選題',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
+const NET_NOTE='輸入題庫管理者給你的密碼。使用時會記錄帳號、時間、題庫、題數、裝置代號、瀏覽器和網路位址，由題庫管理者查看，用來防止題庫外流。';
+const NET_WHY={none:'密碼不對，請再確認一次',off:'這個密碼已經停用，請向題庫管理者詢問',many:'這個密碼用過的裝置太多，已經自動暫停，請向題庫管理者詢問',expired:'這個密碼已經過了使用期限，請向題庫管理者詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 10 分鐘再試',login:'登入已經失效，請重新輸入密碼',book:'有題庫已經停用或更新，請重新選題',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
 let netMe=null,netHits={text:'',set:new Set()}; // netMe＝{name,expires,books:[{id,key,title,count,on,items}]}
 
 const netGet=(s,k)=>{try{return s.getItem(k)||'';}catch(e){return '';}};
@@ -48,12 +48,41 @@ async function netLogin(){
   }});
 }
 async function netLogout(){try{await netCall({op:'logout'});}catch(e){}netForget();}
-/** 讀取帳號資料和可用的題庫。上次勾選的題庫會自動打開；第一次用而且不超過 3 份就全部打開。 */
+/** 讀取帳號資料和可用的題庫，並打開上次選的題庫。第一次用時一份都不打開，由老師選；只有一份就直接打開。 */
 async function netLoad(){
   const d=await netCall({op:'books'}),old=netMe?netMe.books:[],saved=netGet(localStorage,NET_PICK),pick=saved?saved.split('\n'):null;
   old.forEach(b=>{if(!d.books.some(x=>x.id===b.id))bankForget(b.key);});
-  netMe={name:d.name,expires:d.expires,books:d.books.map(b=>old.find(o=>o.id===b.id)||{...b,key:'n'+b.id,on:false,items:null})};
-  for(const b of netMe.books)if(!b.on&&(pick?pick.includes(b.title):netMe.books.length<=3))await netBook(b,true);
+  netMe={name:d.name,expires:d.expires,books:d.books.map(b=>old.find(o=>o.id===b.id)||{...b,...netPlace(b.title),key:'n'+b.id,on:false,items:null})};
+  await netOpenBooks(netMe.books.filter(b=>pick?pick.includes(b.title):d.books.length===1));
+}
+/** 打開 L 裡的題庫，同時最多下載 4 份目錄。 */
+async function netOpenBooks(L){
+  const wait=L.filter(b=>!b.on);
+  await Promise.all([1,2,3,4].map(async()=>{while(wait.length)await netBook(wait.shift(),true);}));
+}
+/** 從題庫名稱看出放在選冊表的哪一格，例如「115上 南一 數學(三)A」→ 南一、數學(三)A；extra 是同一格有好幾份時用來區分的字。 */
+function netPlace(title){
+  const m=/^(?:\d+[上下]?\s+)?(\S+)\s+(.+)$/.exec(title.replace(/（[^（）]*(?:重繪|驗算|\d+ ?題)[^（）]*）/g,'').trim());
+  if(!m)return {pub:'其他',vol:title,extra:''};
+  const v=/^(選修數學[甲乙])\(?([上下])\)?(.*)$/.exec(m[2])||/^(數學)\(?([一二三四])\)?([AB]?)(.*)$/.exec(m[2]);
+  if(!v)return {pub:m[1],vol:m[2],extra:''};
+  const ab=v.length>4?v[3]:'';
+  return {pub:m[1],vol:v[1]+'('+v[2]+')'+ab,extra:v[v.length-1].trim().replace(/^（(.*)）$/,'$1')};
+}
+/** 選冊表的列順序：數學(一)…(四)B、選修甲、選修乙，其他放最後。 */
+const netRank=v=>{const a='一二三四'.indexOf(v[3]);return /^選修/.test(v)?20+(v[4]==='乙'?2:0)+(v[6]==='下'?1:0):/^數學\(/.test(v)&&a>=0?a*2+(v.endsWith('B')?1:0):99;};
+/** 選冊表：直排冊別、橫排出版社，點格子選擇。done(要打開的題庫) 在按下按鈕時呼叫；cancel 有值才有「取消」。 */
+function netPicker(done,cancel){
+  const books=netMe.books,pick=new Set(books.filter(b=>b.on)),uniq=k=>[...new Set(books.map(b=>b[k]))],pubs=uniq('pub'),vols=uniq('vol').sort((a,b)=>netRank(a)-netRank(b)),boxes=new Map();
+  const go=h('button',{type:'button',class:'btn primary',id:'netGo',onclick:()=>done(books.filter(b=>pick.has(b)))});
+  const paint=()=>{boxes.forEach((i,b)=>{i.checked=pick.has(b);});const n=[...pick].reduce((a,b)=>a+b.count,0);go.textContent=pick.size?'打開 '+pick.size+' 份（'+n.toLocaleString('zh-TW')+' 題）':'請先選題庫';go.disabled=!pick.size;};
+  const cell=b=>{const i=h('input',{type:'checkbox','data-net':b.title,'aria-label':b.title,onchange:()=>{if(i.checked)pick.add(b);else pick.delete(b);paint();}});boxes.set(b,i);return h('label',{class:'bknetc'},i,h('span',{},b.extra?h('small',{},b.extra):null,b.count.toLocaleString('zh-TW')+' 題'));};
+  const row=L=>{const all=L.every(b=>pick.has(b));L.forEach(b=>all?pick.delete(b):pick.add(b));paint();};
+  const el=h('div',{class:'bknetp',id:'netPick'},h('div',{class:'bkh'},'選擇要用的題庫',h('span',{class:'hint'},'點冊別可以選整列，下次會記得')),
+    h('table',{},h('thead',{},h('tr',{},h('th',{},'冊別'),pubs.map(p=>h('th',{},p)))),h('tbody',{},vols.map(v=>{const L=books.filter(b=>b.vol===v);
+      return h('tr',{},h('th',{},h('button',{type:'button',title:'選整列',onclick:()=>row(L)},v)),pubs.map(p=>h('td',{},L.filter(b=>b.pub===p).map(cell))));}))),
+    h('div',{class:'bknetgo'},cancel?h('button',{type:'button',class:'btn',onclick:cancel},'取消'):null,go));
+  paint();return el;
 }
 /** 打開或收起一份題庫。打開時只下載目錄（單元、題型、難度），沒有題目內容。 */
 async function netBook(b,on){
