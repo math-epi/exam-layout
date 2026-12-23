@@ -68,11 +68,29 @@
       S.books.length ? h('div', {className: 'scroll'}, h('table', {}, h('tbody', {}, S.books.map(b => h('tr', {'data-book': b.name}, h('td', {}, h('b', {}, b.title), b.off ? h('span', {className: 'bad'}, '　已停用') : '', h('div', {className: 'hint'}, b.name)), h('td', {}, b.count.toLocaleString('zh-TW') + ' 題'), h('td', {className: 'hint'}, '更新 ' + day(b.updated)),
         h('td', {}, h('div', {className: 'row'}, b.off ? btn('恢復', () => send({op: 'book_off', id: b.id, off: false}, '「' + b.title + '」可以使用了。')) : sure('停用', '確定停用？', () => send({op: 'book_off', id: b.id, off: true}, '已停用「' + b.title + '」，所有老師都不能再打開。')), sure('刪除', '確定從網站刪除？', () => send({op: 'book_del', id: b.id}, '已刪除「' + b.title + '」。'))))))))) : '');
   }
+  /** 從題庫名稱看出放在表格的哪一格，規則同工作台 staging-src/bank/net.js 的 netPlace、netRank。 */
+  function place(title) {
+    const m = /^(?:\d+[上下]?\s+)?(\S+)\s+(.+)$/.exec(title.replace(/（[^（）]*(?:重繪|驗算|\d+ ?題)[^（）]*）/g, '').trim());
+    if (!m) return {pub: '其他', vol: title, extra: ''};
+    const v = /^(選修數學[甲乙])\(?([上下])\)?(.*)$/.exec(m[2]) || /^(數學)\(?([一二三四])\)?([AB]?)(.*)$/.exec(m[2]);
+    if (!v) return {pub: m[1], vol: m[2], extra: ''};
+    return {pub: m[1], vol: v[1] + '(' + v[2] + ')' + (v.length > 4 ? v[3] : ''), extra: v[v.length - 1].trim().replace(/^（(.*)）$/, '$1')};
+  }
+  const rank = v => { const a = '一二三四'.indexOf(v[3]); return /^選修/.test(v) ? 20 + (v[4] === '乙' ? 2 : 0) + (v[6] === '下' ? 1 : 0) : /^數學\(/.test(v) && a >= 0 ? a * 2 + (v.endsWith('B') ? 1 : 0) : 99; };
   function pickBooks(u) {
-    const all = h('input', {type: 'radio', name: 'mb', checked: !u.books}), some = h('input', {type: 'radio', name: 'mb', checked: !!u.books});
-    const L = S.books.map(b => h('input', {type: 'checkbox', value: b.name, checked: !u.books || u.books.includes(b.name), onchange: () => { some.checked = true; }}));
-    const d = dialog(u.name + ' 可以用的題庫', h('div', {}, h('label', {}, all, ' 全部（包括以後上傳的）'), h('label', {}, some, ' 只有勾選的'), h('div', {className: 'list', style: 'margin-left:24px'}, S.books.map((b, i) => h('label', {}, L[i], ' ' + b.title)))),
-      btn('儲存', () => { const v = some.checked ? L.filter(x => x.checked).map(x => x.value) : null; d.close(); send({op: 'user_set', id: u.id, books: v}, '已更新「' + u.name + '」可以用的題庫。'); }, {className: 'button button-primary'}));
+    const L = S.books.map(b => ({...b, ...place(b.title)})), uniq = k => [...new Set(L.map(b => b[k]))], pubs = uniq('pub'), vols = uniq('vol').sort((a, b) => rank(a) - rank(b));
+    const on = new Set(L.filter(b => !u.books || u.books.includes(b.name))), boxes = new Map();
+    const all = h('input', {type: 'radio', name: 'mb', checked: !u.books, onchange: () => { L.forEach(b => on.add(b)); paint(); }}), some = h('input', {type: 'radio', name: 'mb', checked: !!u.books, onchange: () => paint()});
+    const sum = h('b', {}), save = btn('儲存', () => { const v = some.checked ? L.filter(b => on.has(b)).map(b => b.name) : null; d.close(); send({op: 'user_set', id: u.id, books: v}, '「' + u.name + '」現在可以用' + (v ? ' ' + v.length + ' 份題庫。' : '全部題庫。')); }, {className: 'button button-primary'});
+    const paint = () => { boxes.forEach((i, b) => { i.checked = on.has(b); }); sum.textContent = all.checked ? '全部 ' + L.length + ' 份' : on.size ? '已選 ' + on.size + ' / ' + L.length + ' 份' : '請至少選一份；要完全停用請按「註銷」'; save.disabled = some.checked && !on.size; };
+    const flip = G => { some.checked = true; const full = G.every(b => on.has(b)); G.forEach(b => full ? on.delete(b) : on.add(b)); paint(); };
+    const cell = b => { const i = h('input', {type: 'checkbox', value: b.name, 'aria-label': b.title, onchange: () => { some.checked = true; if (i.checked) on.add(b); else on.delete(b); paint(); }}); boxes.set(b, i); return h('label', {className: 'cell'}, i, h('span', {}, b.extra ? h('small', {}, b.extra) : '', b.count.toLocaleString('zh-TW') + ' 題', b.off ? h('small', {className: 'bad'}, '已停用') : '')); };
+    const head = (t, G) => h('button', {type: 'button', className: 'button-link', title: '全選或全不選', onclick: () => flip(G)}, t);
+    const d = dialog('「' + u.name + '」可以用的題庫', h('div', {}, h('label', {}, all, ' 全部題庫，以後新上傳的也自動可以用'), h('label', {}, some, ' 只有下面勾選的，以後新上傳的不會自動加入'),
+      h('div', {className: 'list'}, h('table', {className: 'books'}, h('thead', {}, h('tr', {}, h('th', {}, '冊別'), pubs.map(p => h('th', {}, head(p, L.filter(b => b.pub === p)))))),
+        h('tbody', {}, vols.map(v => { const G = L.filter(b => b.vol === v); return h('tr', {}, h('th', {}, head(v, G)), pubs.map(p => h('td', {}, G.filter(b => b.pub === p).map(cell)))); })))),
+      h('div', {className: 'row'}, sum, h('span', {className: 'hint'}, '點冊別選整列，點出版社選整欄。'))), save);
+    d.classList.add('wide'); paint();
   }
   function devices(u) {
     const n = h('input', {type: 'number', min: 1, max: 99, value: u.limit, style: 'width:70px'});
@@ -84,7 +102,7 @@
     const date = h('input', {type: 'date', value: u.expires, max: '9999-12-31', 'aria-label': u.name + '的有效期限', onchange: () => { if (!date.validity.badInput) send({op: 'user_set', id: u.id, expires: date.value}, '「' + u.name + '」的期限改成' + (date.value ? ' ' + day(date.value) : '不限期') + '。'); }});
     const st = u.off ? u.many ? '裝置太多，已暫停' : '已註銷' : u.expires && u.expires < S.today ? '已過期' : !S.open && !u.tester ? '等待開放' : '使用中';
     return h('tr', {'data-user': u.name}, h('td', {}, h('b', {}, u.name), h('div', {className: st === '使用中' ? 'good' : st === '等待開放' ? 'hint' : 'bad'}, st)), h('td', {}, date),
-      h('td', {}, btn(u.books ? u.books.filter(n => S.books.some(b => b.name === n)).length + ' 冊' : '全部', () => pickBooks(u))), h('td', {}, btn(u.devices.length + ' / ' + u.limit, () => devices(u))),
+      h('td', {}, btn(u.books ? u.books.filter(n => S.books.some(b => b.name === n)).length + ' 份' : '全部', () => pickBooks(u))), h('td', {}, btn(u.devices.length + ' / ' + u.limit, () => devices(u))),
       h('td', {}, h('input', {type: 'checkbox', checked: u.tester, 'aria-label': u.name + '是試用帳號', onchange: e => send({op: 'user_set', id: u.id, tester: e.target.checked}, e.target.checked ? '「' + u.name + '」在開放以前就能登入。' : '「' + u.name + '」要等開放才能登入。')})),
       h('td', {}, h('div', {className: 'row'}, u.off ? btn('恢復', () => send({op: 'user_set', id: u.id, off: false}, '「' + u.name + '」可以繼續使用，裝置重新計算。')) : sure('註銷', '確定註銷？', () => send({op: 'user_set', id: u.id, off: true}, '已註銷「' + u.name + '」，現在起不能再看任何題目。')),
         sure('換密碼', '確定換掉？', () => send({op: 'user_pass', id: u.id}, '舊密碼已經失效。')), sure('刪除', '確定刪除？', () => send({op: 'user_del', id: u.id}, '已刪除「' + u.name + '」。')))));

@@ -20,3 +20,16 @@
 #mbank dialog::backdrop{background:rgba(0,0,0,.5)}
 #mbank dialog .list{max-height:45vh;overflow:auto;margin:8px 0;line-height:2}
 #mbank dialog label{display:block}
+#mbank dialog.wide{max-width:860px}
+#mbank dialog.wide .list{max-height:55vh;line-height:1.4}
+#mbank .books{table-layout:fixed;border-collapse:separate;border-spacing:4px;margin:0}
+#mbank .books th{padding:8px 4px;vertical-align:top}
+#mbank .books th:first-child{width:120px}
+#mbank .books thead th{position:sticky;top:0;z-index:1;background:#fff}
+#mbank .books td{padding:0;border:0;vertical-align:top}
+#mbank .books .button-link{font-weight:600;text-decoration:none}
+#mbank .books .cell{display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid #dcdcde;border-radius:6px}
+#mbank .books .cell+.cell{margin-top:4px}
+#mbank .books .cell:has(input:checked){border-color:#2271b1;background:#f0f6fc}
+#mbank .books .cell input{margin:0;flex:none}
+#mbank .books small{display:block;color:#646970}
