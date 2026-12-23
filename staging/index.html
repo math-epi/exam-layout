@@ -635,7 +635,14 @@ html.dark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-car
 
 .bkh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px;font-size:15px;font-weight:700}
 .bkmount{display:flex;gap:10px;align-items:center;padding:8px 10px 8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);font-size:13.5px;line-height:1.45}
-.bkmount>span:first-child{flex:1;min-width:0}.bkmount small{display:block;color:var(--muted);font-size:12.5px}.bknet{cursor:pointer}.bknet input{width:18px;height:18px}
+.bkmount>span:first-child{flex:1;min-width:0}.bkmount small{display:block;color:var(--muted);font-size:12.5px}
+#bankMounts:has(.bknetp){width:min(820px,100%)!important}
+.bknetp table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}.bknetp th{font-size:14px;font-weight:600;padding:2px 4px}.bknetp th:first-child{width:128px;text-align:left}
+.bknetp th button{border:0;background:none;padding:6px 4px;border-radius:6px;font:inherit;color:inherit;text-align:left;cursor:pointer}.bknetp th button:hover{background:var(--bk-tint);color:var(--bk-sel)}.bknetp td{padding:0;vertical-align:top}.bknetp tbody th{vertical-align:top;padding-top:4px}
+.bknetc{display:flex;gap:8px;align-items:center;min-height:38px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);font-size:13.5px;line-height:1.35;cursor:pointer}.bknetc+.bknetc{margin-top:4px}
+.bknetc:hover{border-color:var(--bk-sel)}.bknetc:has(input:checked){border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:inset 0 0 0 1px var(--bk-sel)}.bknetc input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--bk-sel)}.bknetc small{display:block;font-size:12.5px;color:var(--muted)}
+.bknetgo{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;margin-top:8px;padding:12px 0 14px;background:var(--bk-pane);box-shadow:0 20px 0 var(--bk-pane)}
+@media(max-width:640px){.bknetp th:first-child{width:84px}.bknetc{padding:5px 6px;gap:5px}}
 .bktree{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);padding:4px 0}
 .bkunit label{display:flex;align-items:center;gap:9px;padding:6px 12px;cursor:pointer}.bkunit label:hover{background:var(--bk-tint)}
 .bkunit input,.bkcard .bkpick{accent-color:var(--bk-sel)}.bkunit input{width:16px;height:16px;flex:none;margin:0}
@@ -1343,13 +1350,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.72';
+const APP_VER='2.6.73';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-23 18:25';
+const APP_BUILD='2026-12-23 19:00';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1363,6 +1370,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.73',items:[
+    '掛載題庫：調整還沒開放的「線上題庫」，其他畫面和操作都不變。'
+  ]},
   {v:'2.6.72',items:[
     '掛載題庫：加入「線上題庫」的程式，目前還沒有開放，畫面和操作都不變。'
   ]},
@@ -7037,8 +7047,8 @@ const NET_OPEN=false; // 開放給所有老師時改成 true；之前只有網�
 const NET_ON=NET_OPEN||new URLSearchParams(location.search).has('banktest');
 const NET_KEY='exam_bank_net',NET_PICK='exam_bank_net_books',NET_MAX=50; // 一次最多拿幾題，伺服器也有同樣限制
 const NET_URL=(location.hostname==='localhost'&&localStorage.getItem('exam_bank_net_url'))||'https://mathedu.tw/wp-json/mathedu-bank/v1/call'; // 本機測試可以改用測試用的 WordPress
-const NET_NOTE='輸入提供題庫的人給你的密碼。使用時會記錄帳號、時間、題庫、題數、裝置代號、瀏覽器和網路位址，供提供題庫的人查看。';
-const NET_WHY={none:'密碼不對，請再確認一次',off:'這個密碼已經停用，請向提供題庫的人詢問',many:'這個密碼用過的裝置太多，已經自動暫停，請向提供題庫的人詢問',expired:'這個密碼已經過了使用期限，請向提供題庫的人詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 10 分鐘再試',login:'登入已經失效，請重新輸入密碼',book:'有題庫已經停用或更新，請重新選題',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
+const NET_NOTE='輸入題庫管理者給你的密碼。使用時會記錄帳號、時間、題庫、題數、裝置代號、瀏覽器和網路位址，由題庫管理者查看，用來防止題庫外流。';
+const NET_WHY={none:'密碼不對，請再確認一次',off:'這個密碼已經停用，請向題庫管理者詢問',many:'這個密碼用過的裝置太多，已經自動暫停，請向題庫管理者詢問',expired:'這個密碼已經過了使用期限，請向題庫管理者詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 10 分鐘再試',login:'登入已經失效，請重新輸入密碼',book:'有題庫已經停用或更新，請重新選題',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
 let netMe=null,netHits={text:'',set:new Set()}; // netMe＝{name,expires,books:[{id,key,title,count,on,items}]}
 
 const netGet=(s,k)=>{try{return s.getItem(k)||'';}catch(e){return '';}};
@@ -7080,12 +7090,41 @@ async function netLogin(){
   }});
 }
 async function netLogout(){try{await netCall({op:'logout'});}catch(e){}netForget();}
-/** 讀取帳號資料和可用的題庫。上次勾選的題庫會自動打開；第一次用而且不超過 3 份就全部打開。 */
+/** 讀取帳號資料和可用的題庫，並打開上次選的題庫。第一次用時一份都不打開，由老師選；只有一份就直接打開。 */
 async function netLoad(){
   const d=await netCall({op:'books'}),old=netMe?netMe.books:[],saved=netGet(localStorage,NET_PICK),pick=saved?saved.split('\n'):null;
   old.forEach(b=>{if(!d.books.some(x=>x.id===b.id))bankForget(b.key);});
-  netMe={name:d.name,expires:d.expires,books:d.books.map(b=>old.find(o=>o.id===b.id)||{...b,key:'n'+b.id,on:false,items:null})};
-  for(const b of netMe.books)if(!b.on&&(pick?pick.includes(b.title):netMe.books.length<=3))await netBook(b,true);
+  netMe={name:d.name,expires:d.expires,books:d.books.map(b=>old.find(o=>o.id===b.id)||{...b,...netPlace(b.title),key:'n'+b.id,on:false,items:null})};
+  await netOpenBooks(netMe.books.filter(b=>pick?pick.includes(b.title):d.books.length===1));
+}
+/** 打開 L 裡的題庫，同時最多下載 4 份目錄。 */
+async function netOpenBooks(L){
+  const wait=L.filter(b=>!b.on);
+  await Promise.all([1,2,3,4].map(async()=>{while(wait.length)await netBook(wait.shift(),true);}));
+}
+/** 從題庫名稱看出放在選冊表的哪一格，例如「115上 南一 數學(三)A」→ 南一、數學(三)A；extra 是同一格有好幾份時用來區分的字。 */
+function netPlace(title){
+  const m=/^(?:\d+[上下]?\s+)?(\S+)\s+(.+)$/.exec(title.replace(/（[^（）]*(?:重繪|驗算|\d+ ?題)[^（）]*）/g,'').trim());
+  if(!m)return {pub:'其他',vol:title,extra:''};
+  const v=/^(選修數學[甲乙])\(?([上下])\)?(.*)$/.exec(m[2])||/^(數學)\(?([一二三四])\)?([AB]?)(.*)$/.exec(m[2]);
+  if(!v)return {pub:m[1],vol:m[2],extra:''};
+  const ab=v.length>4?v[3]:'';
+  return {pub:m[1],vol:v[1]+'('+v[2]+')'+ab,extra:v[v.length-1].trim().replace(/^（(.*)）$/,'$1')};
+}
+/** 選冊表的列順序：數學(一)…(四)B、選修甲、選修乙，其他放最後。 */
+const netRank=v=>{const a='一二三四'.indexOf(v[3]);return /^選修/.test(v)?20+(v[4]==='乙'?2:0)+(v[6]==='下'?1:0):/^數學\(/.test(v)&&a>=0?a*2+(v.endsWith('B')?1:0):99;};
+/** 選冊表：直排冊別、橫排出版社，點格子選擇。done(要打開的題庫) 在按下按鈕時呼叫；cancel 有值才有「取消」。 */
+function netPicker(done,cancel){
+  const books=netMe.books,pick=new Set(books.filter(b=>b.on)),uniq=k=>[...new Set(books.map(b=>b[k]))],pubs=uniq('pub'),vols=uniq('vol').sort((a,b)=>netRank(a)-netRank(b)),boxes=new Map();
+  const go=h('button',{type:'button',class:'btn primary',id:'netGo',onclick:()=>done(books.filter(b=>pick.has(b)))});
+  const paint=()=>{boxes.forEach((i,b)=>{i.checked=pick.has(b);});const n=[...pick].reduce((a,b)=>a+b.count,0);go.textContent=pick.size?'打開 '+pick.size+' 份（'+n.toLocaleString('zh-TW')+' 題）':'請先選題庫';go.disabled=!pick.size;};
+  const cell=b=>{const i=h('input',{type:'checkbox','data-net':b.title,'aria-label':b.title,onchange:()=>{if(i.checked)pick.add(b);else pick.delete(b);paint();}});boxes.set(b,i);return h('label',{class:'bknetc'},i,h('span',{},b.extra?h('small',{},b.extra):null,b.count.toLocaleString('zh-TW')+' 題'));};
+  const row=L=>{const all=L.every(b=>pick.has(b));L.forEach(b=>all?pick.delete(b):pick.add(b));paint();};
+  const el=h('div',{class:'bknetp',id:'netPick'},h('div',{class:'bkh'},'選擇要用的題庫',h('span',{class:'hint'},'點冊別可以選整列，下次會記得')),
+    h('table',{},h('thead',{},h('tr',{},h('th',{},'冊別'),pubs.map(p=>h('th',{},p)))),h('tbody',{},vols.map(v=>{const L=books.filter(b=>b.vol===v);
+      return h('tr',{},h('th',{},h('button',{type:'button',title:'選整列',onclick:()=>row(L)},v)),pubs.map(p=>h('td',{},L.filter(b=>b.pub===p).map(cell))));}))),
+    h('div',{class:'bknetgo'},cancel?h('button',{type:'button',class:'btn',onclick:cancel},'取消'):null,go));
+  paint();return el;
 }
 /** 打開或收起一份題庫。打開時只下載目錄（單元、題型、難度），沒有題目內容。 */
 async function netBook(b,on){
@@ -7571,10 +7610,15 @@ async function openBankDlg(){
   const say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('bad',!!bad);};
 
   /* 線上題庫 */
-  const netOpen=async()=>{if(await netLogin()){await reload();say(netMe&&netMe.books.length?'已登入線上題庫。':'這個帳號目前沒有可以用的題庫，請向提供題庫的人詢問。',!(netMe&&netMe.books.length));}};
+  let picking=false; // 正在選冊：中間只顯示選冊表
+  const netOpen=async()=>{if(await netLogin()){picking=!!netMe&&netMe.books.length>0&&!netMe.books.some(b=>b.on);await reload();say(netMe&&netMe.books.length?'已登入線上題庫。':'這個帳號目前沒有可以用的題庫，請向題庫管理者詢問。',!(netMe&&netMe.books.length));}};
   // 線上題庫出錯：帳號不能用時 netCall 已經登出；題庫停用或更新時重新讀清單
   const netFail=async e=>{if(e.why==='book')try{await netLoad();}catch(x){e=x;}await reload();say(e.message,true);};
-  const netToggle=async(b,on)=>{say(on?'讀取「'+b.title+'」的目錄…':'');try{await netBook(b,on);netSave();}catch(e){await netFail(e);return;}await reload();say('');};
+  const netChoose=async L=>{
+    say('讀取題庫目錄…');ov.inert=true;
+    try{for(const b of netMe.books)if(b.on&&!L.includes(b))await netBook(b,false);await netOpenBooks(L);netSave();picking=false;}catch(e){ov.inert=false;picking=false;await netFail(e);return;}
+    ov.inert=false;await reload();say('');
+  };
   const reload=async()=>{
     try{metas=await bankMetas();stored=true;}catch(e){stored=false;}
     if(!stored)metas=[...bankCache].map(([key,items])=>({key,name:(metas.find(m=>m.key===key)||{}).name||'題庫',count:items.length}));
@@ -7687,9 +7731,11 @@ async function openBankDlg(){
   }
   function drawNet(){
     if(!netMe)return [];
-    return [h('div',{class:'bkmount',id:'bankNetMe'},h('span',{},h('b',{},'線上題庫'),h('small',{},'授權給 '+netMe.name+(netMe.expires?'，可用到 '+netMe.expires.split('-').map(Number).join('/'):'')+'。使用情形會記錄。')),
-        h('button',{type:'button',class:'btn small','data-act':'logout',onclick:async()=>{await netLogout();await reload();say('已登出線上題庫。');}},'登出')),
-      ...netMe.books.map(b=>h('label',{class:'bkmount bknet'},h('span',{},h('b',{},b.title),h('small',{},b.count.toLocaleString('zh-TW')+' 題')),h('input',{type:'checkbox',checked:b.on,'aria-label':'使用「'+b.title+'」','data-net':b.title,onchange:e=>netToggle(b,e.target.checked)})))];
+    const on=netMe.books.filter(b=>b.on),me=h('div',{class:'bkmount',id:'bankNetMe'},h('span',{},h('b',{},'線上題庫'),h('small',{},'授權給 '+netMe.name+(netMe.expires?'，可用到 '+netMe.expires.split('-').map(Number).join('/'):'')+'。使用情形會記錄。')),
+      h('button',{type:'button',class:'btn small','data-act':'logout',onclick:async()=>{await netLogout();await reload();say('已登出線上題庫。');}},'登出'));
+    if(!netMe.books.length)return [me];
+    if(picking||!all.length)return [me,netPicker(netChoose,all.length?()=>{picking=false;draw();}:null)];
+    return [me,h('div',{class:'bkmount',id:'bankNetOn'},h('span',{},h('b',{},on.length?'已打開 '+on.length+' 份':'還沒有選題庫'),h('small',{},on.map(b=>b.pub+' '+b.vol+(b.extra?' '+b.extra:'')).join('、'))),h('button',{type:'button',class:'btn small','data-act':'choose',onclick:()=>{picking=true;draw();}},on.length?'換題庫':'選題庫'))];
   }
   function drawMounts(){
     mounts.replaceChildren(...drawNet(),...(metas.length?metas.map(m=>h('div',{class:'bkmount'},h('span',{},h('b',{},m.name),h('small',{},m.count.toLocaleString('zh-TW')+' 題'+(m.locked?m.shut?'，已上鎖':'，加密題庫':''))),
@@ -7699,7 +7745,8 @@ async function openBankDlg(){
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
         bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
       :netMe?[]:[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',onclick:()=>netOpen()},'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
-    filters.parentElement.hidden=stats.hidden=!all.length;panes.classList.toggle('empty',!all.length);setStat(0,all.length);
+    const bare=!all.length||(picking&&!!netMe); // 還沒有題目，或正在選冊
+    filters.parentElement.hidden=stats.hidden=scope.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);
   }
   let drawNo=0;
   function drawList(){
