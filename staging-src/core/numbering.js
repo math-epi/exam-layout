@@ -12,7 +12,7 @@
  *   runChecks()           檢查提醒（見 checks/index.js）
  *
  * 計數器（全卷共用，叫 n）：
- *   n.gn 連續題號   n.qn 答案卡格號   n.fl 選填字母   n.el 答案卷格字母   n.total 全卷配分
+ *   n.gn 連續題號   n.qn 答案卡格號   n.fl 選填與混合題字母   n.el 答案卷格字母   n.total 全卷配分
  * 大題計數（sec）：
  *   sec.open 非選擇題序號   sec.sn 每大題重編的序號   sec.count 題數   sec.sum 配分合計   sec.own 是否每大題重編
  * ============================================================ */
@@ -63,9 +63,9 @@ function numberFill(q,qi,sec,n,env,at){
   if(env.sheet)qi.letters=Array.from({length:blanks},()=>fillLetter(++n.el));
 }
 
-// 非選擇題（計算證明）：不佔答案卡，序號在大題內遞增。
-function numberOpen(q,qi,sec){
-  sec.open++;qi.label=sec.open+'.';
+// 非選擇題（計算證明）：不佔答案卡。混合題裡接著前面的字母編（跟同一大題的選擇、選填一致），其他大題的序號在大題內遞增。
+function numberOpen(q,qi,sec,n){
+  if(sec.s.type==='mixed'){n.fl++;qi.label=fillLetter(n.fl)+'.';}else{sec.open++;qi.label=sec.open+'.';}
   sec.count++;sec.sum+=ptsOf(q,sec.s);
 }
 
@@ -83,7 +83,7 @@ function numberQuestion(q,sec,n,env,at){
   if(env.seq&&q.kind!=='group')n.gn++;
   if(q.kind==='single'||q.kind==='multi')numberChoice(q,qi,sec,n,env,at);
   else if(q.kind==='fill')numberFill(q,qi,sec,n,env,at);
-  else if(q.kind==='open'||q.kind==='calc')numberOpen(q,qi,sec);
+  else if(q.kind==='open'||q.kind==='calc')numberOpen(q,qi,sec,n);
   else qi.label='題幹敘述';
   finalLabel(q,qi,sec,n,env);
   return qi;

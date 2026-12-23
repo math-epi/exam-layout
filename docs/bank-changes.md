@@ -1,7 +1,7 @@
-# 修改紀錄：掛載題庫與密碼保護（v2.6.61～v2.6.68）
+# 修改紀錄：掛載題庫與密碼保護（v2.6.61～v2.6.69）
 
 2026-12-22 由「書商題庫光碟轉換」專案修改，給「考卷排版工作台」專案接手時參考。
-**目前只在測試站（v2.6.68），正式站仍是 v2.6.34，以下功能都還沒發布到正式站。** 要發布時請看 [交接檔](bank-release-handoff.md)。
+**目前只在測試站（v2.6.69），正式站仍是 v2.6.34，以下功能都還沒發布到正式站。** 要發布時請看 [交接檔](bank-release-handoff.md)。
 
 | 版本 | PR | 內容 |
 |---|---|---|
@@ -13,6 +13,7 @@
 | 2.6.66 | [#9](https://github.com/math-epi/exam-layout/pull/9) | 修正兩個原本就有的問題：①填充題以外的題目（混合題、選擇題與選項、計算題、題幹敘述）裡的 `\blank`，預覽和 Word 不顯示，畫卡考卷的 PDF 還會編譯失敗，現在都印空白底線（`plainBlank`、`plainBlankTex`，在 `layouts/quiz.js`）；②畫卡的填充題，某一格的答案沒有數字或正負號時（例如 π、無解），學生版會把答案印在空格上，現在只印空白底線（預覽在 `buildPreview`，PDF 在 `examsheet.cls` 的 `\exam_std_blank:`） |
 | 2.6.67 | [#10](https://github.com/math-epi/exam-layout/pull/10) | 掛載題庫可以從雲端載入（Google 雲端硬碟、Dropbox、iCloud 雲碟的分享連結，或從自己的 Google 雲端硬碟選檔）；修正題目列表裡，寫在數學式中的空格顯示成程式碼 |
 | 2.6.68 | [#11](https://github.com/math-epi/exam-layout/pull/11) | 掛載題庫的混合題加入考卷時，拆成題幹敘述＋小題（單選、多選、填充、非選擇）；指數、下標裡的分數不再印得跟內文一樣大（`fracInMath`，所有考卷的預覽、PDF、Word 都受影響） |
+| 2.6.69 | [#12](https://github.com/math-epi/exam-layout/pull/12) | 數學卡、一般卡的考卷，混合題裡的非選擇題、計算題題號接著前面的字母編（J 之後是 K、L；Z 之後是 AA、AB），不再跳回 1、2。學測版、附答案卷、不畫卡的考卷仍用數字；自訂題號不受影響。改在 `core/numbering.js` 的 `numberOpen`，以及 `EXAM_CLS` 的 `\exam_open_step:`、`\exam_open_label:`（兩邊要一致，畫卡時 PDF 的題號由 cls 自己數） |
 
 ## 改了什麼
 - **掛載題庫**：老師從自己的電腦選題庫檔，依範圍、題型、難易度抽題或自己勾選，加進考卷。題目、答案、詳解、出處、難易度填進每題原有的欄位，圖和表格放進圖庫。題庫只存在瀏覽器（IndexedDB `exam_bank`），不會上傳。
