@@ -29,4 +29,4 @@ WordPress 後台左側「線上題庫」，只有網站管理員看得到：開�
 ## 開發測試
 在本機 WordPress 安裝外掛，`wp-config.php` 加上 `define('MBANK_DEV_ORIGIN','http://localhost:埠號');`；工作台用 `localhost` 開啟時，把 `localStorage.exam_bank_net_url` 設成本機 WordPress 的網址（`…/?rest_route=/mathedu-bank/v1/call`）。
 
-已測：本機 WordPress 6.9.12＋PHP 8.3，資料庫用 SQLite 和 MariaDB 各跑一次；Chrome。還沒測：mathedu.tw 本身（PHP 8.4、和其他外掛一起執行）、寄信、Safari、Firefox、整套題庫的速度。
+已測：本機 WordPress 6.9.12（SQLite、MariaDB）和 7.2（MariaDB，與 mathedu.tw 同版）＋PHP 8.3；Chrome。還沒測：mathedu.tw 本身（PHP 8.4、和其他外掛一起執行）、寄信、Safari、Firefox、整套題庫的速度。
