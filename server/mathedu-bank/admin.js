@@ -19,13 +19,48 @@
   }
   async function act(fn, done) {
     if (busy) return; busy = true; main.inert = true; say('處理中…');
-    try { const d = await fn(); if (d && d.users) S = d; say(done || ''); if (d && d.pass) showPass(d); }
+    try { const d = await fn(); if (d && d.users) S = d; say(done || ''); if (d && d.pass) showPass(d); if (d && d.made) showMade(d.made); }
     catch (e) { say(e.message, true); }
     busy = false; main.inert = false; draw();
   }
   const send = (q, done) => act(() => call(q), done);
   function showPass(d) {
-    pass.replaceChildren(h('div', {className: 'pass'}, h('b', {}, '「' + d.who + '」的密碼：'), h('code', {}, d.pass), ' ', btn('複製', e => navigator.clipboard.writeText(d.pass).then(() => { e.target.textContent = '已複製'; })), h('div', {className: 'hint'}, '密碼只顯示這一次，請現在傳給他。忘記的話，按「換密碼」產生新的。')));
+    pass.replaceChildren(h('div', {className: 'pass'}, h('b', {}, '「' + d.who + '」的密碼：'), h('code', {}, d.pass), ' ', btn('複製', e => navigator.clipboard.writeText(d.pass).then(() => { e.target.textContent = '已複製'; })), ' ', btn('下載使用通知', () => notices([{name: d.who, who: d.who, school: '', pass: d.pass}])), h('div', {className: 'hint'}, '密碼只顯示這一次，請現在傳給他。忘記的話，按「換密碼」產生新的。')));
+  }
+  /** 批次新增完成：馬上下載一次通知，這一頁關掉以前都可以再下載。 */
+  function showMade(L) {
+    pass.replaceChildren(h('div', {className: 'pass', id: 'mbMade'}, h('b', {}, '已新增 ' + L.length + ' 位老師。'), ' ', btn('再下載一次通知', () => notices(L)), h('div', {className: 'hint'}, '密碼只有這一次拿得到，請確認檔案已經存好，再關掉這一頁。通知裡有密碼，請一人一份分開給，不要把整份傳到群組。')));
+    setTimeout(() => notices(L));
+  }
+  /** 可用題庫寫成幾行文字：整家都有就寫「全部」，不然列出冊別。 */
+  function bookLines(books) {
+    if (!books) return ['全部題庫'];
+    const L = S.books.map(b => ({...b, ...place(b.title)})), real = b => !/示範/.test(b.vol), mine = L.filter(b => books.includes(b.name));
+    return [...new Set(mine.map(b => b.pub))].map(p => { const all = L.filter(b => b.pub === p && real(b)), G = mine.filter(b => b.pub === p).sort((a, b) => rank(a.vol) - rank(b.vol)), full = all.length > 1 && all.every(b => G.includes(b)); return p + '：' + (full ? ['全部 ' + all.length + ' 份'] : []).concat([...new Set(G.filter(b => !full || !real(b)).map(b => b.vol))]).join('、'); });
+  }
+  async function notices(L) {
+    if (busy) return; busy = true; main.inert = pass.inert = true;
+    try {
+      const f = await MBATCH.notices(L.map(x => { const u = S.users.find(u => u.name === x.name); if (!u) throw new Error('「' + x.name + '」的帳號已經不在了'); return {...x, expires: u.expires, limit: u.limit, books: bookLines(u.books), notice: S.notice}; }), i => say('正在做使用通知 ' + i + ' / ' + L.length + '…'));
+      const a = h('a', {href: URL.createObjectURL(f.blob), download: f.name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); say('已下載「' + f.name + '」。');
+    } catch (e) { say('通知沒有做好：' + e.message, true); }
+    busy = false; main.inert = pass.inert = false;
+  }
+  /** 批次新增：貼上或選檔 → 先看名單 → 選題庫 → 建立帳號並下載通知。 */
+  function batch() {
+    let good = [];
+    const area = h('textarea', {id: 'mbList', rows: 5, placeholder: '姓名\t學校\n王小明\t某某高中', 'aria-label': '老師名單', oninput: () => show(MBATCH.cells(area.value))}), until = h('input', {type: 'date', id: 'mbAllUntil', max: '9999-12-31'}), list = h('div', {className: 'list'}), sum = h('b', {});
+    const file = h('input', {type: 'file', accept: '.xlsx,.csv,.tsv,.txt', hidden: true, id: 'mbListFile', onchange: async () => { const f = file.files[0]; file.value = ''; if (!f) return; try { const rows = await MBATCH.read(f); area.value = rows.map(r => r.map(x => x.replace(/\s+/g, ' ')).join('\t')).join('\n'); show(rows); } catch (e) { good = []; list.replaceChildren(); sum.textContent = '讀不懂「' + f.name + '」，請存成 .xlsx 或 .csv，或直接複製貼上'; next.disabled = true; } }});
+    const next = btn('下一步：選可用題庫', () => { if (!until.validity.valid) { until.focus(); return; } const t = until.value, L = good; d.close(); pickBooks({title: '新增 ' + L.length + ' 位老師：選可以用的題庫', ok: '建立 ' + L.length + ' 個帳號並下載通知', done: v => act(async () => { const r = await call({op: 'users_add', names: L.map(x => x.name), expires: t, books: v}); r.made = r.made.map((m, i) => ({...L[i], pass: m.pass})); return r; }, '已新增 ' + L.length + ' 位老師。')}); }, {className: 'button button-primary', id: 'mbNext'});
+    const show = rows => {
+      const seen = new Set(S.users.map(u => u.name)); good = [];
+      const L = MBATCH.people(rows).map(p => { const name = (p.school + ' ' + p.who).trim(), why = !p.who ? '沒有姓名，不會新增' : name.length > 100 ? '名稱太長，不會新增' : S.users.some(u => u.name === name) ? '已經有帳號，不會重複新增' : seen.has(name) ? '名單裡重複，只新增一次' : ''; seen.add(name); if (!why) good.push({...p, name}); return {...p, why}; });
+      list.replaceChildren(L.length ? h('table', {}, h('thead', {}, h('tr', {}, ['', '姓名', '學校', ''].map(t => h('th', {}, t)))), h('tbody', {}, L.map((p, i) => h('tr', {}, h('td', {className: 'hint'}, String(i + 1)), h('td', {}, p.who), h('td', {}, p.school || h('span', {className: 'hint'}, '沒有寫')), h('td', {className: p.why ? 'bad' : 'good'}, p.why || '會新增'))))) : '');
+      sum.textContent = !L.length ? '' : '會新增 ' + good.length + ' 位' + (L.length > good.length ? '，略過 ' + (L.length - good.length) + ' 筆' : '') + (good.length > 200 ? '。一次最多 200 位，請分批' : ''); next.disabled = !good.length || good.length > 200;
+    };
+    const d = dialog('批次新增老師', h('div', {}, h('p', {}, '從 Excel 或 Google 試算表複製「姓名」和「學校」兩欄，貼在下面；或選檔案。Google 表單的回覆先在試算表打開，再整張複製或下載成 .xlsx。'), area, h('div', {className: 'row'}, btn('選檔案（.xlsx、.csv）…', () => file.click()), file, h('label', {}, '期限 ', until), h('span', {className: 'hint'}, '空白＝不限期')), list, h('div', {className: 'row'}, sum),
+      S.open ? '' : h('p', {className: 'hint'}, '目前是「不開放」。可以先產生帳號和通知，老師要等你按「開放給老師」以後才能登入。')), next);
+    d.classList.add('wide'); show([]);
   }
   /** 要按兩次才會做：第一次按改成 ask，5 秒內再按才執行。 */
   function sure(label, ask, run) {
@@ -87,12 +122,13 @@
     const sum = h('b', {}), save = btn(ok, () => { const v = some.checked ? L.filter(b => on.has(b)).map(b => b.name) : null; d.close(); done(v); }, {className: 'button button-primary'});
     const paint = () => { boxes.forEach((i, b) => { i.checked = on.has(b); }); sum.textContent = all.checked ? '全部 ' + L.length + ' 份' : !some.checked ? '請先選可以用哪些題庫' : on.size ? '已選 ' + on.size + ' / ' + L.length + ' 份' : '請至少選一份'; save.disabled = !all.checked && !(some.checked && on.size); };
     const flip = G => { some.checked = true; const full = G.every(b => on.has(b)); G.forEach(b => full ? on.delete(b) : on.add(b)); paint(); };
+    const demo = L.filter(b => /示範/.test(b.title)), only = f => { some.checked = true; on.clear(); L.filter(f).forEach(b => on.add(b)); paint(); };
     const cell = b => { const i = h('input', {type: 'checkbox', value: b.name, 'aria-label': b.title, onchange: () => { some.checked = true; if (i.checked) on.add(b); else on.delete(b); paint(); }}); boxes.set(b, i); return h('label', {className: 'cell'}, i, h('span', {}, b.extra ? h('small', {}, b.extra) : '', b.count.toLocaleString('zh-TW') + ' 題', b.off ? h('small', {className: 'bad'}, '已停用') : '')); };
     const head = (t, G) => h('button', {type: 'button', className: 'button-link', title: '全選或全不選', onclick: () => flip(G)}, t);
     const d = dialog(title, h('div', {}, h('label', {}, all, ' 全部題庫，以後新上傳的也自動可以用'), h('label', {}, some, ' 只有下面勾選的，以後新上傳的不會自動加入'),
       h('div', {className: 'list'}, h('table', {className: 'books'}, h('thead', {}, h('tr', {}, h('th', {}, '冊別'), pubs.map(p => h('th', {}, head(p, L.filter(b => b.pub === p)))))),
         h('tbody', {}, vols.map(v => { const G = L.filter(b => b.vol === v); return h('tr', {}, h('th', {}, head(v, G)), pubs.map(p => h('td', {}, G.filter(b => b.pub === p).map(cell)))); })))),
-      h('div', {className: 'row'}, sum, h('span', {className: 'hint'}, '點冊別選整列，點出版社選整欄。'))), save);
+      h('div', {className: 'row'}, sum, demo.length && demo.length < L.length ? [btn('校內：除了示範題庫', () => only(b => !demo.includes(b))), btn('外校試用：只有示範題庫', () => only(b => demo.includes(b)))] : '', h('span', {className: 'hint'}, '點冊別選整列，點出版社選整欄。'))), save);
     d.classList.add('wide'); paint();
   }
   const editBooks = u => pickBooks({title: '「' + u.name + '」可以用的題庫', books: u.books, ok: '儲存', done: v => send({op: 'user_set', id: u.id, books: v}, '「' + u.name + '」現在可以用' + (v ? ' ' + v.length + ' 份題庫。' : '全部題庫。'))});
@@ -114,7 +150,7 @@
   function drawUsers() {
     const name = h('input', {type: 'text', id: 'mbName', placeholder: '名稱，例如：王老師', 'aria-label': '名稱'}), until = h('input', {type: 'date', id: 'mbUntil', max: '9999-12-31', 'aria-label': '有效期限'}), all = h('input', {type: 'date', max: '9999-12-31', 'aria-label': '全部帳號的有效期限'});
     return h('div', {className: 'card'}, h('h2', {}, '老師帳號'),
-      h('form', {className: 'row', onsubmit: e => { e.preventDefault(); const n = name.value.trim(), t = until.value; if (!n) { name.focus(); return; } if (S.users.some(u => u.name === n)) { say('已經有「' + n + '」了', true); return; } pickBooks({title: '新增「' + n + '」：先選可以用的題庫', ok: '新增並產生密碼', done: v => send({op: 'user_add', name: n, expires: t, books: v}, '已新增「' + n + '」，可以用' + (v ? ' ' + v.length + ' 份題庫。' : '全部題庫。'))}); }}, name, h('label', {}, '期限 ', until), h('button', {className: 'button button-primary', id: 'mbAdd'}, '新增…'), h('span', {className: 'hint'}, '下一步選可用題庫，選好才產生密碼。期限空白＝不限期；當天結束前都能用。')),
+      h('form', {className: 'row', onsubmit: e => { e.preventDefault(); const n = name.value.trim(), t = until.value; if (!n) { name.focus(); return; } if (S.users.some(u => u.name === n)) { say('已經有「' + n + '」了', true); return; } pickBooks({title: '新增「' + n + '」：先選可以用的題庫', ok: '新增並產生密碼', done: v => send({op: 'user_add', name: n, expires: t, books: v}, '已新增「' + n + '」，可以用' + (v ? ' ' + v.length + ' 份題庫。' : '全部題庫。'))}); }}, name, h('label', {}, '期限 ', until), h('button', {className: 'button button-primary', id: 'mbAdd'}, '新增…'), btn('批次新增…', batch, {id: 'mbBatch'}), h('span', {className: 'hint'}, '下一步選可用題庫，選好才產生密碼。期限空白＝不限期；當天結束前都能用。')),
       S.users.length ? h('div', {className: 'scroll'}, h('table', {className: 'users'}, h('thead', {}, h('tr', {}, ['名稱', '有效期限', '可用題庫', '裝置', '試用', ''].map(t => h('th', {}, t)))), h('tbody', {}, S.users.map(drawUser)))) : '',
       S.users.length > 1 ? h('div', {className: 'row', style: 'margin-top:12px'}, '全部帳號的期限都改成', all, btn('套用', () => { if (!all.value) { all.focus(); return; } send({op: 'user_set', ids: S.users.map(u => u.id), expires: all.value}, '全部帳號的期限改成 ' + day(all.value) + '。'); })) : '');
   }

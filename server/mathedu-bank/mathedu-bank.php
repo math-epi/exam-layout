@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 學數圈 線上題庫（mathedu-bank）
  * Description: 考卷排版工作台的線上題庫：老師用密碼登入，題目由這個網站一頁一頁送出，沒有整冊下載。啟用後預設「不開放」，只有試用帳號能登入。
- * Version: 0.2.2
+ * Version: 0.3.0
  * Requires PHP: 8.0
  * Author: math.epi
  */
@@ -12,7 +12,7 @@
 // 管理端：POST /wp-json/mathedu-bank/v1/admin，只有網站管理員能用（後台「線上題庫」頁）。
 if (!defined('ABSPATH')) exit;
 
-const MBANK_VER = '0.2.2';
+const MBANK_VER = '0.3.0';
 const MBANK_ORIGINS = ['https://math-epi.github.io']; // 可以從瀏覽器讀取的網站；開發時用常數 MBANK_DEV_ORIGIN 加一個
 const MBANK_LIMIT = 5, MBANK_DAYS = 30;  // 一個帳號在 MBANK_DAYS 天內用到超過 MBANK_LIMIT 台裝置就自動暫停；每個帳號可以另設
 const MBANK_ALERT = 1500;                // 一個帳號一天看超過這麼多題就寄信提醒（只提醒，不限制）
@@ -227,6 +227,23 @@ function mbank_admin($q) {
             $p = mbank_pass();
             $wpdb->insert($U, ['name' => $name, 'books' => mbank_names($q['books']), 'pass' => mbank_hash($p), 'expires' => mbank_day($q['expires'] ?? ''), 'tester' => empty($q['tester']) ? 0 : 1, 'created' => current_time('mysql', true)]);
             return mbank_overview() + ['pass' => $p, 'who' => $name];
+        case 'users_add': // 批次新增：全部檢查過才開始建立，有一個不行就都不建
+            $names = array_map(fn($n) => mbank_str($n, 100), is_array($q['names'] ?? null) ? array_values($q['names']) : []); $day = mbank_day($q['expires'] ?? '');
+            if (!$names || in_array('', $names, true)) return mbank_err('名單裡有空白的名稱');
+            if (count($names) > 200) return mbank_err('一次最多 200 位，請分批新增');
+            if (!array_key_exists('books', $q) || (is_array($q['books']) && !$q['books'])) return mbank_err('請先選可以用的題庫');
+            $have = $wpdb->get_col("SELECT name FROM $U");
+            foreach ($names as $n) { if (in_array($n, $have, true)) return mbank_err("「{$n}」重複了"); $have[] = $n; }
+            $made = [];
+            foreach ($names as $n) {
+                $p = mbank_pass();
+                if (!$wpdb->insert($U, ['name' => $n, 'books' => mbank_names($q['books']), 'pass' => mbank_hash($p), 'expires' => $day, 'tester' => 0, 'created' => current_time('mysql', true)])) {
+                    foreach ($made as $m) $wpdb->delete($U, ['name' => $m['name']]);
+                    return mbank_err('沒有成功，帳號都沒有建立，請再試一次');
+                }
+                $made[] = ['name' => $n, 'pass' => $p];
+            }
+            return mbank_overview() + ['made' => $made];
         case 'user_pass': // 換密碼：舊密碼和已經登入的都馬上失效，裝置重新計算
             $p = mbank_pass(); $wpdb->update($U, ['pass' => mbank_hash($p), 'off' => 0, 'why' => ''], ['id' => $id]); mbank_kick($id);
             return mbank_overview() + ['pass' => $p, 'who' => $wpdb->get_var($wpdb->prepare("SELECT name FROM $U WHERE id = %d", $id))];
@@ -326,6 +343,7 @@ add_action('admin_menu', fn() => add_menu_page('線上題庫', '線上題庫', '
 add_action('admin_enqueue_scripts', function ($hook) {
     if ($hook !== 'toplevel_page_mathedu-bank') return;
     wp_enqueue_style('mbank', plugins_url('admin.css', __FILE__), [], MBANK_VER);
-    wp_enqueue_script('mbank', plugins_url('admin.js', __FILE__), [], MBANK_VER, true);
+    wp_enqueue_script('mbank-batch', plugins_url('batch.js', __FILE__), [], MBANK_VER, true);
+    wp_enqueue_script('mbank', plugins_url('admin.js', __FILE__), ['mbank-batch'], MBANK_VER, true);
     wp_add_inline_script('mbank', 'const MBANK=' . wp_json_encode(['url' => rest_url('mathedu-bank/v1/admin'), 'nonce' => wp_create_nonce('wp_rest')]) . ';', 'before');
 });
