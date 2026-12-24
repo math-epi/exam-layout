@@ -252,6 +252,8 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .lyq-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 0}
 .lyq-row+.lyq-row{border-top:2px groove #d3d9e3}
 .cpk{display:inline-flex;flex-wrap:wrap;gap:6px}
+.optcols{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.optcols .cpk{gap:4px}.optcols .cpk-b{min-width:0;padding:4px 5px}
 .cpk-b{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--muted);font-size:12px;cursor:pointer;min-width:52px}
 .cpk-b:hover{border-color:var(--l-9db4dd)}.cpk-b.on{border-color:var(--accent);color:var(--accent);font-weight:700;box-shadow:0 0 0 2px rgba(60,110,200,.2)}
 .cpk-ic{display:grid;gap:3px 4px;width:44px;align-content:start;min-height:22px}
@@ -1266,13 +1268,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.76';
+const APP_VER='2.6.77';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-24 13:50';
+const APP_BUILD='2026-12-24 17:07';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1286,6 +1288,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.77',items:[
+    '單選題、多選題的「選項排列」（自動、每行 1～5 個）移到「選項數」下面，展開題目就看得到，不用再打開「這題排版」。從題庫加入的題目也一樣。'
+  ]},
   {v:'2.6.76',items:[
     '掛載題庫：整理內部程式，讓講義排版工作台也能讀同一份題庫；這裡的操作和功能不變。'
   ]},
@@ -3130,7 +3135,7 @@ function gapControl(q,key,label,tip){
   w.append(h('span',{class:'lsl'},label),mk('−','減少 2pt',()=>set(Math.max(-30,gapOf(q,key)-2))),v,mk('＋','增加 2pt',()=>set(Math.min(200,gapOf(q,key)+2))),mk('↺','恢復成照全卷間距',()=>set(0),'lsr'));
   paint();return w;
 }
-// 「這題排版」：把只影響這一題的排版集中在一個面板（行距、前後空白、換頁；之後的版本會再加選項排列、圖的位置）
+// 「這題排版」：把只影響這一題的排版集中在一個面板（行距、前後空白、圖的位置、換頁）。選項排列放在題目卡的選項上方，見 colsPicker
 const LYQ_OPEN=new Set();
 function lyqSummary(q){
   const a=[];
@@ -3139,7 +3144,6 @@ function lyqSummary(q){
   if(q.keep==='yes')a.push('不拆頁');else if(q.keep==='no')a.push('可拆頁');
   if(q.withNext)a.push('同頁下題');
   if(gapOK(q)&&(q.rule==='solid'||q.rule==='dashed'))a.push('分隔線');
-  if((q.kind==='single'||q.kind==='multi')&&parseInt(q.cols)>0)a.push('選項 '+parseInt(q.cols)+' 欄');
   return a;
 }
 // 圖的位置選擇器：一鍵套用常用位置（都是原本就有的排法，PDF、Word 沿用同一套）；要更自由就在預覽直接拖圖
@@ -3183,7 +3187,6 @@ function figPosPicker(q){
   }
   return wrap;
 }
-// 選項排列選擇器：用小縮圖看排法（自動＝接續排；1～5＝每行幾個選項）
 // 題後空白快速鍵：加一行／三行／半頁，不用慢慢按＋
 function gapQuick(q){
   const w=h('span',{class:'gapq'},h('span',{class:'hint'},'題後快速設定：'));
@@ -3225,6 +3228,7 @@ function secBatch(s,lead){
     h('div',{class:'secb-row'},h('button',{class:'btn small danger',type:'button',title:'清除這個大題每一題的題前題後空白、分隔線、不拆頁、與下一題同頁',onclick:()=>apply(q=>{F.forEach(k=>delete q[k]);},n=>'已清除這個大題所有單題的空白、分隔線與換頁調整。')},'清除這個大題的單題調整')));
   paint();wrap.append(h('div',{class:'secb-bar'},...(lead?[lead]:[]),btn),body);return wrap;
 }
+// 選項排列選擇器：用小縮圖看排法（自動＝接續排；1～5＝每行幾個選項）。放在題目卡「選項數」下面，展開題目就看得到
 function colsPicker(q){
   const wrap=h('span',{class:'cpk',role:'radiogroup','aria-label':'選項排列'});
   const n=Math.max(2,Math.min(6,(q.opts||[]).length||4));
@@ -3248,7 +3252,6 @@ function layoutPanel(q,s){
   const build=()=>{
     const rows=[row('行距',lsControl(q))];
     if(gapOK(q))rows.push(row('前後空白',gapControl(q,'gapB','題前','這一題上面多留（或縮小）的空白，單位 pt。'),gapControl(q,'gapA','題後','這一題下面多留（或縮小）的空白，單位 pt。'),gapQuick(q),ruleSelect(q)));
-    if((q.kind==='single'||q.kind==='multi')&&!isTfQ(s,q))rows.push(row('選項排列',colsPicker(q)));
     if(q.kind!=='group'&&figIds(q).length)rows.push(row('圖的位置',figPosPicker(q)));
     rows.push(row('換頁',pgControl(q)));
     panel.replaceChildren(...rows);
@@ -5407,6 +5410,7 @@ function qCard(s,q){
       box.replaceChildren(h('div',{class:'stepper'},h('span',{class:'lb hint'},'選項數'),
         h('button',{class:'btn small',type:'button',onclick:()=>{if(q.opts.length>2){q.opts.pop();if(q.optFigs)q.optFigs.length=Math.min(q.optFigs.length,q.opts.length);drawOpts();changed();}}},'－'),h('b',{},q.opts.length),
         h('button',{class:'btn small',type:'button',onclick:()=>{if(q.opts.length<9){q.opts.push('');drawOpts();changed();}}},'＋')),
+        h('div',{class:'optcols'},h('span',{class:'lb hint'},'選項排列'),colsPicker(q)),
         ...q.opts.map((o,i)=>{
           const ip=h('input',{type:'text',class:'mm-target mono',spellcheck:false,placeholder:'選項內容'});ip.value=o;fmtKeys(ip);
           ip.addEventListener('input',()=>{q.opts[i]=ip.value;changed();});
