@@ -37,7 +37,7 @@ function texOptSchoolAndHeader(X,st){
  */
 function texOptMathAndBoxes(X,st){
   const {C}=X;
-  {const mb=pickOf(MB_OPTS,C.mathBreak,'tex');if(mb!=='tex')st.push(`  math-break = ${mb},`);}
+  {const mb=mbOf();if(mb!=='tex')st.push(`  math-break = ${mb},`);}
   {const bs=pickOf(LINE_STYLES,C.boxStyle,'solid'),bw=pickOf(LINE_WIDTHS,C.boxW,'thin');
     if(bs!=='solid')st.push(`  box-style = ${bs},`);if(bw!=='thin')st.push(`  box-width = ${BOX_PT[bw]},`);
     [['D','desc'],['T','text'],['N','note']].forEach(([K,n])=>{const a=C['boxStyle'+K],b=C['boxW'+K];if(LINE_STYLES.some(x=>x[0]===a))st.push(`  ${n}-box-style = ${a},`);if(b&&BOX_PT[b])st.push(`  ${n}-box-width = ${BOX_PT[b]},`);const c=C['boxColor'+K];if(c==='black'||c==='blue')st.push(`  ${n}-box-color = ${c},`);});
@@ -102,6 +102,8 @@ function texOptTypography(X,st){
   if(num(C.fillSkip)>0)st.push(`  fill-skip = ${num(C.fillSkip)}pt,`);
   if(C.secBefore!==''&&C.secBefore!=null&&!isNaN(parseFloat(C.secBefore)))st.push(`  section-before = ${num(C.secBefore)}pt,`);
   if(C.secAfter!==''&&C.secAfter!=null&&!isNaN(parseFloat(C.secAfter)))st.push(`  section-after = ${num(C.secAfter)}pt,`);
+  if(optGapSet(C.optGapX))st.push(`  option-gap = ${num(C.optGapX)}pt,`);
+  if(optGapSet(C.optGapY))st.push(`  option-row-gap = ${num(C.optGapY)}pt,`);
   if(num(C.stemSkip)>0)st.push(`  stem-skip = ${num(C.stemSkip)}pt,`);
   if(num(C.paraSkip)>0)st.push(`  para-skip = ${num(C.paraSkip)}pt,`);
   const fm={sans:'font-sans',sansBold:'font-sans-bold',serif:'font-serif',serifBold:'font-serif-bold',latin:'font-latin',math:'font-math'};
@@ -301,7 +303,7 @@ function texQuestion(X,s,q){
   else if(q.kind==='calc')texCalcQ(X,s,q,o);
   else if(q.kind==='group'&&!gnew&&!cval(q.stem)&&!figsOf(q).length){/* 空的題幹敘述不輸出 */}
   else if(q.kind==='group')texGroupQ(X,s,q,o);
-  if(figDrag(q)&&q.figPad>0&&q.kind!=='calc'){while(L[L.length-1]==='')L.pop();L.push(`\\par\\nobreak\\vspace{${q.figPad}em}`,'');}
+  if(figDrag(q)&&q.kind!=='calc'&&dgPlan(q,1).free.length){while(L[L.length-1]==='')L.pop();L.push(`\\ExamFigRoom{${q.figPad||0}em}`,'');}
   if(qmin){while(L[L.length-1]==='')L.pop();L.push(`\\GsatQEnd{${qmin}mm}`,'');}
   if(q.pbAfter)B.pend=true;
 }

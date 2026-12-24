@@ -21,6 +21,7 @@
 - `staging-src/layouts/`：每個版型一個檔（`three.js`、`title.js`、`exam2.js`、`custom.js`、`quiz.js`、`gsat.js`），檔內放該版型的資料、版頭繪製、設定面板與一筆 `LAYOUT_XXX` 宣告；`registry.js` 只負責把它們登錄成 `LAYOUTS`。
 - `staging-src/layouts/pack.js`：版型包 v2 格式、匯入過濾、版型存取與套用。
 - `staging-src/output/tex.js`：LaTeX 產生（`genTex` 與它呼叫的 `texContext`、`texClassOptions`、`texPreamble`、`texBody`、`texTail`、`texQuizColumns` 等，一個函式管一件事）。
+- `staging-src/output/mathbreak.js`：行內數學式的換行位置（在 =、＋、− 前面放 `\opbrk`，讓 PDF 的換行和預覽一致）。
 - `staging-src/output/word/`：Word 匯出，依功能分六檔（`math.js` 數學式、`text.js` 文字段落、`image.js` 圖片、`flow.js` 版面流程、`exam.js` 考卷結構、`package.js` 封裝成 .docx）。
 - `staging-src/output/examlock.js`：考卷檔的密碼保護（格式寫在檔頭），密碼視窗與金鑰共用 `bank/lock.js`。
 - `staging-src/layouts/preset.js`：版型「進入設定」的通用套用與還原（`presetApply`／`presetRestore`）；目前段考版型使用。

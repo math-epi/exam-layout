@@ -215,15 +215,17 @@ function wxOptColumns(el,os,W){
   return Math.min(k,os.length);
 }
 // 一個選項：標籤（(1)、(A)…）後跟 tab，縮排 lw；附在選項上的圖也放進同一段
-function wxOptPara(o,lw,k,st,ctx,W){
+function wxOptPara(o,lw,k,st,ctx,W,before){
   const lab=o.querySelector(':scope>.ol'),tx=o.querySelector(':scope>.ot');
-  const P=wxNewP({before:0,after:0,line:ctx.line,left:lw,hanging:lw,tabs:`<w:tab w:val="left" w:pos="${lw}"/>`},{before:0,after:0,line:ctx.line,left:lw},lw,W/k);
+  const P=wxNewP({before,after:0,line:ctx.line,left:lw,hanging:lw,tabs:`<w:tab w:val="left" w:pos="${lw}"/>`},{before:0,after:0,line:ctx.line,left:lw},lw,W/k);
   P.imgW=W/k;
   if(lab){P.runs+=wxRun(lab.textContent,st);P.runs+=WX_TAB;}
   if(tx)[...tx.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
   [...o.children].forEach(ch=>{if(ch.classList.contains('ofig'))wxInline(ch,st,P,ctx);});
   wxFlush(P,ctx,true);return P.out;
 }
+// 第 i 列選項上方多留的距離（twip）：第一列不加
+const wxOptBefore=i=>i?Math.round(optGapY(S.cfg)*20):0;
 // 選項前面的說明文字（.opfx）
 function wxOptPrefix(pf,st,ctx,left,W){
   const P=wxNewP({before:0,after:0,line:ctx.line,left},null,left,W);
@@ -232,7 +234,7 @@ function wxOptPrefix(pf,st,ctx,left,W){
 }
 // 單欄：每個選項一段；段落的左縮排再加上整區的 left
 function wxOptsOneColumn(os,out,st,ctx,left,W){
-  os.forEach(o=>out.push(...wxOptPara(o,560,1,st,ctx,W)));
+  os.forEach((o,i)=>out.push(...wxOptPara(o,560,1,st,ctx,W,wxOptBefore(i))));
   return out.map(p=>/^<w:p>/.test(p)?p.replace(/<w:ind w:left="(\d+)"/,(m,l)=>`<w:ind w:left="${parseInt(l,10)+left}"`):p);
 }
 // 多欄：k 欄的無框表格，最後一列不足的格子補空段
@@ -240,7 +242,7 @@ function wxOptsGrid(os,out,k,st,ctx,left,W){
   const rows=[];
   for(let i=0;i<os.length;i+=k){
     const cells=[];
-    for(let j=0;j<k;j++){const o=os[i+j];cells.push({x0:j/k,x1:(j+1)/k,paras:o?wxOptPara(o,k>=4?480:560,k,st,ctx,W):[wxP('',{before:0,after:0},ctx)]});}
+    for(let j=0;j<k;j++){const o=os[i+j];cells.push({x0:j/k,x1:(j+1)/k,paras:o?wxOptPara(o,k>=4?480:560,k,st,ctx,W,wxOptBefore(i)):[wxP('',{before:0,after:0},ctx)]});}
     rows.push({cells});
   }
   out.push(wxTable(rows,{width:W,left,borders:false,padV:0,padH:0}));

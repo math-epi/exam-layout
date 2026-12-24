@@ -9,9 +9,9 @@ const HD_TYPES=[['title','大標題'],['free','自行輸入'],['scope','命題�
 const LINE_STYLES=[['solid','單線'],['double','雙線'],['dashed','虛線']];
 const LINE_WIDTHS=[['thin','細'],['mid','中'],['thick','粗']];
 const LINE_COLORS=[['blue','藍色'],['black','黑色']];
-const MB_OPTS=[['tex','LaTeX 原本的斷法（預設，可能斷在等號後面）'],['none','不斷行：整段數學式移到下一行'],['flex','彈性斷行：不斷在等號、不等號前後']];
-const mbOf=q=>pickOf(MB_OPTS,(q&&q.mathBreak)||S.cfg.mathBreak,'tex');
-const qpT=(q,t)=>((q.mathBreak&&String(t||'').trim()&&q.mathBreak!==pickOf(MB_OPTS,S.cfg.mathBreak,'tex'))?`\\ExamMB{${q.mathBreak}}`:'')+qp(q,t);
+const MB_OPTS=[['flex','在符號前換行（預設）：=、＋、− 會和後面的數在同一行'],['none','不斷行：整段數學式移到下一行'],['tex','LaTeX 原本的斷法（= 可能留在行尾，和後面的數分開）']];
+const mbOf=q=>pickOf(MB_OPTS,(q&&q.mathBreak)||S.cfg.mathBreak,'flex');
+const qpT=(q,t)=>(String(t||'').trim()?mbSwitchTex(q):'')+texMath(q,qp(q,t));
 const BOX_C=[['','黑色（預設）'],['blue','藍色']];
 const BOX_W=[['thin','細（預設）'],['mid','中'],['thick','粗']],BOX_PT={thin:'0.6pt',mid:'1pt',thick:'1.6pt'};
 function applyBoxVars(){
