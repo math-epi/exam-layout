@@ -1352,13 +1352,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.77';
+const APP_VER='2.6.78';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-24 17:07';
+const APP_BUILD='2026-12-24 19:49';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1372,6 +1372,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.78',items:[
+    '「整個大題一次設定」新增「每題選項排列」：一次把這個大題所有單選、多選題改成自動或每行 1～5 個，可以復原；之後仍可單獨改某一題。'
+  ]},
   {v:'2.6.77',items:[
     '單選題、多選題的「選項排列」（自動、每行 1～5 個）移到「選項數」下面，展開題目就看得到，不用再打開「這題排版」。從題庫加入的題目也一樣。'
   ]},
@@ -4978,14 +4981,20 @@ function secBatch(s,lead){
   const paint=()=>{const o=SECB_OPEN.has(s.id);btn.textContent='整個大題一次設定 '+(o?'▲':'▼');body.hidden=!o;};
   btn.addEventListener('click',()=>{SECB_OPEN.has(s.id)?SECB_OPEN.delete(s.id):SECB_OPEN.add(s.id);paint();});
   const F=['gapA','gapB','rule','keep','withNext'];
+  const SNAP=[...F,'cols']; // 復原時要還原的欄位（「清除單題調整」只清 F，不動選項排列）
   const apply=(fn,msg)=>{
-    const snap=s.qs.map(q=>F.map(k=>q[k]));
+    const snap=s.qs.map(q=>SNAP.map(k=>q[k]));
     s.qs.forEach(q=>{if(q.kind!=='group'||true)fn(q);});
     const n=s.qs.length;changed();rerender(true);
-    toast(msg(n),()=>{s.qs.forEach((q,i)=>F.forEach((k,j)=>{if(snap[i][j]===undefined)delete q[k];else q[k]=snap[i][j];}));changed();rerender(true);});
+    toast(msg(n),()=>{s.qs.forEach((q,i)=>SNAP.forEach((k,j)=>{if(snap[i][j]===undefined)delete q[k];else q[k]=snap[i][j];}));changed();rerender(true);});
   };
   const BPp=()=>bodyPt();
   const gapBtn=(t,lines)=>h('button',{class:'btn small',type:'button',onclick:()=>apply(q=>{if(!gapOK(q))return;if(lines){q.gapA=String(Math.round(BPp()*1.8*lines));}else delete q.gapA;},n=>lines?`這個大題每題題後都留了約 ${lines} 行空白。`:'已清除這個大題每題的題後空白。')},t);
+  const choices=()=>s.qs.filter(q=>hasCols(s,q));
+  if(choices().length)body.append(h('div',{class:'secb-row optcols'},h('span',{class:'hint'},'每題選項排列：'),
+    colsPicker(Math.max(...choices().map(q=>q.opts.length)),
+      ()=>{const L=[...new Set(choices().map(colsOf))];return L.length===1?L[0]:null;},
+      c=>apply(q=>{if(hasCols(s,q))q.cols=c;},()=>`這個大題的 ${choices().length} 題，選項都改成${c?'每行 '+c+' 個':'自動排列'}。`))));
   body.append(
     h('div',{class:'secb-row'},h('span',{class:'hint'},'每題題後留空白：'),gapBtn('不加',0),gapBtn('1 行',1),gapBtn('2 行',2),gapBtn('3 行',3),gapBtn('6 行',6)),
     h('div',{class:'secb-row'},h('span',{class:'hint'},'換頁：'),
@@ -4994,17 +5003,20 @@ function secBatch(s,lead){
     h('div',{class:'secb-row'},h('button',{class:'btn small danger',type:'button',title:'清除這個大題每一題的題前題後空白、分隔線、不拆頁、與下一題同頁',onclick:()=>apply(q=>{F.forEach(k=>delete q[k]);},n=>'已清除這個大題所有單題的空白、分隔線與換頁調整。')},'清除這個大題的單題調整')));
   paint();wrap.append(h('div',{class:'secb-bar'},...(lead?[lead]:[]),btn),body);return wrap;
 }
-// 選項排列選擇器：用小縮圖看排法（自動＝接續排；1～5＝每行幾個選項）。放在題目卡「選項數」下面，展開題目就看得到
-function colsPicker(q){
-  const wrap=h('span',{class:'cpk',role:'radiogroup','aria-label':'選項排列'});
-  const n=Math.max(2,Math.min(6,(q.opts||[]).length||4));
+// 選項排列（q.cols）：0＝自動接續排，1～5＝每行幾個選項
+const colsOf=q=>{const c=parseInt(q.cols);return isFinite(c)&&c>0?Math.min(5,c):0;};
+const hasCols=(s,q)=>(q.kind==='single'||q.kind==='multi')&&!isTfQ(s,q);
+/** 選項排列選擇器：用小縮圖看排法。count 選項數（畫縮圖用）；get() 目前的排法，各題不同時回傳 null；set(c) 套用。
+    單題的在題目卡「選項數」下面，整個大題的在「整個大題一次設定」（secBatch）。 */
+function colsPicker(count,get,set){
+  const wrap=h('span',{class:'cpk colspk',role:'radiogroup','aria-label':'選項排列'});
+  const n=Math.max(2,Math.min(6,count||4));
   const items=[[0,'自動','選項接續排，一行放不下才換行'],[1,'每行 1 個','每個選項各佔一行'],[2,'每行 2 個','兩欄排列'],[3,'每行 3 個','三欄排列'],[4,'每行 4 個','四欄排列（四個選項排成一行）'],[5,'每行 5 個','五欄排列（五個選項排成一行）']];
-  const cur=()=>{const c=parseInt(q.cols);return isFinite(c)&&c>0?Math.min(5,c):0;};
-  const paint=()=>[...wrap.children].forEach(b=>{const on=+b.dataset.c===cur();b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));});
+  const paint=wrap._paint=()=>{const cur=get();[...wrap.children].forEach(b=>{const on=+b.dataset.c===cur;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));});};
   items.forEach(([c,t,tip])=>{
     const ic=h('span',{class:'cpk-ic'+(c===0?' auto':''),style:c?`grid-template-columns:repeat(${c},1fr)`:''});
     for(let i=0;i<n;i++)ic.append(h('i',{}));
-    const b=h('button',{type:'button',class:'cpk-b','data-c':c,role:'radio',title:t+'：'+tip,onclick:()=>{q.cols=c;changed();paint();}},ic,h('span',{},c===0?'自動':String(c)));
+    const b=h('button',{type:'button',class:'cpk-b','data-c':c,role:'radio',title:t+'：'+tip,onclick:()=>{set(c);document.querySelectorAll('.colspk').forEach(w=>w._paint());}},ic,h('span',{},c===0?'自動':String(c)));
     wrap.append(b);
   });
   paint();return wrap;
@@ -8732,7 +8744,7 @@ function qCard(s,q){
       box.replaceChildren(h('div',{class:'stepper'},h('span',{class:'lb hint'},'選項數'),
         h('button',{class:'btn small',type:'button',onclick:()=>{if(q.opts.length>2){q.opts.pop();if(q.optFigs)q.optFigs.length=Math.min(q.optFigs.length,q.opts.length);drawOpts();changed();}}},'－'),h('b',{},q.opts.length),
         h('button',{class:'btn small',type:'button',onclick:()=>{if(q.opts.length<9){q.opts.push('');drawOpts();changed();}}},'＋')),
-        h('div',{class:'optcols'},h('span',{class:'lb hint'},'選項排列'),colsPicker(q)),
+        h('div',{class:'optcols'},h('span',{class:'lb hint'},'選項排列'),colsPicker(q.opts.length,()=>colsOf(q),c=>{q.cols=c;changed();})),
         ...q.opts.map((o,i)=>{
           const ip=h('input',{type:'text',class:'mm-target mono',spellcheck:false,placeholder:'選項內容'});ip.value=o;fmtKeys(ip);
           ip.addEventListener('input',()=>{q.opts[i]=ip.value;changed();});
