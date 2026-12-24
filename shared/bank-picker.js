@@ -1,0 +1,751 @@
+/*! 掛載題庫（考卷、講義共用） v2.6.76　© math.epi
+   這是建置產物，不要直接改。原始檔在 math-epi/exam-layout 的 staging-src/bank/，改完執行 node tools/build-bank.js。 */
+window.BankPicker=function(BANK_HOST){
+const {h,GD_ON,GD_API,GD_API_KEY,gdLoad,gdToken,gdFetch,gdErrText,gdPick}=BANK_HOST,DEMO='';
+document.head.append(h('style',{id:'bankCss'},"#bankDlg,#lockDlg,#cloudDlg{--b-ebf4f3:#ebf4f3;--b-ecf2f9:#ecf2f9;--b-eef0f4:#eef0f4;--b-f0eff7:#f0eff7;--b-f6f2ea:#f6f2ea;--b-f7eef0:#f7eef0;--b-f7f0ea:#f7f0ea;--b-fff4e0:#fff4e0;--b-ffffff:#ffffff;--t-1f2430:#1f2430}\nhtml.bkdark #bankDlg,html.bkdark #lockDlg,html.bkdark #cloudDlg{--b-ebf4f3:var(--soft);--b-ecf2f9:var(--soft);--b-eef0f4:var(--soft);--b-f0eff7:var(--soft);--b-f6f2ea:var(--soft);--b-f7eef0:var(--soft);--b-f7f0ea:var(--soft);--b-fff4e0:var(--soft);--b-ffffff:var(--panel);--t-1f2430:var(--ink)}\n/* 掛載題庫的視窗。深色標題列與底部列固定用自己的顏色；中間跟著工作台的淺色／深色。 */\n#bankDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;\n  --bk-easy:#0B7F73;--bk-mid:#2160C4;--bk-hard:#B4400F;--bk-none:#667085}\nhtml.bkdark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}\n#bankDlg>div{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;height:100%;border-radius:14px!important;background:var(--bk-card)!important;color:var(--ink)!important;line-height:1.6!important;font-variant-numeric:tabular-nums}\n#bankDlg :focus-visible{outline:2px solid var(--bk-sel);outline-offset:2px}\n#bankDlg .bkhead :focus-visible,#bankDlg .bkfoot :focus-visible{outline-color:var(--bk-glow)}\n\n.bkhead,.bkfoot{flex:none;background:var(--bk-deep);color:var(--bk-on)}\n.bkhead{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap;padding:14px 20px;border-bottom:2px solid var(--bk-glow);\n  background:linear-gradient(90deg,var(--bk-deep) 30%,transparent),repeating-linear-gradient(0deg,rgba(159,180,214,.13) 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,rgba(159,180,214,.13) 0 1px,transparent 1px 14px),var(--bk-deep2)}\n.bkhead h2{margin:0;font-size:20px;line-height:1.2;font-weight:700;letter-spacing:.02em}\n.bkhead .bksafe{display:block;margin-top:3px;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--bk-dim)}\n.bkstats{display:flex;gap:24px;margin:0 auto 0 0}.bkstats div{display:flex;align-items:baseline;gap:7px}\n.bkstats dt{font-size:12.5px;color:var(--bk-dim)}.bkstats dd{margin:0;font-size:22px;line-height:1;font-weight:600}.bkstats .on dd{color:var(--bk-glow)}\n.bkhead .addrow{margin-left:auto}\n#bankDlg .bkghost{background:rgba(255,255,255,.07);border-color:rgba(159,180,214,.45);color:var(--bk-on)}#bankDlg .bkghost:hover{background:rgba(255,255,255,.16);border-color:var(--bk-glow)}\n#bankDlg .bkgo{background:var(--bk-glow);border-color:var(--bk-glow);color:#07162E;font-weight:700}#bankDlg .bkgo:hover{background:#86D8F7;border-color:#86D8F7}\n#bankDlg .btn:disabled{opacity:.42;cursor:default}\n#bankMsg{flex:none;padding:7px 20px;font-size:13px;background:var(--bk-tint);border-bottom:1px solid var(--line)}#bankMsg:empty{display:none}#bankMsg.bad{color:var(--danger);font-weight:500}\n\n.bkpanes{flex:1;min-height:0;display:grid;grid-template-columns:392px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}\n.bkpane{overflow:auto;min-width:0}.bkside{background:var(--bk-pane);border-right:1px solid var(--line);padding:16px 18px 20px}.bkmain{padding:0 20px 20px}\n.bkpanes.empty{grid-template-columns:minmax(0,1fr)}.bkpanes.empty .bkside{border:0;display:grid;place-items:center}\n#bankMounts{width:100%}.bkpanes.empty #bankMounts{width:min(520px,100%)}\n.bkdrop{width:min(520px,100%);padding:44px 28px;border:1.5px dashed var(--bk-sel);border-radius:14px;background:var(--bk-card);text-align:center}\n.bkdrop b{display:block;font-size:19px;margin-bottom:6px}.bkdrop p{margin:0 0 18px;color:var(--muted)}\n#bankDlg.over .bkpanes{box-shadow:inset 0 0 0 3px var(--bk-sel)}\n\n.bkh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px;font-size:15px;font-weight:700}\n.bkmount{display:flex;gap:10px;align-items:center;padding:8px 10px 8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);font-size:13.5px;line-height:1.45}\n.bkmount>span:first-child{flex:1;min-width:0}.bkmount small{display:block;color:var(--muted);font-size:12.5px}\n#bankMounts:has(.bknetp){width:min(820px,100%)!important}\n.bknetp table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}.bknetp th{font-size:14px;font-weight:600;padding:2px 4px}.bknetp th:first-child{width:128px;text-align:left}\n.bknetp th button{border:0;background:none;padding:6px 4px;border-radius:6px;font:inherit;color:inherit;text-align:left;cursor:pointer}.bknetp th button:hover{background:var(--bk-tint);color:var(--bk-sel)}.bknetp td{padding:0;vertical-align:top}.bknetp tbody th{vertical-align:top;padding-top:4px}\n.bknetc{display:flex;gap:8px;align-items:center;min-height:38px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);font-size:13.5px;line-height:1.35;cursor:pointer}.bknetc+.bknetc{margin-top:4px}\n.bknetc:hover{border-color:var(--bk-sel)}.bknetc:has(input:checked){border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:inset 0 0 0 1px var(--bk-sel)}.bknetc input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--bk-sel)}.bknetc small{display:block;font-size:12.5px;color:var(--muted)}\n.bknetgo{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;margin-top:8px;padding:12px 0 14px;background:var(--bk-pane);box-shadow:0 20px 0 var(--bk-pane)}\n@media(max-width:640px){.bknetp th:first-child{width:84px}.bknetc{padding:5px 6px;gap:5px}}\n.bktree{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);padding:4px 0}\n.bkunit label{display:flex;align-items:center;gap:9px;padding:6px 12px;cursor:pointer}.bkunit label:hover{background:var(--bk-tint)}\n.bkunit input,.bkcard .bkpick{accent-color:var(--bk-sel)}.bkunit input{width:16px;height:16px;flex:none;margin:0}\n.bkunits label{position:relative;padding-left:36px;font-size:14px}.bkunits span{flex:1;min-width:0}.bkunits em{font-style:normal;font-size:12.5px;color:var(--muted)}\n.bkunits i{position:absolute;left:61px;right:12px;bottom:2px;height:2px;border-radius:1px;background:linear-gradient(90deg,var(--bk-sel) var(--w),var(--line) var(--w));opacity:.55}\n.bkseg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);padding:2px;gap:2px}\n.bkseg button{border:0;background:none;border-radius:6px;padding:4px 11px;font-size:13px;color:var(--muted)}.bkseg button:hover{background:var(--bk-tint);color:var(--ink)}\n.bkseg button[aria-pressed=true],.bkseg button[aria-checked=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}\n#bankVariant{display:flex;margin-top:10px}#bankVariant button{flex:1;white-space:nowrap}\n\n.bktab{width:100%;border-collapse:separate;border-spacing:4px;margin:0 -4px;width:calc(100% + 8px)}.bktab th{font-size:13px;font-weight:600;padding:2px;text-align:center;white-space:nowrap}.bktab tr>th:first-child{text-align:left}\n.bktab td{padding:0;text-align:center}.bkcell{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);overflow:hidden}\n.bkcell input{flex:1;width:100%;min-width:0;border:0;background:none;padding:6px 2px 6px 8px;text-align:right;font-size:16px;font-weight:600;-moz-appearance:textfield}.bkcell input::-webkit-inner-spin-button{display:none}\n.bkcell input::placeholder{color:var(--muted);opacity:.55;font-weight:400}.bkcell span{padding-right:8px;font-size:12.5px;color:var(--muted);white-space:nowrap}\n.bkcell.on{border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:inset 0 0 0 1px var(--bk-sel)}.bkcell.none{justify-content:center;padding:6px;color:var(--muted);background:none;border-style:dashed}\n.bkacts{display:grid;gap:8px;margin-top:12px}.bkacts .btn{justify-content:center;padding:9px 12px}\n\n#bankFilters{position:sticky;top:0;z-index:2;background:var(--bk-card);padding:14px 0 10px;border-bottom:1px solid var(--line)}\n.bkbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.bkbar+.bkbar{margin-top:10px}.bkbar>span{display:inline-flex;align-items:center;gap:8px}.bklab{font-size:13px;color:var(--muted)}\n#bankText{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;background:var(--bk-pane);padding:7px 12px;font-size:14.5px}\n.bksw{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}\n.bksw input{appearance:none;width:34px;height:20px;margin:0;border-radius:10px;background:var(--bk-none);position:relative;cursor:pointer;transition:background .15s}.bksw input::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}\n.bksw input:checked{background:var(--bk-sel)}.bksw input:checked::after{transform:translateX(14px)}\n.bkcount{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px}\n\n.bkcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;border:1px solid var(--line);border-radius:11px;background:var(--bk-card);padding:13px 16px 15px;margin-bottom:10px;cursor:pointer;transition:border-color .12s,box-shadow .12s}\n.bkcard:hover{border-color:var(--bk-sel)}.bkcard:has(.bkpick:checked){border-color:var(--bk-sel);background:var(--bk-tint);box-shadow:0 0 0 1px var(--bk-sel)}\n.bkcard.used{cursor:default;border-style:dashed;border-color:var(--line)}.bkcard.used .bkbody{opacity:.55}\n.bkcard .bkpick{width:20px;height:20px;margin:2px 0 0}\n.bkmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px;font-size:13px;color:var(--muted)}.bkmeta .btn{margin-left:auto}\n.bktype{padding:1px 9px;border-radius:5px;background:var(--tt);color:var(--tc);font-weight:600}html.bkdark .bktype{color:var(--tl)}\n.bklv{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--c)}.bklv i{display:inline-flex;gap:2px}.bklv i b{width:5px;height:12px;border-radius:1px;background:currentColor;opacity:.22}.bklv i b.f{opacity:1}\n.bkin{color:var(--ok);font-weight:600}.bktwin{border:1px solid var(--line);border-radius:4px;padding:0 6px}.bkpubs{margin-bottom:14px}\n.bkbody{overflow-wrap:anywhere;overflow-x:auto;font-size:15.5px;line-height:1.75}\n.bkfig{text-align:center;margin:8px 0}html.bkdark .bkfig{background:#fff;color:#111;border-radius:8px;padding:8px}.bkfig .pvtbl mjx-container svg{max-width:none!important}\n.bkopts{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:6px}.bkopt{display:flex;gap:6px;align-items:baseline}.bkopt>span:first-child{color:var(--muted)}\n.bksol{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--bk-pane);font-size:14.5px}.bkans{display:inline-flex;gap:8px;font-weight:700;color:var(--danger)}\n.bkblank{display:inline-block;width:5em;border-bottom:1px solid currentColor}\n\n.bkfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 20px}\n#bankMix{flex:1;min-width:220px;font-size:13px;color:var(--bk-dim)}#bankMix .bkmix{display:flex;gap:2px;height:6px;margin-bottom:6px;max-width:560px}#bankMix .bkmix i{border-radius:2px;background:var(--c)}\n#bankMix .bkkey{display:flex;flex-wrap:wrap;gap:2px 16px}#bankMix .bkkey span{display:inline-flex;align-items:center;gap:6px;color:var(--bk-on)}#bankMix .bkkey span::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--c)}\n.bkfoot .btn{padding:9px 18px}\n@media(max-width:900px){.bkpanes,.bkpanes.empty{display:block;overflow:auto}.bkpane{overflow:visible}.bkside{border-right:0;border-bottom:1px solid var(--line)}#bankFilters{position:static}.bkstats{order:3;width:100%}.bkhead h2{flex:1}}\n@media(prefers-reduced-motion:reduce){.bkcard,.bksw input,.bksw input::after{transition:none}}\n.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:90;background:#1B2230;color:#fff;border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.35)}\n.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}\n"));
+function modalBox(id,label,onClose,kids,width){
+  const from=document.activeElement;
+  const close=()=>{ov.remove();document.removeEventListener('keydown',key,true);if(from&&from.isConnected)from.focus({preventScroll:true});if(onClose)onClose();};
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
+  const ov=h('div',{id,role:'dialog','aria-modal':'true','aria-label':label,style:'position:fixed;inset:0;background:rgba(24,30,46,.75);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px 16px calc(var(--stagebar,0px) + 16px)'},
+    h('div',{style:`background:var(--b-ffffff);color:var(--t-1f2430);border-radius:12px;max-width:${width||560}px;width:100%;max-height:100%;overflow:auto;padding:18px 22px;line-height:1.7;box-shadow:0 10px 40px rgba(0,0,0,.35)`},...kids(()=>close())));
+  document.body.append(ov);document.addEventListener('keydown',key,true);
+  return {ov,close};
+}
+function toast(msg,undo,act){
+  document.querySelectorAll('.toast').forEach(n=>n.remove());
+  const el=h('div',{class:'toast'},h('span',{},msg));
+  if(act)el.append(h('button',{class:'btn small primary',type:'button',onclick:()=>{act.fn();el.remove();}},act.label));
+  if(undo)el.append(h('button',{class:'btn small',type:'button',onclick:()=>{undo();el.remove();}},'↶ 復原'));
+  el.append(h('button',{class:'btn small',type:'button',onclick:()=>el.remove()},'×'));
+  document.body.append(el);setTimeout(()=>el.remove(),15000);
+}
+function repairCtrlChars(root){
+  let n=0;
+  const fix=v=>v.replace(/[\x07\x08\x0b\x0c]/g,c=>{n++;return {'\x07':'\\a','\x08':'\\b','\x0b':'\\v','\x0c':'\\f'}[c];})
+    .replace(/\t(?=(?:heta|imes|ext|au|riangle|herefore|ilde|an|op|o)(?![a-zA-Z]))/g,()=>{n++;return '\\t';})
+    .replace(/\r(?=(?:ightarrow|ight|ho|angle|floor|ceil)(?![a-zA-Z]))/g,()=>{n++;return '\\r';});
+  const walk=o=>{if(Array.isArray(o)){for(let i=0;i<o.length;i++){if(typeof o[i]==='string')o[i]=fix(o[i]);else walk(o[i]);}}
+    else if(o&&typeof o==='object'){for(const k in o){if(typeof o[k]==='string')o[k]=fix(o[k]);else walk(o[k]);}}};
+  walk(root);return n;
+}
+function anchorDl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);}
+const TYPE_COLOR={single:{c:'#2A5A94',t:'var(--b-ecf2f9)',l:'#9CC3F5'},tf:{c:'#8A4B1F',t:'var(--b-f7f0ea)',l:'#EDB88B'},multi:{c:'#46407E',t:'var(--b-f0eff7)',l:'#BCB2FA'},fill:{c:'#1F625E',t:'var(--b-ebf4f3)',l:'#82DCD2'},mixed:{c:'#74582C',t:'var(--b-f6f2ea)',l:'#EAC583'},calc:{c:'#7C3648',t:'var(--b-f7eef0)',l:'#F4A3B7'},custom:{c:'#4B5568',t:'var(--b-eef0f4)',l:'#C0CAE0'}};
+const tcStyle=type=>`--tc:${TYPE_COLOR[type].c};--tt:${TYPE_COLOR[type].t};--tl:${TYPE_COLOR[type].l}`;
+// © math.epi
+// 加密題庫檔（.exambank）：用密碼加密的題庫，掛載時在瀏覽器裡解開，密碼和內容都不會上傳。
+// 檔案內容依序是：8 個字元 EXAMBANK、1 位元組版本（1）、4 位元組檔頭長度（big-endian）、檔頭 JSON、密文。
+//   檔頭 {title,count,iter,salt,iv}（salt、iv 是 base64）：沒有密碼也看得到題庫名稱和題數，其他內容看不到
+//   密文 = AES-256-GCM(gzip(題庫檔 JSON))，金鑰由密碼經 PBKDF2-SHA-256 算出；前面所有位元組一起驗證，改過就解不開
+const LOCK_MAGIC='EXAMBANK',LOCK_ITER=600000,LOCK_MIN=8;
+const lockB64=u=>btoa(String.fromCharCode(...u)),lockUn64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const lockPipe=(data,stream)=>new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer();
+async function lockKey(pass,salt,iter){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+/** 讀加密題庫檔的檔頭；不是加密題庫檔回傳 null。 */
+function lockRead(buf){
+  const u=new Uint8Array(buf);
+  if(u.length<13||String.fromCharCode(...u.subarray(0,8))!==LOCK_MAGIC)return null;
+  if(u[8]!==1)throw new Error('加密題庫檔的格式版本是 '+u[8]+'，這一版工作台只能讀版本 1');
+  const at=13+new DataView(buf).getUint32(9);
+  try{
+    const d=JSON.parse(new TextDecoder().decode(u.subarray(13,at)));
+    if(!(d.iter>=1&&d.iter<=5e6))throw 0;
+    return {title:String(d.title||''),count:+d.count||0,iter:d.iter,salt:lockUn64(d.salt),iv:lockUn64(d.iv),head:u.subarray(0,at),body:u.subarray(at)};
+  }catch(e){throw new Error('加密題庫檔不完整');}
+}
+async function lockMake(text,title,count,pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const j=new TextEncoder().encode(JSON.stringify({title,count,iter:LOCK_ITER,salt:lockB64(salt),iv:lockB64(iv)}));
+  const head=new Uint8Array(13+j.length);
+  head.set(new TextEncoder().encode(LOCK_MAGIC));head[8]=1;new DataView(head.buffer).setUint32(9,j.length);head.set(j,13);
+  const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:head},await lockKey(pass,salt,LOCK_ITER),await lockPipe(text,new CompressionStream('gzip')));
+  return new Blob([head,body],{type:'application/octet-stream'});
+}
+/** 解開加密題庫檔，回傳題庫檔 JSON 文字；密碼不對就丟出錯誤。 */
+async function lockOpen(d,key){
+  let z;try{z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.iv,additionalData:d.head},key,d.body);}catch(e){throw new Error('密碼不對，請再試一次');}
+  return new TextDecoder().decode(await lockPipe(z,new DecompressionStream('gzip')));
+}
+
+/** 密碼視窗。remember＝顯示「在這台電腦記住」；run(密碼, 是否記住) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
+function lockAsk({title,note,ok,twice,remember,run}){
+  return new Promise(res=>{
+    let done=false;
+    // 這個視窗疊在「掛載題庫」上面：Esc 只關這一層
+    const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
+    const dlg=modalBox('lockDlg',title,()=>{window.removeEventListener('keydown',esc,true);res(done);},close=>{
+      const pw=(id,label)=>h('input',{type:'password',id,'aria-label':label,placeholder:label,autocomplete:twice?'new-password':'current-password',style:'display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)'});
+      const a=pw('lockPw','密碼'),b=twice?pw('lockPw2','再輸入一次密碼'):null,keep=!remember?null:h('input',{type:'checkbox',id:'lockKeep'});
+      const err=h('div',{id:'lockErr',role:'alert',style:'min-height:1.7em;margin-top:6px;color:var(--danger)'}),go=h('button',{type:'submit',class:'btn primary',id:'lockOk'},ok);
+      const submit=async e=>{
+        e.preventDefault();if(go.disabled)return;err.textContent='';
+        if(twice&&a.value.length<LOCK_MIN){err.textContent='密碼至少要 '+LOCK_MIN+' 個字';a.focus();return;}
+        if(twice&&a.value!==b.value){err.textContent='兩次輸入的密碼不一樣';b.focus();return;}
+        if(!a.value){a.focus();return;}
+        go.disabled=true;go.textContent='處理中…';
+        try{await run(a.value,!!(keep&&keep.checked));done=true;close();}
+        catch(x){err.textContent=x.message;go.disabled=false;go.textContent=ok;a.select();}
+      };
+      setTimeout(()=>a.focus(),0);
+      return [h('form',{onsubmit:submit},h('div',{style:'font-weight:700;font-size:17px'},title),h('div',{class:'hint',style:'margin-top:4px'},note),a,b,
+        keep?h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:10px'},keep,'在這台電腦記住，下次不用再輸入（公用電腦請不要勾）'):null,err,
+        h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:8px'},h('button',{type:'button',class:'btn',id:'lockNo',onclick:close},'取消'),go))];
+    },460);
+    window.addEventListener('keydown',esc,true);
+  });
+}
+// © math.epi
+// 掛載題庫：從雲端載入。貼上分享連結，由瀏覽器直接向雲端讀檔（不經過任何中間的伺服器），讀到以後和「選題庫檔…」走同一條路。
+// 可以直接讀的：Google 雲端硬碟（官方 API＋本站的金鑰，不用登入）、Dropbox（官方下載網域）、iCloud 雲碟（分享網頁自己用的介面，Apple 沒有公開文件，將來可能失效）。
+// 不能直接讀的：OneDrive／SharePoint（要登入微軟帳號，或不允許別的網頁讀取）、其他不允許跨網域讀取的網站：請老師先下載，再從電腦選檔。
+const CLOUD_MAX=300*1024*1024;
+const CLOUD_BY_HAND='請先把檔案下載到電腦，再按「選題庫檔…」；電腦裝了雲端同步程式的話，也可以直接從同步資料夾選檔。';
+const CLOUD_ICLOUD='https://ckdatabasews.icloud.com/database/1/com.apple.cloudkit/production/public/records/resolve';
+
+/** 看懂一個連結：回傳 {kind,…}；用不了的連結丟出錯誤，訊息直接給老師看。 */
+function cloudParse(link){
+  let u;try{u=new URL(link);}catch(e){throw new Error('這不是完整的連結，請從雲端的「共用」或「複製連結」重新複製');}
+  if(u.protocol!=='https:')throw new Error('連結要以 https:// 開頭');
+  const host=u.hostname.replace(/^www\./,''),is=d=>host===d||host.endsWith('.'+d),path=u.pathname;let m;
+  const folder=()=>{throw new Error('這是資料夾的連結，請改貼題庫檔本身的連結');};
+  if(host==='docs.google.com')throw new Error('這是 Google 文件的連結，不是題庫檔');
+  if(is('drive.google.com')||is('drive.usercontent.google.com')){
+    if(/\/folders\//.test(path))folder();
+    const id=(m=/\/file\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(path))?m[1]:u.searchParams.get('id');
+    if(!id||!/^[\w-]+$/.test(id))throw new Error('看不出是哪一個檔案，請在 Google 雲端硬碟的檔案上按「共用」→「複製連結」');
+    return {kind:'google',id,key:u.searchParams.get('resourcekey')||''};
+  }
+  if(is('dropbox.com')||is('dropboxusercontent.com')){
+    if(/^\/(?:scl\/fo|sh)\//.test(path))folder();
+    u.hostname='dl.dropboxusercontent.com';['dl','raw'].forEach(k=>u.searchParams.delete(k));
+    return {kind:'dropbox',url:u.href};
+  }
+  if(is('icloud.com')){
+    if(!(m=/\/iclouddrive\/([\w-]+)/.exec(path)))throw new Error('只能讀 iCloud 雲碟的檔案連結（網址裡有 iclouddrive）');
+    return {kind:'icloud',id:m[1],name:cloudName(u.hash.slice(1))};
+  }
+  if(is('1drv.ms')||is('onedrive.live.com')||is('sharepoint.com')||is('onedrive.com'))throw new Error('OneDrive 不允許網頁直接讀取分享連結。'+CLOUD_BY_HAND);
+  return {kind:'other',url:u.href,name:cloudName(path.split('/').pop())};
+}
+function cloudName(s){try{return decodeURIComponent(s);}catch(e){return s;}}
+
+/** 跨網域被擋、斷線都會變成 TypeError，換成看得懂的訊息。 */
+async function cloudFetch(url,opt,blocked){
+  try{return await fetch(url,{credentials:'omit',...opt});}
+  catch(e){if(e.name==='AbortError')throw e;throw new Error(navigator.onLine===false?'目前沒有網路':blocked);}
+}
+/** 讀完整個檔案。先看開頭：不是題庫檔（例如分享網頁、影片）就不再下載。 */
+async function cloudBytes(r,onSize){
+  const total=+r.headers.get('content-length')||0,big='檔案超過 300 MB，不像是題庫檔';
+  if(total>CLOUD_MAX){r.body.cancel();throw new Error(big);}
+  const rd=r.body.getReader(),parts=[];let got=0,head='';
+  for(;;){
+    const {done,value}=await rd.read();if(done)break;
+    parts.push(value);got+=value.length;
+    if(head.length<16){
+      head+=String.fromCharCode(...value.subarray(0,16));
+      const h0=head.replace(/^\u00ef\u00bb\u00bf/,'').trimStart();
+      if(h0&&h0[0]!=='{'&&!(LOCK_MAGIC.startsWith(h0.slice(0,8))||h0.startsWith(LOCK_MAGIC))){rd.cancel();throw new Error(h0[0]==='<'?'連結打開的是網頁，不是檔案。請確認檔案已開放給知道連結的人，而且連結是檔案本身的分享連結':'這個檔案不是題庫檔（.json 或 .exambank）');}
+    }
+    if(got>CLOUD_MAX){rd.cancel();throw new Error(big);}
+    onSize(got,total);
+  }
+  return new Blob(parts);
+}
+const CLOUD_LOST='連不到雲端，請確認網路，或廣告／內容阻擋器是否擋住了。也可以自己下載：'+CLOUD_BY_HAND;
+
+/** 讀一個分享連結，回傳 File。onSize(已讀, 全部) 用來顯示進度。 */
+async function cloudRead(link,signal,onSize){
+  const c=cloudParse(link);
+  let r,name=c.name||'';
+  if(c.kind==='google'){
+    const api=q=>cloudFetch(GD_API+'/'+c.id+'?'+q+'&supportsAllDrives=true&key='+GD_API_KEY,{signal,headers:c.key?{'X-Goog-Drive-Resource-Keys':c.id+'/'+c.key}:{}},CLOUD_LOST);
+    const m=await api('fields=name,mimeType');
+    if(m.status===404)throw new Error('Google 雲端硬碟找不到這個檔案，或檔案沒有開放。請檔案的主人按「共用」，把「一般存取權」改成「知道連結的任何人」；如果檔案是分享到你的帳號，請改按下面的「從我的 Google 雲端硬碟選檔」');
+    if(!m.ok)throw new Error('Google 雲端硬碟暫時不能讀取（'+m.status+'）。'+CLOUD_BY_HAND);
+    const d=await m.json();name=d.name;
+    if(d.mimeType==='application/vnd.google-apps.folder')throw new Error('這是資料夾的連結，請改貼題庫檔本身的連結');
+    r=await api('alt=media');
+    if(r.status===403)throw new Error('檔案的主人不允許下載，或今天的下載次數太多。'+CLOUD_BY_HAND);
+  }else if(c.kind==='dropbox'){
+    r=await cloudFetch(c.url,{signal},CLOUD_LOST);
+    name=cloudName(new URL(c.url).pathname.split('/').pop());
+    if(r.status===404||r.status===410)throw new Error('Dropbox 找不到這個檔案，連結可能已經失效，請重新複製連結');
+  }else if(c.kind==='icloud'){
+    const q=await cloudFetch(CLOUD_ICLOUD,{signal,method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({shortGUIDs:[{value:c.id}]})},CLOUD_LOST);
+    const x=q.ok?((await q.json()).results||[])[0]||{}:{},f=x.rootRecord&&x.rootRecord.fields,at=f&&f.fileContent&&f.fileContent.value&&f.fileContent.value.downloadURL;
+    if(!at)throw new Error('iCloud 雲碟讀不到這個檔案。請確認分享的是檔案（不是資料夾），而且設成「知道連結的任何人」；仍然不行時，'+CLOUD_BY_HAND);
+    r=await cloudFetch(at.replace('${f}','bank'),{signal},CLOUD_LOST);
+  }else r=await cloudFetch(c.url,{signal},'這個網站不允許網頁直接讀取檔案。'+CLOUD_BY_HAND);
+  if(!r.ok)throw new Error('讀取失敗（'+r.status+'）。請確認連結還有效、檔案有開放；或者自己下載：'+CLOUD_BY_HAND);
+  return new File([await cloudBytes(r,onSize)],name||'雲端題庫');
+}
+
+/** 從老師自己的 Google 雲端硬碟選一個題庫檔（要登入；只拿到選的那一個檔的權限）。沒有選就回傳 null。 */
+async function cloudDrivePick(dlg,say){
+  await gdToken();say('');
+  dlg.style.visibility='hidden';
+  let it;try{it=await gdPick(false,{title:'選擇題庫檔（.json 或 .exambank）',mime:''});}finally{dlg.style.visibility='';}
+  if(!it)return null;
+  say('下載中…');
+  return new File([await cloudBytes(await gdFetch(GD_API+'/'+encodeURIComponent(it.id)+'?alt=media&supportsAllDrives=true'),(a,b)=>say('下載中… '+cloudSize(a,b)))],it.name);
+}
+const cloudSize=(a,b)=>(a/1048576).toFixed(1)+(b?' / '+(b/1048576).toFixed(1):'')+' MB';
+
+/** 「從雲端載入」視窗。onFiles(檔案陣列, 是否來自分享連結) 負責掛載（加密檔會在那裡問密碼）。 */
+function openBankCloud(onFiles){
+  if(document.getElementById('cloudDlg'))return;
+  const ac=new AbortController();
+  modalBox('cloudDlg','從雲端載入題庫',()=>ac.abort(),close=>{
+    const links=h('textarea',{id:'cloudLinks',rows:3,spellcheck:'false','aria-label':'題庫檔的分享連結',placeholder:'https://…（可以貼好幾個，一行一個）',style:'display:block;width:100%;margin-top:6px;padding:9px 12px;font-size:15px;line-height:1.5;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical'});
+    const msg=h('div',{id:'cloudMsg',role:'status',style:'min-height:1.7em;margin-top:8px;font-size:14px;white-space:pre-line;overflow-wrap:anywhere'});
+    const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'';};
+    const go=h('button',{type:'button',class:'btn primary',id:'cloudGo'},'載入');
+    const gd=GD_ON&&!DEMO?h('button',{type:'button',class:'btn',id:'cloudDrive',disabled:true},'從我的 Google 雲端硬碟選檔'):null;
+    let busy=false,ready=false;
+    const lock=on=>{busy=on;go.disabled=on;if(gd)gd.disabled=on||!ready;};
+    go.onclick=async()=>{
+      const L=[...new Set(links.value.split(/\s+/).filter(Boolean))];if(busy)return;
+      if(!L.length){say('請先貼上連結。',true);links.focus();return;}
+      lock(true);const files=[],bad=[],left=[];
+      for(const [i,x] of L.entries()){
+        const no=L.length>1?'第 '+(i+1)+' 個：':'';say(no+'連接中…');
+        try{files.push(await cloudRead(x,ac.signal,(a,b)=>say(no+'下載中… '+cloudSize(a,b))));}
+        catch(e){if(ac.signal.aborted)return;bad.push(no+e.message+'。');left.push(x);}
+      }
+      if(ac.signal.aborted)return;
+      if(!bad.length)close();
+      else{links.value=left.join('\n');say(bad.join('\n').replace(/。。/g,'。'),true);lock(false);}
+      if(files.length)await onFiles(files,true);
+    };
+    if(gd){
+      gd.onclick=async()=>{
+        if(busy)return;lock(true);say('等待 Google 授權…');
+        try{const f=await cloudDrivePick(document.getElementById('cloudDlg'),say);if(ac.signal.aborted)return;if(f){close();await onFiles([f],false);return;}say('');}
+        catch(e){console.error(e);const t=gdErrText(e);say(/雲端硬碟操作失敗/.test(t)?e.message:t,true);}
+        lock(false);
+      };
+      gdLoad().then(()=>{ready=true;gd.disabled=busy;}).catch(()=>{gd.title=gdErrText(new Error('load'));});
+    }
+    setTimeout(()=>links.focus(),0);
+    return [h('div',{style:'font-weight:700;font-size:17px'},'從雲端載入題庫'),
+      h('div',{style:'margin-top:6px'},'貼上題庫檔的分享連結。可以用 Google 雲端硬碟、Dropbox、iCloud 雲碟的連結，不用登入。'),links,
+      h('div',{id:'cloudWarn',role:'note',style:'margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'要用連結分享題庫，請用加密檔（.exambank）。'),'拿到連結的人都能下載檔案；加密檔載入時要輸入密碼，密碼請另外告訴對方。'),
+      msg,h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:4px'},gd,h('button',{type:'button',class:'btn',id:'cloudNo',onclick:close},'取消'),go),
+      h('div',{class:'hint',style:'margin-top:12px;line-height:1.7'},'OneDrive 和其他雲端不能用連結載入：'+CLOUD_BY_HAND)];
+  },600);
+}
+// © math.epi
+/* ── 線上題庫：題目放在 mathedu.tw（外掛 server/mathedu-bank），老師用密碼登入，這裡只拿目錄和目前要看的題目。
+   題目內容只放在記憶體，不存進瀏覽器；帳號能不能用、能用哪些題庫，每次都由伺服器判斷。 ── */
+const NET_OPEN=true; // 改成 false 就收起登入按鈕，只有網址加 ?banktest 才看得到
+const NET_ON=NET_OPEN||new URLSearchParams(location.search).has('banktest');
+const NET_KEY='exam_bank_net',NET_PICK='exam_bank_net_books',NET_MAX=50; // 一次最多拿幾題，伺服器也有同樣限制
+const NET_URL=(location.hostname==='localhost'&&localStorage.getItem('exam_bank_net_url'))||'https://mathedu.tw/wp-json/mathedu-bank/v1/call'; // 本機測試可以改用測試用的 WordPress
+const NET_NOTE='輸入你的題庫密碼。為了保護題庫版權，系統會保留使用紀錄，包含帳號、時間、題庫、題數、裝置、瀏覽器和網路位址。';
+const NET_WHY={none:'密碼不對，請再確認一次',off:'這個密碼已經停用，請向題庫管理者詢問',many:'這個密碼用過的裝置太多，已經自動暫停，請向題庫管理者詢問',expired:'這個密碼已經過了使用期限，請向題庫管理者詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 10 分鐘再試',login:'登入已經失效，請重新輸入密碼',book:'有題庫已經停用或更新，請重新選題',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
+let netMe=null,netHits={text:'',set:new Set()}; // netMe＝{name,expires,books:[{id,key,title,count,on,items}]}
+
+const netGet=(s,k)=>{try{return s.getItem(k)||'';}catch(e){return '';}};
+const netPut=(s,k,v)=>{try{if(v)s.setItem(k,v);else s.removeItem(k);}catch(e){}};
+let netTok=NET_ON?netGet(sessionStorage,NET_KEY)||netGet(localStorage,NET_KEY):'';
+function netUA(){
+  const u=navigator.userAgent,f=L=>(L.find(x=>x[0].test(u))||[0,'other'])[1];
+  return f([[/Edg/,'Edge'],[/OPR/,'Opera'],[/Firefox|FxiOS/,'Firefox'],[/Chrome|CriOS/,'Chrome'],[/Safari/,'Safari']])+'/'+f([[/iPhone|iPad/,'iOS'],[/Android/,'Android'],[/Windows/,'Windows'],[/CrOS/,'ChromeOS'],[/Mac/,'macOS'],[/Linux/,'Linux']]);
+}
+/** 這個瀏覽器的隨機代號：伺服器用來計算一個帳號在幾台裝置上用過。 */
+let netDevId='';
+function netDevice(){
+  const K='exam_bank_device';
+  if(!netDevId){netDevId=netGet(localStorage,K)||[...crypto.getRandomValues(new Uint8Array(4))].map(b=>b.toString(16).padStart(2,'0')).join('');netPut(localStorage,K,netDevId);}
+  return netDevId;
+}
+/** 呼叫伺服器；失敗時丟出的錯誤有 why。帳號不能用了就登出，已經讀進來的題目一起清掉。 */
+async function netCall(q){
+  let d;
+  // 用 text/plain 送，不會觸發跨網域的預先詢問
+  try{d=await (await fetch(NET_URL,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...q,token:netTok,dev:netDevice(),ua:netUA()}),signal:AbortSignal.timeout(30000)})).json();}
+  catch(e){d={ok:false,why:'offline'};}
+  if(d&&d.ok===true)return d;
+  const why=d&&NET_WHY[d.why]?d.why:'error';
+  if(['off','many','expired','closed','login'].includes(why))netForget();
+  throw Object.assign(new Error(NET_WHY[why]),{why});
+}
+function netForget(){
+  if(netMe)netMe.books.forEach(b=>bankForget(b.key));
+  netMe=null;netTok='';netHits={text:'',set:new Set()};netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');
+}
+/** 問密碼並登入；按取消回傳 false。 */
+async function netLogin(){
+  let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
+  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
+    const d=await netCall({op:'login',pass:pass.trim(),keep});
+    netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
+    await netLoad();
+  }});
+}
+async function netLogout(){try{await netCall({op:'logout'});}catch(e){}netForget();}
+/** 讀取帳號資料和可用的題庫，並打開上次選的題庫。第一次用時一份都不打開，由老師選；只有一份就直接打開。 */
+async function netLoad(){
+  const d=await netCall({op:'books'}),old=netMe?netMe.books:[],saved=netGet(localStorage,NET_PICK),pick=saved?saved.split('\n'):null;
+  old.forEach(b=>{if(!d.books.some(x=>x.id===b.id))bankForget(b.key);});
+  netMe={name:d.name,expires:d.expires,books:d.books.map(b=>old.find(o=>o.id===b.id)||{...b,...netPlace(b.title),key:'n'+b.id,on:false,items:null})};
+  await netOpenBooks(netMe.books.filter(b=>pick?pick.includes(b.title):d.books.length===1));
+}
+/** 打開 L 裡的題庫，同時最多下載 4 份目錄。 */
+async function netOpenBooks(L){
+  const wait=L.filter(b=>!b.on);
+  await Promise.all([1,2,3,4].map(async()=>{while(wait.length)await netBook(wait.shift(),true);}));
+}
+/** 從題庫名稱看出放在選冊表的哪一格，例如「115上 南一 數學(三)A」→ 南一、數學(三)A；extra 是同一格有好幾份時用來區分的字。 */
+function netPlace(title){
+  const m=/^(?:\d+[上下]?\s+)?(\S+)\s+(.+)$/.exec(title.replace(/（[^（）]*(?:重繪|驗算|\d+ ?題)[^（）]*）/g,'').trim());
+  if(!m)return {pub:'其他',vol:title,extra:''};
+  const v=/^(選修數學[甲乙])\(?([上下])\)?(.*)$/.exec(m[2])||/^(數學)\(?([一二三四])\)?([AB]?)(.*)$/.exec(m[2]);
+  if(!v)return {pub:m[1],vol:m[2],extra:''};
+  const ab=v.length>4?v[3]:'';
+  return {pub:m[1],vol:v[1]+'('+v[2]+')'+ab,extra:v[v.length-1].trim().replace(/^（(.*)）$/,'$1')};
+}
+/** 選冊表的列順序：數學(一)…(四)B、選修甲、選修乙，其他放最後。 */
+const netRank=v=>{const a='一二三四'.indexOf(v[3]);return /^選修/.test(v)?20+(v[4]==='乙'?2:0)+(v[6]==='下'?1:0):/^數學\(/.test(v)&&a>=0?a*2+(v.endsWith('B')?1:0):99;};
+/** 選冊表：直排冊別、橫排出版社，點格子選擇。done(要打開的題庫) 在按下按鈕時呼叫；cancel 有值才有「取消」。 */
+function netPicker(done,cancel){
+  const books=netMe.books,pick=new Set(books.filter(b=>b.on)),uniq=k=>[...new Set(books.map(b=>b[k]))],pubs=uniq('pub'),vols=uniq('vol').sort((a,b)=>netRank(a)-netRank(b)),boxes=new Map();
+  const go=h('button',{type:'button',class:'btn primary',id:'netGo',onclick:()=>done(books.filter(b=>pick.has(b)))});
+  const paint=()=>{boxes.forEach((i,b)=>{i.checked=pick.has(b);});const n=[...pick].reduce((a,b)=>a+b.count,0);go.textContent=pick.size?'打開 '+pick.size+' 份（'+n.toLocaleString('zh-TW')+' 題）':'請先選題庫';go.disabled=!pick.size;};
+  const cell=b=>{const i=h('input',{type:'checkbox','data-net':b.title,'aria-label':b.title,onchange:()=>{if(i.checked)pick.add(b);else pick.delete(b);paint();}});boxes.set(b,i);return h('label',{class:'bknetc'},i,h('span',{},b.extra?h('small',{},b.extra):null,b.count.toLocaleString('zh-TW')+' 題'));};
+  const row=L=>{const all=L.every(b=>pick.has(b));L.forEach(b=>all?pick.delete(b):pick.add(b));paint();};
+  const el=h('div',{class:'bknetp',id:'netPick'},h('div',{class:'bkh'},'選擇要用的題庫',h('span',{class:'hint'},'點冊別可以選整列，下次會記得')),
+    h('table',{},h('thead',{},h('tr',{},h('th',{},'冊別'),pubs.map(p=>h('th',{},p)))),h('tbody',{},vols.map(v=>{const L=books.filter(b=>b.vol===v);
+      return h('tr',{},h('th',{},h('button',{type:'button',title:'選整列',onclick:()=>row(L)},v)),pubs.map(p=>h('td',{},L.filter(b=>b.pub===p).map(cell))));}))),
+    h('div',{class:'bknetgo'},cancel?h('button',{type:'button',class:'btn',onclick:cancel},'取消'):null,go));
+  paint();return el;
+}
+/** 打開或收起一份題庫。打開時只下載目錄（單元、題型、難度），沒有題目內容。 */
+async function netBook(b,on){
+  if(on&&!b.items)b.items=(await netCall({op:'index',book:b.id})).rows.map(([hash,id,course,chapter,section,unit,level,type,variant,publisher,family,sig])=>({key:b.key+'/'+id,net:b.id+'/'+hash,stub:true,id,stem:'',locked:true,publisher,course,chapter,section,unit,level,type,variant,variantName:'',family,sig,source:'',options:[],answer:'',solution:'',figures:[],solutionFigures:[],optionFigures:[],table:null}));
+  b.on=on;netHits.text='';if(!on)bankForget(b.key);
+}
+const netSave=()=>netPut(localStorage,NET_PICK,netMe.books.filter(b=>b.on).map(b=>b.title).join('\n')||'\n');
+/** 補上題目內容，只拿 L 裡還沒讀過的。 */
+async function netFill(L){
+  const need=L.filter(x=>x.stub);
+  for(let i=0;i<need.length;i+=NET_MAX){
+    const part=need.slice(i,i+NET_MAX),d=await netCall({op:'get',items:part.map(x=>x.net)});
+    part.forEach(x=>{
+      const raw=d.items[x.net];if(!raw)return;
+      const y=bankParse(JSON.stringify({type:'exam-bank',v:1,items:[raw]}),x.key.slice(0,x.key.indexOf('/')),true).items[0];
+      Object.assign(x,y,{key:x.key,family:x.family,stub:false});
+    });
+  }
+  if(need.some(x=>x.stub))throw Object.assign(new Error(NET_WHY.book),{why:'book'});
+}
+/** 文字搜尋由伺服器找，只回傳符合的題目代號。 */
+async function netSearch(text){
+  if(!text||!netMe)return;
+  const books=netMe.books.filter(b=>b.on).map(b=>b.id),d=books.length?await netCall({op:'search',text,books}):{items:[]};
+  netHits={text,set:new Set(d.items)};
+}
+const netHit=(x,text)=>netHits.text===text&&netHits.set.has(x.net);
+// © math.epi
+// 這個檔案和 lock.js、cloud.js、net.js、bank.css 由考卷、講義兩個工作台共用（講義用 tools/build-bank.js 打包成一個檔）。
+// 和工作台有關的事都交給 BANK_HOST（考卷的在 exam.js）：
+//   doc 文件的名稱　html(文字) 排版成 HTML　figure(TikZ, 容器) 畫圖，畫不出來回傳 false　table(二維陣列) 表格元素　typeset(元素) 排數學式
+//   used() 已經用過的題目代號（Set）　add(題目陣列) 放進文件，回傳 {note 提示文字, undo 復原}　options() 底部列的額外選項（可以沒有）
+// 掛載題庫：開啟老師自己電腦裡的題庫檔（.json，或 lock.js 說明的加密檔 .exambank），或從雲端分享連結載入（cloud.js），依單元、難度、題型挑題，加進目前的考卷。
+// 題庫只存在這個瀏覽器（IndexedDB），不會上傳；卸載就刪掉。
+// 線上題庫（net.js）的題目先只有目錄（stub:true），畫到那一頁或加進考卷時才向伺服器拿內容。
+//
+// 題庫檔格式（type:'exam-bank'、v:1）：{type,v,title,items:[…]}，每題的欄位：
+//   id 題庫內不重複的代號（必填）　stem 題目（必填，數學式用 $…$，空格用 \blank）
+//   course 冊別　chapter 章　section 單元　level 難度（易／中／難）　type 題型（見 BANK_TYPES）
+//   options 選項陣列　answer 答案（選擇題用 A、BD；填充題多個空格用全形分號；隔開）　solution 詳解　source 出處
+//   figure 附圖　solutionFigure 詳解附圖　optionFigures 各選項的圖（陣列）　table 附表（二維陣列）
+//   圖可以是 TikZ 字串，或圖片 {image:'data:image/png;base64,…',w,h}（照片、還沒重繪的圖）；附圖和詳解附圖有好幾張時用陣列
+//   variant 0＝原題，其他＝改編　variantName 改編方式的名稱
+//   publisher 出版社：同時掛載好幾家時可以篩選
+//   unit 對應的共同單元 [冊別,章,單元]：各家章節編排不同時，用它把相同的單元合併成一列；沒有就看冊別、章和節號
+//   origin 原題的代號、duplicateOf 重複的那一題的代號：自動抽題用來避免同一份考卷抽到原題和它的改編
+const BANK_DB='exam_bank',BANK_PAGE=20;
+const BANK_TYPES={'單選題':'single','多選題':'multi','多重選擇題':'multi','是非題':'tf','填充題':'fill','選填題':'fill','混合題':'mixed','非選題':'calc','非選擇題':'calc','計算題':'calc','計算證明題':'calc','證明題':'calc','作圖題':'calc'};
+const BANK_LEVELS=['易','中偏易','中','中偏難','難'],BANK_DIFFS=BANK_LEVELS; // 跟題目卡「難易度」選單的選項一致
+const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒有了，下次再從 IndexedDB 讀）
+const bankFilter={pubs:new Set(),sections:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
+const bankPicked=new Map(); // 題目鍵 → 題目
+const bankWant=new Map(); // 自動抽題：「題型＋難度」→ 題數
+// 「加密另存」只給製作題庫的人用：網址加上 ?bankmaker 才會出現。老師掛載加密題庫後不能改密碼，也不能另存成沒加密的檔案
+const BANK_MAKER=new URLSearchParams(location.search).has('bankmaker');
+
+/** 對題庫資料庫的兩個表（meta 清單、data 內容）做一次交易。 */
+function bankDb(mode,fn){
+  return new Promise((res,rej)=>{
+    const o=indexedDB.open(BANK_DB,1);
+    o.onupgradeneeded=()=>{o.result.createObjectStore('meta',{keyPath:'key'});o.result.createObjectStore('data');};
+    o.onerror=()=>rej(o.error);
+    o.onsuccess=()=>{
+      const db=o.result;
+      try{
+        const tx=db.transaction(['meta','data'],mode),out=fn(tx.objectStore('meta'),tx.objectStore('data'));
+        tx.oncomplete=()=>{db.close();res(out&&out.result);};
+        tx.onerror=tx.onabort=()=>{db.close();rej(tx.error);};
+      }catch(e){db.close();rej(e);}
+    };
+  });
+}
+
+const bankStr=v=>v==null?'':String(v);
+const bankStrs=v=>Array.isArray(v)?v.map(bankStr):[];
+/** 整理一張圖：TikZ 字串或圖片物件；空的、格式不對的回傳 ''。 */
+function bankPic(v){
+  if(v&&typeof v==='object')return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v.image)?{image:v.image,w:+v.w||0,h:+v.h||0}:'';
+  return bankStr(v).trim()?bankStr(v):'';
+}
+const bankPics=v=>(Array.isArray(v)?v:[v]).map(bankPic).filter(Boolean);
+
+/** 解析題庫檔，整理欄位；不是題庫檔就丟出錯誤。locked＝題目來自加密題庫。 */
+function bankParse(text,key,locked){
+  let d;try{d=JSON.parse(text);}catch(e){throw new Error('檔案內容不是完整的 JSON');}
+  if(!d||d.type!=='exam-bank'||!Array.isArray(d.items))throw new Error('這不是題庫檔');
+  if(d.v!==1)throw new Error('題庫檔的格式版本是 '+d.v+'，這一版工作台只能讀版本 1');
+  repairCtrlChars(d);
+  const seen=new Set(),items=[];
+  d.items.forEach(x=>{
+    if(!x||typeof x!=='object')return;
+    const id=bankStr(x.id).trim(),stem=bankStr(x.stem);
+    if(!id||!stem.trim()||seen.has(id))return;
+    seen.add(id);
+    items.push({key:key+'/'+id,id,stem,locked:!!locked,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,
+      level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),
+      options:bankStrs(x.options),answer:bankStr(x.answer),solution:bankStr(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
+      optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(bankStrs):null});
+  });
+  if(!items.length)throw new Error('題庫檔裡沒有可以用的題目');
+  return {title:bankStr(d.title),items,skipped:d.items.length-items.length};
+}
+
+/** 存進 IndexedDB。同名的題庫視為更新：新的存好才刪舊的。lock 是記住的金鑰（加密題庫才有）。 */
+async function bankKeep(key,name,r,data,extra){
+  let old=[],kept=true;
+  try{
+    old=(await bankMetas()).filter(m=>m.name===name).map(m=>m.key);
+    await bankDb('readwrite',(meta,st)=>{meta.put({key,name,count:r.items.length,t:Date.now(),...extra});st.put(data,key);old.forEach(k=>{meta.delete(k);st.delete(k);});});
+  }catch(e){kept=false;}
+  old.forEach(k=>bankForget(k));
+  bankCache.set(key,r.items);
+  return {key,name,count:r.items.length,skipped:r.skipped,kept,replaced:old.length>0,locked:!!extra.locked};
+}
+/** 掛載一個檔案；加密題庫會先問密碼，按取消回傳 null。瀏覽器裡存的仍是加密過的內容。 */
+async function bankMount(file){
+  const buf=await file.arrayBuffer(),key='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),base=file.name.replace(/\.(json|exambank)$/i,'');
+  const d=lockRead(buf);
+  if(!d){const text=new TextDecoder().decode(buf),r=bankParse(text,key);return bankKeep(key,r.title||base,r,text,{});}
+  let out=null;
+  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+    const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key,true);
+    out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});
+  }});
+  return out;
+}
+/** 重新打開網頁後，解開之前掛載的加密題庫。 */
+async function bankUnlock(m){
+  const d=lockRead(await bankDb('readonly',(x,st)=>st.get(m.key)));
+  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+    const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key,true).items);
+    if(keep)await bankDb('readwrite',x=>x.put({...m,lock:k})).catch(()=>{});
+  }});
+}
+/** 把已掛載的題庫另存成加密檔；電腦裡原本的檔案不會改變。 */
+function bankEncrypt(m){
+  return lockAsk({title:'加密另存題庫',note:'會下載一個加密檔，沒有密碼就打不開。密碼忘了沒有辦法救回，請記好密碼，並自己留一份沒加密的原始檔。',ok:'加密並下載',twice:true,run:async pass=>{
+    const text=await bankDb('readonly',(x,st)=>st.get(m.key));
+    if(typeof text!=='string')throw new Error('這個瀏覽器沒有存到題庫內容，請重新選檔後再試');
+    anchorDl(m.name.replace(/[\\/:*?"<>|]/g,'_')+'.exambank',await lockMake(text,m.name,m.count,pass));
+  }});
+}
+const bankMetas=async()=>(await bankDb('readonly',m=>m.getAll())).sort((a,b)=>a.t-b.t);
+function bankForget(key){bankCache.delete(key);[...bankPicked.keys()].forEach(k=>{if(k.startsWith(key+'/'))bankPicked.delete(k);});}
+async function bankItems(key){
+  if(!bankCache.has(key)){
+    const [m,v]=await Promise.all([bankDb('readonly',x=>x.get(key)),bankDb('readonly',(x,d)=>d.get(key))]);
+    if(m.locked&&!m.lock)return null; // 還沒輸入密碼
+    bankCache.set(key,bankParse(m.locked?await lockOpen(lockRead(v),m.lock):v,key,m.locked).items);
+  }
+  return bankCache.get(key);
+}
+
+/** 單元的鍵 [冊別,章,節號]。節名有節號（1-3 …）時只看節號：各家出版社的節名常常不同。 */
+const bankUnit=x=>{const [c,p,s]=x.unit||[x.course,x.chapter,x.section];return [c,p,(s.match(/^\d+-\d+/)||[s])[0]].join('\u0001');};
+/** 章或單元的名稱；幾家名稱不同時並列，例如「3-3 平面向量的應用／面積與二階行列式」。 */
+const bankUnitName=L=>[...new Set(L.map((s,i)=>i?s.replace(/^\d+(-\d+)?\s*/,''):s))].filter((s,i,a)=>!i||s!==a[0].replace(/^\d+(-\d+)?\s*/,'')).join('／');
+function bankMatch(x,f){
+  return (!f.pubs.size||f.pubs.has(x.publisher))&&(!f.sections.size||f.sections.has(bankUnit(x)))
+    &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
+    &&(!f.variant||(f.variant==='orig')===(x.variant===0))
+    &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).toLowerCase().includes(t))));
+}
+
+/* ── 自動抽題 ── */
+const bankCell=x=>x.type+'\u0001'+x.level;
+const bankOwnFamily=x=>x.key.slice(0,x.key.indexOf('/'))+'/'+x.family;
+const bankFamily=x=>x.kin||bankOwnFamily(x);
+/** 題目和選項去掉空白、標點和排版指令後的文字，用來找出不同題庫裡的同一題。 */
+const bankSig=x=>x.sig||(x.sig=[x.stem,...x.options].join('|').replace(/\\(?:left|right|displaystyle|quad|[,;!: ])(?![a-zA-Z])/g,'').replace(/\\[dt]frac/g,'\\frac').replace(/[\s${}，。、；：,.;:？?（）()]/g,''));
+/** 不同題庫的同一題算成同一道原題（kin），自動抽題就不會兩題都抽到；twins 是另外幾家也有這一題的出版社。 */
+function bankLink(all){
+  const by=new Map(),kin=new Map();
+  all.forEach(x=>{x.kin='';x.twins=[];if(x.variant)return;const k=bankSig(x);if(!by.has(k))by.set(k,[]);by.get(k).push(x);});
+  const root=k=>{while(kin.has(k))k=kin.get(k);return k;};
+  by.forEach(L=>{
+    if(L.length<2)return;
+    const first=root(bankOwnFamily(L[0])),pubs=[...new Set(L.map(x=>x.publisher))];
+    L.forEach(x=>{const k=root(bankOwnFamily(x));if(k!==first)kin.set(k,first);x.twins=pubs.filter(p=>p&&p!==x.publisher);});
+  });
+  if(kin.size)all.forEach(x=>{x.kin=root(bankOwnFamily(x));});
+}
+/** 可以抽的題目：符合範圍，而且不在考卷裡。 */
+function bankPool(all,f,used){return all.filter(x=>!used.has(x.id)&&bankMatch(x,{...f,levels:new Set(),types:new Set(),text:''}));}
+/** 從 L 隨機抽 n 題；同一道原題和它的改編只抽其中一題（taken 記錄已經抽過的）。 */
+function bankDraw(L,n,taken){
+  const a=L.slice(),out=[];
+  while(a.length&&out.length<n){
+    const x=a.splice(Math.floor(Math.random()*a.length),1)[0],k=bankFamily(x);
+    if(!taken.has(k)){taken.add(k);out.push(x);}
+  }
+  return out;
+}
+
+/* ── 視窗 ── */
+const bankTypeStyle=t=>tcStyle(BANK_TYPES[t]||'calc');
+const bankTypeColor=t=>TYPE_COLOR[BANK_TYPES[t]||'calc'].l; // 深色底部列用的亮色
+/** 難易度：文字加上三格刻度（易 1 格、中 2 格、難 3 格）。 */
+function bankLevelEl(lv){
+  const i=BANK_LEVELS.indexOf(lv),n=i<0?0:i<1?1:i<4?2:3,c=['none','easy','mid','hard'][n];
+  return h('span',{class:'bklv',style:`--c:var(--bk-${c})`},h('i',{'aria-hidden':'true'},[1,2,3].map(k=>h('b',{class:k<=n?'f':''}))),lv?'難度 '+lv:'未標示難度');
+}
+function bankCard(x,used,onPick,onSwap){
+  const inExam=used.has(x.id);
+  const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
+  const rich=t=>{const e=h('div',{style:'white-space:pre-line'});e.innerHTML=BANK_HOST.html(t);return e;};
+  const drawing=b=>{
+    const box=h('div',{class:'bkfig'});
+    if(b.image){box.append(h('img',{src:b.image,alt:'',style:'max-width:min(100%,'+(b.w?Math.min(b.w,420):420)+'px);max-height:300px'}));return box;}
+    if(!BANK_HOST.figure(b,box))box.append(h('div',{class:'hint'},'這張圖無法預覽，加入'+BANK_HOST.doc+'後編譯才會顯示。'));
+    return box;
+  };
+  const body=h('div',{class:'bkbody'},rich(x.stem));
+  body.append(...x.figures.map(drawing));
+  if(x.table)body.append(h('div',{class:'bkfig'},BANK_HOST.table(x.table)));
+  if(x.options.length||x.optionFigures.length){
+    const n=Math.max(x.options.length,x.optionFigures.length);
+    body.append(h('div',{class:'bkopts'},Array.from({length:n},(_,i)=>h('div',{class:'bkopt'},h('span',{},'('+String.fromCharCode(65+i)+') '),rich(x.options[i]||''),x.optionFigures[i]?drawing(x.optionFigures[i]):null))));
+  }
+  if(bankFilter.sol){
+    body.append(h('div',{class:'bksol'},h('div',{class:'bkans'},'答案',rich(x.answer||'（題庫沒有附答案）')),x.solution?rich(x.solution):null,
+      x.solutionFigures.map(drawing)));
+  }
+  const meta=h('div',{class:'bkmeta'},h('span',{class:'bktype',style:bankTypeStyle(x.type)},x.type||'未標示題型'),bankLevelEl(x.level),
+    [bankFilter.manyPubs?x.publisher:'',x.section,x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
+    onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同範圍、同題型、同難度的另一題',onclick:()=>onSwap(x)},'換一題'):null);
+  // 點卡片任何地方都能勾選；正在選取文字、或點到按鈕時不算
+  return h('div',{class:'bkcard'+(inExam?' used':''),onclick:e=>{if(inExam||e.target.closest('button,input,a')||String(getSelection()))return;cb.click();}},cb,h('div',{style:'min-width:0'},meta,body));
+}
+
+async function openBankDlg(){
+  if(document.getElementById('bankDlg'))return;
+  const f=bankFilter,all=[];let metas=[],stored=true;
+  const mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{id:'bankMsg',role:'status'}),mix=h('div',{id:'bankMix'});
+  const stat=(id,label)=>h('div',{id},h('dt',{},label),h('dd',{},'0')),stats=h('dl',{class:'bkstats'},stat('bankStAll','題庫'),stat('bankStHit','符合'),stat('bankStPick','已選')),setStat=(i,n)=>{stats.children[i].lastChild.textContent=n.toLocaleString('zh-TW');};
+  const panes=h('div',{class:'bkpanes'},h('div',{class:'bkpane bkside'},mounts,scope,auto),h('div',{class:'bkpane bkmain'},filters,list));
+  const file=h('input',{type:'file',accept:'.json,.exambank,application/json',multiple:true,hidden:true,id:'bankFile'});
+  const add=h('button',{type:'button',class:'btn bkgo',id:'bankAdd'}),clear=h('button',{type:'button',class:'btn bkghost',id:'bankClear',onclick:()=>{bankPicked.clear();f.picked=false;draw();}},'取消全部選取');
+  let put=()=>{};
+  const {ov}=modalBox('bankDlg','掛載題庫',null,close=>{
+    put=async(list,note)=>{
+      const used=BANK_HOST.used(),L=list.filter(x=>!used.has(x.id));if(!L.length)return;
+      if(L.some(x=>x.stub)){
+        ov.inert=true;say('讀取題目中…');
+        try{await netFill(L);}catch(e){ov.inert=false;await netFail(e);return;}
+        ov.inert=false;if(!ov.isConnected)return;
+      }
+      const r=BANK_HOST.add(L);L.forEach(x=>bankPicked.delete(x.key));f.picked=false;close();
+      toast('已加入 '+L.length+' 題。'+(note||'')+(r.note||''),r.undo);
+    };
+    add.onclick=()=>put([...bankPicked.values()]);
+    return [h('div',{class:'bkhead'},h('h2',{},'掛載題庫',h('span',{class:'bksafe'},NET_ON?'電腦裡的題庫檔只在這個瀏覽器裡讀取，不會上傳':'只在這個瀏覽器裡讀取，不會上傳')),stats,
+      h('span',{class:'addrow'},NET_ON?h('button',{type:'button',class:'btn bkghost',id:'bankNet',onclick:()=>netOpen()},'線上題庫…'):null,h('button',{type:'button',class:'btn bkghost',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn bkghost',id:'bankCloud',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'),h('button',{type:'button',class:'btn bkghost',id:'bankClose',onclick:close},'關閉'))),
+      file,msg,panes,h('div',{class:'bkfoot'},mix,BANK_HOST.options?BANK_HOST.options():null,clear,add)];
+  },1500);
+  const say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('bad',!!bad);};
+
+  /* 線上題庫 */
+  let picking=false; // 正在選冊：中間只顯示選冊表
+  const netOpen=async()=>{if(await netLogin()){picking=!!netMe&&netMe.books.length>0&&!netMe.books.some(b=>b.on);await reload();say(netMe&&netMe.books.length?'已登入線上題庫。':'這個帳號目前沒有可以用的題庫，請向題庫管理者詢問。',!(netMe&&netMe.books.length));}};
+  // 線上題庫出錯：帳號不能用時 netCall 已經登出；題庫停用或更新時重新讀清單
+  const netFail=async e=>{if(e.why==='book')try{await netLoad();}catch(x){e=x;}await reload();say(e.message,true);};
+  const netChoose=async L=>{
+    say('讀取題庫目錄…');ov.inert=true;
+    try{for(const b of netMe.books)if(b.on&&!L.includes(b))await netBook(b,false);await netOpenBooks(L);netSave();picking=false;}catch(e){ov.inert=false;picking=false;await netFail(e);return;}
+    ov.inert=false;await reload();say('');
+  };
+  const reload=async()=>{
+    try{metas=await bankMetas();stored=true;}catch(e){stored=false;}
+    if(!stored)metas=[...bankCache].map(([key,items])=>({key,name:(metas.find(m=>m.key===key)||{}).name||'題庫',count:items.length}));
+    all.length=0;const broken=[];
+    for(const m of metas){try{const L=await bankItems(m.key);m.shut=!L;for(const x of L||[])all.push(x);}catch(e){broken.push(m.name);}}
+    if(netMe&&f.text&&netHits.text!==f.text)try{await netSearch(f.text);}catch(e){} // 換了題庫，重新找一次
+    if(netMe)for(const b of netMe.books)if(b.on)for(const x of b.items)all.push(x);
+    if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
+    // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到
+    {const units=new Set(all.map(bankUnit));[...f.sections].forEach(u=>{if(!units.has(u))f.sections.delete(u);});}
+    bankLink(all);f.manyPubs=uniq('publisher').length>1;
+    [['pubs','publisher'],['levels','level'],['types','type']].forEach(([k,p])=>[...f[k]].forEach(v=>{if(!all.some(x=>x[p]===v))f[k].delete(v);}));
+    if(!all.some(x=>x.variant))f.variant='';
+    draw();
+  };
+  // shared＝來自分享連結：檔案沒加密就提醒
+  const mountFiles=async(L,shared)=>{
+    const ok=[],bad=[],open=[];let lost=false;
+    for(const fl of L){
+      try{const r=await bankMount(fl);if(!r)continue;if(shared&&!r.locked)open.push(r.name);ok.push((r.replaced?'已更新「':'已掛載「')+r.name+'」'+r.count+' 題'+(r.skipped?'（另有 '+r.skipped+' 題缺題目或代號重複，沒有讀入）':''));if(!r.kept){lost=true;metas.push({key:r.key,name:r.name});}}
+      catch(e){bad.push(fl.name+'：'+e.message);}
+    }
+    await reload();
+    say([...ok,...bad].join('；')+(lost?'。這個瀏覽器無法記住題庫，關掉網頁後要重新選檔。':'')+(open.length?'。提醒：「'+open.join('」「')+'」沒有加密，拿到連結的人都能下載':''),bad.length>0);
+  };
+  file.onchange=()=>{const L=[...file.files];file.value='';mountFiles(L);};
+  // 題庫檔也可以直接拖進視窗
+  ov.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();ov.classList.add('over');}});
+  ov.addEventListener('dragleave',e=>{if(!ov.contains(e.relatedTarget))ov.classList.remove('over');});
+  ov.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();ov.classList.remove('over');const L=[...e.dataTransfer.files];if(L.length)mountFiles(L);});
+  const changedFilter=()=>{f.page=0;drawList();};
+  const chips=(label,values,set)=>h('span',{role:'group','aria-label':label},h('span',{class:'bklab'},label),h('span',{class:'bkseg'},
+    values.map(v=>h('button',{type:'button','data-v':v,'aria-pressed':String(set.has(v)),onclick:e=>{if(set.has(v))set.delete(v);else set.add(v);e.currentTarget.setAttribute('aria-pressed',set.has(v));changedFilter();}},v||'未標示'))));
+  const toTop=()=>{if(innerWidth<=900)filters.scrollIntoView({block:'start'});else filters.parentElement.scrollTop=0;};
+  const uniq=p=>[...new Set(all.map(x=>x[p]))];
+  const order=(L,O)=>L.sort((a,b)=>(O.indexOf(a)+1||99)-(O.indexOf(b)+1||99));
+  const TYPES=Object.keys(BANK_TYPES);
+  function drawScope(){
+    if(!all.length){scope.replaceChildren();return;}
+    const tree=new Map(),names=new Map(),pubs=uniq('publisher');
+    const name=(k,v)=>{if(!names.has(k))names.set(k,new Set());names.get(k).add(v);},chap=u=>u.slice(0,u.lastIndexOf('\u0001'));
+    all.filter(x=>!f.pubs.size||f.pubs.has(x.publisher)).forEach(x=>{const u=bankUnit(x),c=chap(u);name(u,x.section);name(c,x.chapter);if(!tree.has(c))tree.set(c,new Map());const m=tree.get(c);m.set(u,(m.get(u)||0)+1);});
+    const sum=h('span',{class:'hint',id:'bankScopeSum'});
+    const after=()=>{sum.textContent=f.sections.size?'已選 '+f.sections.size+' 個單元':'沒有勾選＝全部單元';drawAuto();changedFilter();};
+    const most=Math.max(...[...tree.values()].flatMap(m=>[...m.values()]));
+    const groups=[...tree].map(([c,m])=>{
+      const units=[...m.keys()],head=h('input',{type:'checkbox'}),subs=units.map(u=>h('input',{type:'checkbox',checked:f.sections.has(u),'data-unit':[...names.get(u)][0],onchange:e=>{if(e.target.checked)f.sections.add(u);else f.sections.delete(u);sync();after();}}));
+      const sync=()=>{const n=subs.filter(b=>b.checked).length;head.checked=n===subs.length;head.indeterminate=n>0&&n<subs.length;};sync();
+      head.onchange=()=>{subs.forEach((b,i)=>{b.checked=head.checked;if(b.checked)f.sections.add(units[i]);else f.sections.delete(units[i]);});sync();after();};
+      return h('div',{class:'bkunit'},h('label',{},head,h('b',{},[c.split('\u0001')[0],bankUnitName([...names.get(c)])].filter(Boolean).join('　')||'未分類')),
+        h('div',{class:'bkunits'},units.map((u,i)=>h('label',{},subs[i],h('span',{},bankUnitName([...names.get(u)])||'未標示單元'),h('em',{},m.get(u)+' 題'),h('i',{'aria-hidden':'true',style:'--w:'+Math.round(m.get(u)/most*100)+'%'})))));
+    });
+    const vr=h('div',{class:'bkseg',id:'bankVariant',role:'group','aria-label':'原題或改編題'},[['','原題和改編'],['orig','只用原題'],['var','只用改編']].map(([v,n])=>h('button',{type:'button','data-variant':v,'aria-pressed':String(f.variant===v),onclick:()=>{f.variant=v;[...vr.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.variant===v)));drawAuto();changedFilter();}},n)));
+    // 換出版社以後單元清單會變，沒有列出來的單元要取消勾選，否則會篩不到題目
+    const pub=h('div',{class:'bkseg',id:'bankPubs',role:'group','aria-label':'出版社'},pubs.map(v=>h('button',{type:'button','data-pub':v,'aria-pressed':String(f.pubs.has(v)),onclick:()=>{
+      if(f.pubs.has(v))f.pubs.delete(v);else f.pubs.add(v);
+      const units=new Set(all.filter(x=>!f.pubs.size||f.pubs.has(x.publisher)).map(bankUnit));[...f.sections].forEach(u=>{if(!units.has(u))f.sections.delete(u);});
+      drawScope();drawAuto();changedFilter();}},v||'未標示')));
+    scope.replaceChildren(pubs.length>1?h('div',{class:'bkpubs'},h('div',{class:'bkh'},'出版社',h('span',{class:'hint'},'沒有選＝全部')),pub):'',h('div',{class:'bkh'},'範圍',sum),h('div',{class:'bktree'},groups),all.some(x=>x.variant)?vr:'');
+    sum.textContent=f.sections.size?'已選 '+f.sections.size+' 個單元':'沒有勾選＝全部單元';
+  }
+  function drawAuto(){
+    if(!all.length){auto.replaceChildren();return;}
+    const pool=bankPool(all,f,BANK_HOST.used()),count=new Map(),types=order(uniq('type'),TYPES),levels=order(uniq('level'),BANK_LEVELS);
+    // 可抽的題數以「原題」計：原題和它的改編只能抽一題
+    const fam=new Map();pool.forEach(x=>{const c=bankCell(x);if(!fam.has(c))fam.set(c,new Set());fam.get(c).add(bankFamily(x));});fam.forEach((v,k)=>count.set(k,v.size));
+    const go=h('button',{type:'button',class:'btn primary',id:'bankDraw',title:'抽出來先列在畫面上，看過再加入'}),direct=h('button',{type:'button',class:'btn',id:'bankDirect',title:'抽題後不看題目，直接放進'+BANK_HOST.doc},'不看題目，直接帶入'+BANK_HOST.doc);
+    const total=()=>[...bankWant].reduce((a,[k,n])=>a+Math.min(n,count.get(k)||0),0);
+    const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;};
+    const draw=()=>{
+      const taken=new Set(),got=[];let ask=0;
+      // 可抽題數少的格子先抽，避免同一道原題被別格先用掉
+      [...bankWant].filter(([k,n])=>n&&count.get(k)).sort((a,b)=>count.get(a[0])-count.get(b[0])).forEach(([k,n])=>{n=Math.min(n,count.get(k));ask+=n;got.push(...bankDraw(pool.filter(x=>bankCell(x)===k),n,taken));});
+      got.sort((a,b)=>types.indexOf(a.type)-types.indexOf(b.type)||levels.indexOf(a.level)-levels.indexOf(b.level));
+      return {got,note:got.length<ask?'有 '+(ask-got.length)+' 題抽不到，因為同一道原題和它的改編只會抽一題。':''};
+    };
+    go.onclick=()=>{
+      const {got,note}=draw();
+      bankPicked.clear();got.forEach(x=>bankPicked.set(x.key,x));
+      f.picked=true;f.page=0;drawFilters();drawList();drawFoot();
+      say('抽到 '+got.length+' 題；不滿意可以按「換一題」，或取消勾選。'+note);
+      toTop();
+    };
+    direct.onclick=()=>{const {got,note}=draw();put(got,note);};
+    const cell=(t,l)=>{
+      const k=t+'\u0001'+l,max=count.get(k)||0;if(!max)return h('td',{},h('div',{class:'bkcell none',title:'這個範圍沒有這種題目'},'—'));
+      const box=h('div',{class:'bkcell'}),mark=()=>box.classList.toggle('on',!!bankWant.get(k));
+      const i=h('input',{type:'number',min:0,max,value:bankWant.get(k)?Math.min(bankWant.get(k),max):'',placeholder:'0','data-cell':t+'|'+l,'aria-label':(t||'未標示題型')+'、難度'+(l||'未標示')+'的題數，最多 '+max+' 題',
+        oninput:()=>{const n=Math.max(0,Math.min(max,parseInt(i.value,10)||0));if(n)bankWant.set(k,n);else bankWant.delete(k);mark();paint();},onchange:()=>{i.value=bankWant.get(k)||'';}});
+      box.append(i,h('span',{},'/ '+max));mark();return h('td',{},box);
+    };
+    auto.replaceChildren(h('div',{class:'bkh'},'題數',h('span',{class:'hint'},'每格填要抽幾題')),
+      h('table',{class:'bktab'},h('tr',{},h('th',{},'題型'),levels.map(l=>h('th',{},l||'未標示'))),types.map(t=>h('tr',{},h('th',{},t||'未標示'),levels.map(l=>cell(t,l))))),h('div',{class:'bkacts'},go,direct));
+    paint();
+  }
+  // 換一題：同範圍、同題型、同難度，而且不和其他已選的題目同一道原題（可以換成這一題自己的改編）
+  function swap(x){
+    const taken=new Set([...bankPicked.values()].filter(z=>z.key!==x.key).map(bankFamily)),y=bankDraw(bankPool(all,f,BANK_HOST.used()).filter(z=>z.key!==x.key&&bankCell(z)===bankCell(x)),1,taken)[0];
+    if(!y){say('這個範圍裡沒有其他'+x.type+(x.level?'、難度「'+x.level+'」':'')+'的題目可以換。',true);return;}
+    const L=[...bankPicked.values()].map(z=>z.key===x.key?y:z);bankPicked.clear();L.forEach(z=>bankPicked.set(z.key,z));say('已換一題。');drawList();drawFoot();
+  }
+  function drawFilters(){
+    if(!all.length){filters.replaceChildren();return;}
+    const txt=h('input',{type:'text',id:'bankText',placeholder:'找題目、出處或題號',value:f.text,'aria-label':'找題目'});
+    let t=0;txt.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{f.text=txt.value.trim();if(netMe&&f.text)try{await netSearch(f.text);}catch(e){await netFail(e);return;}changedFilter();},250);};
+    const only=h('input',{type:'checkbox',id:'bankOnly',checked:f.picked,onchange:()=>{f.picked=only.checked;changedFilter();}});
+    const sol=h('input',{type:'checkbox',id:'bankSol',checked:f.sol,onchange:()=>{f.sol=sol.checked;drawList();}});
+    filters.replaceChildren(h('div',{class:'bkbar'},txt,h('label',{class:'bksw'},only,'只看已選'),h('label',{class:'bksw'},sol,'顯示答案與詳解')),
+      h('div',{class:'bkbar'},chips('難度',order(uniq('level'),BANK_LEVELS),f.levels),chips('題型',order(uniq('type'),TYPES),f.types)));
+  }
+  function drawNet(){
+    if(!netMe)return [];
+    const on=netMe.books.filter(b=>b.on),me=h('div',{class:'bkmount',id:'bankNetMe'},h('span',{},h('b',{},'線上題庫'),h('small',{},'授權給 '+netMe.name+(netMe.expires?'，可用到 '+netMe.expires.split('-').map(Number).join('/'):'')+'。使用情形會記錄。')),
+      h('button',{type:'button',class:'btn small','data-act':'logout',onclick:async()=>{await netLogout();await reload();say('已登出線上題庫。');}},'登出'));
+    if(!netMe.books.length)return [me];
+    if(picking||!all.length)return [me,netPicker(netChoose,all.length?()=>{picking=false;draw();}:null)];
+    return [me,h('div',{class:'bkmount',id:'bankNetOn'},h('span',{},h('b',{},on.length?'已打開 '+on.length+' 份':'還沒有選題庫'),h('small',{},on.map(b=>b.pub+' '+b.vol+(b.extra?' '+b.extra:'')).join('、'))),h('button',{type:'button',class:'btn small','data-act':'choose',onclick:()=>{picking=true;draw();}},on.length?'換題庫':'選題庫'))];
+  }
+  function drawMounts(){
+    mounts.replaceChildren(...drawNet(),...(metas.length?metas.map(m=>h('div',{class:'bkmount'},h('span',{},h('b',{},m.name),h('small',{},m.count.toLocaleString('zh-TW')+' 題'+(m.locked?m.shut?'，已上鎖':'，加密題庫':''))),
+      m.shut?h('button',{type:'button',class:'btn small primary','data-act':'unlock',onclick:async()=>{if(await bankUnlock(m)){await reload();say('已打開「'+m.name+'」。');}}},'輸入密碼'):null,
+      BANK_MAKER&&stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
+      h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進'+BANK_HOST.doc+'的題目不受影響',onclick:async()=>{
+        try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
+        bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
+      :netMe?[]:[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',onclick:()=>netOpen()},'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
+    const bare=!all.length||(picking&&!!netMe); // 還沒有題目，或正在選冊
+    filters.parentElement.hidden=stats.hidden=scope.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);
+  }
+  let drawNo=0;
+  function drawList(){
+    const no=++drawNo;
+    if(!all.length){list.replaceChildren();return;}
+    const hit=f.picked?[...bankPicked.values()]:all.filter(x=>bankMatch(x,f)),pages=Math.max(1,Math.ceil(hit.length/BANK_PAGE));f.page=Math.min(f.page,pages-1);
+    setStat(1,f.picked?all.filter(x=>bankMatch(x,f)).length:hit.length);
+    const used=BANK_HOST.used(),go=d=>()=>{f.page+=d;drawList();toTop();};
+    const pager=()=>pages>1?h('span',{class:'addrow'},h('button',{type:'button',class:'btn small',disabled:f.page===0,onclick:go(-1)},'上一頁'),h('span',{class:'hint'},(f.page+1)+' / '+pages),h('button',{type:'button',class:'btn small',disabled:f.page>=pages-1,onclick:go(1)},'下一頁')):null;
+    const show=hit.slice(f.page*BANK_PAGE,(f.page+1)*BANK_PAGE),wait=show.some(x=>x.stub);
+    // 線上題庫：先拿這一頁的題目，拿到再畫；這段時間換了頁或條件就不畫
+    if(wait)netFill(show).then(()=>{if(no===drawNo&&ov.isConnected)drawList();},e=>{if(no===drawNo&&ov.isConnected){if(e.why==='offline'||e.why==='error'){cards.replaceChildren(h('div',{class:'hint'},e.message+'　'),h('button',{type:'button',class:'btn small',onclick:()=>drawList()},'再試一次'));}else netFail(e);}});
+    const cards=h('div',{class:'bkcards'},wait?h('div',{class:'hint'},'讀取題目中…'):show.map(x=>bankCard(x,used,drawFoot,f.picked?swap:null)));
+    list.replaceChildren(h('div',{class:'bkcount'},h('b',{id:'bankCount'},f.picked?'已選 '+hit.length+' 題':hit.length?'符合 '+hit.length+' 題':'沒有符合的題目，請放寬條件。'),pager()),cards,h('div',{class:'bkcount'},h('span',{}),pager()||''));
+    BANK_HOST.typeset(cards);
+  }
+  function drawFoot(){
+    const n=bankPicked.size,by=new Map();bankPicked.forEach(x=>by.set(x.type,(by.get(x.type)||0)+1));
+    add.textContent='加入'+BANK_HOST.doc+(n?'（'+n+' 題）':'');add.disabled=!n;clear.hidden=!n;setStat(2,n);stats.children[2].classList.toggle('on',n>0);
+    const L=order([...by.keys()],TYPES),color=t=>'--c:'+bankTypeColor(t);
+    if(n)mix.replaceChildren(h('div',{class:'bkmix','aria-hidden':'true'},L.map(t=>h('i',{style:color(t)+';flex:'+by.get(t)}))),h('div',{class:'bkkey'},L.map(t=>h('span',{style:color(t)},(t||'未標示題型')+' '+by.get(t)))));
+    else mix.replaceChildren(all.length?'還沒有選題目。勾選右邊的題目，或填題數抽題。':'');
+  }
+  function draw(){drawMounts();drawScope();drawAuto();drawFilters();drawList();drawFoot();}
+  drawFoot();say('讀取中…');await reload();
+  if(netTok&&!netMe)try{await netLoad();await reload();}catch(e){await netFail(e);}
+  if(msg.textContent==='讀取中…')say('');
+}
+
+return {version:'2.6.76',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
+};

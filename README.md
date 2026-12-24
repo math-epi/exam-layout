@@ -29,6 +29,7 @@
 - `server/mathedu-bank/`：線上題庫的 WordPress 外掛，和工作台分開安裝；說明在 [docs/bank-online.md](docs/bank-online.md)。
 - `staging-src/core/numbering.js`：版面計算核心 `compute()`。`computeEnv` 決定作答方式旗標，`beginSection` 開大題，`numberChoice`／`numberFill`／`numberOpen` 依題型編號，`finalLabel` 決定最後印出的題號。
 - `staging-src/header/`：版頭相關程式，依作用分檔（`style.js` 線條樣式、`cells.js` 儲存格內容、`render.js` 繪製與 LaTeX、`title.js` 大標題與校名、`float.js` 浮動工具列）。
+- `node tools/build-bank.js`：把掛載題庫的共用程式打包成 `shared/bank-picker.js`，給[講義排版工作台](https://github.com/math-epi/handout)用；加 `--check` 只檢查。和考卷有關的部分在 `staging-src/bank/exam.js`，不會打包進去。
 - `node tools/build.js`：產生 `staging/index.html`；`node tools/build.js --check`：確認產物與原始檔一致。
 
 修改時改 `staging-src/`，再建置，兩者一起提交。正式站（根目錄 `index.html`）仍由使用者同意發布時才從 `staging/index.html` 複製。
