@@ -533,7 +533,7 @@ function bankPic(v){
 }
 /* 平行符號：各家題庫的 //、\parallel、∥ 讀進來時一律換成 BANK_PAR（和數學式編輯器相同），「不平行」（\nparallel、\not\parallel、\cancel{//}、∦）一律換成 BANK_NPAR（斜的 // 加一撇長反斜線）。題庫檔本身不改。
    只換數學式 $…$ 裡面的，網址和文字裡的斜線不動。後面直接接數字的 \parallel 是光碟印壞的分數線，不換。 */
-const BANK_PAR='\\mathrel{/\\!/}',BANK_NPAR='\\mathrel{/\\mkern-7.5mu{\\diagdown}\\mkern-7.5mu/}',BANK_MATH=/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])*\$)/;
+const BANK_PAR='\\mathrel{/\\!/}',BANK_NPAR='\\mathrel{\\mkern2mu/\\mkern-9.25mu{\\diagdown}\\mkern-9.25mu/\\mkern2mu}',BANK_MATH=/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])*\$)/;
 const PAR_SRC=String.raw`(?:\\parallel(?![a-zA-Z])|[∥⫽]|／\s*／|(?<![:/])\/(?:\\[!,]|\s)*\/(?!\/))`;
 const PAR_ANY=new RegExp(PAR_SRC+'|∦|\\\\nparallel'),PAR_ONLY=new RegExp('^\\s*'+PAR_SRC+'\\s*$');
 const PAR_NOT=new RegExp(String.raw`\\(?:not|[bx]?cancel)(?![a-zA-Z])\s*(?:\{\s*${PAR_SRC}\s*\}|${PAR_SRC})|∦|\\nparallel(?![a-zA-Z])`,'g');

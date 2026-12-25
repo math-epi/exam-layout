@@ -23,7 +23,7 @@ function wxCircleFix(tex){
   return out;
 }
 /** 不平行的自訂符號是疊出來的（// 加反斜線），Word 疊不起來，會變成分開的三條線，改用現成的 ∦。 */
-const wxNparFix=tex=>tex.replace(/\\mathrel\{\/\\mkern-[\d.]+mu\{\\diagdown\}\\mkern-[\d.]+mu\/\}/g,'\\nparallel ');
+const wxNparFix=tex=>tex.replace(/\\mathrel\{(?:\\mkern[\d.]+mu)?\/\\mkern-[\d.]+mu\{\\diagdown\}\\mkern-[\d.]+mu\/(?:\\mkern[\d.]+mu)?\}/g,'\\nparallel ');
 const wxMmlCache=new Map();
 
 async function wxTexToMml(tex,disp){
