@@ -79,7 +79,9 @@ function lockBox(title,onClose,kids){
   window.addEventListener('keydown',esc,true);
 }
 const lockRow=(...L)=>h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:8px'},...L);
-/** 密碼視窗。who＝這是哪一種密碼，放在看不見的帳號欄，瀏覽器的密碼管理才能把題庫檔、線上題庫、考卷檔的密碼分開記，不會互相蓋掉。remember＝顯示「在這台電腦記住」（可以傳入自己的說明文字）；hint＝顯示密碼提示；forgot＝「忘記密碼？」的說明。
+/** 密碼視窗。who＝這是哪一種密碼，放在帳號欄，瀏覽器的密碼管理才能把題庫檔、線上題庫、考卷檔的密碼分開記，不會互相蓋掉。
+    輸入密碼時帳號欄看得到，游標先停在這裡：在 Mac 的 Chrome，游標在密碼欄時叫出自動填入，電腦密碼的視窗可能要多點一下才能打字（推測，見 docs/bank-changes.md）。
+    這一欄不用填，直接打字或貼上都會進密碼欄，密碼不會顯示出來。設定新密碼時帳號欄藏起來。remember＝顯示「在這台電腦記住」（可以傳入自己的說明文字）；hint＝顯示密碼提示；forgot＝「忘記密碼？」的說明。
     twice＝設定新密碼：要輸入兩次、可以寫提示，成功後再顯示「請把密碼存好」（twice 是 {name,next}：檔案名稱、最後一個按鈕的文字）。
     run(密碼, 是否記住, 提示) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
 function lockAsk({title,who,note,ok,twice,remember,hint,forgot,run}){
@@ -90,6 +92,11 @@ function lockAsk({title,who,note,ok,twice,remember,hint,forgot,run}){
       const pw=(id,label)=>h('input',{type:'password',id,name:id==='lockPw'?'password':'password2','aria-label':label,placeholder:label,autocomplete:twice?'new-password':'current-password',style:box});
       const a=pw('lockPw','密碼'),b=twice?pw('lockPw2','再輸入一次密碼'):null,keep=!remember?null:h('input',{type:'checkbox',id:'lockKeep'});
       const tip=twice?h('input',{type:'text',id:'lockHint',maxlength:LOCK_HINT,'aria-label':'密碼提示','aria-describedby':'lockHintNote',placeholder:'密碼提示（可以不填）',autocomplete:'off',style:box}):null;
+      const user=h('input',{type:'text',id:'lockUser',name:'username',autocomplete:'username',value:who,spellcheck:'false',...(twice?{tabindex:-1,'aria-hidden':'true',style:'display:none'}
+        :{'aria-label':'密碼用途，不用修改','aria-describedby':'lockUserNote',style:box+';color:var(--muted)'})});
+      user.onkeydown=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&([...e.key].length===1||['Backspace','Delete','Process'].includes(e.key)))a.focus();}; // 換到密碼欄，這個字就打在密碼欄
+      user.onpaste=e=>{e.preventDefault();a.value=e.clipboardData.getData('text').trim();a.focus();};
+      user.ondrop=e=>e.preventDefault();
       const err=h('div',{id:'lockErr',role:'alert',style:'min-height:1.7em;margin-top:6px;color:var(--danger)'}),go=h('button',{type:'submit',class:'btn primary',id:'lockOk'},ok);
       const submit=async e=>{
         e.preventDefault();if(go.disabled)return;err.textContent='';
@@ -98,13 +105,13 @@ function lockAsk({title,who,note,ok,twice,remember,hint,forgot,run}){
         if(twice&&a.value!==b.value){err.textContent='兩次輸入的密碼不一樣';b.focus();return;}
         if(h1.toLowerCase().includes(a.value.toLowerCase())&&a.value){err.textContent='提示裡不能直接寫密碼';tip.focus();return;}
         if(!a.value){a.focus();return;}
-        go.disabled=true;go.textContent='處理中…';
+        user.value=who;go.disabled=true;go.textContent='處理中…';
         try{await run(a.value,!!(keep&&keep.checked),h1);done={pass:a.value,hint:h1};close();}
         catch(x){err.textContent=x.message;go.disabled=false;go.textContent=ok;a.select();}
       };
-      setTimeout(()=>a.focus(),0);
-      return [h('form',{onsubmit:submit},h('input',{type:'text',name:'username',autocomplete:'username',value:who,readonly:true,tabindex:-1,'aria-hidden':'true',style:'display:none'}),h('div',{class:'hint',style:'margin-top:4px'},note),
-        hint?h('div',{id:'lockTip',style:'margin-top:8px;overflow-wrap:anywhere'},h('b',{},'密碼提示：'),hint):null,a,b,
+      setTimeout(()=>(twice?a:user).focus(),0);
+      return [h('form',{onsubmit:submit},h('div',{class:'hint',style:'margin-top:4px'},note),
+        hint?h('div',{id:'lockTip',style:'margin-top:8px;overflow-wrap:anywhere'},h('b',{},'密碼提示：'),hint):null,user,twice?null:h('div',{class:'hint',id:'lockUserNote',style:'margin-top:4px'},'上面這格不用改，直接輸入密碼就可以。'),a,b,
         tip,tip?h('div',{class:'hint',id:'lockHintNote',style:'margin-top:4px'},'輸入密碼時會顯示這個提示。拿到檔案的人都看得到，請不要直接寫密碼。'):null,
         keep?h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:10px'},keep,typeof remember==='string'?remember:'在這台電腦記住，下次不用再輸入（公用電腦請不要勾）'):null,
         forgot?h('details',{id:'lockForgot',style:'margin-top:8px'},h('summary',{style:'cursor:pointer'},'忘記密碼？'),h('div',{class:'hint'},forgot)):null,err,
