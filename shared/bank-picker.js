@@ -531,17 +531,17 @@ function bankPic(v){
   if(v&&typeof v==='object')return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v.image)?{image:v.image,w:+v.w||0,h:+v.h||0}:'';
   return bankStr(v).trim()?bankParallel(bankStr(v),true):'';
 }
-/* 平行符號：各家題庫的 //、\parallel、∥ 讀進來時一律換成 BANK_PAR（和數學式編輯器相同），「不平行」一律換成 \nparallel。題庫檔本身不改。
+/* 平行符號：各家題庫的 //、\parallel、∥ 讀進來時一律換成 BANK_PAR（和數學式編輯器相同），「不平行」（\nparallel、\not\parallel、\cancel{//}、∦）一律換成 BANK_NPAR（斜的 // 加一撇長反斜線）。題庫檔本身不改。
    只換數學式 $…$ 裡面的，網址和文字裡的斜線不動。後面直接接數字的 \parallel 是光碟印壞的分數線，不換。 */
-const BANK_PAR='\\mathrel{/\\!/}',BANK_MATH=/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])*\$)/;
+const BANK_PAR='\\mathrel{/\\!/}',BANK_NPAR='\\mathrel{/\\mkern-7.5mu{\\diagdown}\\mkern-7.5mu/}',BANK_MATH=/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])*\$)/;
 const PAR_SRC=String.raw`(?:\\parallel(?![a-zA-Z])|[∥⫽]|／\s*／|(?<![:/])\/(?:\\[!,]|\s)*\/(?!\/))`;
-const PAR_ANY=new RegExp(PAR_SRC+'|∦'),PAR_ONLY=new RegExp('^\\s*'+PAR_SRC+'\\s*$');
-const PAR_NOT=new RegExp(String.raw`\\(?:not|[bx]?cancel)(?![a-zA-Z])\s*(?:\{\s*${PAR_SRC}\s*\}|${PAR_SRC})|∦`,'g');
+const PAR_ANY=new RegExp(PAR_SRC+'|∦|\\\\nparallel'),PAR_ONLY=new RegExp('^\\s*'+PAR_SRC+'\\s*$');
+const PAR_NOT=new RegExp(String.raw`\\(?:not|[bx]?cancel)(?![a-zA-Z])\s*(?:\{\s*${PAR_SRC}\s*\}|${PAR_SRC})|∦|\\nparallel(?![a-zA-Z])`,'g');
 const PAR_RE=new RegExp(String.raw`\\mathrel\{\/\\!\/\}|(?:\\,)*(${PAR_SRC})(?:\\,)*(?!\s*\d)`,'g');
 /** 一段數學式（含 $）。fig＝圖上的標示：兩邊都有東西才是平行，單獨一個 ∥ 是直的等號（標示等長）。 */
 function parMath(t,fig){
   if(!PAR_ANY.test(t))return t;
-  return t.replace(PAR_NOT,'\\nparallel ').replace(PAR_RE,(m,sign,at,all)=>{
+  return t.replace(PAR_NOT,()=>BANK_NPAR).replace(PAR_RE,(m,sign,at,all)=>{
     if(!sign)return m; // 已經是 BANK_PAR
     const before=all.slice(0,at),after=all.slice(at+m.length);
     return /\\text\{$/.test(before)||(fig&&(/^\$+\s*$/.test(before)||/^\s*\$+$/.test(after)))?m:BANK_PAR;
@@ -637,7 +637,7 @@ function bankMatch(x,f){
   return (!f.pubs.size||f.pubs.has(x.publisher))&&(!f.sections.size||f.sections.has(bankUnit(x)))
     &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
     &&(!f.variant||(f.variant==='orig')===(x.variant===0))
-    &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).replaceAll(BANK_PAR,'//').toLowerCase().includes(t))));
+    &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).replaceAll(BANK_PAR,'//').replaceAll(BANK_NPAR,'∦').toLowerCase().includes(t))));
 }
 
 /* ── 自動抽題 ── */
