@@ -9,7 +9,7 @@
 #mbank table{width:100%;border-collapse:collapse;margin-top:12px}
 #mbank th{text-align:left;font-weight:600;padding:6px 8px}
 #mbank td{padding:8px;border-top:1px solid #e5e5e5;vertical-align:middle}
-#mbank .users{min-width:860px}
+#mbank .users{min-width:980px}
 #mbank .log{min-width:900px;font-size:13px}
 #mbank .log td{padding:5px 8px}
 #mbank code{font-size:16px;user-select:all}
@@ -35,3 +35,8 @@
 #mbank .books small{display:block;color:#646970}
 #mbank textarea{width:100%;margin-bottom:8px;font-family:inherit}
 #mbank dialog.wide .list table:not(.books){margin:0}
+#mbank .keep{max-height:40vh;overflow:auto;margin:8px 0}
+#mbank .keep table{margin:0}
+#mbank .keep td{padding:6px 8px 6px 0}
+#mbank .keep code{white-space:nowrap}
+#mbank table.users th{white-space:nowrap}
