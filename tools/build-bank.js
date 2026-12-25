@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // © math.epi
-// 把「掛載題庫」的共用程式（staging-src/bank/ 的 lock、cloud、net、bank 和 bank.css）打包成一個檔 shared/bank-picker.js，給講義排版工作台用。
+// 把「掛載題庫」的共用程式（staging-src/bank/ 的 lock、cloud、net、plan、bank 和 bank.css）打包成一個檔 shared/bank-picker.js，給講義排版工作台用。
 // 用法：node tools/build-bank.js          產生 shared/bank-picker.js
 //       node tools/build-bank.js --check  只檢查 shared/bank-picker.js 是否等於建置結果
 // 講義頁的用法：const bank=BankPicker(HOST);bank.open()。HOST 除了 bank.js 檔頭寫的 BANK_HOST 各項，還要有
@@ -14,7 +14,7 @@ const main=read('index.src.html'),ver=/^const APP_VER='([\d.]+)';/m.exec(main)[1
 function pick(re){const m=main.match(new RegExp(re.source,'gm'))||[];if(m.length!==1)throw new Error('主程式裡找不到唯一的 '+re.source.slice(0,40));return m[0]+'\n';}
 const tools=[/^function modalBox\([\s\S]*?^\}$/,/^function toast\([\s\S]*?^\}$/,/^function repairCtrlChars\([\s\S]*?^\}$/,/^function anchorDl\(.*$/,/^const TYPE_COLOR=\{.*$/,/^const tcStyle=.*$/].map(pick).join('');
 const css0=read('bank/bank.css').replace(/html\.dark/g,'html.bkdark')+pick(/^\.toast\{.*$/)+pick(/^\.addrow\{.*$/);
-const js=tools+['lock','cloud','net','bank'].map(f=>read('bank/'+f+'.js')).join('');
+const js=tools+['lock','cloud','net','plan','bank'].map(f=>read('bank/'+f+'.js')).join('');
 // 考卷工作台的顏色變數以淺色的色碼命名（--b- 底色、--t- 文字、--l- 線條），這裡照名稱補上；深色時改用講義自己的底色和文字色
 const vars=[...new Set((css0+js).match(/--[btl]-[0-9a-f]{6}\b/g))].sort(),box='#bankDlg,#lockDlg,#cloudDlg';
 const dark={b:'var(--soft)',t:'var(--ink)',l:'var(--line)'};
