@@ -92,40 +92,56 @@ async function bankKeep(key,name,r,data,extra){
   bankCache.set(key,r.items);
   return {key,name,count:r.items.length,skipped:r.skipped,kept,replaced:old.length>0,locked:!!extra.locked};
 }
-/** 掛載一個檔案；加密題庫會先問密碼，按取消回傳 null。瀏覽器裡存的仍是加密過的內容。 */
+const bankAskPass=(name,d)=>({title:'輸入題庫密碼',who:'題庫檔',note:'「'+name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',hint:d.hint,
+  remember:'在這台電腦記住，同一組密碼的題庫以後都不用再輸入（公用電腦請不要勾）',
+  forgot:'密碼沒有辦法查詢或救回。請詢問給你這份題庫的人；如果是你自己加密的，可以用沒加密的原始檔重新加密，設一組新密碼。'});
+/** 掛載一個檔案；加密題庫先試用過的密碼，都不對才問，按取消回傳 null。瀏覽器裡存的仍是加密過的內容。 */
 async function bankMount(file){
   const buf=await file.arrayBuffer(),key='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),base=file.name.replace(/\.(json|exambank)$/i,'');
   const d=lockRead(buf);
   if(!d){const text=new TextDecoder().decode(buf),r=bankParse(text,key);return bankKeep(key,r.title||base,r,text,{});}
   let out=null;
-  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
-    const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key,true);
-    out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});
-  }});
+  const put=async(text,k,keep)=>{const r=bankParse(text,key,true);out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});};
+  const t=await lockTry(d);
+  if(t)await put(t.text,t.key,t.saved);
+  else await lockAsk({...bankAskPass(d.title||base,d),run:async(pass,keep)=>{const k=await lockKey(pass,d.salt,d.iter);await put(await lockOpen(d,k),k,keep);await lockLearn(pass,keep);}});
   return out;
+}
+const bankRemember=(m,lock)=>bankDb('readwrite',x=>x.put({key:m.key,name:m.name,count:m.count,t:m.t,locked:true,...(lock?{lock}:{})})).catch(()=>{});
+/** 清除這台電腦記住的所有密碼，加密題庫全部重新上鎖。 */
+async function bankLockAll(){
+  await lockClear();
+  for(const m of await bankMetas())if(m.locked){await bankRemember(m);bankForget(m.key);}
 }
 /** 重新打開網頁後，解開之前掛載的加密題庫。 */
 async function bankUnlock(m){
   const d=lockRead(await bankDb('readonly',(x,st)=>st.get(m.key)));
-  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+  return lockAsk({...bankAskPass(m.name,d),run:async(pass,keep)=>{
     const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key,true).items);
-    if(keep)await bankDb('readwrite',x=>x.put({...m,lock:k})).catch(()=>{});
+    if(keep)await bankRemember(m,k);
+    await lockLearn(pass,keep);
   }});
 }
 /** 把已掛載的題庫另存成加密檔；電腦裡原本的檔案不會改變。 */
 function bankEncrypt(m){
-  return lockAsk({title:'加密另存題庫',note:'會下載一個加密檔，沒有密碼就打不開。密碼忘了沒有辦法救回，請記好密碼，並自己留一份沒加密的原始檔。',ok:'加密並下載',twice:true,run:async pass=>{
+  return lockAsk({title:'加密另存題庫',who:'題庫檔',note:'會下載一個加密檔，沒有密碼就打不開。密碼忘了沒有辦法救回，所以沒加密的原始檔一定要自己留著，忘了密碼可以用它重新加密。',ok:'加密並下載',twice:{name:m.name+'.exambank',next:'完成'},run:async(pass,keep,hint)=>{
     const text=await bankDb('readonly',(x,st)=>st.get(m.key));
     if(typeof text!=='string')throw new Error('這個瀏覽器沒有存到題庫內容，請重新選檔後再試');
-    anchorDl(m.name.replace(/[\\/:*?"<>|]/g,'_')+'.exambank',await lockMake(text,m.name,m.count,pass));
+    anchorDl(m.name.replace(/[\\/:*?"<>|]/g,'_')+'.exambank',await lockMake(text,m.name,m.count,pass,hint));
   }});
 }
 const bankMetas=async()=>(await bankDb('readonly',m=>m.getAll())).sort((a,b)=>a.t-b.t);
 function bankForget(key){bankCache.delete(key);[...bankPicked.keys()].forEach(k=>{if(k.startsWith(key+'/'))bankPicked.delete(k);});}
+const bankTried=new Map(); // 上鎖的題庫 → 已經試到哪一組密碼
 async function bankItems(key){
   if(!bankCache.has(key)){
     const [m,v]=await Promise.all([bankDb('readonly',x=>x.get(key)),bankDb('readonly',(x,d)=>d.get(key))]);
-    if(m.locked&&!m.lock)return null; // 還沒輸入密碼
+    if(m.locked&&!m.lock){ // 還沒輸入密碼：先試用過的密碼
+      const last=(await lockKnownList())[0];if(!last||bankTried.get(key)===last)return null; // 沒有新的密碼就不用再試
+      const t=await lockTry(lockRead(v));if(!t){bankTried.set(key,last);return null;}
+      bankCache.set(key,bankParse(t.text,key,true).items);if(t.saved)await bankRemember(m,t.key);
+      return bankCache.get(key);
+    }
     bankCache.set(key,bankParse(m.locked?await lockOpen(lockRead(v),m.lock):v,key,m.locked).items);
   }
   return bankCache.get(key);
@@ -262,7 +278,7 @@ async function openBankDlg(){
   };
   // shared＝來自分享連結：檔案沒加密就提醒
   const mountFiles=async(L,shared)=>{
-    const ok=[],bad=[],open=[];let lost=false;
+    const ok=[],bad=[],open=[];let lost=false;say('讀取題庫檔…');
     for(const fl of L){
       try{const r=await bankMount(fl);if(!r)continue;if(shared&&!r.locked)open.push(r.name);ok.push((r.replaced?'已更新「':'已掛載「')+r.name+'」'+r.count+' 題'+(r.skipped?'（另有 '+r.skipped+' 題缺題目或代號重複，沒有讀入）':''));if(!r.kept){lost=true;metas.push({key:r.key,name:r.name});}}
       catch(e){bad.push(fl.name+'：'+e.message);}
@@ -432,7 +448,10 @@ async function openBankDlg(){
       BANK_MAKER&&stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
       h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進'+BANK_HOST.doc+'的題目不受影響',onclick:async()=>{
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
-        bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
+        bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載'))).concat(stored&&metas.some(m=>m.lock||(m.locked&&!m.shut))?h('div',{style:'text-align:right;margin:2px 0 6px'},h('button',{type:'button',class:'btn small',id:'bankForgetPw',onclick:async()=>{
+        if(!await lockSure())return;
+        try{await bankLockAll();}catch(e){say('清除失敗，請再試一次。',true);return;}
+        await reload();say('已清除記住的密碼，加密題庫要重新輸入密碼。');}},'清除已記住的密碼')):[])
       :netMe?[]:[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',onclick:()=>netOpen()},'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
     const bare=!all.length||(picking&&!!netMe); // 還沒有題目，或正在選冊
     filters.parentElement.hidden=stats.hidden=scope.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);

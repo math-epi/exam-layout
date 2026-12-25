@@ -41,7 +41,7 @@ function netForget(){
 /** 問密碼並登入；按取消回傳 false。 */
 async function netLogin(){
   let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
-  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
+  return lockAsk({title:'開啟線上題庫',who:'線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
     const d=await netCall({op:'login',pass:pass.trim(),keep});
     netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
     await netLoad();

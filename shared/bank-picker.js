@@ -1,4 +1,4 @@
-/*! 掛載題庫（考卷、講義共用） v2.6.81　© math.epi
+/*! 掛載題庫（考卷、講義共用） v2.6.82　© math.epi
    這是建置產物，不要直接改。原始檔在 math-epi/exam-layout 的 staging-src/bank/，改完執行 node tools/build-bank.js。 */
 window.BankPicker=function(BANK_HOST){
 const {h,GD_ON,GD_API,GD_API_KEY,gdLoad,gdToken,gdFetch,gdErrText,gdPick}=BANK_HOST,DEMO='';
@@ -35,15 +35,15 @@ const tcStyle=type=>`--tc:${TYPE_COLOR[type].c};--tt:${TYPE_COLOR[type].t};--tl:
 // © math.epi
 // 加密題庫檔（.exambank）：用密碼加密的題庫，掛載時在瀏覽器裡解開，密碼和內容都不會上傳。
 // 檔案內容依序是：8 個字元 EXAMBANK、1 位元組版本（1）、4 位元組檔頭長度（big-endian）、檔頭 JSON、密文。
-//   檔頭 {title,count,iter,salt,iv}（salt、iv 是 base64）：沒有密碼也看得到題庫名稱和題數，其他內容看不到
+//   檔頭 {title,count,iter,salt,iv,hint}（salt、iv 是 base64；hint 是密碼提示，沒寫就沒有）：沒有密碼也看得到題庫名稱、題數和提示，其他內容看不到
 //   密文 = AES-256-GCM(gzip(題庫檔 JSON))，金鑰由密碼經 PBKDF2-SHA-256 算出；前面所有位元組一起驗證，改過就解不開
-const LOCK_MAGIC='EXAMBANK',LOCK_ITER=600000,LOCK_MIN=8;
+const LOCK_MAGIC='EXAMBANK',LOCK_ITER=600000,LOCK_MIN=8,LOCK_HINT=60;
 const lockB64=u=>btoa(String.fromCharCode(...u)),lockUn64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const lockPipe=(data,stream)=>new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer();
-async function lockKey(pass,salt,iter){
-  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-}
+const lockBase=pass=>crypto.subtle.importKey('raw',new TextEncoder().encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']);
+const lockDerive=(base,salt,iter)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const lockKey=async(pass,salt,iter)=>lockDerive(await lockBase(pass),salt,iter);
+const lockHint=v=>typeof v==='string'?v.trim().slice(0,LOCK_HINT):'';
 /** 讀加密題庫檔的檔頭；不是加密題庫檔回傳 null。 */
 function lockRead(buf){
   const u=new Uint8Array(buf);
@@ -53,12 +53,12 @@ function lockRead(buf){
   try{
     const d=JSON.parse(new TextDecoder().decode(u.subarray(13,at)));
     if(!(d.iter>=1&&d.iter<=5e6))throw 0;
-    return {title:String(d.title||''),count:+d.count||0,iter:d.iter,salt:lockUn64(d.salt),iv:lockUn64(d.iv),head:u.subarray(0,at),body:u.subarray(at)};
+    return {title:String(d.title||''),count:+d.count||0,hint:lockHint(d.hint),iter:d.iter,salt:lockUn64(d.salt),iv:lockUn64(d.iv),head:u.subarray(0,at),body:u.subarray(at)};
   }catch(e){throw new Error('加密題庫檔不完整');}
 }
-async function lockMake(text,title,count,pass){
+async function lockMake(text,title,count,pass,hint){
   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-  const j=new TextEncoder().encode(JSON.stringify({title,count,iter:LOCK_ITER,salt:lockB64(salt),iv:lockB64(iv)}));
+  const j=new TextEncoder().encode(JSON.stringify({title,count,iter:LOCK_ITER,salt:lockB64(salt),iv:lockB64(iv),...(hint?{hint}:{})}));
   const head=new Uint8Array(13+j.length);
   head.set(new TextEncoder().encode(LOCK_MAGIC));head[8]=1;new DataView(head.buffer).setUint32(9,j.length);head.set(j,13);
   const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:head},await lockKey(pass,salt,LOCK_ITER),await lockPipe(text,new CompressionStream('gzip')));
@@ -70,31 +70,111 @@ async function lockOpen(d,key){
   return new TextDecoder().decode(await lockPipe(z,new DecompressionStream('gzip')));
 }
 
-/** 密碼視窗。remember＝顯示「在這台電腦記住」；run(密碼, 是否記住) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
-function lockAsk({title,note,ok,twice,remember,run}){
+/* 用過的密碼：同一組密碼的題庫檔只要輸入一次。這一頁輸入過的放在記憶體；勾「在這台電腦記住」的另外存進 IndexedDB。
+   存的是不能匯出的 CryptoKey，只能拿來開檔，讀不出原本的密碼。另開一個資料庫，不動題庫資料庫的版本。 */
+const LOCK_DB='exam_lock',LOCK_KEEP=10; // 最多記住幾組密碼
+let lockKnown=null; // [{base,saved}]，新的在前
+function lockDb(mode,fn){
+  return new Promise((res,rej)=>{
+    const o=indexedDB.open(LOCK_DB,1);
+    o.onupgradeneeded=()=>o.result.createObjectStore('keys',{autoIncrement:true});
+    o.onerror=()=>rej(o.error);
+    o.onsuccess=()=>{
+      const db=o.result;
+      try{
+        const tx=db.transaction('keys',mode),out=fn(tx.objectStore('keys'));
+        tx.oncomplete=()=>{db.close();res(out&&out.result);};
+        tx.onerror=tx.onabort=()=>{db.close();rej(tx.error);};
+      }catch(e){db.close();rej(e);}
+    };
+  });
+}
+async function lockKnownList(){
+  if(!lockKnown){let L=[];try{L=await lockDb('readonly',s=>s.getAll());}catch(e){}if(!lockKnown)lockKnown=L.reverse().slice(0,LOCK_KEEP).map(base=>({base,saved:true}));}
+  return lockKnown;
+}
+/** 記下剛輸入對的密碼；save＝也存進這台電腦。 */
+async function lockLearn(pass,save){
+  const base=await lockBase(pass),L=await lockKnownList();
+  L.unshift({base,saved:!!save});
+  if(save)await lockDb('readwrite',s=>s.add(base)).catch(()=>{});
+}
+/** 用過的密碼有一組打得開，就回傳 {key,saved,text}；都不行回傳 null。 */
+async function lockTry(d){
+  for(const {base,saved} of await lockKnownList())try{const key=await lockDerive(base,d.salt,d.iter);return {key,saved,text:await lockOpen(d,key)};}catch(e){}
+  return null;
+}
+async function lockClear(){await lockDb('readwrite',s=>s.clear());lockKnown=[];}
+
+/** 疊在「掛載題庫」等視窗上面的小視窗：Esc 只關這一層。 */
+function lockBox(title,onClose,kids){
+  const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
+  const dlg=modalBox('lockDlg',title,()=>{window.removeEventListener('keydown',esc,true);onClose();},close=>[h('div',{style:'font-weight:700;font-size:17px'},title),...kids(close)],460);
+  window.addEventListener('keydown',esc,true);
+}
+const lockRow=(...L)=>h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:8px'},...L);
+/** 密碼視窗。who＝這是哪一種密碼，放在帳號欄，瀏覽器的密碼管理才能把題庫檔、線上題庫、考卷檔的密碼分開記，不會互相蓋掉。
+    輸入密碼時帳號欄看得到，游標先停在這裡：在 Mac 的 Chrome，游標在密碼欄時叫出自動填入，電腦密碼的視窗可能要多點一下才能打字（推測，見 docs/bank-changes.md）。
+    這一欄不用填，直接打字或貼上都會進密碼欄，密碼不會顯示出來。設定新密碼時帳號欄藏起來。remember＝顯示「在這台電腦記住」（可以傳入自己的說明文字）；hint＝顯示密碼提示；forgot＝「忘記密碼？」的說明。
+    twice＝設定新密碼：要輸入兩次、可以寫提示，成功後再顯示「請把密碼存好」（twice 是 {name,next}：檔案名稱、最後一個按鈕的文字）。
+    run(密碼, 是否記住, 提示) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
+function lockAsk({title,who,note,ok,twice,remember,hint,forgot,run}){
   return new Promise(res=>{
-    let done=false;
-    // 這個視窗疊在「掛載題庫」上面：Esc 只關這一層
-    const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
-    const dlg=modalBox('lockDlg',title,()=>{window.removeEventListener('keydown',esc,true);res(done);},close=>{
-      const pw=(id,label)=>h('input',{type:'password',id,'aria-label':label,placeholder:label,autocomplete:twice?'new-password':'current-password',style:'display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)'});
+    let done=null;
+    lockBox(title,()=>{if(done&&twice)lockSaved(twice,done).then(()=>res(true));else res(!!done);},close=>{
+      const box='display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)';
+      const pw=(id,label)=>h('input',{type:'password',id,name:id==='lockPw'?'password':'password2','aria-label':label,placeholder:label,autocomplete:twice?'new-password':'current-password',style:box});
       const a=pw('lockPw','密碼'),b=twice?pw('lockPw2','再輸入一次密碼'):null,keep=!remember?null:h('input',{type:'checkbox',id:'lockKeep'});
+      const tip=twice?h('input',{type:'text',id:'lockHint',maxlength:LOCK_HINT,'aria-label':'密碼提示','aria-describedby':'lockHintNote',placeholder:'密碼提示（可以不填）',autocomplete:'off',style:box}):null;
+      const user=h('input',{type:'text',id:'lockUser',name:'username',autocomplete:'username',value:who,spellcheck:'false',...(twice?{tabindex:-1,'aria-hidden':'true',style:'display:none'}
+        :{'aria-label':'密碼用途，不用修改','aria-describedby':'lockUserNote',style:box+';color:var(--muted)'})});
+      user.onkeydown=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&([...e.key].length===1||['Backspace','Delete','Process'].includes(e.key)))a.focus();}; // 換到密碼欄，這個字就打在密碼欄
+      user.onpaste=e=>{e.preventDefault();a.value=e.clipboardData.getData('text').trim();a.focus();};
+      user.ondrop=e=>e.preventDefault();
       const err=h('div',{id:'lockErr',role:'alert',style:'min-height:1.7em;margin-top:6px;color:var(--danger)'}),go=h('button',{type:'submit',class:'btn primary',id:'lockOk'},ok);
       const submit=async e=>{
         e.preventDefault();if(go.disabled)return;err.textContent='';
+        const h1=tip?lockHint(tip.value):'';
         if(twice&&a.value.length<LOCK_MIN){err.textContent='密碼至少要 '+LOCK_MIN+' 個字';a.focus();return;}
         if(twice&&a.value!==b.value){err.textContent='兩次輸入的密碼不一樣';b.focus();return;}
+        if(h1.toLowerCase().includes(a.value.toLowerCase())&&a.value){err.textContent='提示裡不能直接寫密碼';tip.focus();return;}
         if(!a.value){a.focus();return;}
-        go.disabled=true;go.textContent='處理中…';
-        try{await run(a.value,!!(keep&&keep.checked));done=true;close();}
+        user.value=who;go.disabled=true;go.textContent='處理中…';
+        try{await run(a.value,!!(keep&&keep.checked),h1);done={pass:a.value,hint:h1};close();}
         catch(x){err.textContent=x.message;go.disabled=false;go.textContent=ok;a.select();}
       };
-      setTimeout(()=>a.focus(),0);
-      return [h('form',{onsubmit:submit},h('div',{style:'font-weight:700;font-size:17px'},title),h('div',{class:'hint',style:'margin-top:4px'},note),a,b,
-        keep?h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:10px'},keep,'在這台電腦記住，下次不用再輸入（公用電腦請不要勾）'):null,err,
-        h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:8px'},h('button',{type:'button',class:'btn',id:'lockNo',onclick:close},'取消'),go))];
-    },460);
-    window.addEventListener('keydown',esc,true);
+      setTimeout(()=>(twice?a:user).focus(),0);
+      return [h('form',{onsubmit:submit},h('div',{class:'hint',style:'margin-top:4px'},note),
+        hint?h('div',{id:'lockTip',style:'margin-top:8px;overflow-wrap:anywhere'},h('b',{},'密碼提示：'),hint):null,user,twice?null:h('div',{class:'hint',id:'lockUserNote',style:'margin-top:4px'},'上面這格不用改，直接輸入密碼就可以。'),a,b,
+        tip,tip?h('div',{class:'hint',id:'lockHintNote',style:'margin-top:4px'},'輸入密碼時會顯示這個提示。拿到檔案的人都看得到，請不要直接寫密碼。'):null,
+        keep?h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:10px'},keep,typeof remember==='string'?remember:'在這台電腦記住，下次不用再輸入（公用電腦請不要勾）'):null,
+        forgot?h('details',{id:'lockForgot',style:'margin-top:8px'},h('summary',{style:'cursor:pointer'},'忘記密碼？'),h('div',{class:'hint'},forgot)):null,err,
+        lockRow(h('button',{type:'button',class:'btn',id:'lockNo',onclick:close},'取消'),go))];
+    });
+  });
+}
+/** 設好密碼以後：讓使用者複製密碼或下載備忘。密碼只在這個視窗裡，關掉就沒有了。 */
+function lockSaved({name,next},{pass,hint}){
+  return new Promise(res=>lockBox('請把密碼存好',res,close=>{
+    const st=h('div',{id:'lockSt',role:'status',style:'min-height:1.7em;margin-top:6px'}),line=(k,v)=>k+'：'+v+'\r\n';
+    const copy=async()=>{try{await navigator.clipboard.writeText(pass);st.textContent='已複製密碼，可以貼到「密碼」App 或自己的筆記。';}catch(e){st.textContent='這個瀏覽器不能自動複製，請改按「下載密碼備忘」。';}};
+    const memo=()=>{
+      const d=new Date();
+      anchorDl('密碼備忘_'+name.replace(/[\\/:*?"<>|]/g,'_')+'.txt',new Blob(['\ufeff'+line('檔案',name)+line('密碼',pass)+(hint?line('提示',hint):'')+line('設定日期',d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate())+'\r\n這份備忘直接寫著密碼，請不要和加密檔放在一起，也不要傳給別人。\r\n'],{type:'text/plain;charset=utf-8'}));
+      st.textContent='已下載密碼備忘。請不要和加密檔放在一起。';
+    };
+    const end=h('button',{type:'button',class:'btn primary',id:'lockEnd',onclick:close},next);
+    setTimeout(()=>end.focus(),0);
+    return [h('div',{class:'hint',style:'margin-top:4px'},'「'+name+'」已經用密碼加密。關掉這個視窗以後，就沒有地方可以查到這組密碼。'),
+      h('div',{class:'addrow',style:'margin-top:12px'},h('button',{type:'button',class:'btn',id:'lockCopy',onclick:copy},'複製密碼'),h('button',{type:'button',class:'btn',id:'lockMemo',onclick:memo},'下載密碼備忘')),st,lockRow(end)];
+  }));
+}
+/** 清除記住的密碼以前先確認：忘了密碼的人清掉就打不開了。 */
+function lockSure(){
+  return new Promise(res=>{
+    let yes=false;
+    lockBox('清除已記住的密碼',()=>res(yes),close=>[h('div',{class:'hint',style:'margin-top:4px'},'清除後，這台電腦上的加密題庫都要重新輸入密碼才能打開。請先確定你還知道密碼。'),
+      lockRow(h('button',{type:'button',class:'btn',id:'lockNo',onclick:close},'取消'),h('button',{type:'button',class:'btn primary',id:'lockOk',onclick:()=>{yes=true;close();}},'清除'))]);
   });
 }
 // © math.epi
@@ -281,7 +361,7 @@ function netForget(){
 /** 問密碼並登入；按取消回傳 false。 */
 async function netLogin(){
   let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
-  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
+  return lockAsk({title:'開啟線上題庫',who:'線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
     const d=await netCall({op:'login',pass:pass.trim(),keep});
     netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
     await netLoad();
@@ -528,40 +608,56 @@ async function bankKeep(key,name,r,data,extra){
   bankCache.set(key,r.items);
   return {key,name,count:r.items.length,skipped:r.skipped,kept,replaced:old.length>0,locked:!!extra.locked};
 }
-/** 掛載一個檔案；加密題庫會先問密碼，按取消回傳 null。瀏覽器裡存的仍是加密過的內容。 */
+const bankAskPass=(name,d)=>({title:'輸入題庫密碼',who:'題庫檔',note:'「'+name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',hint:d.hint,
+  remember:'在這台電腦記住，同一組密碼的題庫以後都不用再輸入（公用電腦請不要勾）',
+  forgot:'密碼沒有辦法查詢或救回。請詢問給你這份題庫的人；如果是你自己加密的，可以用沒加密的原始檔重新加密，設一組新密碼。'});
+/** 掛載一個檔案；加密題庫先試用過的密碼，都不對才問，按取消回傳 null。瀏覽器裡存的仍是加密過的內容。 */
 async function bankMount(file){
   const buf=await file.arrayBuffer(),key='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),base=file.name.replace(/\.(json|exambank)$/i,'');
   const d=lockRead(buf);
   if(!d){const text=new TextDecoder().decode(buf),r=bankParse(text,key);return bankKeep(key,r.title||base,r,text,{});}
   let out=null;
-  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
-    const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key,true);
-    out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});
-  }});
+  const put=async(text,k,keep)=>{const r=bankParse(text,key,true);out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});};
+  const t=await lockTry(d);
+  if(t)await put(t.text,t.key,t.saved);
+  else await lockAsk({...bankAskPass(d.title||base,d),run:async(pass,keep)=>{const k=await lockKey(pass,d.salt,d.iter);await put(await lockOpen(d,k),k,keep);await lockLearn(pass,keep);}});
   return out;
+}
+const bankRemember=(m,lock)=>bankDb('readwrite',x=>x.put({key:m.key,name:m.name,count:m.count,t:m.t,locked:true,...(lock?{lock}:{})})).catch(()=>{});
+/** 清除這台電腦記住的所有密碼，加密題庫全部重新上鎖。 */
+async function bankLockAll(){
+  await lockClear();
+  for(const m of await bankMetas())if(m.locked){await bankRemember(m);bankForget(m.key);}
 }
 /** 重新打開網頁後，解開之前掛載的加密題庫。 */
 async function bankUnlock(m){
   const d=lockRead(await bankDb('readonly',(x,st)=>st.get(m.key)));
-  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+  return lockAsk({...bankAskPass(m.name,d),run:async(pass,keep)=>{
     const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key,true).items);
-    if(keep)await bankDb('readwrite',x=>x.put({...m,lock:k})).catch(()=>{});
+    if(keep)await bankRemember(m,k);
+    await lockLearn(pass,keep);
   }});
 }
 /** 把已掛載的題庫另存成加密檔；電腦裡原本的檔案不會改變。 */
 function bankEncrypt(m){
-  return lockAsk({title:'加密另存題庫',note:'會下載一個加密檔，沒有密碼就打不開。密碼忘了沒有辦法救回，請記好密碼，並自己留一份沒加密的原始檔。',ok:'加密並下載',twice:true,run:async pass=>{
+  return lockAsk({title:'加密另存題庫',who:'題庫檔',note:'會下載一個加密檔，沒有密碼就打不開。密碼忘了沒有辦法救回，所以沒加密的原始檔一定要自己留著，忘了密碼可以用它重新加密。',ok:'加密並下載',twice:{name:m.name+'.exambank',next:'完成'},run:async(pass,keep,hint)=>{
     const text=await bankDb('readonly',(x,st)=>st.get(m.key));
     if(typeof text!=='string')throw new Error('這個瀏覽器沒有存到題庫內容，請重新選檔後再試');
-    anchorDl(m.name.replace(/[\\/:*?"<>|]/g,'_')+'.exambank',await lockMake(text,m.name,m.count,pass));
+    anchorDl(m.name.replace(/[\\/:*?"<>|]/g,'_')+'.exambank',await lockMake(text,m.name,m.count,pass,hint));
   }});
 }
 const bankMetas=async()=>(await bankDb('readonly',m=>m.getAll())).sort((a,b)=>a.t-b.t);
 function bankForget(key){bankCache.delete(key);[...bankPicked.keys()].forEach(k=>{if(k.startsWith(key+'/'))bankPicked.delete(k);});}
+const bankTried=new Map(); // 上鎖的題庫 → 已經試到哪一組密碼
 async function bankItems(key){
   if(!bankCache.has(key)){
     const [m,v]=await Promise.all([bankDb('readonly',x=>x.get(key)),bankDb('readonly',(x,d)=>d.get(key))]);
-    if(m.locked&&!m.lock)return null; // 還沒輸入密碼
+    if(m.locked&&!m.lock){ // 還沒輸入密碼：先試用過的密碼
+      const last=(await lockKnownList())[0];if(!last||bankTried.get(key)===last)return null; // 沒有新的密碼就不用再試
+      const t=await lockTry(lockRead(v));if(!t){bankTried.set(key,last);return null;}
+      bankCache.set(key,bankParse(t.text,key,true).items);if(t.saved)await bankRemember(m,t.key);
+      return bankCache.get(key);
+    }
     bankCache.set(key,bankParse(m.locked?await lockOpen(lockRead(v),m.lock):v,key,m.locked).items);
   }
   return bankCache.get(key);
@@ -698,7 +794,7 @@ async function openBankDlg(){
   };
   // shared＝來自分享連結：檔案沒加密就提醒
   const mountFiles=async(L,shared)=>{
-    const ok=[],bad=[],open=[];let lost=false;
+    const ok=[],bad=[],open=[];let lost=false;say('讀取題庫檔…');
     for(const fl of L){
       try{const r=await bankMount(fl);if(!r)continue;if(shared&&!r.locked)open.push(r.name);ok.push((r.replaced?'已更新「':'已掛載「')+r.name+'」'+r.count+' 題'+(r.skipped?'（另有 '+r.skipped+' 題缺題目或代號重複，沒有讀入）':''));if(!r.kept){lost=true;metas.push({key:r.key,name:r.name});}}
       catch(e){bad.push(fl.name+'：'+e.message);}
@@ -868,7 +964,10 @@ async function openBankDlg(){
       BANK_MAKER&&stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
       h('button',{type:'button',class:'btn small','data-act':'unmount',title:'從這個瀏覽器移除這份題庫；已經加進'+BANK_HOST.doc+'的題目不受影響',onclick:async()=>{
         try{if(stored)await bankDb('readwrite',(a,b)=>{a.delete(m.key);b.delete(m.key);});}catch(e){say('卸載失敗，題庫還留在這個瀏覽器裡，請再試一次。',true);return;}
-        bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載')))
+        bankForget(m.key);metas=metas.filter(x=>x.key!==m.key);await reload();say('已卸載「'+m.name+'」。');}},'卸載'))).concat(stored&&metas.some(m=>m.lock||(m.locked&&!m.shut))?h('div',{style:'text-align:right;margin:2px 0 6px'},h('button',{type:'button',class:'btn small',id:'bankForgetPw',onclick:async()=>{
+        if(!await lockSure())return;
+        try{await bankLockAll();}catch(e){say('清除失敗，請再試一次。',true);return;}
+        await reload();say('已清除記住的密碼，加密題庫要重新輸入密碼。');}},'清除已記住的密碼')):[])
       :netMe?[]:[h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',onclick:()=>netOpen()},'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'))]));
     const bare=!all.length||(picking&&!!netMe); // 還沒有題目，或正在選冊
     filters.parentElement.hidden=stats.hidden=scope.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);
@@ -901,5 +1000,5 @@ async function openBankDlg(){
   if(msg.textContent==='讀取中…')say('');
 }
 
-return {version:'2.6.81',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
+return {version:'2.6.82',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
 };
