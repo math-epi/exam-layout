@@ -39,3 +39,4 @@
 #mbank .keep table{margin:0}
 #mbank .keep td{padding:6px 8px 6px 0}
 #mbank .keep code{white-space:nowrap}
+#mbank table.users th{white-space:nowrap}

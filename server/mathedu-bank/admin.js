@@ -43,14 +43,14 @@
       h('div', {className: 'row'}, h('b', {}, '剛產生的密碼（' + kept.length + ' 組）'), n ? h('b', {className: 'bad', id: 'mbNeed'}, '還有 ' + n + ' 組沒有複製或下載') : h('span', {className: 'good'}, '都存過了'), kept.length > 1 ? btn('全部下載使用通知', () => notices(kept), {id: 'mbAllNotice'}) : ''),
       h('div', {className: 'keep'}, h('table', {}, h('tbody', {}, kept.map(x => h('tr', {'data-pass': x.name}, h('td', {}, h('b', {}, x.name)), h('td', {}, h('code', {}, x.pass)),
         h('td', {}, h('div', {className: 'row'}, btn('複製', () => copy(x)), btn('下載使用通知', () => notices([x])), x.done ? btn('收起', () => drop(x)) : sure('收起', '還沒存，確定收起？', () => drop(x)), h('span', {className: x.done ? 'good' : 'bad'}, x.done || '還沒存')))))))),
-      h('div', {className: 'hint'}, '密碼只留在這個畫面，關掉或重新整理這一頁就看不到了，請先存好。之後忘記的話，按「忘記密碼/換新密碼」產生新的。通知裡有密碼，請一人一份分開給，不要把整份傳到群組。')));
+      h('div', {className: 'hint'}, '密碼只留在這個畫面，關掉或重新整理這一頁就看不到了，請先存好。之後忘記的話，可以再產生新的。通知裡有密碼，請一人一份分開給，不要把整份傳到群組。')));
   }
   /** 一封一封寄連結，沒寄成功的列出來，可以在那一列再按一次。 */
   async function mailAll(ids) {
-    const bad = []; let n = 0;
-    for (const id of ids) { say('正在寄信 ' + ++n + ' / ' + ids.length + '…'); try { await call({op: 'user_mail', id}); } catch (e) { bad.push((S.users.find(u => u.id === id) || {}).name + '：' + e.message); } }
-    if (bad.length) throw new Error('已寄出 ' + (ids.length - bad.length) + ' 封。沒有寄成功：\n' + bad.join('\n') + '\n帳號已經建好，可以在老師那一列按「寄新密碼連結」再寄。');
-    return '已寄出 ' + ids.length + ' 封信。老師打開連結就能拿到自己的密碼，連結 7 天內有效。';
+    const bad = [], max = 100; let n = 0; // 主機一小時大約只能寄 100～200 封
+    for (const id of ids) { say('正在寄信 ' + ++n + ' / ' + ids.length + '…'); try { if (n > max) throw new Error('一次最多寄 ' + max + ' 封，請過一小時再寄'); await call({op: 'user_mail', id}); } catch (e) { bad.push((S.users.find(u => u.id === id) || {}).name + '：' + e.message); } }
+    if (bad.length) throw new Error('已寄出 ' + (ids.length - bad.length) + ' 封。沒有寄成功：\n' + bad.join('\n') + '\n帳號已經建好，可以在老師那一列按「寄設定密碼連結」再寄。');
+    return '已寄出 ' + ids.length + ' 封信。老師打開連結就能設定自己的密碼，連結 7 天內有效。';
   }
   /** 可用題庫寫成幾行文字：整家都有就寫「全部」，不然列出冊別。 */
   function bookLines(books) {
@@ -77,11 +77,11 @@
       pickBooks({title: '新增 ' + L.length + ' 位老師：選可以用的題庫', ok: '建立 ' + L.length + ' 個帳號並下載通知', done: v => make(v), also: k ? {label: k < L.length ? '建立帳號，' + k + ' 位寄連結、' + (L.length - k) + ' 位下載通知' : '建立 ' + k + ' 個帳號並寄連結', done: v => make(v, true)} : null}); }, {className: 'button button-primary', id: 'mbNext'});
     const show = rows => {
       const seen = new Set(S.users.map(u => u.name)); good = [];
-      const L = MBATCH.people(rows).map(p => { const name = (p.school + ' ' + p.who).trim(), why = !p.who ? '沒有姓名，不會新增' : name.length > 100 ? '名稱太長，不會新增' : S.users.some(u => u.name === name) ? '已經有帳號，不會重複新增' : seen.has(name) ? '名單裡重複，只新增一次' : p.email && !okMail(p.email) ? 'email 格式不對，不會新增' : ''; seen.add(name); if (!why) good.push({...p, name}); return {...p, why}; });
+      const L = MBATCH.people(rows).map(p => { const name = (p.school + ' ' + p.who).trim(), why = !p.who ? '沒有姓名，不會新增' : name.length > 100 ? '名稱太長，不會新增' : S.users.some(u => u.name === name) ? '已經有帳號，不會重複新增' : seen.has(name) ? '名單裡重複，只新增一次' : p.email && !okMail(p.email) ? 'email 格式不對，不會新增' : p.email && (S.users.some(u => u.email === p.email) || good.some(x => x.email === p.email)) ? 'email 已經有人用，不會新增' : ''; seen.add(name); if (!why) good.push({...p, name}); return {...p, why}; });
       list.replaceChildren(L.length ? h('table', {}, h('thead', {}, h('tr', {}, ['', '姓名', '學校', 'email', ''].map(t => h('th', {}, t)))), h('tbody', {}, L.map((p, i) => h('tr', {}, h('td', {className: 'hint'}, String(i + 1)), h('td', {}, p.who), h('td', {}, p.school || h('span', {className: 'hint'}, '沒有寫')), h('td', {}, p.email || h('span', {className: 'hint'}, '沒有寫')), h('td', {className: p.why ? 'bad' : 'good'}, p.why || '會新增'))))) : '');
       sum.textContent = !L.length ? '' : '會新增 ' + good.length + ' 位' + (L.length > good.length ? '，略過 ' + (L.length - good.length) + ' 筆' : '') + (good.length > 200 ? '。一次最多 200 位，請分批' : ''); next.disabled = !good.length || good.length > 200;
     };
-    const d = dialog('批次新增老師', h('div', {}, h('p', {}, '從 Excel 或 Google 試算表複製「姓名」「學校」「email」三欄，貼在下面（email 可以不填，有填的老師忘記密碼時能自己換）；或選檔案。Google 表單的回覆先在試算表打開，再整張複製或下載成 .xlsx。'), area, h('div', {className: 'row'}, btn('選檔案（.xlsx、.csv）…', () => file.click()), file, h('label', {}, '期限 ', until), h('span', {className: 'hint'}, '空白＝不限期')), list, h('div', {className: 'row'}, sum),
+    const d = dialog('批次新增老師', h('div', {}, h('p', {}, '從 Excel 或 Google 試算表複製「姓名」「學校」「email」三欄，貼在下面（email 可以不填，有填的老師可以自己設密碼，忘記時也能自己重設）；或選檔案。Google 表單的回覆先在試算表打開，再整張複製或下載成 .xlsx。'), area, h('div', {className: 'row'}, btn('選檔案（.xlsx、.csv）…', () => file.click()), file, h('label', {}, '期限 ', until), h('span', {className: 'hint'}, '空白＝不限期')), list, h('div', {className: 'row'}, sum),
       S.open ? '' : h('p', {className: 'hint'}, '目前是「不開放」。可以先產生帳號和通知，老師要等你按「開放給老師」以後才能登入。')), next);
     d.classList.add('wide'); show([]);
   }
@@ -164,7 +164,7 @@
   function editMail(u) {
     const i = h('input', {type: 'email', value: u.email, maxLength: 190, 'aria-label': 'email', style: 'width:100%'});
     const save = () => { const v = i.value.trim(); if (v && !okMail(v)) { i.focus(); return; } d.close(); send({op: 'user_set', id: u.id, email: v}, v ? '「' + u.name + '」的 email 已儲存。' : '已清掉「' + u.name + '」的 email。'); };
-    const d = dialog('「' + u.name + '」的 email', h('form', {onsubmit: e => { e.preventDefault(); save(); }}, i, h('p', {className: 'hint'}, '只用來寄拿密碼的連結。有 email 的老師，忘記密碼時可以自己換新的。清空就是不用。')), btn('儲存', save, {className: 'button button-primary'}));
+    const d = dialog('「' + u.name + '」的 email', h('form', {onsubmit: e => { e.preventDefault(); save(); }}, i, h('p', {className: 'hint'}, '用來寄設定密碼的連結；老師自己設密碼以後，也用這個 email 登入。每個 email 只能給一個帳號。')), btn('儲存', save, {className: 'button button-primary'}));
   }
   function drawUser(u) {
     const date = h('input', {type: 'date', value: u.expires, max: '9999-12-31', 'aria-label': u.name + '的有效期限', onchange: () => { if (!date.validity.badInput) send({op: 'user_set', id: u.id, expires: date.value}, '「' + u.name + '」的期限改成' + (date.value ? ' ' + day(date.value) : '不限期') + '。'); }});
@@ -173,15 +173,18 @@
       h('td', {}, btn(u.books ? u.books.filter(n => S.books.some(b => b.name === n)).length + ' 份' : '全部', () => editBooks(u))), h('td', {}, btn(u.devices.length + ' / ' + u.limit, () => devices(u))),
       h('td', {}, h('input', {type: 'checkbox', checked: u.tester, 'aria-label': u.name + '是試用帳號', onchange: e => send({op: 'user_set', id: u.id, tester: e.target.checked}, e.target.checked ? '「' + u.name + '」在開放以前就能登入。' : '「' + u.name + '」要等開放才能登入。')})),
       h('td', {}, h('div', {className: 'row'}, u.off ? btn('恢復', () => send({op: 'user_set', id: u.id, off: false}, '「' + u.name + '」可以繼續使用，裝置重新計算。')) : sure('註銷', '確定註銷？', () => send({op: 'user_set', id: u.id, off: true}, '已註銷「' + u.name + '」，現在起不能再看任何題目。')),
-        u.email && (st === '使用中' || st === '等待開放') ? sure('寄新密碼連結', '確定寄出？', () => act(async () => { await call({op: 'user_mail', id: u.id}); }, '已寄給「' + u.name + '」。他打開連結拿到新密碼以後，舊密碼才會失效。')) : '',
-        sure('忘記密碼/換新密碼', '確定換掉？', () => send({op: 'user_pass', id: u.id}, '舊密碼已經失效。')), h('span', {className: 'hint'}, '舊密碼無法查看'), sure('刪除', '確定刪除？', () => send({op: 'user_del', id: u.id}, '已刪除「' + u.name + '」。')))));
+        u.email && (st === '使用中' || st === '等待開放') ? sure('寄設定密碼連結', '確定寄出？', () => act(async () => { await call({op: 'user_mail', id: u.id}); }, '已寄給「' + u.name + '」。老師打開連結設好密碼以後，舊密碼才會失效。')) : '',
+        sure(u.own ? '改用系統密碼' : '忘記密碼/換新密碼', '確定換掉？', () => send({op: 'user_pass', id: u.id}, '舊密碼已經失效。')), h('span', {className: 'hint'}, u.own ? '密碼是老師自己設的，看不到' : '舊密碼無法查看'), sure('刪除', '確定刪除？', () => send({op: 'user_del', id: u.id}, '已刪除「' + u.name + '」。')))));
   }
   let testTo = '';
   function drawUsers() {
+    const [box, host] = S.from.split('@'), from = h('input', {type: 'text', id: 'mbFrom', value: box, maxLength: 64, required: true, style: 'width:110px'});
+    const back = h('input', {type: 'email', id: 'mbReply', value: S.reply, maxLength: 190, placeholder: '收回信的 email'});
     const name = h('input', {type: 'text', id: 'mbName', placeholder: '名稱，例如：王老師', 'aria-label': '名稱'}), mail = h('input', {type: 'email', id: 'mbMail', maxLength: 190, placeholder: 'email（可以不填）', 'aria-label': 'email'}), until = h('input', {type: 'date', id: 'mbUntil', max: '9999-12-31', 'aria-label': '有效期限'}), all = h('input', {type: 'date', max: '9999-12-31', 'aria-label': '全部帳號的有效期限'});
     return h('div', {className: 'card'}, h('h2', {}, '老師帳號'),
-      h('form', {className: 'row', onsubmit: e => { e.preventDefault(); const n = name.value.trim(), t = until.value, m = mail.value.trim(); if (!n) { name.focus(); return; } if (S.users.some(u => u.name === n)) { say('已經有「' + n + '」了', true); return; } const add = (v, link) => send({op: 'user_add', name: n, email: m, mail: link, expires: t, books: v}, '已新增「' + n + '」，可以用' + (v ? ' ' + v.length + ' 份題庫。' : '全部題庫。')); pickBooks({title: '新增「' + n + '」：先選可以用的題庫', ok: '新增並產生密碼', done: v => add(v), also: m ? {label: '新增並寄連結給老師', done: v => add(v, true)} : null}); }}, name, mail, h('label', {}, '期限 ', until), h('button', {className: 'button button-primary', id: 'mbAdd'}, '新增…'), btn('批次新增…', batch, {id: 'mbBatch'}), h('span', {className: 'hint'}, '下一步選可用題庫，選好才產生密碼。期限空白＝不限期；當天結束前都能用。有填 email，可以改成寄連結，讓老師自己拿密碼，你不會看到。')),
+      h('form', {className: 'row', onsubmit: e => { e.preventDefault(); const n = name.value.trim(), t = until.value, m = mail.value.trim(); if (!n) { name.focus(); return; } if (S.users.some(u => u.name === n)) { say('已經有「' + n + '」了', true); return; } const add = (v, link) => send({op: 'user_add', name: n, email: m, mail: link, expires: t, books: v}, '已新增「' + n + '」，可以用' + (v ? ' ' + v.length + ' 份題庫。' : '全部題庫。')); pickBooks({title: '新增「' + n + '」：先選可以用的題庫', ok: '新增並產生密碼', done: v => add(v), also: m ? {label: '新增並寄連結給老師', done: v => add(v, true)} : null}); }}, name, mail, h('label', {}, '期限 ', until), h('button', {className: 'button button-primary', id: 'mbAdd'}, '新增…'), btn('批次新增…', batch, {id: 'mbBatch'}), h('span', {className: 'hint'}, '下一步選可用題庫，選好才產生密碼。期限空白＝不限期；當天結束前都能用。有填 email，可以改成寄連結，讓老師自己設密碼，你不會看到。')),
       h('div', {className: 'row', style: 'margin-top:8px'}, btn('寄測試信給我', () => act(async () => { const d = await call({op: 'mail_test'}); testTo = d.to; }).then(() => { if (testTo) say('已寄到 ' + testTo + '。幾分鐘內沒收到，請看垃圾信件匣。'); testTo = ''; }), {id: 'mbTest'}), h('span', {className: 'hint'}, '第一次用寄信功能以前，先確認信寄得到。')),
+      h('form', {className: 'row', style: 'margin-top:8px', onsubmit: e => { e.preventDefault(); const v = back.value.trim(); if (v && !okMail(v)) { back.focus(); return; } send({op: 'mail_set', from: from.value.trim(), reply: v}, '寄信設定已儲存。' + (v ? '老師回信會寄到 ' + v + '。' : '信裡會寫「請不要直接回信」。')); }}, h('label', {}, '寄件地址 ', from, ' @' + host), h('label', {}, '老師回信寄到 ', back), h('button', {className: 'button'}, '儲存'), h('span', {className: 'hint'}, '寄件地址不用真的有信箱。回信地址可以不填；填了老師會看到。')),
       S.users.length ? h('div', {className: 'scroll'}, h('table', {className: 'users'}, h('thead', {}, h('tr', {}, ['名稱', '有效期限', '可用題庫', '裝置', '試用', ''].map(t => h('th', {}, t)))), h('tbody', {}, S.users.map(drawUser)))) : '',
       S.users.length > 1 ? h('div', {className: 'row', style: 'margin-top:12px'}, '全部帳號的期限都改成', all, btn('套用', () => { if (!all.value) { all.focus(); return; } send({op: 'user_set', ids: S.users.map(u => u.id), expires: all.value}, '全部帳號的期限改成 ' + day(all.value) + '。'); })) : '');
   }
