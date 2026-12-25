@@ -1,4 +1,4 @@
-/*! 掛載題庫（考卷、講義共用） v2.6.88　© math.epi
+/*! 掛載題庫（考卷、講義共用） v2.6.89　© math.epi
    這是建置產物，不要直接改。原始檔在 math-epi/exam-layout 的 staging-src/bank/，改完執行 node tools/build-bank.js。 */
 window.BankPicker=function(BANK_HOST){
 const {h,GD_ON,GD_API,GD_API_KEY,gdLoad,gdToken,gdFetch,gdErrText,gdPick}=BANK_HOST,DEMO='';
@@ -529,9 +529,34 @@ const bankStrs=v=>Array.isArray(v)?v.map(bankStr):[];
 /** 整理一張圖：TikZ 字串或圖片物件；空的、格式不對的回傳 ''。 */
 function bankPic(v){
   if(v&&typeof v==='object')return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v.image)?{image:v.image,w:+v.w||0,h:+v.h||0}:'';
-  return bankStr(v).trim()?bankStr(v):'';
+  return bankStr(v).trim()?bankParallel(bankStr(v),true):'';
+}
+/* 平行符號：各家題庫的 //、\parallel、∥ 讀進來時一律換成 BANK_PAR（和數學式編輯器相同），「不平行」一律換成 \nparallel。題庫檔本身不改。
+   只換數學式 $…$ 裡面的，網址和文字裡的斜線不動。後面直接接數字的 \parallel 是光碟印壞的分數線，不換。 */
+const BANK_PAR='\\mathrel{/\\!/}',BANK_MATH=/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])*\$)/;
+const PAR_SRC=String.raw`(?:\\parallel(?![a-zA-Z])|[∥⫽]|／\s*／|(?<![:/])\/(?:\\[!,]|\s)*\/(?!\/))`;
+const PAR_ANY=new RegExp(PAR_SRC+'|∦'),PAR_ONLY=new RegExp('^\\s*'+PAR_SRC+'\\s*$');
+const PAR_NOT=new RegExp(String.raw`\\(?:not|[bx]?cancel)(?![a-zA-Z])\s*(?:\{\s*${PAR_SRC}\s*\}|${PAR_SRC})|∦`,'g');
+const PAR_RE=new RegExp(String.raw`\\mathrel\{\/\\!\/\}|(?:\\,)*(${PAR_SRC})(?:\\,)*(?!\s*\d)`,'g');
+/** 一段數學式（含 $）。fig＝圖上的標示：兩邊都有東西才是平行，單獨一個 ∥ 是直的等號（標示等長）。 */
+function parMath(t,fig){
+  if(!PAR_ANY.test(t))return t;
+  return t.replace(PAR_NOT,'\\nparallel ').replace(PAR_RE,(m,sign,at,all)=>{
+    if(!sign)return m; // 已經是 BANK_PAR
+    const before=all.slice(0,at),after=all.slice(at+m.length);
+    return /\\text\{$/.test(before)||(fig&&(/^\$+\s*$/.test(before)||/^\s*\$+$/.test(after)))?m:BANK_PAR;
+  });
+}
+function bankParallel(s,fig){
+  if(!PAR_ANY.test(s))return s;
+  const L=s.split(BANK_MATH);
+  // $a$//$b$：符號寫在兩段數學式中間，併成一段
+  if(!fig)for(let i=2;i<L.length-1;i+=2)if(PAR_ONLY.test(L[i])&&!/^\$\$/.test(L[i-1]+L[i+1])&&!/^\$\$/.test(L[i+1])){L[i+1]=L[i-1].slice(0,-1)+BANK_PAR+L[i+1].slice(1);L[i-1]=L[i]='';}
+  return L.map((t,i)=>i%2?parMath(t,fig):t).join('');
 }
 const bankPics=v=>(Array.isArray(v)?v:[v]).map(bankPic).filter(Boolean);
+
+const bankTex=v=>bankParallel(bankStr(v));
 
 /** 解析題庫檔，整理欄位；不是題庫檔就丟出錯誤。locked＝題目來自加密題庫。 */
 function bankParse(text,key,locked){
@@ -542,13 +567,13 @@ function bankParse(text,key,locked){
   const seen=new Set(),items=[];
   d.items.forEach(x=>{
     if(!x||typeof x!=='object')return;
-    const id=bankStr(x.id).trim(),stem=bankStr(x.stem);
+    const id=bankStr(x.id).trim(),stem=bankTex(x.stem);
     if(!id||!stem.trim()||seen.has(id))return;
     seen.add(id);
     items.push({key:key+'/'+id,id,stem,locked:!!locked,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,
       level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),
-      options:bankStrs(x.options),answer:bankStr(x.answer),solution:bankStr(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
-      optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(bankStrs):null});
+      options:bankStrs(x.options).map(t=>bankParallel(t)),answer:bankTex(x.answer),solution:bankTex(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
+      optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(r=>bankStrs(r).map(t=>bankParallel(t))):null});
   });
   if(!items.length)throw new Error('題庫檔裡沒有可以用的題目');
   return {title:bankStr(d.title),items,skipped:d.items.length-items.length};
@@ -612,7 +637,7 @@ function bankMatch(x,f){
   return (!f.pubs.size||f.pubs.has(x.publisher))&&(!f.sections.size||f.sections.has(bankUnit(x)))
     &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
     &&(!f.variant||(f.variant==='orig')===(x.variant===0))
-    &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).toLowerCase().includes(t))));
+    &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).replaceAll(BANK_PAR,'//').toLowerCase().includes(t))));
 }
 
 /* ── 自動抽題 ── */
@@ -966,5 +991,5 @@ async function openBankDlg(){
   if(msg.textContent==='讀取中…')say('');
 }
 
-return {version:'2.6.88',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
+return {version:'2.6.89',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
 };

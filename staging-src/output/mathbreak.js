@@ -4,13 +4,14 @@
  * TeX 只會斷在符號「後面」（= 留在行尾、後面的數掉到下一行）；預覽（MathJax）是斷在符號「前面」。
  * 「彈性斷行」要和預覽一致，所以在符號前面放 \opbrk（類別檔定義：可以在這裡換行），並由類別檔關掉符號後面的斷點。
  * 帶尺寸的指令（\mkern-3mu…）、括號大小指令（\big< …）連同後面的內容算一個記號（MB_TOKEN），\opbrk 才不會插進中間。
+ * \mathrel{…}、\mathbin{…}（例如平行符號 \mathrel{/\!/}）整個算一個符號：只能在它前面換行，後面的 +、− 是正負號。
  * 入口 texMath(q,t)：看這一題的斷行方式，需要時逐段處理；mathOpBreaks 處理一段數學式；mbToken 判斷記號種類。
  * ============================================================ */
 
 // © math.epi
 const MB_SETS={
   // 等號、不等號等關係符號，與加減乘除等運算符號：前面可以換行
-  op:new Set(('= < > ≤ ≥ ≠ ≈ + - − × ÷ · ± ∓ '+['le','leq','leqslant','leqq','ge','geq','geqslant','geqq','ne','neq','approx','equiv','sim','cong','perp','parallel','in','notin','subset','subseteq','to','rightarrow','Rightarrow','Leftrightarrow','implies','iff','not','lt','gt',
+  op:new Set(('= < > ≤ ≥ ≠ ≈ + - − × ÷ · ± ∓ '+['le','leq','leqslant','leqq','ge','geq','geqslant','geqq','ne','neq','approx','equiv','sim','cong','perp','parallel','nparallel','in','notin','subset','subseteq','to','rightarrow','Rightarrow','Leftrightarrow','implies','iff','not','lt','gt',
     'times','div','cdot','pm','mp','cup','cap','setminus','mathrel','mathbin'].map(x=>'\\'+x).join(' ')).split(' ')),
   // 後面接的 +、− 是正負號（不是加減）
   lead:new Set(['(','[',',',';',':','^','_','&','\\{','\\langle','\\lvert','\\sin','\\cos','\\tan','\\cot','\\sec','\\csc','\\log','\\ln','\\lim','\\max','\\min','\\sum','\\prod','\\int','\\colon',
@@ -36,16 +37,16 @@ function mbToken(k){return MB_SETS.skip.test(k)?'skip':MB_SETS.op.has(k)?'op':MB
  */
 function mathOpBreaks(s){
   const toks=s.match(MB_TOKEN)||[];
-  let out='',sealed=0,paren=0,prev='lead';
+  let out='',sealed=0,paren=0,prev='lead',cls='',shut='ord';
   for(const k of toks){
-    if(/^(?:\{|\\left(?![A-Za-z])|\\begin\{)/.test(k)){sealed++;out+=k;continue;}
-    if(/^(?:\}|\\right(?![A-Za-z])|\\end\{)/.test(k)){sealed=Math.max(0,sealed-1);out+=k;if(!sealed)prev='ord';continue;}
+    if(/^(?:\{|\\left(?![A-Za-z])|\\begin\{)/.test(k)){if(!sealed)shut=k==='{'&&/^\\math(?:rel|bin)$/.test(cls)?'op':'ord';sealed++;out+=k;continue;}
+    if(/^(?:\}|\\right(?![A-Za-z])|\\end\{)/.test(k)){sealed=Math.max(0,sealed-1);out+=k;if(!sealed){prev=shut;cls='';}continue;}
     if(sealed){out+=k;continue;}
     const big=MB_SETS.big.exec(k),d=big?big[2]:k; // \big( 和 ( 一樣看待
     const kind=big&&!/^[(\[]$/.test(d)?(big[1]==='l'?'lead':'ord'):mbToken(d);
     if(kind==='op'&&prev==='ord')out+=paren?'\\opbrkin':'\\opbrk';
     if(d==='('||d==='[')paren++;else if(d===')'||d===']')paren=Math.max(0,paren-1);
-    out+=k;if(kind!=='skip')prev=kind;
+    out+=k;if(kind!=='skip'){prev=kind;cls=k;}
   }
   return out;
 }
