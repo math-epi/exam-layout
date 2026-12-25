@@ -26,7 +26,7 @@
 - `staging-src/output/examlock.js`：考卷檔的密碼保護（格式寫在檔頭），密碼視窗與金鑰共用 `bank/lock.js`。
 - `staging-src/layouts/preset.js`：版型「進入設定」的通用套用與還原（`presetApply`／`presetRestore`）；目前段考版型使用。
 - `staging-src/checks/`：檢查提醒模組。`index.js` 是入口與流程（單題→大題→全卷），`question.js`、`section.js`、`figure.js`、`document.js` 依檢查來源分類；新增檢查寫一個 `chkXxx(rep,c)` 再加進 `index.js` 的清單。
-- `staging-src/bank/bank.js`：「掛載題庫」：題庫檔格式（寫在檔頭）、瀏覽器內儲存、篩選、自動抽題、加進考卷；視窗樣式在 `bank.css`；加密題庫檔（`.exambank`）的格式與加解密在 `lock.js`；從雲端分享連結載入在 `cloud.js`；線上題庫的登入與逐頁讀題在 `net.js`（`NET_OPEN` 控制登入按鈕要不要顯示）。「加密另存」只給製作題庫的人用，老師的畫面不會出現。題庫檔本身不放進這個 repo。
+- `staging-src/bank/bank.js`：「掛載題庫」：題庫檔格式（寫在檔頭）、瀏覽器內儲存、篩選、自動挑題（依比例分配的計算在 `plan.js`）、加進考卷；視窗樣式在 `bank.css`；加密題庫檔（`.exambank`）的格式與加解密在 `lock.js`；從雲端分享連結載入在 `cloud.js`；線上題庫的登入與逐頁讀題在 `net.js`（`NET_OPEN` 控制登入按鈕要不要顯示）。「加密另存」只給製作題庫的人用，老師的畫面不會出現。題庫檔本身不放進這個 repo。
 - `server/mathedu-bank/`：線上題庫的 WordPress 外掛，和工作台分開安裝；說明在 [docs/bank-online.md](docs/bank-online.md)。
 - `staging-src/core/numbering.js`：版面計算核心 `compute()`。`computeEnv` 決定作答方式旗標，`beginSection` 開大題，`numberChoice`／`numberFill`／`numberOpen` 依題型編號，`finalLabel` 決定最後印出的題號。
 - `staging-src/header/`：版頭相關程式，依作用分檔（`style.js` 線條樣式、`cells.js` 儲存格內容、`render.js` 繪製與 LaTeX、`title.js` 大標題與校名、`float.js` 浮動工具列）。
