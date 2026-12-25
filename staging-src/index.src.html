@@ -6468,6 +6468,7 @@ function parseTikzText(text){
   t=t.replace(/\\usepackage\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g,(m,a)=>{a.split(',').forEach(x=>{x=x.trim();if(x&&!pkgs.includes(x))pkgs.push(x);});return '';});
   t=t.replace(/\\documentclass\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/g,'').replace(/\\(?:pagestyle|thispagestyle)\s*\{[^}]*\}/g,'');
   t=t.replace(/\\makeatletter\s*\\def\\npar@[\s\S]*?\\makeatother/g,''); // tikzStandalone 補的 \npar 定義，考卷和講義本來就有
+  t=t.replaceAll('\\newcommand{\\vv}[1]{\\mathord{\\text{\\overrightharp{\\ensuremath{#1}}}}}',''); // tikzStandalone 補的 \vv 定義；老師自己寫的留著
   t=t.replace(/\\begin\{document\}/g,'').replace(/\\end\{document\}[\s\S]*$/,'');
   t=t.replace(/\\(?:begin|end)\{(?:center|figure|flushleft|flushright)\}(?:\[[^\]]*\])?/g,'').replace(/\\(?:centering|noindent)(?![a-zA-Z])/g,'');
   let scale=1,body=t.trim();
@@ -12178,7 +12179,7 @@ function mmLoadML(){
   mlState='loading';
   mlPromise=import(ML_URL).then(m=>{
     const M=m.MathfieldElement||window.MathfieldElement;
-    try{M.fontsDirectory=ML_FONTS;M.soundsDirectory=null;M.decimalSeparator='.';M.macros={...M.macros,vv:{def:'\\overrightharpoon{#1}',args:1},npar:'\\nparallel'};}catch(e){}
+    try{M.fontsDirectory=ML_FONTS;M.soundsDirectory=null;M.decimalSeparator='.';M.macros={...M.macros,vv:{def:'\\overrightharpoon{#1}',args:1}};}catch(e){}
     mlState='ready';return M;
   }).catch(err=>{mlState='fail';mlPromise=null;throw err;});
   return mlPromise;
@@ -12192,6 +12193,15 @@ function mlTpl(t){
     return '\\begin{'+env+'}'+rows.join('\\\\')+'\\end{'+env+'}';
   });
   return mlToField(s);
+}
+
+// © math.epi
+// 輸入框裡的 \npar（不平行）；和數學式編輯器 v1.5.0 的寫法相同，換成新版編輯器時整段會一起換掉
+const ML_NPAR='\\mathrel{\\mkern.5mu/\\mkern-7.9mu\\class{mm-npar}{\u2572}\\mkern-7.9mu/\\mkern.5mu}';
+const ML_NPAR_CSS='.mm-npar{position:relative;top:-.05em;font-size:.8em}.mm-npar *{font-family:KaTeX_AMS!important}';
+
+function mlNpar(mf){
+  try{mf.macros={...mf.macros,npar:ML_NPAR};mf.shadowRoot.append(h('style',{},ML_NPAR_CSS));}catch(e){}
 }
 let lastTa=null,mmReady=false,mmCat='recent',mmQuery='',mmRecent=[],mmBox=null,mmDisp=false,mmPT=0;
 try{mmRecent=JSON.parse(localStorage.getItem(MEC.recentKey)||'[]');}catch(e){mmRecent=[];}
@@ -12405,6 +12415,7 @@ function mlClean(s){
     .replace(/\\placeholder(\[[^\]]*\])?\{([^{}]*)\}/g,'$2')
     .replace(/\\vv\s+([A-Za-z0-9])/g,'\\vv{$1}')
     .replace(/\\left\|((?:[^{}\\|]|\\(?:vv|overrightarrow)\{[^{}]*\})*\\(?:vv|overrightarrow)\{[^{}]*\}(?:[^{}\\|]|\\(?:vv|overrightarrow)\{[^{}]*\})*)\\right\|/g,'\\bigl|$1\\bigr|')
+    .replace(/\\npar(?![A-Za-z])\s*/g,'\\npar ')
     .replace(/\\(d?frac)\s*(\d)\s*(\d)/g,'\\$1{$2}{$3}')
     .replace(/\\sqrt\s*(\d)(?![\d{])/g,'\\sqrt{$1}')
     .replace(/\\(overrightarrow|overline|overleftrightarrow|widehat)\s+([A-Za-z0-9])/g,'\\$1{$2}')
@@ -12544,7 +12555,7 @@ function mmBuildML(){
     else if(mmSpaceAdds(mf,e)){e.preventDefault();e.stopPropagation();mf.insert('\\;',{format:'latex',selectionMode:'after'});mmPrev();}
   },true);
   mf.addEventListener('pointerdown',()=>{mmPerm=null;});
-  wrap.prepend(mf);mlEl=mf;
+  wrap.prepend(mf);mlEl=mf;mlNpar(mf);
 
   // © math.epi
   mmVkApply();
