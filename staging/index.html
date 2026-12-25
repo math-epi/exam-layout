@@ -4161,6 +4161,9 @@ function normAns(a,minus,pos){
     if(pos.pm==='num'&&(m=s.match(/^(?:\\pm(?![a-zA-Z])|±)\s*(\\[dt]?frac)\s*\{/))){out+=m[1]+'{\\sn{±}';i+=m[0].length;prev='{';continue;}
     if(m=s.match(/^\\pm(?![a-zA-Z])/)){out+='\\sn{±}';i+=m[0].length;prev='±';continue;}
     if(m=s.match(/^\\[a-zA-Z]+/)){out+=m[0];i+=m[0].length;prev='\\';opCmd=OP_CMD.test(m[0]);continue;}
+    // 矩陣換列：行距 \\[6pt] 不是答案；換列、換欄以後的負號是這一格的正負號
+    if(m=s.match(/^\\\\\*?(?:\s*\[\s*[-+]?[\d.]+\s*(?:pt|mm|cm|em|ex|in|bp|pc|sp|dd|cc|mu)\s*\])?/)){out+=m[0];i+=m[0].length;prev='';continue;}
+    if(c==='&'){out+=c;i++;prev='';continue;}
     if(c==='\\'){out+=s.slice(0,2);i+=2;continue;}
 
     if(c==='^'||c==='_'){
