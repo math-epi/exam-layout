@@ -19,7 +19,8 @@ function applyBoxVars(){
   [['d','D','#000'],['t','T','currentColor'],['n','N','var(--l-000000)']].forEach(([k,K,col0])=>{
     const cc=C['boxColor'+K]||C.boxColor||'',col=cc==='blue'?LINE_HEX.blue:cc==='black'?'#000':col0;
     const st=pickOf(LINE_STYLES,C['boxStyle'+K]||C.boxStyle,'solid'),w={thin:1,mid:1.6,thick:2.6}[C['boxW'+K]||C.boxW]||1;
-    if(st==='solid'&&w===1&&!cc)r.style.removeProperty('--bx-'+k);else r.style.setProperty('--bx-'+k,`${st==='double'?Math.max(3,w*3):w}px ${st} ${col}`);
+    if(st==='solid'&&w===1&&!cc){r.style.removeProperty('--bx-'+k);r.style.removeProperty('--bxw-'+k);}
+    else{const px=(st==='double'?Math.max(3,w*3):w)+'px';r.style.setProperty('--bx-'+k,`${px} ${st} ${col}`);r.style.setProperty('--bxw-'+k,px);}
   });
 }
 const LINE_PT={thin:'0.5pt',mid:'1pt',thick:'1.6pt'},LINE_PX={thin:1,mid:2,thick:3},LINE_HEX={blue:'#3A5896',black:'#000000'};
