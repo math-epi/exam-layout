@@ -95,9 +95,11 @@ function wxSec(el,st,ctx,opt){
 
   if(box){
     const side=k=>`<w:${k} w:val="single" w:sz="6" w:space="4" w:color="000000"/>`;
-    const rows=[...box.children],allItems=rows.every(r=>r.querySelector(':scope>.lb')),x=(opt.left||0)+520,hang=allItems?360:0;
+    const rows=[...box.children],allItems=rows.every(r=>r.querySelector(':scope>.lb')),hang=allItems?360:0;
+    // Word 的段落框線畫在文字外面 4pt：靠左時文字對齊大題編號、外框自然凸出；縮排時要扣掉凸出的部分
+    const flush=box.classList.contains('flush'),x=(opt.left||0)+(flush?0:520),r0=flush?0:100;
     rows.forEach((r,i)=>{
-      const B=wxNewP({before:0,after:i===rows.length-1?mb:0,line:ctx.line,keepNext:true,left:x+hang,hanging:hang,tabs:hang?`<w:tab w:val="left" w:pos="${x+hang}"/>`:'',right:100,border:['top','left','bottom','right'].map(side).join('')},null,x,opt.width-620);
+      const B=wxNewP({before:0,after:i===rows.length-1?mb:0,line:ctx.line,keepNext:true,left:x+hang,hanging:hang,tabs:hang?`<w:tab w:val="left" w:pos="${x+hang}"/>`:'',right:r0,border:['top','left','bottom','right'].map(side).join('')},null,x,opt.width-(flush?0:620));
       const lb=r.querySelector(':scope>.lb');
       if(lb){wxInline(lb,st,B,ctx);B.runs+=hang?WX_TAB:wxRun(' ',st);}
       wxInline(r.querySelector(':scope>.tx'),st,B,ctx);
@@ -321,10 +323,16 @@ function wxCalc(el,st,ctx,opt){
   const rows=[];
   for(let i=0;i<boxes.length;i+=cc){
     const cells=[];
-    for(let j=0;j<cc;j++)cells.push({x0:j/cc,x1:(j+1)/cc,paras:wxCalcCell(boxes[i+j],st,ctx,W,cc)});
+    for(let j=0;j<cc;j++)cells.push({x0:j/cc,x1:(j+1)/cc,borders:wxCalcBorders(boxes,i+j,i),paras:wxCalcCell(boxes[i+j],st,ctx,W,cc)});
     rows.push({cells});
   }
   return [wxTable(rows,{width:W,left:opt.left||0,sz:8,color:'000000',padV:60,padH:100}),wxP('',{before:0,after:80,line:100,rule:'exact'},ctx)];
+}
+// 最後一列只有一題時，右邊那格不畫框（和預覽、PDF 一致），免得看起來像少了一題；k＝第幾格，row0＝這一列的第一格
+function wxCalcBorders(boxes,k,row0){
+  const nil=s=>`<w:${s} w:val="nil"/>`,line=s=>`<w:${s} w:val="single" w:sz="8" w:space="0" w:color="000000"/>`;
+  if(!boxes[k])return (row0?line('top'):nil('top'))+line('left')+nil('bottom')+nil('right');
+  return k===row0&&k===boxes.length-1?line('right'):'';
 }
 // 一格計算題：題號＋題幹（含圖），再依序放留白（cspace，高度依列數）或其他區塊；這格沒有題目就放空段
 function wxCalcCell(b,st,ctx,W,cc){
@@ -332,12 +340,14 @@ function wxCalcCell(b,st,ctx,W,cc){
   const paras=[];
   const top=b.querySelector(':scope>.ct');
   if(top)paras.push(...wxCalcTop(top,st,ctx,W,cc));
-  [...b.children].filter(x=>x!==top).forEach(r=>{
-    if(r.classList.contains('cspace')){const h=/calc\(\s*(\d+)/.exec(wxStyleAttr(r,'height'));const rowsN=h?parseInt(h[1],10):6;paras.push(wxP('',{before:0,after:0,line:rowsN*ctx.line*0.9*WX_EM/1.2,rule:'exact'},ctx));}
+  [...b.children].filter(x=>x!==top&&!x.classList.contains('qgrip')).forEach(r=>{   // qgrip＝預覽上拖曳用的把手，不是考卷內容
+    if(r.classList.contains('cspace')){const h=/calc\(\s*(\d+)/.exec(wxStyleAttr(r,'height'));const rowsN=h?parseInt(h[1],10):6;paras.push(wxP('',{before:0,after:0,line:wxRowsHeight(rowsN,ctx),rule:'exact'},ctx));}
     else paras.push(...wxBlock(r,st,ctx,{left:480,width:W/cc-640}));
   });
   return paras;
 }
+// n 列文字的高度（twip）：單行行高約 1.2 個字高，ctx.line 是行距（240＝一倍）；Word 的行高上限是 31680
+const wxRowsHeight=(n,ctx)=>Math.min(31680,Math.round(n*1.2*WX_EM*ctx.line/240));
 // 計算題的題號與題幹（縮排 480，題號後跟 tab），題目附的圖接在下面
 function wxCalcTop(top,st,ctx,W,cc){
   const n=top.querySelector(':scope>.n'),bb=top.querySelector(':scope>.b');
