@@ -1,6 +1,7 @@
 # © math.epi
 # 每天檢查數學式編輯器（math-epi/math-editor）有沒有新的 Release。
-# 有新版、而且測試站內嵌的還是舊版時，自動把測試站（staging/）換成新版並開一個 PR，等小恆按合併。
+# 有新版、而且測試站內嵌的還是舊版時，自動把測試站換成新版並開一個 PR，等小恆按合併。
+# 測試站的原始檔（staging-src/index.src.html）和建置產物（staging/index.html）會一起換，之後重新建置才不會退回舊版。
 # 正式站（根目錄 index.html）不會自動動。
 name: 檢查數學式編輯器新版
 
@@ -68,12 +69,16 @@ jobs:
         run: |
           set -euo pipefail
           gh api -H 'Accept: application/vnd.github.raw' "repos/$EDITOR_REPO/contents/math-editor.js?ref=$TAG" > /tmp/math-editor.js
-          node tools/update-editor.js staging/index.html /tmp/math-editor.js
+          # 換版前兩份要一致；不一致就停下來，避免建置時把別的修改一起帶進測試站
+          node tools/build.js --check
+          # 換原始檔裡的編輯器，再建置出 staging/index.html
+          node tools/update-editor.js staging-src/index.src.html /tmp/math-editor.js
+          node tools/build.js
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
           git switch -c "$BRANCH"
-          git add staging/index.html
+          git add staging-src/index.src.html staging/index.html
           git commit -m "測試站換上數學式編輯器 v$LATEST（自動）"
           git push -u origin "$BRANCH"
 
