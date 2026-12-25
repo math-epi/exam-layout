@@ -81,6 +81,7 @@ html.dark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-car
 .bkmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px;font-size:13px;color:var(--muted)}.bkmeta .btn{margin-left:auto}
 .bktype{padding:1px 9px;border-radius:5px;background:var(--tt);color:var(--tc);font-weight:600}html.dark .bktype{color:var(--tl)}
 .bklv{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--c)}.bklv i{display:inline-flex;gap:2px}.bklv i b{width:5px;height:12px;border-radius:1px;background:currentColor;opacity:.22}.bklv i b.f{opacity:1}
+.bkstat{border:1px solid var(--line);border-radius:4px;padding:0 6px}.bkstat b{display:inline-block;font-weight:600;color:var(--ink)}
 .bkin{color:var(--ok);font-weight:600}.bktwin{border:1px solid var(--line);border-radius:4px;padding:0 6px}.bkpubs{margin-bottom:14px}
 .bkbody{overflow-wrap:anywhere;overflow-x:auto;font-size:15.5px;line-height:1.75}
 .bkfig{text-align:center;margin:8px 0}html.dark .bkfig{background:#fff;color:#111;border-radius:8px;padding:8px}.bkfig .pvtbl mjx-container svg{max-width:none!important}
