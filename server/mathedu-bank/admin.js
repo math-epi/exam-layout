@@ -25,7 +25,7 @@
   }
   const send = (q, done) => act(() => call(q), done);
   function showPass(d) {
-    pass.replaceChildren(h('div', {className: 'pass'}, h('b', {}, '「' + d.who + '」的密碼：'), h('code', {}, d.pass), ' ', btn('複製', e => navigator.clipboard.writeText(d.pass).then(() => { e.target.textContent = '已複製'; })), ' ', btn('下載使用通知', () => notices([{name: d.who, who: d.who, school: '', pass: d.pass}])), h('div', {className: 'hint'}, '密碼只顯示這一次，請現在傳給他。忘記的話，按「換密碼」產生新的。')));
+    pass.replaceChildren(h('div', {className: 'pass'}, h('b', {}, '「' + d.who + '」的密碼：'), h('code', {}, d.pass), ' ', btn('複製', e => navigator.clipboard.writeText(d.pass).then(() => { e.target.textContent = '已複製'; })), ' ', btn('下載使用通知', () => notices([{name: d.who, who: d.who, school: '', pass: d.pass}])), h('div', {className: 'hint'}, '密碼只顯示這一次，請現在傳給他。忘記的話，按「忘記密碼/換新密碼」產生新的。')));
   }
   /** 批次新增完成：馬上下載一次通知，這一頁關掉以前都可以再下載。 */
   function showMade(L) {
@@ -145,7 +145,7 @@
       h('td', {}, btn(u.books ? u.books.filter(n => S.books.some(b => b.name === n)).length + ' 份' : '全部', () => editBooks(u))), h('td', {}, btn(u.devices.length + ' / ' + u.limit, () => devices(u))),
       h('td', {}, h('input', {type: 'checkbox', checked: u.tester, 'aria-label': u.name + '是試用帳號', onchange: e => send({op: 'user_set', id: u.id, tester: e.target.checked}, e.target.checked ? '「' + u.name + '」在開放以前就能登入。' : '「' + u.name + '」要等開放才能登入。')})),
       h('td', {}, h('div', {className: 'row'}, u.off ? btn('恢復', () => send({op: 'user_set', id: u.id, off: false}, '「' + u.name + '」可以繼續使用，裝置重新計算。')) : sure('註銷', '確定註銷？', () => send({op: 'user_set', id: u.id, off: true}, '已註銷「' + u.name + '」，現在起不能再看任何題目。')),
-        sure('換密碼', '確定換掉？', () => send({op: 'user_pass', id: u.id}, '舊密碼已經失效。')), sure('刪除', '確定刪除？', () => send({op: 'user_del', id: u.id}, '已刪除「' + u.name + '」。')))));
+        sure('忘記密碼/換新密碼', '確定換掉？', () => send({op: 'user_pass', id: u.id}, '舊密碼已經失效。')), h('span', {className: 'hint'}, '舊密碼無法查看'), sure('刪除', '確定刪除？', () => send({op: 'user_del', id: u.id}, '已刪除「' + u.name + '」。')))));
   }
   function drawUsers() {
     const name = h('input', {type: 'text', id: 'mbName', placeholder: '名稱，例如：王老師', 'aria-label': '名稱'}), until = h('input', {type: 'date', id: 'mbUntil', max: '9999-12-31', 'aria-label': '有效期限'}), all = h('input', {type: 'date', max: '9999-12-31', 'aria-label': '全部帳號的有效期限'});
