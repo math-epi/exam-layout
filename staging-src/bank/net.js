@@ -6,7 +6,7 @@ const NET_ON=NET_OPEN||new URLSearchParams(location.search).has('banktest');
 const NET_KEY='exam_bank_net',NET_PICK='exam_bank_net_books',NET_MAX=50; // 一次最多拿幾題，伺服器也有同樣限制
 const NET_URL=(location.hostname==='localhost'&&localStorage.getItem('exam_bank_net_url'))||'https://mathedu.tw/wp-json/mathedu-bank/v1/call'; // 本機測試可以改用測試用的 WordPress
 const NET_NOTE='輸入你的題庫密碼。為了保護題庫版權，系統會保留使用紀錄，包含帳號、時間、題庫、題數、裝置、瀏覽器和網路位址。';
-const NET_WHY={none:'密碼不對，請再確認一次',off:'這個密碼已經停用，請向題庫管理者詢問',many:'這個密碼用過的裝置太多，已經自動暫停，請向題庫管理者詢問',expired:'這個密碼已經過了使用期限，請向題庫管理者詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 10 分鐘再試',login:'登入已經失效，請重新輸入密碼',book:'有題庫已經停用或更新，請重新選題',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
+const NET_WHY={none:'密碼不對，請再確認一次',off:'這個密碼已經停用，請向題庫管理者詢問',many:'這個密碼用過的裝置太多，已經自動暫停，請向題庫管理者詢問',expired:'這個密碼已經過了使用期限，請向題庫管理者詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 10 分鐘再試',login:'登入已經失效，請重新輸入密碼',book:'有題庫已經停用或更新，請重新選題',email:'email 的格式不對，請再確認一次',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
 let netMe=null,netHits={text:'',set:new Set()}; // netMe＝{name,expires,books:[{id,key,title,count,on,items}]}
 
 const netGet=(s,k)=>{try{return s.getItem(k)||'';}catch(e){return '';}};
@@ -38,10 +38,27 @@ function netForget(){
   if(netMe)netMe.books.forEach(b=>bankForget(b.key));
   netMe=null;netTok='';netHits={text:'',set:new Set()};netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');
 }
+/** 忘記密碼：輸入 email，伺服器寄出換新密碼的連結。不管 email 有沒有登記，伺服器的回答都一樣。 */
+function netForgot(){
+  const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
+  const dlg=modalBox('lockDlg','忘記密碼',()=>window.removeEventListener('keydown',esc,true),close=>{
+    const mail=h('input',{type:'email',id:'netMail',name:'email',autocomplete:'email',required:true,'aria-label':'email',placeholder:'email',style:'display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)'});
+    const st=h('div',{id:'netMailSt',role:'status',style:'min-height:1.7em;margin-top:8px'}),go=h('button',{type:'submit',class:'btn primary',id:'netMailGo'},'寄連結給我'),no=h('button',{type:'button',class:'btn',id:'lockNo',onclick:close},'取消');
+    const submit=async e=>{
+      e.preventDefault();if(go.disabled)return;go.disabled=true;st.style.color='';st.textContent='處理中…';
+      try{await netCall({op:'forgot',email:mail.value.trim()});go.remove();mail.disabled=true;no.textContent='關閉';no.focus();st.textContent='如果這個 email 有登記，幾分鐘內會收到信。打開信裡的連結，就能拿到新密碼，連結 30 分鐘內有效。沒收到的話，請看垃圾信件匣，或請題庫管理者幫你換密碼。';}
+      catch(x){st.style.color='var(--danger)';st.textContent=x.message;go.disabled=false;}
+    };
+    setTimeout(()=>mail.focus(),0);
+    return [h('form',{onsubmit:submit},h('div',{style:'font-weight:700;font-size:17px'},'忘記密碼'),h('div',{class:'hint',style:'margin-top:4px'},'輸入題庫管理者幫你登記的 email，我們會寄一個連結，讓你換一組新密碼。沒有登記 email 的帳號，請直接請題庫管理者換。'),mail,st,
+      h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:8px'},no,go))];
+  },460);
+  window.addEventListener('keydown',esc,true);
+}
 /** 問密碼並登入；按取消回傳 false。 */
 async function netLogin(){
   let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
-  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
+  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',who:'線上題庫',remember:'在這台電腦記住，到使用期限以前都不用再輸入（公用電腦請不要勾）',forgot:netForgot,run:async(pass,keep)=>{
     const d=await netCall({op:'login',pass:pass.trim(),keep});
     netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
     await netLoad();

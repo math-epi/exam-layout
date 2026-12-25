@@ -55,12 +55,12 @@ const MBATCH = (() => {
     if (t.includes('\0')) throw new Error('舊格式');
     return cells(t);
   }
-  /** 找出姓名和學校兩欄。有標題列就看標題，沒有就當作第一欄姓名、第二欄學校。 */
+  /** 找出姓名、學校和 email。姓名、學校有標題列就看標題，沒有就當作第一欄姓名、第二欄學校；email 有標題看標題，沒有就找像 email 的那一格。 */
   function people(rows) {
     const clean = x => (x || '').replace(/\s+/g, ' ').trim(); rows = rows.map(r => r.map(clean)).filter(r => r.some(Boolean));
-    let a = 0, b = 1;
-    if (rows.length && rows[0].some(x => /姓名|名字/.test(x))) { const t = rows.shift(); a = t.findIndex(x => /姓名|名字/.test(x)); b = t.findIndex((x, i) => i !== a && /學校|單位|校名/.test(x)); }
-    return rows.map(r => ({who: r[a] || '', school: r[b] || ''}));
+    let a = 0, b = 1, m = -1; const like = x => /^[^\s@]+@[^\s@]+$/.test(x);
+    if (rows.length && rows[0].some(x => /姓名|名字/.test(x))) { const t = rows.shift(); a = t.findIndex(x => /姓名|名字/.test(x)); b = t.findIndex((x, i) => i !== a && /學校|單位|校名/.test(x)); m = t.findIndex((x, i) => i !== a && i !== b && /e-?mail|信箱|電子郵件/i.test(x)); }
+    return rows.map(r => { const e = m >= 0 ? m : r.findIndex((x, i) => i !== a && like(x)); return {who: r[a] || '', school: b === e ? '' : r[b] || '', email: (r[e] || '').toLowerCase()}; });
   }
 
   /* 使用通知 */
@@ -91,7 +91,7 @@ const MBATCH = (() => {
     step(2, '按「掛載題庫」，再按「線上題庫…」。'); step(3, '輸入上面的密碼，按「登入」。中間的「-」也要輸入。');
     step(4, '在表格選出版社和冊別，就可以挑題加入考卷。使用時需要連網。');
     head('請留意');
-    for (const t of [u.notice, '密碼只給您個人使用，請不要轉給別人，也不要傳到群組。', '30 天內用超過 ' + u.limit + ' 台裝置，密碼會自動暫停。換瀏覽器或清除瀏覽資料也會算成新的裝置。', '為了保護題庫版權，系統會保留使用紀錄，包含帳號、時間、題庫、題數、裝置、瀏覽器和網路位址。', '忘記密碼、換電腦或無法登入時，請跟給您這份通知的人聯絡。']) if (t) { font(34, true); g.fillStyle = '#1f4e8c'; g.fillText('•', L + 34, y); put(t, L + 76, 32); y += 4; }
+    for (const t of [u.notice, '密碼只給您個人使用，請不要轉給別人，也不要傳到群組。', '30 天內用超過 ' + u.limit + ' 台裝置，密碼會自動暫停。換瀏覽器或清除瀏覽資料也會算成新的裝置。', '為了保護題庫版權，系統會保留使用紀錄，包含帳號、時間、題庫、題數、裝置、瀏覽器和網路位址。', u.email ? '忘記密碼時，在登入畫面按「忘記密碼？」，輸入您的 email，就會收到換新密碼的連結。其他問題請跟給您這份通知的人聯絡。' : '忘記密碼、換電腦或無法登入時，請跟給您這份通知的人聯絡。']) if (t) { font(34, true); g.fillStyle = '#1f4e8c'; g.fillText('•', L + 34, y); put(t, L + 76, 32); y += 4; }
     return {c, real};
   }
   async function page(u) {
