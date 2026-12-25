@@ -26,6 +26,10 @@ const bankPicked=new Map(); // 題目鍵 → 題目
 const bankWant=new Map(); // 自動挑題「逐格填題數」：「題型＋難度」→ 題數
 // 自動挑題「依比例分配」（plan.js）的設定：types 題型 → 題數，ratio 易中難比重，units 各單元怎麼分（even 平均／size 依題庫多寡／own 自己設），own 單元 → 比重
 const bankPlan={on:true,types:new Map(),ratio:PLAN_PRESETS.mid[1].slice(),units:'even',own:new Map(),seeds:new Map(),goal:null};
+// 難易度比例記在瀏覽器，下次打開沿用：ratio 上次用的，mine 上次自己填的（按「自己填」時帶回來）
+const RATIO_KEY='exam-bank-ratio',ratioOk=r=>Array.isArray(r)&&r.length===3&&r.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&r[0]+r[1]+r[2]===100; // 合計 100% 才記，免得記到改到一半的數字
+try{const o=JSON.parse(localStorage.getItem(RATIO_KEY)||'{}');if(ratioOk(o.ratio))bankPlan.ratio=o.ratio;if(ratioOk(o.mine))bankPlan.mine=o.mine;}catch(e){}
+function ratioSave(){if(!ratioOk(bankPlan.ratio))return;try{localStorage.setItem(RATIO_KEY,JSON.stringify({ratio:bankPlan.ratio,mine:bankPlan.mine}));}catch(e){}}
 const bankSeed=u=>{if(!bankPlan.seeds.has(u))bankPlan.seeds.set(u,Math.random()/2);return bankPlan.seeds.get(u);};
 // 「加密另存」只給製作題庫的人用：網址加上 ?bankmaker 才會出現。老師掛載加密題庫後不能改密碼，也不能另存成沒加密的檔案
 const BANK_MAKER=new URLSearchParams(location.search).has('bankmaker');
@@ -335,8 +339,11 @@ async function openBankDlg(){
       const box=h('div',{class:'bkcell'},i,h('span',{},'/ '+most));typeRow.set(k,box);
       return h('label',{},h('span',{},label),box);
     }));
-    const preset=h('div',{class:'bkseg bkfull',id:'bankPreset',role:'group','aria-label':'難易度比例'},Object.entries(PLAN_PRESETS).map(([k,[n,r]])=>h('button',{type:'button','data-preset':k,onclick:()=>{P.ratio=r.slice();ratio.forEach((i,j)=>{i.value=r[j];});paint();}},n)));
-    const lvCount=PLAN_LEVELS.map(()=>h('small',{})),ratio=PLAN_LEVELS.map((l,j)=>num(P.ratio[j],100,n=>{P.ratio[j]=n;},{'data-level':l,'aria-label':'難度'+l+'的比例'}));
+    const preset=h('div',{class:'bkseg bkfull',id:'bankPreset',role:'group','aria-label':'難易度比例'},Object.entries(PLAN_PRESETS).map(([k,[n,r]])=>h('button',{type:'button','data-preset':k,onclick:()=>setRatio(r)},n)),
+      h('button',{type:'button','data-preset':'own',onclick:()=>{if(P.mine)setRatio(P.mine);ratio[0].focus();ratio[0].select();}},'自己填'));
+    const setRatio=r=>{P.ratio=r.slice();ratio.forEach((i,j)=>{i.value=r[j];});ratioSave();paint();},ratioSum=h('p',{class:'hint',id:'bankRatioSum',role:'status'});
+    const isPreset=()=>Object.values(PLAN_PRESETS).some(([,r])=>r.join()===P.ratio.join());
+    const lvCount=PLAN_LEVELS.map(()=>h('small',{})),ratio=PLAN_LEVELS.map((l,j)=>num(P.ratio[j],100,n=>{P.ratio[j]=n;if(ratioOk(P.ratio)&&!isPreset())P.mine=P.ratio.slice();ratioSave();},{'data-level':l,'aria-label':'難度'+l+'的比例'}));
     const levels=h('div',{class:'bkratio'},PLAN_LEVELS.map((l,j)=>h('label',{style:'--c:var(--bk-'+['easy','mid','hard'][j]+')'},h('b',{},l),h('div',{class:'bkcell'},ratio[j],h('span',{},'%')),lvCount[j])));
     const bar=h('div',{class:'bkbars','aria-hidden':'true'},['easy','mid','hard'].map(c=>h('i',{style:'background:var(--bk-'+c+')'})));
     const how=h('div',{class:'bkseg bkfull',id:'bankSpread',role:'group','aria-label':'各單元的題數怎麼分'},[['even','平均'],['size','依題庫多寡'],['own','自己設比重']].map(([k,n])=>h('button',{type:'button','data-spread':k,'aria-pressed':String(P.units===k),onclick:()=>{P.units=k;drawAuto();}},n)));
@@ -346,7 +353,8 @@ async function openBankDlg(){
       plan=planMake(pool,{types:P.types,ratio:P.ratio,weight,seed:bankSeed});
       typeRow.forEach((b,k)=>b.classList.toggle('on',!!plan.want.get(k)));
       const sum=P.ratio.reduce((a,b)=>a+b,0);
-      [...preset.children].forEach(b=>b.setAttribute('aria-pressed',String(PLAN_PRESETS[b.dataset.preset][1].join()===P.ratio.join())));
+      [...preset.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset==='own'?!isPreset():PLAN_PRESETS[b.dataset.preset][1].join()===P.ratio.join())));
+      ratioSum.textContent=!sum?'三格都是 0，會平均分給易、中、難。':sum!==100?'合計 '+sum+'%，不是 100%；會照這個比例換算題數。':'';
       lvCount.forEach((e,j)=>{e.textContent=plan.n?plan.levels[j]+' 題':'';});
       [...bar.children].forEach((e,j)=>{e.style.flex=sum?String(P.ratio[j]):'1';});
       unitCount.forEach((e,u)=>{const n=plan.units.get(u)||0;e.textContent=plan.n?n+' 題':'';e.classList.toggle('zero',!n);});
@@ -359,7 +367,7 @@ async function openBankDlg(){
       return {got,note:miss.join(''),goal:{levels:plan.goal,units:[...plan.units.keys()].filter(u=>weight(u,1)>0)}};
     };
     const sub=(t,hint)=>h('div',{class:'bksub'},t,hint?h('span',{class:'hint'},hint):null);
-    return {body:[sub('題型與題數'),types,sub('難易度比例'),preset,bar,levels,sub('各單元的題數',P.units==='own'?'比重 0＝不抽這個單元':''),how,units],total:()=>{if(!plan)paint();return plan.n;},draw};
+    return {body:[sub('題型與題數'),types,sub('難易度比例','可以直接改數字'),preset,bar,levels,ratioSum,sub('各單元的題數',P.units==='own'?'比重 0＝不抽這個單元':''),how,units],total:()=>{if(!plan)paint();return plan.n;},draw};
   }
   /** 逐格填題數：每一種題型、難度各填幾題。 */
   function autoGrid(pool,changed){
