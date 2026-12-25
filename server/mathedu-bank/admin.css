@@ -35,3 +35,7 @@
 #mbank .books small{display:block;color:#646970}
 #mbank textarea{width:100%;margin-bottom:8px;font-family:inherit}
 #mbank dialog.wide .list table:not(.books){margin:0}
+#mbank .keep{max-height:40vh;overflow:auto;margin:8px 0}
+#mbank .keep table{margin:0}
+#mbank .keep td{padding:6px 8px 6px 0}
+#mbank .keep code{white-space:nowrap}

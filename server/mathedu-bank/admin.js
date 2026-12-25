@@ -21,16 +21,30 @@
     if (busy) return; busy = true; main.inert = true; say('處理中…');
     try { const d = await fn(); if (d && d.users) S = d; say(done || ''); if (d && d.pass) showPass(d); if (d && d.made) showMade(d.made); }
     catch (e) { say(e.message, true); }
-    busy = false; main.inert = false; draw();
+    busy = false; main.inert = false; draw(); drawPass();
   }
   const send = (q, done) => act(() => call(q), done);
-  function showPass(d) {
-    pass.replaceChildren(h('div', {className: 'pass'}, h('b', {}, '「' + d.who + '」的密碼：'), h('code', {}, d.pass), ' ', btn('複製', e => navigator.clipboard.writeText(d.pass).then(() => { e.target.textContent = '已複製'; })), ' ', btn('下載使用通知', () => notices([{name: d.who, who: d.who, school: '', pass: d.pass}])), h('div', {className: 'hint'}, '密碼只顯示這一次，請現在傳給他。忘記的話，按「忘記密碼/換新密碼」產生新的。')));
+  /* 新密碼：這一頁產生的每一組都留著，一個帳號一列，不會被下一組蓋掉。只在這個畫面上，網站沒有存，離開就沒有了。 */
+  let kept = []; // {name,who,school,pass,done}，新的在前；done＝怎麼存的，空白＝還沒存
+  const need = () => kept.filter(x => !x.done);
+  addEventListener('beforeunload', e => { if (need().length) { e.preventDefault(); e.returnValue = ''; } });
+  function keep(L) {
+    kept = [...L.map(x => ({...x, done: ''})), ...kept.filter(x => !L.some(y => y.name === x.name))]; // 同一個帳號只留最新的一組
+    drawPass(); pass.scrollIntoView({block: 'nearest'});
   }
-  /** 批次新增完成：馬上下載一次通知，這一頁關掉以前都可以再下載。 */
-  function showMade(L) {
-    pass.replaceChildren(h('div', {className: 'pass', id: 'mbMade'}, h('b', {}, '已新增 ' + L.length + ' 位老師。'), ' ', btn('再下載一次通知', () => notices(L)), h('div', {className: 'hint'}, '密碼只有這一次拿得到，請確認檔案已經存好，再關掉這一頁。通知裡有密碼，請一人一份分開給，不要把整份傳到群組。')));
-    setTimeout(() => notices(L));
+  const showPass = d => keep([{name: d.who, who: d.who, school: '', pass: d.pass}]);
+  /** 批次新增完成：馬上下載一次通知。 */
+  function showMade(L) { keep(L); setTimeout(() => notices(L)); }
+  function drawPass() {
+    if (S) kept = kept.filter(x => S.users.some(u => u.name === x.name)); // 帳號刪掉了，密碼也不用留
+    if (!kept.length) { pass.replaceChildren(); return; }
+    const n = need().length, drop = x => { kept = kept.filter(y => y !== x); drawPass(); };
+    const copy = async x => { try { await navigator.clipboard.writeText(x.pass); x.done = '已複製'; } catch (e) { say('瀏覽器不讓網頁複製，請自己選取密碼再複製', true); } drawPass(); };
+    pass.replaceChildren(h('div', {className: 'pass', id: 'mbPass'},
+      h('div', {className: 'row'}, h('b', {}, '剛產生的密碼（' + kept.length + ' 組）'), n ? h('b', {className: 'bad', id: 'mbNeed'}, '還有 ' + n + ' 組沒有複製或下載') : h('span', {className: 'good'}, '都存過了'), kept.length > 1 ? btn('全部下載使用通知', () => notices(kept), {id: 'mbAllNotice'}) : ''),
+      h('div', {className: 'keep'}, h('table', {}, h('tbody', {}, kept.map(x => h('tr', {'data-pass': x.name}, h('td', {}, h('b', {}, x.name)), h('td', {}, h('code', {}, x.pass)),
+        h('td', {}, h('div', {className: 'row'}, btn('複製', () => copy(x)), btn('下載使用通知', () => notices([x])), x.done ? btn('收起', () => drop(x)) : sure('收起', '還沒存，確定收起？', () => drop(x)), h('span', {className: x.done ? 'good' : 'bad'}, x.done || '還沒存')))))))),
+      h('div', {className: 'hint'}, '密碼只留在這個畫面，關掉或重新整理這一頁就看不到了，請先存好。之後忘記的話，按「忘記密碼/換新密碼」產生新的。通知裡有密碼，請一人一份分開給，不要把整份傳到群組。')));
   }
   /** 可用題庫寫成幾行文字：整家都有就寫「全部」，不然列出冊別。 */
   function bookLines(books) {
@@ -42,9 +56,9 @@
     if (busy) return; busy = true; main.inert = pass.inert = true;
     try {
       const f = await MBATCH.notices(L.map(x => { const u = S.users.find(u => u.name === x.name); if (!u) throw new Error('「' + x.name + '」的帳號已經不在了'); return {...x, expires: u.expires, limit: u.limit, books: bookLines(u.books), notice: S.notice}; }), i => say('正在做使用通知 ' + i + ' / ' + L.length + '…'));
-      const a = h('a', {href: URL.createObjectURL(f.blob), download: f.name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); say('已下載「' + f.name + '」。');
+      const a = h('a', {href: URL.createObjectURL(f.blob), download: f.name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); say('已下載「' + f.name + '」。'); kept.forEach(x => { if (L.some(y => y.name === x.name && y.pass === x.pass)) x.done = '已下載通知'; });
     } catch (e) { say('通知沒有做好：' + e.message, true); }
-    busy = false; main.inert = pass.inert = false;
+    busy = false; main.inert = pass.inert = false; drawPass();
   }
   /** 批次新增：貼上或選檔 → 先看名單 → 選題庫 → 建立帳號並下載通知。 */
   function batch() {
