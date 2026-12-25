@@ -11441,7 +11441,7 @@ function lyDraw(){
 }
 
 // 版頭的「共 N 頁」：數字放在 .pgn 裡，預覽和列印直接換數字，Word 換成會自己更新的頁數欄位。只算題目卷，不算答案卷
-function pageTotalNodes(){return ['共 ',h('span',{class:'pgn'},'1'),' 頁'];}
+function pageTotalNodes(){return ['共 ',h('span',{class:'pgn',title:'預覽的頁數是估計值，實際頁數以編譯出來的 PDF 為準'},'1'),' 頁'];}
 function setPageTotal(root,n){root.querySelectorAll('.pgc .pgn').forEach(e=>{e.textContent=String(n);});}
 // 題目卷大約幾頁：有分頁估算就用估算值；還沒估算時（byBreaks）只數手動換頁
 function questionPages(byBreaks){return LY.ready&&LY.pages>0?Math.max(LY.pages,byBreaks):byBreaks;}
