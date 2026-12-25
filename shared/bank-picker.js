@@ -1,4 +1,4 @@
-/*! 掛載題庫（考卷、講義共用） v2.6.89　© math.epi
+/*! 掛載題庫（考卷、講義共用） v2.6.92　© math.epi
    這是建置產物，不要直接改。原始檔在 math-epi/exam-layout 的 staging-src/bank/，改完執行 node tools/build-bank.js。 */
 window.BankPicker=function(BANK_HOST){
 const {h,GD_ON,GD_API,GD_API_KEY,gdLoad,gdToken,gdFetch,gdErrText,gdPick}=BANK_HOST,DEMO='';
@@ -991,5 +991,5 @@ async function openBankDlg(){
   if(msg.textContent==='讀取中…')say('');
 }
 
-return {version:'2.6.89',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
+return {version:'2.6.92',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
 };
