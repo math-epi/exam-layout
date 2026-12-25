@@ -15,6 +15,7 @@ function wxInline(node,st,P,ctx){
   if(c.contains('dgfig')){wxFlush(P,ctx);P.out.push(...wxDragFig(node,st,ctx,(P.left||0)+Math.round(Math.max(0,parseFloat(node.style.left)||0)/100*(P.width||ctx.W)),P.width||ctx.W));return;}
   if(tag==='br'){P.runs+='<w:r><w:br/></w:r>';return;}
   if(tag==='img'){P.runs+=wxImgRun(node,ctx,false,P.imgW);return;}
+  if(c.contains('pgn')){P.runs+=wxPageTotal(node.textContent,st,ctx);return;}
   if(c.contains('cb')){P.runs+=wxRun(c.contains('on')?'■':'□',st);return;}
   if(tag==='span'&&!node.firstChild&&(c.contains('qz-u')||/(^|;)\s*(width|margin-left)\s*:/.test(node.getAttribute('style')||''))){wxInlineGap(node,st,P);return;}
   if(c.contains('sp-pt')){P.space=(P.space||0)+wxNum(wxStyleAttr(node,'height'))*WX_EM;return;}
@@ -189,6 +190,7 @@ function wxBlocks(el,st,ctx,opt){
   [...el.childNodes].forEach(ch=>{
     if(skip.has(ch))return;
     if(ch.nodeType===1){
+      if(ch.classList.contains('as-start'))wxMarkQuestionEnd(out);
       if(ch.classList.contains('figbox')&&ch.classList.contains('figwrap')&&(ch.querySelector('.figgrp')||ch.querySelector('table'))){
         const nx=ch.nextElementSibling;
         if(nx&&nx.classList.contains('pvq')&&!nx.querySelector('.figbox')){

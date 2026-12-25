@@ -69,6 +69,23 @@ function wxRun(t,st){
   const rp=wxRPr(st||{});
   return `<w:r>${rp?'<w:rPr>'+rp+'</w:rPr>':''}<w:t xml:space="preserve">${wxEsc(t)}</w:t></w:r>`;
 }
+// Word 欄位（頁碼、總頁數…）：shown 是 Word 更新欄位以前先顯示的字
+function wxField(code,shown,st){
+  const rp=wxRPr(st||{}),run=x=>`<w:r>${rp?'<w:rPr>'+rp+'</w:rPr>':''}${x}</w:r>`,mark=t=>run(`<w:fldChar w:fldCharType="${t}"/>`);
+  return mark('begin')+run(`<w:instrText xml:space="preserve"> ${code} </w:instrText>`)+mark('separate')+wxRun(shown,st)+mark('end');
+}
+// 版頭的總頁數：和 PDF 一樣只算題目卷。後面附答案卷時，改抓題目卷最後一段（書籤）所在的頁碼
+const WX_QEND='examqlast';
+function wxPageTotal(shown,st,ctx){return wxField(ctx.hasSheet?`PAGEREF ${WX_QEND}`:'NUMPAGES',shown,st);}
+// 在題目卷的最後一段加上書籤（blocks 是答案卷之前已經轉好的內容）
+function wxMarkQuestionEnd(blocks){
+  for(let i=blocks.length-1;i>=0;i--){
+    const at=blocks[i].lastIndexOf('</w:p>');
+    if(at<0)continue;
+    blocks[i]=blocks[i].slice(0,at)+`<w:bookmarkStart w:id="0" w:name="${WX_QEND}"/><w:bookmarkEnd w:id="0"/>`+blocks[i].slice(at);
+    return;
+  }
+}
 const WX_TAB='<w:r><w:tab/></w:r>';
 
 function wxStyleFor(el,st){

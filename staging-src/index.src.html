@@ -434,6 +434,8 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 #hdSug button,.pvhint button,.pvbub button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #D9A441;background:#fff;color:#7A4B00;padding:1px 8px;height:24px}
 #hdSug .sug-go,.pvhint .sug-go,.pvbub .sug-go{background:#E8890C;border-color:#E8890C;color:#fff}
 #hdSug .sug-x,.pvhint .sug-x{border-color:transparent;background:transparent;padding:0 6px;font-size:15px}
+/* 開著設定視窗或專注出題時，預覽上的提示先收起來，不蓋住要填的欄位；關掉後回到原位 */
+body.cfg-open :is(#hdSug,.pvhint,.pvbub),body.fx-open :is(#hdSug,.pvhint,.pvbub){visibility:hidden!important}
 .pvbub{background:#EEF4FF;border-color:#9DB8E8;color:#1F3F7A;max-width:340px;padding:6px 6px 6px 10px}
 .pvbub .sug-go{background:#3A5896;border-color:#3A5896;color:#fff;flex:none}
 .pvhint input{font:inherit;width:3.6em;height:24px;border:1px solid #D9A441;border-radius:6px;padding:0 5px;text-align:center;background:#fff;color:#4a2f00}
@@ -818,7 +820,7 @@ input.sw:checked+.swstate::after{content:'開'}
 #saveTip[hidden]{display:none}
 .top .btn.small,.top #moreMenu{order:2}
 @media(max-width:1899px){.top h1 #contactTop .ctext{display:none}}
-@media(max-width:1599px){.top h1 #copyTop .ctext,#btnHelp .ctext{display:none}}
+@media(max-width:1599px){.top h1 #copyTop .ctext,#btnHelp .ctext,#btnWarn .ctext{display:none}}
 @media(min-width:981px) and (max-width:1599px){.top{column-gap:5px;padding-left:12px;padding-right:12px}.top .btn.small{padding-left:7px;padding-right:7px}.top h1 .contact{display:none}#saveStatus{padding:2px 7px!important}}
 
 @media screen{html.dark .mini,html.dark .hdedit .stage,html.dark .paper.tplthumb{background:#fff;color:#1A2233}}
@@ -1268,13 +1270,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.85';
+const APP_VER='2.6.89';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-25 17:05';
+const APP_BUILD='2026-12-25 17:23';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1288,6 +1290,12 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.89',items:[
+    '打開設定視窗或專注出題時，預覽上的「大標題還沒填」、配分等提示會先收起來，不再蓋住「計算證明題」和輸入欄位；關掉後會再出現。',
+    '最上面不再有兩個一樣的「⚠」：還沒下載存檔時寫「未存檔」，「⚠」只用在檢查提醒，旁邊有項數。',
+    '同一種題型不再有的地方叫填充題、有的叫選填題或填空題：設定、按鈕、說明和檢查提醒，都用「作答與配分」裡選的名稱。考卷印出來的內容不變。',
+    '修正 Word 檔版頭都印成「共 1 頁」：改用 Word 的頁數欄位，預覽的版頭也會顯示估計的頁數。如果在 Word 裡改過內容、頁數沒跟著變，全選後按 F9 就會更新。'
+  ]},
   {v:'2.6.84',items:[
     '線上題庫：勾「在這台電腦記住」以後，到使用期限以前都不用再輸入密碼。',
     '線上題庫可以用 email 和自己設的密碼登入；沒有登記 email 的帳號，照舊只輸入拿到的密碼。',
@@ -2242,11 +2250,11 @@ function isDirty(){return lastChange>lastExport;}
 
 function relTime(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return '剛剛';if(m<60)return m+' 分鐘前';const h=Math.floor(m/60);if(h<24)return h+' 小時前';return Math.floor(h/24)+' 天前';}
 
-/* © math.epi：存檔狀態平常只顯示一個小圖示，點一下才浮出完整說明（省頂部空間） */
-function setSaveChip(el,icon,full,bg,fg){
+/* © math.epi：存檔狀態平常只顯示很短的字，點一下才浮出完整說明（省頂部空間）。「⚠」只給檢查提醒用，這裡沒存檔時寫「未存檔」。glow：要不要發光提醒 */
+function setSaveChip(el,icon,full,bg,fg,glow){
   el.textContent=icon;el.style.background=bg;el.style.color=fg;
   if(el.dataset.kind!==icon){el.dataset.kind=icon;el.dataset.seen='';}
-  el.classList.toggle('glow',icon==='⚠');el.classList.toggle('seen',el.dataset.seen==='1');
+  el.classList.toggle('glow',!!glow);el.classList.toggle('seen',el.dataset.seen==='1');
   el.dataset.full=full;el.setAttribute('aria-label',full);el.title=full;
   const tip=document.getElementById('saveTip');if(tip&&!tip.hidden){tip.textContent=full;tip.style.background=bg;tip.style.color=fg;}
 }
@@ -2270,15 +2278,15 @@ function toggleSaveTip(force){
 })();
 function updateSaveStatus(){
   const el=document.getElementById('saveStatus');if(!el)return;
-  if(DEMO){setSaveChip(el,'⚠','示範試卷 · 修改不會保存','var(--st-warnbg)','var(--st-warnfg)');return;}
+  if(DEMO){setSaveChip(el,'示範','示範試卷 · 修改不會保存','var(--st-warnbg)','var(--st-warnfg)',true);return;}
   const auto=lastAuto&&autoOk?'已自動暫存':(autoOk?'':'無法自動暫存');
   let txt,bg,fg;
-  if(isDirty()){txt='⚠ 有尚未下載存檔的修改'+(lastExport?'（上次下載：'+relTime(lastExport)+'）':'')+(auto?' · '+auto:'');bg='var(--st-warnbg)';fg='var(--st-warnfg)';}
+  if(isDirty()){txt='有尚未下載存檔的修改'+(lastExport?'（上次下載：'+relTime(lastExport)+'）':'')+(auto?' · '+auto:'');bg='var(--st-warnbg)';fg='var(--st-warnfg)';}
   else if(lastExport){txt='✓ 已下載存檔（'+relTime(lastExport)+'）';bg='var(--st-okbg)';fg='var(--st-okfg)';}
   else{txt='尚未下載存檔'+(auto?' · '+auto:'');bg='var(--st-idlebg)';fg='var(--st-idlefg)';}
   if(!autoOk){txt+=' · 瀏覽器無法暫存，請務必下載存檔';bg='var(--st-badbg)';fg='var(--st-badfg)';}
   const warn=isDirty()||!autoOk;
-  setSaveChip(el,warn?'⚠':(lastExport?'✓':'●'),txt,bg,fg);
+  setSaveChip(el,warn?'未存檔':(lastExport?'✓':'●'),txt,bg,fg,warn);
 }
 
 function markExported(){
@@ -3139,7 +3147,7 @@ function lsSet(q,n){if(n)q.ls=lsFmt(n);else delete q.ls;changed();lsSync(q);}
 function lsStep(q,d){const cur=lsOf(q)||lsGlobal();lsSet(q,Math.max(1,Math.min(3,Math.round((cur+d)*10)/10)));}
 // 每題的換頁意圖：整題不拆頁／允許拆頁／與下一題同頁（預設留空＝照題型與全卷設定）
 function pgControl(q){
-  const w=h('span',{class:'pgctl',title:'只調整這一題在哪裡換頁。沒設定時，選擇題一律整題不拆頁，填充題、非選擇題照全卷「整題不拆頁」的設定。'});
+  const w=h('span',{class:'pgctl',title:'只調整這一題在哪裡換頁。沒設定時，選擇題一律整題不拆頁，'+typeLabel('fill')+'、非選擇題照全卷「整題不拆頁」的設定。'});
   const sel=h('select',{class:'pgsel','aria-label':'這題換頁方式'},h('option',{value:''},'換頁：自動'),h('option',{value:'yes'},'整題不拆頁'),h('option',{value:'no'},'允許拆頁'));
   sel.value=q.keep==='yes'||q.keep==='no'?q.keep:'';
   const pgPaint=()=>sel.classList.toggle('set',!!sel.value);pgPaint();
@@ -3534,12 +3542,12 @@ function buildPreview(){
   const pgStyle='text-align:center;justify-content:center;white-space:nowrap;padding-left:.15em;padding-right:.15em';
   const r3=two?h('div',{class:'r'},
     h('div',{class:'c vc',style:'flex:0 0 38.5%'},h('div',{},h('div',{},...cardCell()),h('div',{style:'margin-top:.2em'},...recCell()))),
-    h('div',{class:'c vc pgc',style:'flex:0 0 8.5%;'+pgStyle},h('div',{},'共 1 頁')),
+    h('div',{class:'c vc pgc',style:'flex:0 0 8.5%;'+pgStyle},h('div',{},...pageTotalNodes())),
     h('div',{class:'c',style:'flex:1'}))
   :h('div',{class:'r'},
     h('div',{class:'c vc',style:'flex:0 0 39.5%'},h('div',{},...cardCell())),
     h('div',{class:'c vc',style:'flex:0 0 30%'},h('div',{},...recCell())),
-    h('div',{class:'c vc pgc',style:'flex:0 0 8.5%;'+pgStyle},h('div',{},'共 1 頁')),
+    h('div',{class:'c vc pgc',style:'flex:0 0 8.5%;'+pgStyle},h('div',{},...pageTotalNodes())),
     h('div',{class:'c',style:'flex:1'}));
   if(HDE)r3.lastChild.replaceChildren('備註：',hdeNote(C));else r3.lastChild.innerHTML='備註：'+plainField(C.note);
   if(solo){hd.classList.add('solo');const te=h('div',{class:'c t'});titleFill(te,C);hd.replaceChildren(...idCompose(C,te,idEl(C,'p')).filter(Boolean));}else hd.append(r2,r3);
@@ -3656,7 +3664,7 @@ function buildPreview(){
   });
   if(gs&&gsHasRef())root.append(h('div',{class:'pv-pb'},'換頁'),gsRefEl());
   if(ansOn)root.querySelectorAll('.pvq>.a').forEach(a=>{if(a.textContent.length>3)a.parentNode.style.marginLeft='3.4em';});
-  const pgc=root.querySelector('.pgc');if(pgc)pgc.firstChild.textContent='共 '+pages+' 頁';
+  setPageTotal(root,questionPages(pages));
   {const nb=noteBox(S.cfg,'end');if(nb)root.append(nb);}
   qzWrapCols(root,bodyFrom);
   if(sheetOn()&&hasSheetBody(comp))root.append(h('div',{class:'pv-pb as-start'},'換頁（答案卷・依題目自動產生）',h('button',{type:'button',class:'btn small as-tune',onclick:e=>{e.stopPropagation();openCfg('opt');setTimeout(()=>{const x=document.getElementById('cfg_asCh');if(x){x.scrollIntoView({block:'center'});x.focus({preventScroll:true});}},80);}},'調整答案卷版面')),sheetHeadEl(hdUse),...sheetEls(comp));
@@ -4838,9 +4846,9 @@ function ansGroup(C){
   };
   const kids=[
     ...(isLine()?[]:[opt('card','畫卡（電腦讀卡）','數學卡或一般卡')]),
-    opt('sheet','不畫卡，附答案卷（依題目自動產生）','填充題印 (A)(B)…；格數與作答空間可以調整'),
-    opt('paper','不畫卡，寫在題目卷上','填充題畫底線、選擇題題號後留作答括號')];
-  if(!isLine())kids.splice(1,0,opt('mix','單選、多選讀卡，其餘寫答案卷','填充、非選擇、計算證明題寫在自動產生的答案卷'));
+    opt('sheet','不畫卡，附答案卷（依題目自動產生）',typeLabel('fill')+'印 (A)(B)…；格數與作答空間可以調整'),
+    opt('paper','不畫卡，寫在題目卷上',typeLabel('fill')+'畫底線、選擇題題號後留作答括號')];
+  if(!isLine())kids.splice(1,0,opt('mix','單選、多選讀卡，其餘寫答案卷',typeLabel('fill')+'、非選擇題、計算證明題寫在自動產生的答案卷'));
   if(isLine())kids.push(h('div',{class:'hint'},'這個版型不畫卡；要畫卡請改用其他版型。'));
   if(m==='card'||m==='mix')kids.push(
     field(m==='mix'?'答案卡種類':'讀卡方式',bindInput(C,'card',{id:'cfg_card',type:'select',options:[['math','數學卡（選項 (1)(2)…，題號從 1 起算）'],['general','一般卡（選項 (A)(B)…）']],after:()=>redo()})),
@@ -4853,15 +4861,15 @@ function ansGroup(C){
       const v=qzWidth(C.blankW)||qzBlankDef();
       const sel=h('select',{id:'cfg_blankW'},...QZ_W.map(([k,n])=>h('option',{value:k},n)),...(QZ_W.some(x=>x[0]===v)?[]:[h('option',{value:v},v+' cm')]));
       sel.value=v;sel.addEventListener('change',()=>{C.blankW=sel.value;redo();});
-      kids.push(field('填充底線預設寬度',sel,'個別題目可以在題目欄的「底線寬度」另外選。'));
+      kids.push(field(typeLabel('fill')+'底線預設寬度',sel,'個別題目可以在題目欄的「底線寬度」另外選。'));
     }
     if(m==='sheet'||m==='mix'){
       const A=getSheet(),num=(k,id,lo,hi)=>bindInput(A,k,{id,type:'number',int:true,min:lo,max:hi,after:changed});
       const pick=(k,id,list,unit)=>{const e=h('select',{id},...list.map(v=>h('option',{value:v},v+unit)));if(!list.includes(A[k]))e.append(h('option',{value:A[k]},A[k]+unit));e.value=A[k];
         e.addEventListener('change',()=>{A[k]=+e.value;changed();});return e;};
       kids.push(h('div',{class:'amsub'},h('b',{},'答案卷版面'),h('div',{class:'hint'},'答案卷依照題目自動產生：增減題目或空格，格子會跟著更新。下面可以調整版面。')),
-        h('div',{class:'grid2'},m==='mix'?'':field('選擇題一列幾格',pick('choiceCols','cfg_asCh',[2,3,4,5,6,8,10],' 格')),field('填充題一列幾格',pick('fillCols','cfg_asFi',[1,2,3,4,5,6],' 格'))),
-        field('選擇、填充答案格高度（mm）',num('cellH','cfg_asC',12,80),'題號列下面留給學生寫答案的高度。'),
+        h('div',{class:'grid2'},m==='mix'?'':field('選擇題一列幾格',pick('choiceCols','cfg_asCh',[2,3,4,5,6,8,10],' 格')),field(typeLabel('fill')+'一列幾格',pick('fillCols','cfg_asFi',[1,2,3,4,5,6],' 格'))),
+        field('選擇題、'+typeLabel('fill')+'答案格高度（mm）',num('cellH','cfg_asC',12,80),'題號列下面留給學生寫答案的高度。'),
         h('div',{class:'grid2'},field('非選擇、計算題作答列數',num('openRows','cfg_asR',2,28),'每列約 8 mm；個別題目可在題目欄另外設定。'),
           field('作答框一列幾個',pick('boxCols','cfg_asB',[1,2],' 個'),'非選擇、計算題的框；2 個＝左右並排。')),
         h('div',{class:'hint'},'答案卷接在題目卷後面，版頭相同、不印頁首；簡答版、詳解版會填上答案。'));
@@ -4927,31 +4935,31 @@ function buildSettings(){
       field('大題標題與第一題之間（pt）',bindInput(C,'secAfter',{id:'cfg_secAfter',placeholder:'8',after:changed}))),
     h('div',{class:'grid3'},
       field('選擇題的小題之間（pt）',bindInput(C,'choiceSkip',{id:'cfg_choiceSkip',placeholder:'10',after:changed})),
-      field('填空題的小題之間（pt）',bindInput(C,'fillSkip',{id:'cfg_fillSkip',placeholder:'26',after:changed})),
+      field(typeLabel('fill')+'的小題之間（pt）',bindInput(C,'fillSkip',{id:'cfg_fillSkip',placeholder:'26',after:changed})),
       field('題幹與選項之間（pt）',bindInput(C,'stemSkip',{id:'cfg_stemSkip',placeholder:'0',after:changed}))),
     h('div',{class:'grid3'},
       field('同一行的選項之間（pt）',bindInput(C,'optGapX',{id:'cfg_optGapX',placeholder:String(OPT_GAP.x),after:changed}),'選項排成一行時，左右兩個選項的距離。放不下一行會自動改成兩欄。'),
       field('選項上下行之間（pt）',bindInput(C,'optGapY',{id:'cfg_optGapY',placeholder:String(OPT_GAP.y),after:changed}),'選項排成兩行以上時，行與行之間多加的距離。填 0 就不加。')),
       field('題目內段落與段落之間（pt）',bindInput(C,'paraSkip',{id:'cfg_paraSkip',placeholder:'0',after:changed}),'題目裡空一行分段時，段與段之間多加的距離。'),
       field('分數行距自動調整',h('label',{class:'chk',style:'padding:6px 0'},bindInput(C,'flexLine',{id:'cfg_flexLine',type:'check'}),'有分數等較高數學式的行，自動加大行距（建議開啟）'),'只影響放不下的那幾行，其他行距不變。取消勾選就是固定行距；開啟時頁數可能增加。'),
-      field('填充題、一般題整題不拆頁',h('label',{class:'chk',style:'padding:6px 0'},bindInput(C,'keepQ',{id:'cfg_keepQ',type:'check'}),'同一題不跨頁，放不下就整題移到下一頁（建議開啟）'),'選擇題一直都是整題不拆。取消勾選時，填充題與一般題可以在行與行之間分頁；計算證明題、題組本來就不套用。頁尾可能因此留白，頁數可能增加。'),
-      h('span',{class:'hint'},'全部留空＝預設（行距 1.5、大題 14／8、選擇題 10、填空題 26、同一行的選項 24、選項上下行 4、其餘 0）。數字越大空白越多；填空題留比較大是給學生計算。預覽是近似的，以 PDF／Overleaf 編譯結果為準。')),
+      field(typeLabel('fill')+'、一般題整題不拆頁',h('label',{class:'chk',style:'padding:6px 0'},bindInput(C,'keepQ',{id:'cfg_keepQ',type:'check'}),'同一題不跨頁，放不下就整題移到下一頁（建議開啟）'),'選擇題一直都是整題不拆。取消勾選時，'+typeLabel('fill')+'與一般題可以在行與行之間分頁；計算證明題、題組本來就不套用。頁尾可能因此留白，頁數可能增加。'),
+      h('span',{class:'hint'},'全部留空＝預設（行距 1.5、大題 14／8、選擇題 10、'+typeLabel('fill')+' 26、同一行的選項 24、選項上下行 4、其餘 0）。數字越大空白越多；'+typeLabel('fill')+'留比較大是給學生計算。預覽是近似的，以 PDF／Overleaf 編譯結果為準。')),
     hfEditor(C));
   $('#setNote').replaceChildren(h('div',{class:'tip',id:'descTip'},'各大題的說明（印在大題標題括號內或下方方框）請到「作答與配分」修改。',h('button',{type:'button',class:'btn small',style:'margin-left:6px',onclick:()=>openCfg('opt')},'開啟大題說明')),h('div',{class:'tip',id:'noteTop'},'試卷提醒（版頭和第一大題之間）、卷尾提醒（最後一題之後）：直接在右邊預覽上點進去打字。滑到版頭和第一大題之間、或最後一題下面，會浮出「＋ 試卷提醒」「＋ 卷尾提醒」；點進文字後，旁邊會浮出對齊、字級、粗體、底線、外框和選取文字的格式。'),h('div',{class:'tip',id:'boxTipHead'}));
   $('#boxTipHead').innerHTML='想幫文字加外框？用滑鼠<b>選取</b>要印在考卷上的文字（題目、選項、版頭、頁首頁尾等，答案欄除外），欄位旁會出現「<span class="fb">框</span> 加外框」按鈕，按一下就框起來；再選一次、再按一次就取消。';
   $('#setOpt').replaceChildren(
     sgroup('選項與答案卡格式',
       field('選項標示',bindInput(C,'optStyle',{id:'cfg_optStyle',type:'select',options:[['auto','自動（數學卡用 (1)(2)…，一般卡用 (A)(B)…）'],['number','一律 (1)(2)…'],['letter','一律 (A)(B)…']],after:()=>{changed();}})),
-      field('選填題：算式中間的減號（如 2x−4 的 −）是否佔答案卡一格',bindInput(C,'minusSlot',{id:'cfg_minusSlot',type:'select',options:[['false','預設不佔格'],['true','預設佔一格']],after:()=>{C.minusSlot=($('#cfg_minusSlot').value==='true');changed();rerender();}}),'佔格時會自動在減號格前面補一個 +（2x−4 印成 2x＋□□）。每一題也可以在題目裡單獨改。數字前面的負號一律佔格。'),
-      field('選填題：分數前面的負號（如 −3/7）答案卡格子放哪裡',bindInput(C,'negPos',{id:'cfg_negPos',type:'select',options:[['','預設放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{rerender();changed();}}),'只影響解答是「負號＋分數」的選填題，例如 -\\dfrac{3\\sqrt{7}}{7}。每一題也可以在題目的「更多設定與調整」單獨改。'),
-      field('選填題：分數前面的 ± 答案卡格子放哪裡',bindInput(C,'pmPos',{id:'cfg_pmPos',type:'select',options:[['','預設放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{rerender();changed();}}),'只影響解答是「±＋分數」的選填題，例如 \\pm\\dfrac{1}{2}。每一題也可以單獨改。'),
-      field('選填題：答案裡的括號 ( ) 大小',bindInput(C,'parenSz',{id:'cfg_parenSz',type:'select',options:[['','一般大小（預設）'],['big','含分數的括號隨內容放大']],after:()=>{rerender();changed();}}),'只影響選填題答案欄裡的圓括號與方括號，例如數對 (2/5, 4/15)。題目與詳解不受影響。每一題也可以單獨改。')));
+      field(typeLabel('fill')+'：算式中間的減號（如 2x−4 的 −）是否佔答案卡一格',bindInput(C,'minusSlot',{id:'cfg_minusSlot',type:'select',options:[['false','預設不佔格'],['true','預設佔一格']],after:()=>{C.minusSlot=($('#cfg_minusSlot').value==='true');changed();rerender();}}),'佔格時會自動在減號格前面補一個 +（2x−4 印成 2x＋□□）。每一題也可以在題目裡單獨改。數字前面的負號一律佔格。'),
+      field(typeLabel('fill')+'：分數前面的負號（如 −3/7）答案卡格子放哪裡',bindInput(C,'negPos',{id:'cfg_negPos',type:'select',options:[['','預設放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{rerender();changed();}}),'只影響解答是「負號＋分數」的'+typeLabel('fill')+'，例如 -\\dfrac{3\\sqrt{7}}{7}。每一題也可以在題目的「更多設定與調整」單獨改。'),
+      field(typeLabel('fill')+'：分數前面的 ± 答案卡格子放哪裡',bindInput(C,'pmPos',{id:'cfg_pmPos',type:'select',options:[['','預設放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{rerender();changed();}}),'只影響解答是「±＋分數」的'+typeLabel('fill')+'，例如 \\pm\\dfrac{1}{2}。每一題也可以單獨改。'),
+      field(typeLabel('fill')+'：答案裡的括號 ( ) 大小',bindInput(C,'parenSz',{id:'cfg_parenSz',type:'select',options:[['','一般大小（預設）'],['big','含分數的括號隨內容放大']],after:()=>{rerender();changed();}}),'只影響'+typeLabel('fill')+'答案欄裡的圓括號與方括號，例如數對 (2/5, 4/15)。題目與詳解不受影響。每一題也可以單獨改。')));
   $('#setOpt2').replaceChildren(
     sgroup('題型名稱與預設值',
       h('div',{class:'grid2'},
       field('多選題預設選項數',bindInput(C,'multiN',{id:'cfg_multiN',type:'number',int:true,min:2,max:9,after:changed})),
       field('單選題預設選項數',bindInput(C,'singleN',{id:'cfg_singleN',type:'number',int:true,min:2,max:9,after:changed}))),
-      field('填空題的大題名稱',bindInput(C,'fillName',{id:'cfg_fillName',type:'select',options:[['填充題','填充題'],['選填題','選填題']],after:()=>{S.sections.forEach(s=>{if(s.type==='fill'&&(s.name==='填充題'||s.name==='選填題'))s.name=C.fillName;});rerender(true);}}),'填空題型的名稱（「本試卷題型」的勾選項與浮動按鈕也會一起改）；已加入的填空題型區塊會一起改名。')),
+      field('要叫「填充題」還是「選填題」',bindInput(C,'fillName',{id:'cfg_fillName',type:'select',options:[['填充題','填充題'],['選填題','選填題']],after:()=>{S.sections.forEach(s=>{if(s.type==='fill'&&(s.name==='填充題'||s.name==='選填題'))s.name=C.fillName;});settingsBuilt=false;rerender(true);const e=document.getElementById('cfg_fillName');if(e)e.focus({preventScroll:true});}}),'選了以後，題型按鈕、設定裡的說明和已加入的大題標題都會一起改。')),
     sgroup('全卷滿分檢查',
       field('全卷滿分（選填）',(()=>{const i=bindInput(C,'expectedTotal',{id:'cfg_expectedTotal',placeholder:'例如 100'});i.dataset.ascii='math';return i;})(),'配分合計不等於這個數字時，上方會提醒。')));
   $('#setOut').replaceChildren(
@@ -5519,7 +5527,7 @@ function qCard(s,q){
       const nSel=bindInput(q,'negPos',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.negPos==='front'?'整個分數的左邊':'分子最前面')+'）'],['num','放在分子最前面'],['front','放在整個分數的左邊']],after:()=>{updateSlotInfo();changed();}});
       const pSel=bindInput(q,'pmPos',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.pmPos==='num'?'分子最前面':'整個分數的左邊')+'）'],['front','放在整個分數的左邊'],['num','放在分子最前面']],after:()=>{updateSlotInfo();changed();}});
       const prSel=bindInput(q,'parenSz',{type:'select',options:[['','跟全卷設定（目前：'+(S.cfg.parenSz==='big'?'隨內容放大':'一般大小')+'）'],['small','一般大小'],['big','含分數的括號隨內容放大']],after:()=>{updateSlotInfo();changed();const ai=card.querySelector('[data-warn="ans"]');if(ai&&typeof rtRender==='function')rtRender(ai);}});
-      moreBox.append(field('答案裡的括號 ( ) 大小',prSel,'只影響這題選填題答案欄裡的圓括號與方括號。'));
+      moreBox.append(field('答案裡的括號 ( ) 大小',prSel,'只影響這題'+typeLabel('fill')+'答案欄裡的圓括號與方括號。'));
       moreBox.append(field('分數前面的負號（如 −3/7）答案卡格子放哪裡',nSel,'只影響答案是「負號＋分數」的題目，例如 -\\dfrac{3\\sqrt{7}}{7}；格子編號順序不變。'),field('分數前面的 ± 答案卡格子放哪裡',pSel,'只影響答案是「±＋分數」的題目，例如 \\pm\\dfrac{1}{2}。'));
     }
     if(!lineFill())moreBox.append(field('算式中間的減號（如 2x−4 的 −）要不要佔答案卡一格',mSel,'只管算式「中間」的減號；佔格時會自動在前面補一個 +（2x−4 印成 2x＋□□）。數字前面的負號（如 −56/7、(−3,2)）一律佔格。'));
@@ -5686,7 +5694,7 @@ function secCard(s,si){
   if(s.type==='calc')b.append(h('div',{class:'slotinfo','data-calcinfo':s.id}));
   b.append(secBatch(s,h('button',{class:'btn small',type:'button',title:'題型名稱、每題配分、說明，請到「作答與配分」視窗設定',onclick:()=>openCfg('opt')},'作答與配分')));
 
-  if(TYPE_INFO[s.type].kinds.includes('fill'))b.append(h('div',{class:'hint blanktip',style:'margin:0 0 8px'},'填充題：學生要作答的地方，請按題目欄位上的「＋空格 \\blank」插入，不要自己打底線或畫格子。'));
+  if(TYPE_INFO[s.type].kinds.includes('fill'))b.append(h('div',{class:'hint blanktip',style:'margin:0 0 8px'},typeLabel('fill')+'：學生要作答的地方，請按題目欄位上的「＋空格 \\blank」插入，不要自己打底線或畫格子。'));
   const list=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
   s.qs.forEach(q=>list.append(qCard(s,q)));
   b.append(list);
@@ -5798,7 +5806,7 @@ function wdDraw(){
   WD.btn.setAttribute('aria-expanded',WD.open?'true':'false');
   WD.top.hidden=!n;
   WD.top.classList.toggle('mute',WD.muted);
-  WD.top.textContent='⚠';WD.top.classList.toggle('seen',WD.seenSig===WD.sig);
+  WD.top.replaceChildren('⚠',h('span',{class:'ctext'},' 提醒'),' '+n);WD.top.classList.toggle('seen',WD.seenSig===WD.sig);
   WD.top.setAttribute('aria-label',`檢查提醒 ${n} 項`);
   WD.top.title=`檢查提醒 ${n} 項（點一下查看）`;
   WD.top.setAttribute('aria-expanded',WD.open?'true':'false');
@@ -6175,7 +6183,7 @@ function closeCfg(){
   const w=$('#cfgWin'),hold=$('#cfgHold');if(!w)return;
   const body=$('#cfgWinB');
   while(body.firstChild)hold.append(body.firstChild);
-  w.hidden=true;cfgOpen=null;renderCfgTabs();
+  w.hidden=true;cfgOpen=null;document.body.classList.remove('cfg-open');renderCfgTabs();
 }
 
 function openCfg(key){
@@ -6186,7 +6194,7 @@ function openCfg(key){
   const pane=hold.querySelector(`.cfgpane[data-pane="${key}"]`);if(!pane)return;
   body.append(pane);
   $('#cfgWinT').textContent=def.title;
-  w.hidden=false;cfgOpen=key;cfgPlace();body.scrollTop=0;renderCfgTabs();
+  w.hidden=false;cfgOpen=key;document.body.classList.add('cfg-open');cfgPlace();body.scrollTop=0;renderCfgTabs();
 }
 
 function toggleCfg(key){if(cfgOpen===key)closeCfg();else openCfg(key);}
@@ -7859,7 +7867,7 @@ function lyDraw(){
     h('div',{class:'wd-h'},h('b',{},n?`版面健檢（${n} 項）`:'版面健檢'),h('button',{type:'button',class:'btn small','aria-label':'收起',onclick:()=>{LY.open=false;lyDraw();}},'✕')),
     n?ul:h('p',{class:'ly-ok'},`目前沒有發現版面問題，預估共 ${LY.pages} 頁。`),
     h('div',{class:'ly-dens-wrap'},lyDensityRow(true)),
-    h('div',{class:'ly-keep'},h('label',{class:'chk',title:'同一題放不下時，整題移到下一頁，不跨頁切開。選擇題本來就一律整題不拆頁；單獨一題可在題目編輯區的「換頁」選單設定。'},(()=>{const cb=h('input',{type:'checkbox'});cb.checked=S.cfg.keepQ!==false;cb.addEventListener('change',()=>{S.cfg.keepQ=cb.checked;changed();buildSettings();});return cb;})(),' 填充題、一般題整題不拆頁（全卷）')),
+    h('div',{class:'ly-keep'},h('label',{class:'chk',title:'同一題放不下時，整題移到下一頁，不跨頁切開。選擇題本來就一律整題不拆頁；單獨一題可在題目編輯區的「換頁」選單設定。'},(()=>{const cb=h('input',{type:'checkbox'});cb.checked=S.cfg.keepQ!==false;cb.addEventListener('change',()=>{S.cfg.keepQ=cb.checked;changed();buildSettings();});return cb;})(),' '+typeLabel('fill')+'、一般題整題不拆頁（全卷）')),
     lyTargetRow(),
     h('p',{class:'hint ly-note'},'這是用預覽估算的，頁尾差一兩行是正常的；實際分頁以輸出的 PDF 為準。'));
   LY.pan.hidden=false;
@@ -7867,6 +7875,11 @@ function lyDraw(){
   st.right='auto';st.bottom='auto';st.top=t+'px';st.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';st.maxHeight=Math.max(160,innerHeight-t-12)+'px';
 }
 
+// 版頭的「共 N 頁」：數字放在 .pgn 裡，預覽和列印直接換數字，Word 換成會自己更新的頁數欄位。只算題目卷，不算答案卷
+function pageTotalNodes(){return ['共 ',h('span',{class:'pgn'},'1'),' 頁'];}
+function setPageTotal(root,n){root.querySelectorAll('.pgc .pgn').forEach(e=>{e.textContent=String(n);});}
+// 題目卷大約幾頁：有分頁估算就用估算值；還沒估算時（byBreaks）只數手動換頁
+function questionPages(byBreaks){return LY.ready&&LY.pages>0?Math.max(LY.pages,byBreaks):byBreaks;}
 // 預覽分頁估算：回傳每頁用了多少、分頁線位置（顯示分頁線與版面健檢共用）
 function pgCompute(root){
   const mm=paperMM(),pw=Math.floor(mm[0]*MM2PX),ph=Math.floor(mm[1]*MM2PX);
@@ -7964,6 +7977,7 @@ function pgGuideRefresh(){
   }
   const c=pgCompute(root);if(!c)return;
   LY.pages=c.pages.filter(p=>!p.as).length;LY.issues=lyAudit(c);LY.ready=true;LY.last=c;LY.stamp=(LY.stamp||0)+1;
+  setPageTotal(root,LY.pages);
   if(pgGuideOn()){
     const wr=wrap.getBoundingClientRect();
     if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';
@@ -9163,7 +9177,7 @@ async function paginate(ans){
     typeset(host);hydrateFigs(host);await mjQ;
   }
   if(!gs)pages.forEach((p,i)=>{
-    const g=p.pg.querySelector('.pgc');if(g)g.firstChild.textContent=`共 ${N} 頁`;
+    setPageTotal(p.pg,N);
     if(i>=qN)return;
     HF_SLOTS.forEach(([k])=>{
       const t=hfText(HF,k,i+1,N);if(!t)return;
@@ -11821,14 +11835,14 @@ function gkBlank(e,ctx){
     g.field=a;g.text=a.value;g.from=g.to=a.selectionStart;
     return;
   }
-  if(!ctx.inEditor(a0))toast('「＋空格」快速鍵（'+ctx.label('blank')+'）要先點填充題的題目欄位才能用。');
+  if(!ctx.inEditor(a0))toast('「＋空格」快速鍵（'+ctx.label('blank')+'）要先點'+typeLabel('fill')+'的題目欄位才能用。');
 }
 window.MathEditorConfig={
   hostName:'工作台',
   docWord:'考卷',
   fieldWord:'考卷欄位',
   where:'講義裡',
-  hotkeys:{blank:{def:'alt|KeyB',name:'填充題插入空格（＋空格）',run:gkBlank}},
+  hotkeys:{blank:{def:'alt|KeyB',name:'題目裡插入空格（＋空格）',run:gkBlank}},
   calc:FEATURES.mmCalc,
   footerText:COPY_LINE+'・使用聲明',
   onFooterClick:openCopyDlg,
@@ -14619,12 +14633,12 @@ const TOUR=(function(){
 
   const STEPS=[
     {title:'選「本試卷題型」',at:()=>[tab('type'),'在「考卷設定」這一列，按一下「本試卷題型」。'],click:'type'},
-    {title:'勾選題型',open:'type',at:()=>win('type')?[vis(q('#typePick')),'勾選這份考卷要出的題型（例如單選題、填充題），勾好按「下一步」。']:[tab('type'),'按「本試卷題型」打開視窗，勾選要出的題型。']},
+    {title:'勾選題型',open:'type',at:()=>win('type')?[vis(q('#typePick')),'勾選這份考卷要出的題型（例如單選題、'+typeLabel('fill')+'），勾好按「下一步」。']:[tab('type'),'按「本試卷題型」打開視窗，勾選要出的題型。']},
     {title:'設定作答與配分',at:()=>win('opt')?[win('opt'),'選作答方式、填每題配分；填好按「下一步」。']:[tab('opt'),'按「作答與配分」，設定作答方式和配分。']},
     {title:'填寫版頭',at:()=>[vis(q('#outMain .paper .hd'))||vis(q('.rpane')),'直接點右邊預覽上的版頭，就能輸入大標題、命題範圍、備註（灰色字只是提示，不會印出）；點了旁邊會浮出調整列。想換整種版面，用上方閃爍中的「版型」。',q('#btnReset')]},
     {title:'輸入題目',at:()=>{
       const card=vis(q('#sections [data-qid]'))||vis(q('#sections [data-sid]'));
-      return card?[card,'在題目區打題幹、選項和答案。填充題要學生作答的地方，按「＋空格」插入。']:[tab('type'),'題目區還是空的：先按「本試卷題型」勾選題型，這裡就會出現輸入欄位。'];}},
+      return card?[card,'在題目區打題幹、選項和答案。'+typeLabel('fill')+'要學生作答的地方，按「＋空格」插入。']:[tab('type'),'題目區還是空的：先按「本試卷題型」勾選題型，這裡就會出現輸入欄位。'];}},
     {title:'看右邊的預覽',at:()=>[vis(q('.rpane')),'打好的內容會即時排版在這裡。版頭、大題標題、試卷提醒也可以直接點這裡修改，旁邊會浮出調整列。']},
     {title:'專注出題',at:()=>[vis(q('#btnFocus')),'想用大畫面專心打題目，按「專注出題」。']},
     {title:'列印 / 存檔',at:()=>[vis(q('#btnPrint')),'完成後按這裡：可編譯成 PDF、存成考卷檔（下次接著改）或 Word 檔。']},
@@ -14880,7 +14894,7 @@ const CMDP=(function(){
   const on=FEATURES.cmdp;   // 由程式內的 FEATURES.cmdp 決定要不要提供這個功能
   let box=null,inp=null,list=null,items=[],shown=[],act=0,prevFocus=null;
   const btn=id=>({ok:()=>{const b=$(id);return !!(b&&!b.hidden&&!b.disabled);},run:()=>{const b=$(id);if(b&&!b.disabled)b.click();}});
-  const SECS=[['multi','多選題'],['single','單選題'],['fill','選填題'],['mixed','混合題'],['calc','計算證明題']];
+  const SECS=['multi','single','fill','mixed','calc'];
   function build(){
     const L=[],add=(g,label,kw,run,ok)=>L.push({g,label,kw:(kw||'')+' '+label,run,ok:ok||(()=>true)});
     // 新增（依目前所在的大題）
@@ -14888,7 +14902,7 @@ const CMDP=(function(){
       const w=floatWhere||insWhere(),s=w&&S.sections.find(x=>x.id===w.sid);
       if(s&&TYPE_INFO[s.type])TYPE_INFO[s.type].kinds.forEach(k=>add('新增','在目前位置新增「'+knS(s,k)+'」題目','加題 新增題目 插入',()=>addQuestionHere(k)));
     }catch(e){}
-    SECS.forEach(([t,n])=>add('新增','新增大題：'+n,'加大題 新增大題 題型',()=>addSection(t)));
+    SECS.forEach(t=>add('新增','新增大題：'+typeLabel(t),'加大題 新增大題 題型',()=>addSection(t)));
     // 設定視窗
     Object.keys(CFG_WINS).forEach(k=>add('設定','開啟「'+CFG_WINS[k].tab+'」設定',CFG_WINS[k].title+' 設定 視窗',()=>openCfg(k)));
     // 預覽與檢視

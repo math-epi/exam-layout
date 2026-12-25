@@ -55,7 +55,7 @@ function numberFill(q,qi,sec,n,env,at){
   const items=splitAns(normAns(q.ans,minusOf(q),sgnPos(q)));
   let used=0;items.forEach(it=>used+=slotCount(it));
   const blanks=blankCount(q.stem);
-  at[q.id]=sec.own?`大題「${noBox(s.name)}」第 ${sec.sn+1} 題`:env.cont?`第 ${n.gn} 題`:env.mix?`第 ${n.qn+1} 題`:`選填題 ${fillLetter(n.fl)} `;   // 檢查提醒用的位置說法
+  at[q.id]=sec.own?`大題「${noBox(s.name)}」第 ${sec.sn+1} 題`:env.cont?`第 ${n.gn} 題`:env.mix?`第 ${n.qn+1} 題`:`${typeLabel('fill')} ${fillLetter(n.fl)} `;   // 檢查提醒用的位置說法
   qi.items=items;qi.used=used;
   if(env.fillCard&&used>0){qi.from=n.qn+1;qi.to=n.qn+used;n.qn+=used;}
   if(env.gnew){qi.label=n.gn+'.';qi.gq=((q.label||'').trim()||String(n.gn));}
