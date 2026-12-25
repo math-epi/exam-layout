@@ -16391,7 +16391,7 @@ const UPD=(function(){
     try{
       const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
       const t=await r.text();
-      const b=/\nconst APP_BUILD='2026-12-25 16:19';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
+      const b=/\nconst APP_BUILD='([\d: -]+)';/.exec(t),v=/\nconst APP_VER='([\d.]+)';/.exec(t);
       if(b&&v&&b[1]>APP_BUILD&&b[1]!==later)show(v[1],b[1]);
     }catch(e){}
   };
