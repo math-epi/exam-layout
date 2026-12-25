@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 學數圈 線上題庫（mathedu-bank）
  * Description: 考卷排版工作台的線上題庫：老師用密碼登入，題目由這個網站一頁一頁送出，沒有整冊下載。啟用後預設「不開放」，只有試用帳號能登入。
- * Version: 0.3.1
+ * Version: 0.3.2
  * Requires PHP: 8.0
  * Author: math.epi
  */
@@ -12,7 +12,7 @@
 // 管理端：POST /wp-json/mathedu-bank/v1/admin，只有網站管理員能用（後台「線上題庫」頁）。
 if (!defined('ABSPATH')) exit;
 
-const MBANK_VER = '0.3.1';
+const MBANK_VER = '0.3.2';
 const MBANK_ORIGINS = ['https://math-epi.github.io']; // 可以從瀏覽器讀取的網站；開發時用常數 MBANK_DEV_ORIGIN 加一個
 const MBANK_LIMIT = 5, MBANK_DAYS = 30;  // 一個帳號在 MBANK_DAYS 天內用到超過 MBANK_LIMIT 台裝置就自動暫停；每個帳號可以另設
 const MBANK_ALERT = 1500;                // 一個帳號一天看超過這麼多題就寄信提醒（只提醒，不限制）
@@ -152,7 +152,7 @@ function mbank_device($u, $dev, $ua) {
     $n = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE user_id = %d AND last_used > %s", $u->id, $since)); $max = (int) $u->dev_limit ?: MBANK_LIMIT;
     if ($old || $n <= $max) return '';
     $wpdb->update(mbank_t('users'), ['off' => 1, 'why' => 'many'], ['id' => $u->id]);
-    mbank_mail("線上題庫帳號「{$u->name}」已自動暫停", MBANK_DAYS . " 天內用了 $n 台裝置，超過上限 $max 台。\n確認是本人，請到後台按「恢復」；懷疑密碼外流，請按「換密碼」或「註銷」。");
+    mbank_mail("線上題庫帳號「{$u->name}」已自動暫停", MBANK_DAYS . " 天內用了 $n 台裝置，超過上限 $max 台。\n確認是本人，請到後台按「恢復」；懷疑密碼外流，請按「忘記密碼/換新密碼」或「註銷」。");
     return 'many';
 }
 /** 這個帳號可以用的題庫。books 是 NULL 表示全部，包括以後上傳的。 */
