@@ -1371,7 +1371,7 @@ const APP_VER='2.6.87';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-25 17:16';
+const APP_BUILD='2026-12-25 17:26';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1389,6 +1389,12 @@ const APP_LOG=[
     '大題標題下方的方框（大題說明、每題配分）可以選「縮排」或「靠左」：在「版面與間距」→「方框與文字外框」。靠左時框內文字對齊大題編號、和版面同寬，像學測考卷；預覽、PDF、Word 都一樣。舊考卷維持縮排，新考卷沿用你上次的選擇（沒選過就是靠左）。',
     '修正數學式裡有負的間距指令（例如從別處貼來的 \\mkern-3mu、\\hskip-1em）時，PDF 編譯失敗。',
     '修正考卷存過「在符號前換行」（舊版叫「彈性斷行」），重新開啟後「斷行方式」選單變成空白；新考卷的「預設線型」「預設粗細」空白、選項間距顯示 undefined，也一併修正。'
+  ]},
+  {v:'2.6.86',items:[
+    '修正混合題裡的計算證明題，在預覽、瀏覽器列印和 Word 只印出題號、題目不見：現在題目、配分、附圖、作答空間和詳解都會印出來，排法和「計算證明題」大題一樣。',
+    '瀏覽器列印：計算證明題很多、一頁放不下時，會從下一列換頁；以前超出那一頁的題目會印不出來。',
+    '修正混合題裡的計算證明題後面接別的題型時，編譯成 PDF 的題目順序會錯開（計算證明題跑到後面的題目下面）。',
+    'Word 檔裡的計算證明題，作答空間的高度改成照設定的列數；方格裡多出來的「⠿」拿掉了，落單在最後一列時，旁邊也不再多印一個空白方格。'
   ]},
   {v:'2.6.84',items:[
     '線上題庫：勾「在這台電腦記住」以後，到使用期限以前都不用再輸入密碼。',
@@ -5303,6 +5309,20 @@ function placeFigs(root){
   });
 }
 
+// 計算證明題的一格：題號、題目、配分、附圖，下面是詳解或作答空間。計算證明大題和混合題的小題都用這個。al＝對齊方式的 class。
+function pvCalcBox(q,s,qi,al){
+  const box=h('div',{class:'pvcalc'});tagPv(box,q,s);
+  const top=h('div',{class:'ct'});
+  const bb=h('div',{class:'b'+al});bb.innerHTML=richHtml(qp(q,q.stem),plainBlank)+ptsNoteHtml(q,s);const inStem=putFigAtMark(q,bb);
+  top.append(h('span',{class:'n'},qi.label),bb);
+  if(inStem)box.append(top);
+  else if(figBelow(q)){box.append(top,qFigEl(q));}
+  else{const fe=qFigEl(q);if(fe)top.append(fe);box.append(top);}
+  if(solOn(q)){const sd=h('div',{class:'psol'+al,style:'margin-left:1.6em'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol||'',q);addSolFigs(sd,q);box.append(sd);}
+  else{const rows=calcRows(q);if(rows>0)box.append(h('div',{class:'cspace',style:`height:calc(${rows} * var(--lh,1.75) * 1em)`}));}
+  return box;
+}
+
 function buildPreview(){
   const C=S.cfg,comp=compute(),gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,gsec=gs?gsSections(comp):null,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,nc=noCard(),sheet=sheetOn(),math=!nc&&(gs||C.card==='math'),ansOn=C.showAnswers;
   const ctx={n:1,math};
@@ -5358,35 +5378,19 @@ function buildPreview(){
     if(boxD){hd2.classList.add('boxed');hd2.append(secDescBox(boxD));}
     if(gs){const g=gsec[s.id];hd2.className='pv-sec gs';hd2.replaceChildren(...[g.part?gsHtml('div','part',g.part):null,g.title?gsHtml('div','tt',g.title):null,g.desc?(()=>{const e=h('div',{class:'desc'});e.innerHTML=richHtml(g.desc,()=>'');return e;})():null].filter(Boolean));if(hd2.childNodes.length)root.append(hd2);}
     else root.append(hd2);
-    if(s.type==='calc'){
-
-      const cc=calcColsOf(s);
-      let grid=null;
-      s.qs.forEach(q=>{
-        if(q.inc===false)return;
-        if(pend){pbMark();grid=null;}
-        if(!grid){grid=h('div',{class:'pv-calc c'+cc});root.append(grid);}
-        const qi=comp.info[q.id];
-        const box=h('div',{class:'pvcalc'});tagPv(box,q,s);
-        const top=h('div',{class:'ct'});
-        const bb=h('div',{class:'b'+alC(q)});bb.innerHTML=richHtml(qp(q,q.stem),plainBlank)+ptsNoteHtml(q,s);const inStem=putFigAtMark(q,bb);
-        top.append(h('span',{class:'n'},qi.label),bb);
-        if(inStem)box.append(top);
-        else if(figBelow(q)){box.append(top,qFigEl(q));}
-        else{const fe=qFigEl(q);if(fe)top.append(fe);box.append(top);}
-        if(solOn(q)){const sd=h('div',{class:'psol'+alC(q),style:'margin-left:1.6em'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol||'',q);addSolFigs(sd,q);box.append(sd);}
-        else{const rows=calcRows(q);if(rows>0)box.append(h('div',{class:'cspace',style:`height:calc(${rows} * var(--lh,1.75) * 1em)`}));}
-        grid.append(box);
-        if(q.pbAfter){pend=true;pendWho={q:q.id};}
-      });
-      if(s.pbAfter){pend=true;pendWho={s:s.id};}
-      return;
-    }
+    let grid=null;   // 連在一起的計算證明題共用一組方格；中間隔了別的題型或換頁，就另起一組（和 PDF 一致）
     s.qs.forEach(q=>{
       if(q.inc===false)return;
       if(q.kind==='group'&&!gnew&&!cval(q.stem)&&!figsOf(q).length)return;
+      if(pend||q.kind!=='calc')grid=null;
       pbMark();
       const qi=comp.info[q.id];
+      if(q.kind==='calc'){
+        if(!grid){grid=h('div',{class:'pv-calc c'+calcColsOf(s)});root.append(grid);}
+        grid.append(pvCalcBox(q,s,qi,alC(q)));
+        if(q.pbAfter){pend=true;pendWho={q:q.id};}
+        return;
+      }
       if(q.kind==='group'){
         const row=h('div',{class:'pvq g',style:'margin-left:2em'});tagPv(row,q,s);
         const gh=gnew?gsGroupHead(s,q,comp):'';if(gnew)row.style.marginLeft='0';
@@ -6272,8 +6276,21 @@ function texPreamble(X,st){
 /** 還沒換頁的標記：上一個大題或題目要求「之後換頁」時，下一個輸出前先補 \newpage。 */
 function texFlushPb(X){
   const {L,quiz,B}=X;
-  if(B.pend){if(B.inCalc)L.push('\\calcflush');L.push(...(quiz&&qzTwo()?['\\ExamNoteFlush']:[]),'\\newpage','');B.pend=false;}
+  if(B.pend){if(B.inCalc){L.push('\\calcflush');B.inCalc=false;}L.push(...(quiz&&qzTwo()?['\\ExamNoteFlush']:[]),'\\newpage','');B.pend=false;}
 }
+
+/**
+ * 計算證明題兩格排一列，落單的一格要等到 \calcflush 才會印出來。
+ * 混合題裡，計算證明題後面接別的題型時要先印，否則這一格會跑到後面的題目下面。
+ */
+function texFlushCalc(X,q){
+  const {L,B}=X;
+  if(B.inCalc&&q.kind!=='calc')L.push('\\calcflush','');
+  B.inCalc=q.kind==='calc';
+}
+
+/** 題幹敘述是空的，也沒有圖：不輸出。 */
+function texEmptyGroup(X,q){return q.kind==='group'&&!X.gnew&&!cval(q.stem)&&!figsOf(q).length;}
 
 /** 學測大題若有最小高度，回傳它（沒有題目被選入時為 0）。 */
 function texGsFirst(s){const mm=gsMinOf(s);return mm&&s.qs.some(q=>q.inc!==false)?mm:0;}
@@ -6284,7 +6301,8 @@ function texGsFirst(s){const mm=gsMinOf(s);return mm&&s.qs.some(q=>q.inc!==false
  */
 function texSectionHead(X,s){
   const {L,gs,gnew,line,gsec}=X;
-  X.B.inCalc=s.type==='calc';const inCalc=X.B.inCalc;
+  const inCalc=s.type==='calc';
+  X.B.inCalc=false;   // 上一個大題落單的方格，由大題標題指令自己印出來
   const cmd={multi:'\\multisection',single:'\\singlesection',tf:'\\singlesection',fill:'\\fillsection',mixed:'\\mixedsection',calc:'\\calcsection',custom:'\\examsection'}[s.type];
   const keys=[`name={${plainEsc(s.name)}}`,`pts={${s.pts}}`];
   if(inCalc)keys.push(`cols=${calcColsOf(s)}`);
@@ -6384,9 +6402,10 @@ function texGroupQ(X,s,q,o){
 
 /** 一題：依題型輸出，再處理圖的下方留白、學測的題後空白、之後換頁。 */
 function texQuestion(X,s,q){
-  const {L,gnew,B}=X;
+  const {L,B}=X;
   if(q.inc===false)return;
   texFlushPb(X);
+  if(!texEmptyGroup(X,q))texFlushCalc(X,q);
   const qmin=q.kind==='group'?0:gsMinOf(s);
   if(qmin)L.push(`\\GsatQBegin{${qmin}mm}`);
   const o=texQuestionOpts(X,s,q);
@@ -6394,8 +6413,7 @@ function texQuestion(X,s,q){
   else if(q.kind==='fill')texFillQ(X,s,q,o);
   else if(q.kind==='open')texOpenQ(X,s,q,o);
   else if(q.kind==='calc')texCalcQ(X,s,q,o);
-  else if(q.kind==='group'&&!gnew&&!cval(q.stem)&&!figsOf(q).length){/* 空的題幹敘述不輸出 */}
-  else if(q.kind==='group')texGroupQ(X,s,q,o);
+  else if(q.kind==='group'&&!texEmptyGroup(X,q))texGroupQ(X,s,q,o);
   if(figDrag(q)&&q.kind!=='calc'&&dgPlan(q,1).free.length){while(L[L.length-1]==='')L.pop();L.push(`\\ExamFigRoom{${q.figPad||0}em}`,'');}
   if(qmin){while(L[L.length-1]==='')L.pop();L.push(`\\GsatQEnd{${qmin}mm}`,'');}
   if(q.pbAfter)B.pend=true;
@@ -11269,7 +11287,8 @@ function figTextUI(){
     h('span',{class:'hint'},'只對向量圖有作用，圖片檔與表格不受影響。'));
 }
 
-const calcColsOf=sec=>{const n=sec.qs.filter(q=>q.inc!==false).length,v=parseInt(sec.calcCols,10);return v===1||v===2?v:(n===1?1:2);};
+// 計算證明題一列放幾題：大題有設定就照設定，否則一題整行、多題兩欄；混合題裡的一律兩欄（examsheet.cls 也是這樣排）。
+const calcColsOf=sec=>{if(sec.type!=='calc')return 2;const n=sec.qs.filter(q=>q.inc!==false).length,v=parseInt(sec.calcCols,10);return v===1||v===2?v:(n===1?1:2);};
 function calcColsPicker(sec){
   const sel=h('select',{id:'cfg_calccols_'+sec.id,'aria-label':'每列幾題'},h('option',{value:''},'自動（只有一題時整行，其餘每列兩題）'),h('option',{value:'1'},'每列 1 題（每題整行寬）'),h('option',{value:'2'},'每列 2 題（每題半行寬）'));
   sel.value=sec.calcCols?String(sec.calcCols):'';
@@ -12670,6 +12689,14 @@ const MM2PX=96/25.4;
 const PG_SIDE=49,PG_TOP=36,PG_BOT=46;
 let prState=null;
 
+// 計算證明題的方格一列拆成一組，列印分頁才能在列與列之間換頁；整組當成一塊的話，超過一頁的題目會印不出來。
+function calcGridRows(el){
+  if(!el.classList.contains('pv-calc'))return [el];
+  const boxes=[...el.children],n=el.classList.contains('c2')?2:1,rows=[];
+  for(let i=0;i<boxes.length;i+=n)rows.push(h('div',{class:el.className},...boxes.slice(i,i+n)));
+  return rows;
+}
+
 async function paginate(ans){
   const KB=bodyK(),FS16=16*KB;
   const oldA=S.cfg.showAnswers,oldS=S.cfg.showSolutions;setVer(ans);let root;
@@ -12740,7 +12767,7 @@ async function paginate(ans){
       advance();if(carry)cur.c.append(carry);cur.c.append(k);if(two&&!asMode)fitLineBlanks(cur.c);
     }
   }};
-  place(kids);
+  place(kids.flatMap(calcGridRows));
   if(endEl){
 
     endEl.style.cssText='clear:both;margin:0;display:flow-root;padding-top:8px';
@@ -14018,10 +14045,16 @@ function wxCalc(el,st,ctx,opt){
   const rows=[];
   for(let i=0;i<boxes.length;i+=cc){
     const cells=[];
-    for(let j=0;j<cc;j++)cells.push({x0:j/cc,x1:(j+1)/cc,paras:wxCalcCell(boxes[i+j],st,ctx,W,cc)});
+    for(let j=0;j<cc;j++)cells.push({x0:j/cc,x1:(j+1)/cc,borders:wxCalcBorders(boxes,i+j,i),paras:wxCalcCell(boxes[i+j],st,ctx,W,cc)});
     rows.push({cells});
   }
   return [wxTable(rows,{width:W,left:opt.left||0,sz:8,color:'000000',padV:60,padH:100}),wxP('',{before:0,after:80,line:100,rule:'exact'},ctx)];
+}
+// 最後一列只有一題時，右邊那格不畫框（和預覽、PDF 一致），免得看起來像少了一題；k＝第幾格，row0＝這一列的第一格
+function wxCalcBorders(boxes,k,row0){
+  const nil=s=>`<w:${s} w:val="nil"/>`,line=s=>`<w:${s} w:val="single" w:sz="8" w:space="0" w:color="000000"/>`;
+  if(!boxes[k])return (row0?line('top'):nil('top'))+line('left')+nil('bottom')+nil('right');
+  return k===row0&&k===boxes.length-1?line('right'):'';
 }
 // 一格計算題：題號＋題幹（含圖），再依序放留白（cspace，高度依列數）或其他區塊；這格沒有題目就放空段
 function wxCalcCell(b,st,ctx,W,cc){
@@ -14029,12 +14062,14 @@ function wxCalcCell(b,st,ctx,W,cc){
   const paras=[];
   const top=b.querySelector(':scope>.ct');
   if(top)paras.push(...wxCalcTop(top,st,ctx,W,cc));
-  [...b.children].filter(x=>x!==top).forEach(r=>{
-    if(r.classList.contains('cspace')){const h=/calc\(\s*(\d+)/.exec(wxStyleAttr(r,'height'));const rowsN=h?parseInt(h[1],10):6;paras.push(wxP('',{before:0,after:0,line:rowsN*ctx.line*0.9*WX_EM/1.2,rule:'exact'},ctx));}
+  [...b.children].filter(x=>x!==top&&!x.classList.contains('qgrip')).forEach(r=>{   // qgrip＝預覽上拖曳用的把手，不是考卷內容
+    if(r.classList.contains('cspace')){const h=/calc\(\s*(\d+)/.exec(wxStyleAttr(r,'height'));const rowsN=h?parseInt(h[1],10):6;paras.push(wxP('',{before:0,after:0,line:wxRowsHeight(rowsN,ctx),rule:'exact'},ctx));}
     else paras.push(...wxBlock(r,st,ctx,{left:480,width:W/cc-640}));
   });
   return paras;
 }
+// n 列文字的高度（twip）：單行行高約 1.2 個字高，ctx.line 是行距（240＝一倍）；Word 的行高上限是 31680
+const wxRowsHeight=(n,ctx)=>Math.min(31680,Math.round(n*1.2*WX_EM*ctx.line/240));
 // 計算題的題號與題幹（縮排 480，題號後跟 tab），題目附的圖接在下面
 function wxCalcTop(top,st,ctx,W,cc){
   const n=top.querySelector(':scope>.n'),bb=top.querySelector(':scope>.b');
