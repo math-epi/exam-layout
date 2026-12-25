@@ -56,7 +56,7 @@ function cjkQuestionName(c){
   if(own)return `大題「${noBox(s.name)}」第 ${no} 題`;
   if(env.cont||env.mix)return `第 ${no} 題`;
   const isChoice=q.kind==='single'||q.kind==='multi';
-  if(q.kind==='fill'||(s.type==='mixed'&&isChoice))return '選填題 '+no;
+  if(q.kind==='fill'||(s.type==='mixed'&&isChoice))return typeLabel('fill')+' '+no;
   if(isChoice)return `第 ${no} 題`;
   return `大題「${s.name}」第 ${no} 題`;
 }

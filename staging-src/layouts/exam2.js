@@ -56,7 +56,7 @@ function ex2Leave(){presetRestore(EX2_PRESET);}
 
 function ex2HeadEl(){
   const t=h('div',{class:'ex2-t'});titleFill(t,S.cfg);
-  return h('div',{class:'hd ex2'},...idCompose(S.cfg,t,idEl(S.cfg,'u'),h('div',{class:'pgc ex2-pg'},h('span',{},'共 1 頁'))).filter(Boolean));
+  return h('div',{class:'hd ex2'},...idCompose(S.cfg,t,idEl(S.cfg,'u'),h('div',{class:'pgc ex2-pg'},h('span',{},...pageTotalNodes()))).filter(Boolean));
 }
 
 function tuneHeadEx2(ctx){

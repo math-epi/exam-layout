@@ -100,7 +100,7 @@ function cellNodes(c,ri,cj){
     }
     case 'scope':return HDE?[h('div',{},'命題範圍：',hdeScope(C))]:[html('命題範圍：'+plainField(C.scope))];
     case 'name':return [h('div',{},'班級：　　　　座號：　　　　姓名：',c.align==='r'?h('span',{class:'tail'}):'')];
-    case 'pages':return [h('div',{},'共 1 頁')];
+    case 'pages':return [h('div',{},...pageTotalNodes())];
     case 'note':return HDE?[h('div',{},'備註：',hdeNote(C))]:[html('備註：'+plainField(C.note))];
   }
   return [];

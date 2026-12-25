@@ -12,8 +12,7 @@ const WX_NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/ma
 function wxHF(F,keys,W){
   const slot=k=>String(F[k]||'').trim()?noBox(F[k]):'';
   const t=keys.map(slot);if(!t.some(Boolean))return null;
-  const fld=c=>`<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
-  const runs=x=>x.split(/(【頁碼】|【總頁數】)/).map(p=>p==='【頁碼】'?fld('PAGE'):p==='【總頁數】'?fld('NUMPAGES'):wxRun(p,{sz:18})).join('');
+  const runs=x=>x.split(/(【頁碼】|【總頁數】)/).map(p=>p==='【頁碼】'?wxField('PAGE','1',{sz:18}):p==='【總頁數】'?wxField('NUMPAGES','1',{sz:18}):wxRun(p,{sz:18})).join('');
   const body=runs(t[0])+WX_TAB+runs(t[1])+WX_TAB+runs(t[2]);
   return wxP(body,{tabs:`<w:tab w:val="center" w:pos="${Math.round(W/2)}"/><w:tab w:val="right" w:pos="${W}"/>`,line:240},null);
 }
@@ -29,6 +28,7 @@ async function wxBuildDocx0(ver){
   const pg=wxPageGeometry(S.cfg);
   const ctx=wxDocContext(S.cfg,pg);
   await wxPrepareContent(root,ctx);
+  ctx.hasSheet=!!root.querySelector('.pv-pb.as-start');
   const body=wxBlocks(root,{},ctx).join('');
   const F=getHF(S.cfg),hdrP=wxHF(F,['hl','hc','hr'],ctx.W),ftrP=wxHF(F,['fl','fc','fr'],ctx.W);
   const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${WX_NS}><w:body>${body}${wxSectPr(hdrP,ftrP,pg)}</w:body></w:document>`;
