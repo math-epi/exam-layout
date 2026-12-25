@@ -55,7 +55,7 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
 import {BusyTexRunner,XeLatex} from './lib/index.js';
 const $=id=>document.getElementById(id);
 const base=new URL('.',location.href).href;
-const stat=t=>{$('stat').textContent=t},sub=t=>{$('sub').textContent=t},bar=p=>{$('bar').firstElementChild.style.width=Math.max(0,Math.min(100,p))+'%'};
+const stat=(t,warn)=>{$('stat').textContent=t;$('stat').classList.toggle('warn',!!warn)},sub=t=>{$('sub').textContent=t},bar=p=>{$('bar').firstElementChild.style.width=Math.max(0,Math.min(100,p))+'%'};
 const SUPPORT=['xeCJK.sty','xeCJK.cfg','xeCJKfntef.sty','xunicode-addon.sty','xunicode-extra.def','ctexhook.sty'];
 const FONTS=['NotoSerifTC-Regular.otf','NotoSansTC-Regular.otf','NotoSansTC-Bold.otf','STIXTwoMath-Regular.ttf'];
 const FONT_SETUP=`  font-sans = {NotoSansTC-Regular.otf}, font-sans-bold = {NotoSansTC-Bold.otf},
@@ -99,6 +99,77 @@ async function ensureEngine(){
     if(!cls)throw new Error('找不到 examsheet.cls。請回到工作台，從「列印 / 存檔」再按一次「在瀏覽器內編譯」。');
   }
 }
+/* 編譯引擎遇到錯誤會停在那裡，但仍回報成功，並交出出錯前的頁面；真正的錯誤只寫在編譯記錄裡。
+   錯誤以「! 」開頭，後面幾行內一定有出錯的行號（l.123）或「<*>」；一般文字剛好換行成「! 」時沒有。 */
+function texError(log){
+  const L=log.split('\n');
+  for(let i=L.length-1;i>=0;i--){
+    if(!L[i].startsWith('! '))continue;
+    const rest=L.slice(i+1,i+16),at=rest.findIndex(t=>/^(l\.\d+ |<\*>)/.test(t));
+    if(at<0)continue;
+    const run=L.slice(Math.max(0,i-4),i),k=run.findIndex(t=>t.startsWith('Runaway argument?'));
+    return {msg:L[i].slice(2).trim(),near:rest.find(t=>t.trim())||'',line:+((/^l\.(\d+)/.exec(rest[at])||[])[1]||0),runaway:k<0?'':run.slice(k+1).join('')};
+  }
+  return null;
+}
+function errReason(e){
+  if(/^Undefined control sequence/.test(e.msg)){
+    const m=/\\(?:[a-zA-Z@]+|.)(?=\s*$)/.exec(e.near);
+    return '有 LaTeX 不認得的指令'+(m?' '+m[0]:'')+'，可能是打錯字，或這裡不支援。';
+  }
+  if(/^(File ended while scanning|Paragraph ended before|Missing [{}$]|Extra [}]|Too many }|Argument of |Display math should end)/.test(e.msg))return '大括號 { } 或 $ 沒有成對。';
+  if(/^Double (super|sub)script/.test(e.msg))return '同一個字連續寫了兩個上標或下標，請用大括號 { } 分開。';
+  const f=/File `([^']+)' not found/.exec(e.msg);
+  if(f)return '找不到檔案 '+f[1]+'。';
+  return 'LaTeX 的錯誤訊息是「'+e.msg+'」。';
+}
+/* 題目開頭 30 個字；拿掉工作台加的換行指令和最外層的大括號，空格寫成底線 */
+function excerpt(t){
+  const s=t.trim().replace(/^\{(.*)\}$/,'$1').replace(/^[\s{]+/,'').replace(/\\opbrk(in)?\b ?/g,'').replace(/\\blank\b ?/g,'＿＿').trim(),c=[...s];
+  return c.length>30?c.slice(0,30).join('')+'…':s;
+}
+/* 從出錯的行往回找最近的題目，摘錄題目開頭，讓老師知道是哪一題 */
+function errWhere(e,src){
+  if(e.runaway)return '「'+excerpt(e.runaway)+'」';
+  const L=src.split('\n');
+  for(let i=Math.min(e.line,L.length)-1;i>=0;i--){
+    const m=/^\\(fillin|singlechoice|multichoice|openq|calcq|examgroup|examsol|\w+section)\b(?:\[.*\])?(.*)$/.exec(L[i]);
+    if(!m)continue;
+    if(m[1].endsWith('section'))return '大題標題';
+    const t=excerpt(m[2])||excerpt(L[i+1]||'');
+    return t?(m[1]==='examsol'?'詳解':cur==='solution'?'題目（或它的詳解）':'題目')+'「'+t+'」':'';
+  }
+  return '';
+}
+function errText(e,src){
+  const w=errWhere(e,src);
+  return '原因：'+errReason(e)+(w?'出錯的位置在'+w+'附近。':'');
+}
+const RESTORE='你改過 main.tex。請先展開「進階：main.tex」，按「還原成工作台版本」，再重新編譯一次；若還原後就成功，問題出在你改的內容。';
+function setPdf(bytes){
+  if(pdfUrl)URL.revokeObjectURL(pdfUrl);
+  pdfUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  $('pdf').src=pdfUrl;$('pdf').hidden=false;
+}
+function showDone(pdf,ver,sec){
+  setPdf(pdf);
+  const dl=$('btnDl');dl.href=pdfUrl;dl.download=(examName||'考卷')+(ver==='student'?'':'_'+((VN.find(x=>x[0]===ver)||[])[1]||ver))+'.pdf';dl.style.display='';
+  bar(100);stat('完成 ✓（編譯 '+sec+' 秒）');
+  sub('PDF 檔 '+(pdf.length/1024).toFixed(0)+' KB。這是 XeLaTeX 編譯出來的，和 Overleaf 同一套排版引擎。'
+    +(lastLog.includes('ExamEndNote: moved to next page')?'卷尾提醒放不下原本的最後一頁，已移到下一頁。':'')
+    +(lastLog.includes('Package examsheet Warning: \\blank')?'有題目的空格比答案多，多出來的空格已印成空白底線，請檢查答案有沒有漏填。':''));
+}
+/* 只剩出錯前的頁面：留著讓老師對照停在哪裡，但不給下載，避免拿去印 */
+function showPartial(pdf,e,src){
+  setPdf(pdf);$('btnDl').style.display='none';
+  bar(0);stat('PDF 不完整，請不要拿去印',true);
+  sub(errText(e,src)+'出錯的那一頁和後面的題目都沒有印出來，下面只有出錯前的頁面。'+(texModified()?RESTORE:'請回工作台修改，再重新編譯。'));
+}
+function showFail(e,src){
+  $('pdf').hidden=true;$('btnDl').style.display='none';
+  bar(0);stat('編譯失敗',true);
+  sub((e?errText(e,src):'')+(texModified()?RESTORE:e?'請回工作台修改，再重新編譯。':'展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。'));
+}
 async function go(){
   if(busy)return;busy=true;const ver=cur;$('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
   try{
@@ -110,16 +181,10 @@ async function go(){
     const r=await x.compile({input:src,additionalFiles:[{path:'examsheet.cls',content:cls},...files,...(await loadImgs())]});
     lastLog=r.log||'';
     const sec=((performance.now()-t0)/1000).toFixed(1);
-    if(r.success&&r.pdf){
-      if(pdfUrl)URL.revokeObjectURL(pdfUrl);
-      pdfUrl=URL.createObjectURL(new Blob([r.pdf],{type:'application/pdf'}));
-      $('pdf').src=pdfUrl;$('pdf').hidden=false;
-      const dl=$('btnDl');dl.href=pdfUrl;dl.download=(examName||'考卷')+(ver==='student'?'':'_'+((VN.find(x=>x[0]===ver)||[])[1]||ver))+'.pdf';dl.style.display='';
-      bar(100);stat('完成 ✓（編譯 '+sec+' 秒）');sub('PDF 檔 '+(r.pdf.length/1024).toFixed(0)+' KB。這是 XeLaTeX 編譯出來的，和 Overleaf 同一套排版引擎。'+(lastLog.includes('ExamEndNote: moved to next page')?'卷尾提醒放不下原本的最後一頁，已移到下一頁。':''));
-    }else{
-      bar(0);stat('編譯失敗');sub(texModified()?'你改過 main.tex。請先展開「進階：main.tex」，按「還原成工作台版本」，再重新編譯一次；若還原後就成功，問題出在你改的內容。':'展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。');
-      $('pdf').hidden=true;
-    }
+    const err=texError(lastLog);
+    if(!(r.success&&r.pdf))showFail(err,src);
+    else if(err)showPartial(r.pdf,err,src);
+    else showDone(r.pdf,ver,sec);
     $('btnLog').style.display='';$('log').textContent=lastLog.slice(-20000);
   }catch(e){
     bar(0);stat('出錯了');sub(String(e&&e.message||e));console.error(e);
