@@ -6467,6 +6467,7 @@ function parseTikzText(text){
   t=t.replace(/\\usetikzlibrary\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g,(m,a)=>{a.split(',').forEach(x=>{x=x.trim();if(x&&!libs.includes(x))libs.push(x);});return '';});
   t=t.replace(/\\usepackage\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g,(m,a)=>{a.split(',').forEach(x=>{x=x.trim();if(x&&!pkgs.includes(x))pkgs.push(x);});return '';});
   t=t.replace(/\\documentclass\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/g,'').replace(/\\(?:pagestyle|thispagestyle)\s*\{[^}]*\}/g,'');
+  t=t.replace(/\\makeatletter\s*\\def\\npar@[\s\S]*?\\makeatother/g,''); // tikzStandalone 補的 \npar 定義，考卷和講義本來就有
   t=t.replace(/\\begin\{document\}/g,'').replace(/\\end\{document\}[\s\S]*$/,'');
   t=t.replace(/\\(?:begin|end)\{(?:center|figure|flushleft|flushright)\}(?:\[[^\]]*\])?/g,'').replace(/\\(?:centering|noindent)(?![a-zA-Z])/g,'');
   let scale=1,body=t.trim();
@@ -6509,6 +6510,8 @@ function tikzStandalone(f){
   return ['%!TEX program = xelatex','\\documentclass[tikz,border=5pt]{standalone}','\\usepackage{amsmath,amssymb}',
     ...(cjk?['\\usepackage{xeCJK}']:[]),
     ...(needVv?['\\usepackage{harpoon}','\\newcommand{\\vv}[1]{\\mathord{\\text{\\overrightharp{\\ensuremath{#1}}}}}']:[]),
+    // \npar（不平行）：數字配合 amssymb 的字型，和講義的 PDF 相同
+    ...(/\\npar(?![a-zA-Z])/.test(body)?['\\usepackage{graphicx}','\\makeatletter','\\def\\npar@#1#2{\\m@th#1\\mkern.5mu/\\mkern-7.9mu\\raise.05em\\hbox{\\scalebox{.8}{$\\m@th#1\\diagdown$}}\\mkern-7.9mu/\\mkern.5mu}','\\DeclareRobustCommand{\\npar}{\\mathrel{\\mathpalette\\npar@{}}}','\\makeatother']:[]),
     '\\usetikzlibrary{'+libs+'}','\\begin{document}',
     '\\begin{tikzpicture}[scale='+(f.scale||1)+',>=Stealth,line cap=round,line join=round'+((f.textScale||1)!==1?',every node/.append style={scale='+f.textScale+'}':'')+']',
     body,'\\end{tikzpicture}','\\end{document}',''].join('\n');
