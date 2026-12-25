@@ -179,8 +179,21 @@ function texPreamble(X,st){
 /** 還沒換頁的標記：上一個大題或題目要求「之後換頁」時，下一個輸出前先補 \newpage。 */
 function texFlushPb(X){
   const {L,quiz,B}=X;
-  if(B.pend){if(B.inCalc)L.push('\\calcflush');L.push(...(quiz&&qzTwo()?['\\ExamNoteFlush']:[]),'\\newpage','');B.pend=false;}
+  if(B.pend){if(B.inCalc){L.push('\\calcflush');B.inCalc=false;}L.push(...(quiz&&qzTwo()?['\\ExamNoteFlush']:[]),'\\newpage','');B.pend=false;}
 }
+
+/**
+ * 計算證明題兩格排一列，落單的一格要等到 \calcflush 才會印出來。
+ * 混合題裡，計算證明題後面接別的題型時要先印，否則這一格會跑到後面的題目下面。
+ */
+function texFlushCalc(X,q){
+  const {L,B}=X;
+  if(B.inCalc&&q.kind!=='calc')L.push('\\calcflush','');
+  B.inCalc=q.kind==='calc';
+}
+
+/** 題幹敘述是空的，也沒有圖：不輸出。 */
+function texEmptyGroup(X,q){return q.kind==='group'&&!X.gnew&&!cval(q.stem)&&!figsOf(q).length;}
 
 /** 學測大題若有最小高度，回傳它（沒有題目被選入時為 0）。 */
 function texGsFirst(s){const mm=gsMinOf(s);return mm&&s.qs.some(q=>q.inc!==false)?mm:0;}
@@ -191,7 +204,8 @@ function texGsFirst(s){const mm=gsMinOf(s);return mm&&s.qs.some(q=>q.inc!==false
  */
 function texSectionHead(X,s){
   const {L,gs,gnew,line,gsec}=X;
-  X.B.inCalc=s.type==='calc';const inCalc=X.B.inCalc;
+  const inCalc=s.type==='calc';
+  X.B.inCalc=false;   // 上一個大題落單的方格，由大題標題指令自己印出來
   const cmd={multi:'\\multisection',single:'\\singlesection',tf:'\\singlesection',fill:'\\fillsection',mixed:'\\mixedsection',calc:'\\calcsection',custom:'\\examsection'}[s.type];
   const keys=[`name={${plainEsc(s.name)}}`,`pts={${s.pts}}`];
   if(inCalc)keys.push(`cols=${calcColsOf(s)}`);
@@ -291,9 +305,10 @@ function texGroupQ(X,s,q,o){
 
 /** 一題：依題型輸出，再處理圖的下方留白、學測的題後空白、之後換頁。 */
 function texQuestion(X,s,q){
-  const {L,gnew,B}=X;
+  const {L,B}=X;
   if(q.inc===false)return;
   texFlushPb(X);
+  if(!texEmptyGroup(X,q))texFlushCalc(X,q);
   const qmin=q.kind==='group'?0:gsMinOf(s);
   if(qmin)L.push(`\\GsatQBegin{${qmin}mm}`);
   const o=texQuestionOpts(X,s,q);
@@ -301,8 +316,7 @@ function texQuestion(X,s,q){
   else if(q.kind==='fill')texFillQ(X,s,q,o);
   else if(q.kind==='open')texOpenQ(X,s,q,o);
   else if(q.kind==='calc')texCalcQ(X,s,q,o);
-  else if(q.kind==='group'&&!gnew&&!cval(q.stem)&&!figsOf(q).length){/* 空的題幹敘述不輸出 */}
-  else if(q.kind==='group')texGroupQ(X,s,q,o);
+  else if(q.kind==='group'&&!texEmptyGroup(X,q))texGroupQ(X,s,q,o);
   if(figDrag(q)&&q.kind!=='calc'&&dgPlan(q,1).free.length){while(L[L.length-1]==='')L.pop();L.push(`\\ExamFigRoom{${q.figPad||0}em}`,'');}
   if(qmin){while(L[L.length-1]==='')L.pop();L.push(`\\GsatQEnd{${qmin}mm}`,'');}
   if(q.pbAfter)B.pend=true;

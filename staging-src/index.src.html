@@ -1268,13 +1268,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.85';
+const APP_VER='2.6.86';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-25 17:05';
+const APP_BUILD='2026-12-25 17:24';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1288,6 +1288,12 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.86',items:[
+    '修正混合題裡的計算證明題，在預覽、瀏覽器列印和 Word 只印出題號、題目不見：現在題目、配分、附圖、作答空間和詳解都會印出來，排法和「計算證明題」大題一樣。',
+    '瀏覽器列印：計算證明題很多、一頁放不下時，會從下一列換頁；以前超出那一頁的題目會印不出來。',
+    '修正混合題裡的計算證明題後面接別的題型時，編譯成 PDF 的題目順序會錯開（計算證明題跑到後面的題目下面）。',
+    'Word 檔裡的計算證明題，作答空間的高度改成照設定的列數；方格裡多出來的「⠿」拿掉了，落單在最後一列時，旁邊也不再多印一個空白方格。'
+  ]},
   {v:'2.6.84',items:[
     '線上題庫：勾「在這台電腦記住」以後，到使用期限以前都不用再輸入密碼。',
     '線上題庫可以用 email 和自己設的密碼登入；沒有登記 email 的帳號，照舊只輸入拿到的密碼。',
@@ -3508,6 +3514,20 @@ function placeFigs(root){
   });
 }
 
+// 計算證明題的一格：題號、題目、配分、附圖，下面是詳解或作答空間。計算證明大題和混合題的小題都用這個。al＝對齊方式的 class。
+function pvCalcBox(q,s,qi,al){
+  const box=h('div',{class:'pvcalc'});tagPv(box,q,s);
+  const top=h('div',{class:'ct'});
+  const bb=h('div',{class:'b'+al});bb.innerHTML=richHtml(qp(q,q.stem),plainBlank)+ptsNoteHtml(q,s);const inStem=putFigAtMark(q,bb);
+  top.append(h('span',{class:'n'},qi.label),bb);
+  if(inStem)box.append(top);
+  else if(figBelow(q)){box.append(top,qFigEl(q));}
+  else{const fe=qFigEl(q);if(fe)top.append(fe);box.append(top);}
+  if(solOn(q)){const sd=h('div',{class:'psol'+al,style:'margin-left:1.6em'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol||'',q);addSolFigs(sd,q);box.append(sd);}
+  else{const rows=calcRows(q);if(rows>0)box.append(h('div',{class:'cspace',style:`height:calc(${rows} * var(--lh,1.75) * 1em)`}));}
+  return box;
+}
+
 function buildPreview(){
   const C=S.cfg,comp=compute(),gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,gsec=gs?gsSections(comp):null,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,nc=noCard(),sheet=sheetOn(),math=!nc&&(gs||C.card==='math'),ansOn=C.showAnswers;
   const ctx={n:1,math};
@@ -3563,35 +3583,19 @@ function buildPreview(){
     if(boxD){hd2.classList.add('boxed');hd2.append(secDescBox(boxD));}
     if(gs){const g=gsec[s.id];hd2.className='pv-sec gs';hd2.replaceChildren(...[g.part?gsHtml('div','part',g.part):null,g.title?gsHtml('div','tt',g.title):null,g.desc?(()=>{const e=h('div',{class:'desc'});e.innerHTML=richHtml(g.desc,()=>'');return e;})():null].filter(Boolean));if(hd2.childNodes.length)root.append(hd2);}
     else root.append(hd2);
-    if(s.type==='calc'){
-
-      const cc=calcColsOf(s);
-      let grid=null;
-      s.qs.forEach(q=>{
-        if(q.inc===false)return;
-        if(pend){pbMark();grid=null;}
-        if(!grid){grid=h('div',{class:'pv-calc c'+cc});root.append(grid);}
-        const qi=comp.info[q.id];
-        const box=h('div',{class:'pvcalc'});tagPv(box,q,s);
-        const top=h('div',{class:'ct'});
-        const bb=h('div',{class:'b'+alC(q)});bb.innerHTML=richHtml(qp(q,q.stem),plainBlank)+ptsNoteHtml(q,s);const inStem=putFigAtMark(q,bb);
-        top.append(h('span',{class:'n'},qi.label),bb);
-        if(inStem)box.append(top);
-        else if(figBelow(q)){box.append(top,qFigEl(q));}
-        else{const fe=qFigEl(q);if(fe)top.append(fe);box.append(top);}
-        if(solOn(q)){const sd=h('div',{class:'psol'+alC(q),style:'margin-left:1.6em'});sd.innerHTML='<span class="pslb">詳解：</span>'+solMetaHtml(q)+solHtml(q.sol||'',q);addSolFigs(sd,q);box.append(sd);}
-        else{const rows=calcRows(q);if(rows>0)box.append(h('div',{class:'cspace',style:`height:calc(${rows} * var(--lh,1.75) * 1em)`}));}
-        grid.append(box);
-        if(q.pbAfter){pend=true;pendWho={q:q.id};}
-      });
-      if(s.pbAfter){pend=true;pendWho={s:s.id};}
-      return;
-    }
+    let grid=null;   // 連在一起的計算證明題共用一組方格；中間隔了別的題型或換頁，就另起一組（和 PDF 一致）
     s.qs.forEach(q=>{
       if(q.inc===false)return;
       if(q.kind==='group'&&!gnew&&!cval(q.stem)&&!figsOf(q).length)return;
+      if(pend||q.kind!=='calc')grid=null;
       pbMark();
       const qi=comp.info[q.id];
+      if(q.kind==='calc'){
+        if(!grid){grid=h('div',{class:'pv-calc c'+calcColsOf(s)});root.append(grid);}
+        grid.append(pvCalcBox(q,s,qi,alC(q)));
+        if(q.pbAfter){pend=true;pendWho={q:q.id};}
+        return;
+      }
       if(q.kind==='group'){
         const row=h('div',{class:'pvq g',style:'margin-left:2em'});tagPv(row,q,s);
         const gh=gnew?gsGroupHead(s,q,comp):'';if(gnew)row.style.marginLeft='0';
@@ -7670,7 +7674,8 @@ function figTextUI(){
     h('span',{class:'hint'},'只對向量圖有作用，圖片檔與表格不受影響。'));
 }
 
-const calcColsOf=sec=>{const n=sec.qs.filter(q=>q.inc!==false).length,v=parseInt(sec.calcCols,10);return v===1||v===2?v:(n===1?1:2);};
+// 計算證明題一列放幾題：大題有設定就照設定，否則一題整行、多題兩欄；混合題裡的一律兩欄（examsheet.cls 也是這樣排）。
+const calcColsOf=sec=>{if(sec.type!=='calc')return 2;const n=sec.qs.filter(q=>q.inc!==false).length,v=parseInt(sec.calcCols,10);return v===1||v===2?v:(n===1?1:2);};
 function calcColsPicker(sec){
   const sel=h('select',{id:'cfg_calccols_'+sec.id,'aria-label':'每列幾題'},h('option',{value:''},'自動（只有一題時整行，其餘每列兩題）'),h('option',{value:'1'},'每列 1 題（每題整行寬）'),h('option',{value:'2'},'每列 2 題（每題半行寬）'));
   sel.value=sec.calcCols?String(sec.calcCols):'';
@@ -9071,6 +9076,14 @@ const MM2PX=96/25.4;
 const PG_SIDE=49,PG_TOP=36,PG_BOT=46;
 let prState=null;
 
+// 計算證明題的方格一列拆成一組，列印分頁才能在列與列之間換頁；整組當成一塊的話，超過一頁的題目會印不出來。
+function calcGridRows(el){
+  if(!el.classList.contains('pv-calc'))return [el];
+  const boxes=[...el.children],n=el.classList.contains('c2')?2:1,rows=[];
+  for(let i=0;i<boxes.length;i+=n)rows.push(h('div',{class:el.className},...boxes.slice(i,i+n)));
+  return rows;
+}
+
 async function paginate(ans){
   const KB=bodyK(),FS16=16*KB;
   const oldA=S.cfg.showAnswers,oldS=S.cfg.showSolutions;setVer(ans);let root;
@@ -9141,7 +9154,7 @@ async function paginate(ans){
       advance();if(carry)cur.c.append(carry);cur.c.append(k);if(two&&!asMode)fitLineBlanks(cur.c);
     }
   }};
-  place(kids);
+  place(kids.flatMap(calcGridRows));
   if(endEl){
 
     endEl.style.cssText='clear:both;margin:0;display:flow-root;padding-top:8px';
