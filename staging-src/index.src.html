@@ -1271,13 +1271,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.87';
+const APP_VER='2.6.88';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-25 17:26';
+const APP_BUILD='2026-12-25 17:40';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1291,6 +1291,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.88',items:[
+    '掛載題庫的自動挑題新增「直接填題數」：每種題型的易、中、難各要幾題，直接填在表格裡，總題數會平均分到所選的單元。題目不夠的格子會標出缺幾題，不會拿別的題型或難度來補。原本的「依比例分配」保留，可以切換。',
+    '抽題後的「題目分配」表，多列出各題型的題數。'
+  ]},
   {v:'2.6.87',items:[
     '大題標題下方的方框（大題說明、每題配分）可以選「縮排」或「靠左」：在「版面與間距」→「方框與文字外框」。靠左時框內文字對齊大題編號、和版面同寬，像學測考卷；預覽、PDF、Word 都一樣。舊考卷維持縮排，新考卷沿用你上次的選擇（沒選過就是靠左）。',
     '修正數學式裡有負的間距指令（例如從別處貼來的 \\mkern-3mu、\\hskip-1em）時，PDF 編譯失敗。',
@@ -1301,6 +1305,10 @@ const APP_LOG=[
     '瀏覽器列印：計算證明題很多、一頁放不下時，會從下一列換頁；以前超出那一頁的題目會印不出來。',
     '修正混合題裡的計算證明題後面接別的題型時，編譯成 PDF 的題目順序會錯開（計算證明題跑到後面的題目下面）。',
     'Word 檔裡的計算證明題，作答空間的高度改成照設定的列數；方格裡多出來的「⠿」拿掉了，落單在最後一列時，旁邊也不再多印一個空白方格。'
+  ]},
+  {v:'2.6.85',items:[
+    '修正寫在文字裡的 ∴ ∵ ○ ① 等符號，在 PDF 裡變成空白。',
+    '修正選填題的答案是矩陣時，PDF 可能編譯失敗，或負號前面多印一個「+」。'
   ]},
   {v:'2.6.84',items:[
     '線上題庫：勾「在這台電腦記住」以後，到使用期限以前都不用再輸入密碼。',
