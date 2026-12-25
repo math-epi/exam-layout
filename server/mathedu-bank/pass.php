@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) exit;
 body{margin:0;background:#f3f6fb;color:#1d2327;font:17px/1.75 -apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}
 main{max-width:520px;margin:8vh auto;padding:28px;background:#fff;border-radius:12px;box-shadow:0 4px 24px rgba(20,40,80,.12);box-sizing:border-box}
 h1{margin:0 0 8px;font-size:22px;color:#1f4e8c}p{margin:10px 0}button{padding:10px 20px;border:1px solid #1f4e8c;border-radius:8px;background:#1f4e8c;color:#fff;font:inherit;cursor:pointer}button:disabled{opacity:.6}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.go{padding:10px 20px;border:1px solid #1f4e8c;border-radius:8px;background:#1f4e8c;color:#fff;text-decoration:none}button.plain{background:#fff;color:#1f4e8c}
 button:focus-visible,a:focus-visible{outline:3px solid #8bb8f0;outline-offset:2px}
 label{display:block;margin-top:14px}input:not([type=checkbox]){display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #b6c2d1;border-radius:8px;background:#fff;color:inherit;font:inherit;box-sizing:border-box}input[readonly]{background:#f3f6fb;color:#50575e}input:focus-visible{outline:3px solid #8bb8f0;outline-offset:1px}.see{display:flex;gap:8px;align-items:center}
 .hint{color:#50575e;font-size:15px}.bad{color:#b32d2e}[hidden]{display:none}
@@ -23,7 +24,8 @@ label{display:block;margin-top:14px}input:not([type=checkbox]){display:block;wid
 <p><button id="go">設定密碼</button></p></form>
 <p id="err" class="bad" role="alert"></p>
 <div id="got" hidden><p><b>密碼設好了。</b>舊密碼已經失效，登入過的電腦要重新登入。</p><p id="more" class="hint"></p>
-<p>接著打開<a href="https://math-epi.github.io/exam-layout/">考卷排版工作台</a>，按「掛載題庫」，再按「線上題庫…」，輸入 <b id="mail2"></b> 和剛才設的密碼。</p><p class="hint">以後忘記密碼，在登入畫面按「忘記密碼？」就能重新設定。</p></div>
+<p>登入方法：在考卷排版工作台按「掛載題庫」，再按「線上題庫…」，輸入 <b id="mail2"></b> 和剛才設的密碼。</p>
+<p class="acts"><a class="go" href="https://math-epi.github.io/exam-layout/">前往考卷排版工作台登入</a><button type="button" class="plain" id="shut">關閉這一頁</button></p><p id="stay" class="hint" role="status"></p><p class="hint">以後忘記密碼，在登入畫面按「忘記密碼？」就能重新設定。</p></div>
 </main><script>
 (() => {
   const $ = i => document.getElementById(i), api = <?php echo $api; ?>, code = location.hash.slice(1);
@@ -38,6 +40,8 @@ label{display:block;margin-top:14px}input:not([type=checkbox]){display:block;wid
     $('name').textContent = d.name; $('mail').value = $('mail2').textContent = d.email; $('ask').hidden = false; $('p1').focus();
   });
   $('see').onchange = () => { $('p1').type = $('p2').type = $('see').checked ? 'text' : 'password'; };
+  // 有些瀏覽器不讓網頁關掉不是它自己打開的分頁；關不掉就請老師自己關
+  $('shut').onclick = () => { window.close(); setTimeout(() => { $('stay').textContent = '這個瀏覽器不讓網頁自己關閉，請直接關掉這個分頁，密碼已經設好了。'; }, 400); };
   $('ask').onsubmit = async e => {
     e.preventDefault(); if ($('go').disabled) return; say('');
     const a = norm($('p1').value); if ([...a].length < <?php echo MBANK_MIN; ?>) { say(fix.short); $('p1').focus(); return; }
