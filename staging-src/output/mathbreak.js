@@ -11,7 +11,7 @@
 // © math.epi
 const MB_SETS={
   // 等號、不等號等關係符號，與加減乘除等運算符號：前面可以換行
-  op:new Set(('= < > ≤ ≥ ≠ ≈ + - − × ÷ · ± ∓ '+['le','leq','leqslant','leqq','ge','geq','geqslant','geqq','ne','neq','approx','equiv','sim','cong','perp','parallel','nparallel','in','notin','subset','subseteq','to','rightarrow','Rightarrow','Leftrightarrow','implies','iff','not','lt','gt',
+  op:new Set(('= < > ≤ ≥ ≠ ≈ + - − × ÷ · ± ∓ '+['le','leq','leqslant','leqq','ge','geq','geqslant','geqq','ne','neq','approx','equiv','sim','cong','perp','parallel','nparallel','npar','in','notin','subset','subseteq','to','rightarrow','Rightarrow','Leftrightarrow','implies','iff','not','lt','gt',
     'times','div','cdot','pm','mp','cup','cap','setminus','mathrel','mathbin'].map(x=>'\\'+x).join(' ')).split(' ')),
   // 後面接的 +、− 是正負號（不是加減）
   lead:new Set(['(','[',',',';',':','^','_','&','\\{','\\langle','\\lvert','\\sin','\\cos','\\tan','\\cot','\\sec','\\csc','\\log','\\ln','\\lim','\\max','\\min','\\sum','\\prod','\\int','\\colon',

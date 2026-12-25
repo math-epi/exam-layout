@@ -531,9 +531,9 @@ function bankPic(v){
   if(v&&typeof v==='object')return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v.image)?{image:v.image,w:+v.w||0,h:+v.h||0}:'';
   return bankStr(v).trim()?bankParallel(bankStr(v),true):'';
 }
-/* 平行符號：各家題庫的 //、\parallel、∥ 讀進來時一律換成 BANK_PAR（和數學式編輯器相同），「不平行」（\nparallel、\not\parallel、\cancel{//}、∦）一律換成 BANK_NPAR（斜的 // 加一撇長反斜線）。題庫檔本身不改。
+/* 平行符號：各家題庫的 //、\parallel、∥ 讀進來時一律換成 BANK_PAR（和數學式編輯器相同），「不平行」（\nparallel、\not\parallel、\cancel{//}、∦）一律換成 BANK_NPAR（\npar：斜的 // 加一撇反斜線；考卷、講義的預覽和類別檔各自定義）。題庫檔本身不改。
    只換數學式 $…$ 裡面的，網址和文字裡的斜線不動。後面直接接數字的 \parallel 是光碟印壞的分數線，不換。 */
-const BANK_PAR='\\mathrel{/\\!/}',BANK_NPAR='\\mathrel{\\mkern2mu/\\mkern-9.25mu{\\diagdown}\\mkern-9.25mu/\\mkern2mu}',BANK_MATH=/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])*\$)/;
+const BANK_PAR='\\mathrel{/\\!/}',BANK_NPAR='\\npar ',BANK_MATH=/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])*\$)/;
 const PAR_SRC=String.raw`(?:\\parallel(?![a-zA-Z])|[∥⫽]|／\s*／|(?<![:/])\/(?:\\[!,]|\s)*\/(?!\/))`;
 const PAR_ANY=new RegExp(PAR_SRC+'|∦|\\\\nparallel'),PAR_ONLY=new RegExp('^\\s*'+PAR_SRC+'\\s*$');
 const PAR_NOT=new RegExp(String.raw`\\(?:not|[bx]?cancel)(?![a-zA-Z])\s*(?:\{\s*${PAR_SRC}\s*\}|${PAR_SRC})|∦|\\nparallel(?![a-zA-Z])`,'g');
@@ -637,7 +637,7 @@ function bankMatch(x,f){
   return (!f.pubs.size||f.pubs.has(x.publisher))&&(!f.sections.size||f.sections.has(bankUnit(x)))
     &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
     &&(!f.variant||(f.variant==='orig')===(x.variant===0))
-    &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).replaceAll(BANK_PAR,'//').replaceAll(BANK_NPAR,'∦').toLowerCase().includes(t))));
+    &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).replaceAll(BANK_PAR,'//').replace(/\\npar(?![a-zA-Z]) ?/g,'∦').toLowerCase().includes(t))));
 }
 
 /* ── 自動抽題 ── */
