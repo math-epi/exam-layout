@@ -41,7 +41,8 @@ function texOptMathAndBoxes(X,st){
   {const bs=pickOf(LINE_STYLES,C.boxStyle,'solid'),bw=pickOf(LINE_WIDTHS,C.boxW,'thin');
     if(bs!=='solid')st.push(`  box-style = ${bs},`);if(bw!=='thin')st.push(`  box-width = ${BOX_PT[bw]},`);
     [['D','desc'],['T','text'],['N','note']].forEach(([K,n])=>{const a=C['boxStyle'+K],b=C['boxW'+K];if(LINE_STYLES.some(x=>x[0]===a))st.push(`  ${n}-box-style = ${a},`);if(b&&BOX_PT[b])st.push(`  ${n}-box-width = ${BOX_PT[b]},`);const c=C['boxColor'+K];if(c==='black'||c==='blue')st.push(`  ${n}-box-color = ${c},`);});
-    if(C.boxColor==='blue')st.push('  box-color = blue,');}
+    if(C.boxColor==='blue')st.push('  box-color = blue,');
+    if(descBoxPos()==='flush')st.push('  desc-box-pos = flush,');}
 }
 
 /**

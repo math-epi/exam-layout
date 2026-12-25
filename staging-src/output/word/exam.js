@@ -95,9 +95,11 @@ function wxSec(el,st,ctx,opt){
 
   if(box){
     const side=k=>`<w:${k} w:val="single" w:sz="6" w:space="4" w:color="000000"/>`;
-    const rows=[...box.children],allItems=rows.every(r=>r.querySelector(':scope>.lb')),x=(opt.left||0)+520,hang=allItems?360:0;
+    const rows=[...box.children],allItems=rows.every(r=>r.querySelector(':scope>.lb')),hang=allItems?360:0;
+    // Word 的段落框線畫在文字外面 4pt：靠左時文字對齊大題編號、外框自然凸出；縮排時要扣掉凸出的部分
+    const flush=box.classList.contains('flush'),x=(opt.left||0)+(flush?0:520),r0=flush?0:100;
     rows.forEach((r,i)=>{
-      const B=wxNewP({before:0,after:i===rows.length-1?mb:0,line:ctx.line,keepNext:true,left:x+hang,hanging:hang,tabs:hang?`<w:tab w:val="left" w:pos="${x+hang}"/>`:'',right:100,border:['top','left','bottom','right'].map(side).join('')},null,x,opt.width-620);
+      const B=wxNewP({before:0,after:i===rows.length-1?mb:0,line:ctx.line,keepNext:true,left:x+hang,hanging:hang,tabs:hang?`<w:tab w:val="left" w:pos="${x+hang}"/>`:'',right:r0,border:['top','left','bottom','right'].map(side).join('')},null,x,opt.width-(flush?0:620));
       const lb=r.querySelector(':scope>.lb');
       if(lb){wxInline(lb,st,B,ctx);B.runs+=hang?WX_TAB:wxRun(' ',st);}
       wxInline(r.querySelector(':scope>.tx'),st,B,ctx);
