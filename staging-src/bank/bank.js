@@ -23,9 +23,9 @@ const BANK_LEVELS=['易','中偏易','中','中偏難','難'],BANK_DIFFS=BANK_LE
 const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒有了，下次再從 IndexedDB 讀）
 const bankFilter={pubs:new Set(),sections:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
 const bankPicked=new Map(); // 題目鍵 → 題目
-const bankWant=new Map(); // 自動挑題「逐格填題數」：「題型＋難度」→ 題數
-// 自動挑題「依比例分配」（plan.js）的設定：types 題型 → 題數，ratio 易中難比重，units 各單元怎麼分（even 平均／size 依題庫多寡／own 自己設），own 單元 → 比重
-const bankPlan={on:true,types:new Map(),ratio:PLAN_PRESETS.mid[1].slice(),units:'even',own:new Map(),seeds:new Map(),goal:null};
+const bankWant=new Map(); // 自動挑題「直接填題數」：planCell（題型＋難度）→ 題數
+// 自動挑題（plan.js）的設定：on 用「依比例分配」，types 題型 → 題數，ratio 易中難比重，units 各單元怎麼分（even 平均／size 依題庫多寡／own 自己設），own 單元 → 比重
+const bankPlan={on:false,types:new Map(),ratio:PLAN_PRESETS.mid[1].slice(),units:'even',own:new Map(),seeds:new Map(),goal:null};
 // 難易度比例記在瀏覽器，下次打開沿用：ratio 上次用的，mine 上次自己填的（按「自己填」時帶回來）
 const RATIO_KEY='exam-bank-ratio',ratioOk=r=>Array.isArray(r)&&r.length===3&&r.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&r[0]+r[1]+r[2]===100; // 合計 100% 才記，免得記到改到一半的數字
 try{const o=JSON.parse(localStorage.getItem(RATIO_KEY)||'{}');if(ratioOk(o.ratio))bankPlan.ratio=o.ratio;if(ratioOk(o.mine))bankPlan.mine=o.mine;}catch(e){}
@@ -322,19 +322,31 @@ async function openBankDlg(){
       toTop();
     };
     direct.onclick=()=>{const {got,note}=draw();put(got,note);};
-    const mode=h('div',{class:'bkseg bkfull',id:'bankMode',role:'group','aria-label':'自動挑題的方式'},[[true,'依比例分配'],[false,'逐格填題數']].map(([v,n])=>h('button',{type:'button','data-mode':v?'plan':'grid','aria-pressed':String(P.on===v),onclick:()=>{P.on=v;drawAuto();}},n)));
+    const mode=h('div',{class:'bkseg bkfull',id:'bankMode',role:'group','aria-label':'自動挑題的方式'},[[false,'直接填題數'],[true,'依比例分配']].map(([v,n])=>h('button',{type:'button','data-mode':v?'plan':'grid','aria-pressed':String(P.on===v),onclick:()=>{P.on=v;drawAuto();}},n)));
     auto.replaceChildren(h('div',{class:'bkh'},'自動挑題'),mode,...body,h('div',{class:'bkacts'},go,direct));
     paint();
   }
+  /** 自動挑題兩種填法共用的「各單元的題數」：nodes 畫面、weight 單元比重、show(plan) 更新題數。 */
+  function autoUnits(pool,paint){
+    const P=bankPlan,name=unitNames(),list=[...new Set(pool.map(bankUnit))],count=new Map(list.map(u=>[u,h('em',{})]));
+    const how=h('div',{class:'bkseg bkfull',id:'bankSpread',role:'group','aria-label':'各單元的題數怎麼分'},[['even','平均'],['size','依題庫多寡'],['own','自己設比重']].map(([k,n])=>h('button',{type:'button','data-spread':k,'aria-pressed':String(P.units===k),onclick:()=>{P.units=k;drawAuto();}},n)));
+    const own=u=>{const i=h('input',{type:'number',min:0,max:99,value:(P.own.has(u)?P.own.get(u):1)||'',placeholder:'0','aria-label':name(u)+'的比重',oninput:()=>{P.own.set(u,Math.max(0,Math.min(99,parseInt(i.value,10)||0)));paint();}});return h('div',{class:'bkcell'},i);};
+    const units=h('div',{class:'bkrows bkspread',id:'bankPlanUnits'},list.map(u=>h('label',{},h('span',{},name(u)),P.units==='own'?own(u):null,count.get(u))));
+    return {nodes:[autoSub('各單元的題數',P.units==='own'?'比重 0＝不抽這個單元':''),how,units],
+      weight:(u,n)=>P.units==='own'?(P.own.has(u)?P.own.get(u):1):P.units==='size'?n:1,
+      show:plan=>count.forEach((e,u)=>{const n=plan.units.get(u)||0;e.textContent=plan.n?n+' 題':'';e.classList.toggle('zero',!n);})};
+  }
+  const autoSub=(t,hint)=>h('div',{class:'bksub'},t,hint?h('span',{class:'hint'},hint):null);
+  /** 題庫裡這種題型的名稱：只有一種寫法就照題庫的。 */
+  const kindName=(pool,k)=>{const raw=[...new Set(pool.filter(x=>planKind(x)===k).map(x=>x.type))];return raw.length===1&&raw[0]?raw[0]:PLAN_KINDS[k];};
   /** 依比例分配：填各題型幾題，選難易度比例和單元怎麼分。 */
   function autoPlan(pool,changed){
-    const P=bankPlan,name=unitNames();
-    const weight=(u,n)=>P.units==='own'?(P.own.has(u)?P.own.get(u):1):P.units==='size'?n:1;
+    const P=bankPlan,part=autoUnits(pool,()=>paint()),weight=part.weight;
     let plan;
     const num=(v,max,on,attrs)=>{const i=h('input',{type:'number',min:0,max,value:v||'',placeholder:'0',...attrs,oninput:()=>{on(Math.max(0,Math.min(max,parseInt(i.value,10)||0)));paint();}});return i;};
     const kinds=Object.keys(PLAN_KINDS).filter(k=>pool.some(x=>planKind(x)===k)),typeRow=new Map();
     const types=h('div',{class:'bkrows',id:'bankPlanTypes'},kinds.map(k=>{
-      const raw=[...new Set(pool.filter(x=>planKind(x)===k).map(x=>x.type))],label=raw.length===1&&raw[0]?raw[0]:PLAN_KINDS[k],most=new Set(pool.filter(x=>planKind(x)===k).map(bankFamily)).size;
+      const label=kindName(pool,k),most=new Set(pool.filter(x=>planKind(x)===k).map(bankFamily)).size;
       const i=num(P.types.get(k),most,n=>{if(n)P.types.set(k,n);else P.types.delete(k);},{'data-kind':k,'aria-label':label+'的題數，最多 '+most+' 題',onchange:()=>{i.value=P.types.get(k)||'';}});
       const box=h('div',{class:'bkcell'},i,h('span',{},'/ '+most));typeRow.set(k,box);
       return h('label',{},h('span',{},label),box);
@@ -346,9 +358,6 @@ async function openBankDlg(){
     const lvCount=PLAN_LEVELS.map(()=>h('small',{})),ratio=PLAN_LEVELS.map((l,j)=>num(P.ratio[j],100,n=>{P.ratio[j]=n;if(ratioOk(P.ratio)&&!isPreset())P.mine=P.ratio.slice();ratioSave();},{'data-level':l,'aria-label':'難度'+l+'的比例'}));
     const levels=h('div',{class:'bkratio'},PLAN_LEVELS.map((l,j)=>h('label',{style:'--c:var(--bk-'+['easy','mid','hard'][j]+')'},h('b',{},l),h('div',{class:'bkcell'},ratio[j],h('span',{},'%')),lvCount[j])));
     const bar=h('div',{class:'bkbars','aria-hidden':'true'},['easy','mid','hard'].map(c=>h('i',{style:'background:var(--bk-'+c+')'})));
-    const how=h('div',{class:'bkseg bkfull',id:'bankSpread',role:'group','aria-label':'各單元的題數怎麼分'},[['even','平均'],['size','依題庫多寡'],['own','自己設比重']].map(([k,n])=>h('button',{type:'button','data-spread':k,'aria-pressed':String(P.units===k),onclick:()=>{P.units=k;drawAuto();}},n)));
-    const list=[...new Set(pool.map(bankUnit))],unitCount=new Map(list.map(u=>[u,h('em',{})]));
-    const units=h('div',{class:'bkrows bkspread',id:'bankPlanUnits'},list.map(u=>h('label',{},h('span',{},name(u)),P.units==='own'?h('div',{class:'bkcell'},num(P.own.has(u)?P.own.get(u):1,99,n=>P.own.set(u,n),{'aria-label':name(u)+'的比重'})):null,unitCount.get(u))));
     const paint=()=>{
       plan=planMake(pool,{types:P.types,ratio:P.ratio,weight,seed:bankSeed});
       typeRow.forEach((b,k)=>b.classList.toggle('on',!!plan.want.get(k)));
@@ -357,7 +366,7 @@ async function openBankDlg(){
       ratioSum.textContent=!sum?'三格都是 0，會平均分給易、中、難。':sum!==100?'合計 '+sum+'%，不是 100%；會照這個比例換算題數。':'';
       lvCount.forEach((e,j)=>{e.textContent=plan.n?plan.levels[j]+' 題':'';});
       [...bar.children].forEach((e,j)=>{e.style.flex=sum?String(P.ratio[j]):'1';});
-      unitCount.forEach((e,u)=>{const n=plan.units.get(u)||0;e.textContent=plan.n?n+' 題':'';e.classList.toggle('zero',!n);});
+      part.show(plan);
       changed();
     };
     const draw=()=>{
@@ -366,39 +375,58 @@ async function openBankDlg(){
       if(short.length)miss.push('難度「'+short.join('、')+'」的題目不夠，改用其他難度補足。');
       return {got,note:miss.join(''),goal:{levels:plan.goal,units:[...plan.units.keys()].filter(u=>weight(u,1)>0)}};
     };
-    const sub=(t,hint)=>h('div',{class:'bksub'},t,hint?h('span',{class:'hint'},hint):null);
-    return {body:[sub('題型與題數'),types,sub('難易度比例','可以直接改數字'),preset,bar,levels,ratioSum,sub('各單元的題數',P.units==='own'?'比重 0＝不抽這個單元':''),how,units],total:()=>{if(!plan)paint();return plan.n;},draw};
+    return {body:[autoSub('題型與題數'),types,autoSub('難易度比例','可以直接改數字'),preset,bar,levels,ratioSum,...part.nodes],total:()=>{if(!plan)paint();return plan.n;},draw};
   }
-  /** 逐格填題數：每一種題型、難度各填幾題。 */
+  /** 直接填題數：每種題型的易、中、難各填幾題，再平均分到各單元。題目不夠的格子標出缺幾題，不拿別的題型或難度補。 */
   function autoGrid(pool,changed){
-    const count=new Map(),types=order(uniq('type'),TYPES),levels=order(uniq('level'),BANK_LEVELS);
-    // 可抽的題數以「原題」計：原題和它的改編只能抽一題
-    const fam=new Map();pool.forEach(x=>{const c=bankCell(x);if(!fam.has(c))fam.set(c,new Set());fam.get(c).add(bankFamily(x));});fam.forEach((v,k)=>count.set(k,v.size));
-    const total=()=>[...bankWant].reduce((a,[k,n])=>a+Math.min(n,count.get(k)||0),0);
-    const draw=()=>{
-      const taken=new Set(),got=[];let ask=0;
-      // 可抽題數少的格子先抽，避免同一道原題被別格先用掉
-      [...bankWant].filter(([k,n])=>n&&count.get(k)).sort((a,b)=>count.get(a[0])-count.get(b[0])).forEach(([k,n])=>{n=Math.min(n,count.get(k));ask+=n;got.push(...bankDraw(pool.filter(x=>bankCell(x)===k),n,taken));});
-      got.sort((a,b)=>types.indexOf(a.type)-types.indexOf(b.type)||levels.indexOf(a.level)-levels.indexOf(b.level));
-      return {got,note:got.length<ask?'有 '+(ask-got.length)+' 題抽不到，因為同一道原題和它的改編只會抽一題。':''};
-    };
+    const part=autoUnits(pool,()=>paint()),kinds=Object.keys(PLAN_KINDS).filter(k=>pool.some(x=>planKind(x)===k)),cols=[0,1,2].concat(pool.some(x=>planLevel(x)<0)?[-1]:[]);
+    const lvName=l=>PLAN_LEVELS[l]||'未標示',boxes=new Map(),rowSum=new Map(),colSum=new Map(),keys=new Set();
+    const cellName=k=>{const [t,l]=k.split('\u0001');return kindName(pool,t)+'「'+lvName(+l)+'」';};
+    const list=L=>L.map(([k,n,m])=>cellName(k)+'要 '+n+' 題，只有 '+m+' 題，缺 '+(n-m)+' 題').join('；')+'。';
+    let plan;
     const cell=(t,l)=>{
-      const k=t+'\u0001'+l,max=count.get(k)||0;if(!max)return h('td',{},h('div',{class:'bkcell none',title:'這個範圍沒有這種題目'},'—'));
-      const box=h('div',{class:'bkcell'}),mark=()=>box.classList.toggle('on',!!bankWant.get(k));
-      const i=h('input',{type:'number',min:0,max,value:bankWant.get(k)?Math.min(bankWant.get(k),max):'',placeholder:'0','data-cell':t+'|'+l,'aria-label':(t||'未標示題型')+'、難度'+(l||'未標示')+'的題數，最多 '+max+' 題',
-        oninput:()=>{const n=Math.max(0,Math.min(max,parseInt(i.value,10)||0));if(n)bankWant.set(k,n);else bankWant.delete(k);mark();changed();},onchange:()=>{i.value=bankWant.get(k)||'';}});
-      box.append(i,h('span',{},'/ '+max));mark();return h('td',{},box);
+      const k=t+'\u0001'+l;keys.add(k);
+      const of=h('span',{}),lack=h('small',{}),box=h('div',{class:'bkcell'}),i=h('input',{type:'number',min:0,max:99,value:bankWant.get(k)||'',placeholder:'0','data-cell':t+'|'+l,
+        oninput:()=>{const n=Math.max(0,Math.min(99,parseInt(i.value,10)||0));if(n)bankWant.set(k,n);else bankWant.delete(k);paint();},onchange:()=>{i.value=bankWant.get(k)||'';}});
+      box.append(i,of);boxes.set(k,{i,of,lack,box});return h('td',{},box,lack);
     };
-    return {body:[h('table',{class:'bktab'},h('tr',{},h('th',{},'題型'),levels.map(l=>h('th',{},l||'未標示'))),types.map(t=>h('tr',{},h('th',{},t||'未標示'),levels.map(l=>cell(t,l)))))],total,draw};
+    const sum=(m,k)=>{const e=h('td',{class:'sum'});m.set(k,e);return e;};
+    const table=h('table',{class:'bktab',id:'bankGrid'},h('tr',{},h('th',{},'題型'),cols.map(l=>h('th',{class:l<0?'':'lv'+l},lvName(l))),h('th',{},'合計')),
+      kinds.map(t=>h('tr',{},h('th',{},kindName(pool,t)),cols.map(l=>cell(t,l)),sum(rowSum,t))),h('tr',{class:'sum'},h('th',{},'合計'),cols.map(l=>sum(colSum,l)),sum(colSum,'all')));
+    const warn=h('p',{class:'hint bklack',id:'bankLack',role:'status'});
+    // 換了範圍或出版社以後，表上沒有的題型仍記著，但不算進來
+    const asked=()=>[...bankWant].filter(([k,n])=>n&&keys.has(k));
+    const paint=()=>{
+      const A=asked(),add=f=>A.filter(([k])=>f(...k.split('\u0001'))).reduce((a,[,n])=>a+n,0)||'–';
+      plan=planMake(pool,{cells:new Map(A),weight:part.weight,seed:bankSeed});
+      boxes.forEach(({i,of,lack,box},k)=>{
+        const n=bankWant.get(k)||0,m=plan.max(k),miss=Math.max(0,n-m);
+        of.textContent='/ '+m;lack.textContent=miss?'缺 '+miss+' 題':'';box.classList.toggle('on',!!n&&!miss);box.classList.toggle('lack',!!miss);box.classList.toggle('none',!m&&!n);
+        i.setAttribute('aria-label',cellName(k)+'的題數，題庫有 '+m+' 題'+(miss?'，缺 '+miss+' 題':''));
+      });
+      rowSum.forEach((e,t)=>{e.textContent=add(a=>a===t);});colSum.forEach((e,l)=>{e.textContent=add((_,b)=>l==='all'||b===String(l));});
+      const L=A.map(([k,n])=>[k,n,plan.max(k)]).filter(([,n,m])=>n>m);
+      warn.textContent=L.length?'題目不夠：'+list(L)+'可以改題數，或多選幾個單元。':'';
+      part.show(plan);changed();
+    };
+    const draw=()=>{
+      const got=planDraw(plan),num=k=>got.filter(x=>planCell(x)===k).length,A=asked(),L=A.map(([k,n])=>[k,n,num(k)]).filter(([,n,m])=>n>m),note=[];
+      if(L.length)note.push('題目不夠：'+list(L)+'沒有用別的題型或難度補。');
+      if(L.some(([k,n,m])=>m<Math.min(n,plan.max(k))))note.push('同一道原題和它的改編只會抽一題。');
+      if([...plan.units].some(([u,n])=>got.filter(x=>bankUnit(x)===u).length!==n))note.push('有些單元沒有足夠的這類題目，各單元的題數和左邊列的不完全一樣。');
+      return {got,note:note.join(''),goal:{levels:plan.goal,units:[...plan.units.keys()].filter(u=>part.weight(u,1)>0)}};
+    };
+    return {body:[autoSub('各題型的易、中、難題數','斜線後面是題庫有的題數'),table,warn,...part.nodes],total:()=>{if(!plan)paint();return plan.n;},draw};
   }
-  /** 已選題目的分配表：各單元、各難度幾題。剛用比例抽過的話，也列出設定的題數和沒抽到的單元。 */
+  /** 已選題目的分配表：各單元、各難度幾題。剛自動挑題過的話，也列出設定的題數和沒抽到的單元。 */
   function mixTable(L){
-    const name=unitNames(),by=new Map(),sum=[0,0,0,0],g=bankPlan.goal;
-    L.forEach(x=>{const u=bankUnit(x),l=planLevel(x),j=l<0?3:l;if(!by.has(u))by.set(u,[0,0,0,0]);by.get(u)[j]++;sum[j]++;});
+    const name=unitNames(),by=new Map(),kind=new Map(),sum=[0,0,0,0],g=bankPlan.goal;
+    L.forEach(x=>{const l=planLevel(x),j=l<0?3:l;[[by,bankUnit(x)],[kind,planKind(x)]].forEach(([m,k])=>{if(!m.has(k))m.set(k,[0,0,0,0]);m.get(k)[j]++;});sum[j]++;});
     const cols=[0,1,2].concat(sum[3]?[3]:[]),n=L.length,units=[...new Set(all.map(bankUnit))].filter(u=>by.has(u)),none=g?g.units.filter(u=>!by.has(u)).map(name):[];
     const row=(t,a,cls)=>h('tr',{class:cls||''},h('th',{},t),cols.map(j=>h('td',{},a[j]?String(a[j]):'–')),h('td',{},String(a.reduce((p,q)=>p+q,0))));
     return h('details',{id:'bankMixTable',class:'bkdist',open:true},h('summary',{},'題目分配'),h('table',{},
       h('tr',{},h('th',{},'單元'),cols.map(j=>h('th',{},PLAN_LEVELS[j]||'未標示')),h('th',{},'合計')),units.map(u=>row(name(u),by.get(u))),row('合計',sum,'sum'),
+      h('tr',{},h('th',{colspan:cols.length+2},'題型')),Object.keys(PLAN_KINDS).filter(k=>kind.has(k)).map(k=>row(kindName(L,k),kind.get(k))),
       h('tr',{class:'pct'},h('th',{},'比例'),cols.map(j=>h('td',{},Math.round(sum[j]/n*100)+'%')),h('td',{})),
       g?h('tr',{class:'pct'},h('th',{},'抽題時的設定'),cols.map(j=>h('td',{},j<3?g.levels[j]+' 題':'')),h('td',{})):null),
       none.length?h('p',{class:'hint'},'沒有抽到的單元：'+none.slice(0,8).join('、')+(none.length>8?' 等 '+none.length+' 個':'')):null);
