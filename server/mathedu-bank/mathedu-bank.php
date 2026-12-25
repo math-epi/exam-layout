@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 學數圈 線上題庫（mathedu-bank）
  * Description: 考卷排版工作台的線上題庫：老師登入後，題目由這個網站一頁一頁送出，沒有整冊下載。啟用後預設「不開放」，只有試用帳號能登入。
- * Version: 0.4.0
+ * Version: 0.4.1
  * Requires PHP: 8.0
  * Author: math.epi
  */
@@ -12,7 +12,7 @@
 // 管理端：POST /wp-json/mathedu-bank/v1/admin，只有網站管理員能用（後台「線上題庫」頁）。
 if (!defined('ABSPATH')) exit;
 
-const MBANK_VER = '0.4.0';
+const MBANK_VER = '0.4.1';
 const MBANK_ORIGINS = ['https://math-epi.github.io']; // 可以從瀏覽器讀取的網站；開發時用常數 MBANK_DEV_ORIGIN 加一個
 const MBANK_LIMIT = 5, MBANK_DAYS = 30;  // 一個帳號在 MBANK_DAYS 天內用到超過 MBANK_LIMIT 台裝置就自動暫停；每個帳號可以另設
 const MBANK_ALERT = 1500;                // 一個帳號一天看超過這麼多題就寄信提醒（只提醒，不限制）
@@ -254,7 +254,7 @@ function mbank_reset($q, $dev, $ua) {
     delete_transient('mbank_r_' . hash('sha256', mbank_str($q['code'], 100))); delete_transient(mbank_lock($u->email));
     $wpdb->delete(mbank_t('sessions'), ['user_id' => $u->id]);
     mbank_log($u, '', $dev, $ua, 'reset');
-    return ['ok' => true, 'name' => $u->name, 'email' => $u->email, 'expires' => $u->expires, 'open' => (bool) get_option('mbank_open')];
+    return ['ok' => true, 'name' => $u->name, 'email' => $u->email, 'expires' => $u->expires, 'open' => mbank_state($u) === ''];
 }
 add_action('init', function () {
     if (($_GET['mathedu-bank'] ?? '') !== 'pass') return;
