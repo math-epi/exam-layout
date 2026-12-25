@@ -98,7 +98,7 @@ async function bankMount(file){
   const d=lockRead(buf);
   if(!d){const text=new TextDecoder().decode(buf),r=bankParse(text,key);return bankKeep(key,r.title||base,r,text,{});}
   let out=null;
-  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+  await lockAsk({title:'輸入題庫密碼',who:'題庫檔',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
     const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key,true);
     out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});
   }});
@@ -107,7 +107,7 @@ async function bankMount(file){
 /** 重新打開網頁後，解開之前掛載的加密題庫。 */
 async function bankUnlock(m){
   const d=lockRead(await bankDb('readonly',(x,st)=>st.get(m.key)));
-  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+  return lockAsk({title:'輸入題庫密碼',who:'題庫檔',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
     const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key,true).items);
     if(keep)await bankDb('readwrite',x=>x.put({...m,lock:k})).catch(()=>{});
   }});

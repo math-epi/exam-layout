@@ -1362,13 +1362,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.83';
+const APP_VER='2.6.85';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-25 16:19';
+const APP_BUILD='2026-12-25 17:05';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1382,6 +1382,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.84',items:[
+    '線上題庫：勾「在這台電腦記住」以後，到使用期限以前都不用再輸入密碼。',
+    '線上題庫可以用 email 和自己設的密碼登入；沒有登記 email 的帳號，照舊只輸入拿到的密碼。',
+    '線上題庫的登入視窗新增「忘記密碼？」：有登記 email 的帳號，可以自己收信重新設定密碼。'
+  ]},
   {v:'2.6.79',items:[
     '編譯成 PDF 時，行內數學式不再把 = 留在行尾、數字掉到下一行：換行改成在 =、＋、− 等符號的前面，和預覽一致（「版面與間距」→「行內數學式遇到行尾」的新預設）。',
     '「版面與間距」新增「同一行的選項之間」與「選項上下行之間」；預設的選項距離也加大，不再擠在一起。想回到原本的密度，填 13 和 0。',
@@ -6972,29 +6977,41 @@ async function lockOpen(d,key){
   return new TextDecoder().decode(await lockPipe(z,new DecompressionStream('gzip')));
 }
 
-/** 密碼視窗。remember＝顯示「在這台電腦記住」；run(密碼, 是否記住) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
-function lockAsk({title,note,ok,twice,remember,run}){
+/** 密碼視窗。remember＝顯示「在這台電腦記住」（可以傳入自己的說明文字）；forgot＝按「忘記密碼？」時先關掉這個視窗再執行。mail＝要填 email 的登入（線上題庫），值是欄位下面的說明；沒有 email 的帳號空著。
+    who＝這是哪一種密碼：放在帳號欄，瀏覽器的密碼管理才能把題庫檔和線上題庫的密碼分開記。游標先停在帳號欄：在 Mac 的 Chrome，游標在密碼欄時叫出自動填入，
+    電腦密碼的視窗可能要多點一下才能打字（推測，見 docs/bank-changes.md）。帳號欄不用填，直接打字或貼上都會進密碼欄，密碼不會顯示出來。
+    run(密碼, 是否記住, email) 成功就關閉並回傳 true；丟出錯誤就把訊息顯示在視窗裡。按取消回傳 false。 */
+function lockAsk({title,note,ok,twice,remember,who,mail,forgot,run}){
   return new Promise(res=>{
     let done=false;
     // 這個視窗疊在「掛載題庫」上面：Esc 只關這一層
     const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
     const dlg=modalBox('lockDlg',title,()=>{window.removeEventListener('keydown',esc,true);res(done);},close=>{
-      const pw=(id,label)=>h('input',{type:'password',id,'aria-label':label,placeholder:label,autocomplete:twice?'new-password':'current-password',style:'display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)'});
+      const box='display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)';
+      const pw=(id,label)=>h('input',{type:'password',id,name:id==='lockPw'?'password':'password2','aria-label':label,placeholder:label,autocomplete:twice?'new-password':'current-password',style:box});
       const a=pw('lockPw','密碼'),b=twice?pw('lockPw2','再輸入一次密碼'):null,keep=!remember?null:h('input',{type:'checkbox',id:'lockKeep'});
+      const user=who?h('input',{type:'text',id:'lockUser',name:'username',autocomplete:'username',value:who,spellcheck:'false','aria-label':'密碼用途，不用修改','aria-describedby':'lockUserNote',style:box+';color:var(--muted)'}):null;
+      const em=mail?h('input',{type:'text',inputmode:'email',id:'lockUser',name:'username',autocomplete:'username',autocapitalize:'none',spellcheck:'false','aria-label':'email，沒有的話空著',placeholder:'email（沒有的話空著）','aria-describedby':'lockUserNote',style:box}):null;
+      if(user){
+        user.onkeydown=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&([...e.key].length===1||['Backspace','Delete','Process'].includes(e.key)))a.focus();}; // 換到密碼欄，這個字就打在密碼欄
+        user.onpaste=e=>{e.preventDefault();a.value=e.clipboardData.getData('text').trim();a.focus();};
+        user.ondrop=e=>e.preventDefault();
+      }
       const err=h('div',{id:'lockErr',role:'alert',style:'min-height:1.7em;margin-top:6px;color:var(--danger)'}),go=h('button',{type:'submit',class:'btn primary',id:'lockOk'},ok);
       const submit=async e=>{
         e.preventDefault();if(go.disabled)return;err.textContent='';
         if(twice&&a.value.length<LOCK_MIN){err.textContent='密碼至少要 '+LOCK_MIN+' 個字';a.focus();return;}
         if(twice&&a.value!==b.value){err.textContent='兩次輸入的密碼不一樣';b.focus();return;}
         if(!a.value){a.focus();return;}
-        go.disabled=true;go.textContent='處理中…';
-        try{await run(a.value,!!(keep&&keep.checked));done=true;close();}
+        const m=em?em.value.trim():'';if(m&&!/^[^\s@]+@[^\s@]+$/.test(m)){err.textContent='email 的格式不對。沒有 email 的帳號，這一格請空著';em.focus();return;}
+        if(user)user.value=who;go.disabled=true;go.textContent='處理中…';
+        try{await run(a.value,!!(keep&&keep.checked),m);done=true;close();}
         catch(x){err.textContent=x.message;go.disabled=false;go.textContent=ok;a.select();}
       };
-      setTimeout(()=>a.focus(),0);
-      return [h('form',{onsubmit:submit},h('div',{style:'font-weight:700;font-size:17px'},title),h('div',{class:'hint',style:'margin-top:4px'},note),a,b,
-        keep?h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:10px'},keep,'在這台電腦記住，下次不用再輸入（公用電腦請不要勾）'):null,err,
-        h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:8px'},h('button',{type:'button',class:'btn',id:'lockNo',onclick:close},'取消'),go))];
+      setTimeout(()=>(user||em||a).focus(),0);
+      return [h('form',{onsubmit:submit},h('div',{style:'font-weight:700;font-size:17px'},title),h('div',{class:'hint',style:'margin-top:4px'},note),user,user?h('div',{class:'hint',id:'lockUserNote',style:'margin-top:4px'},'上面這格不用改，直接輸入密碼就可以。'):null,em,a,em?h('div',{class:'hint',id:'lockUserNote',style:'margin-top:6px'},mail):null,b,
+        keep?h('label',{style:'display:flex;gap:8px;align-items:center;margin-top:10px'},keep,typeof remember==='string'?remember:'在這台電腦記住，下次不用再輸入（公用電腦請不要勾）'):null,err,
+        h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:8px'},forgot?h('button',{type:'button',class:'btn',id:'lockForgot',style:'margin-right:auto',onclick:()=>{close();forgot();}},'忘記密碼？'):null,h('button',{type:'button',class:'btn',id:'lockNo',onclick:close},'取消'),go))];
     },460);
     window.addEventListener('keydown',esc,true);
   });
@@ -7143,14 +7160,14 @@ function openBankCloud(onFiles){
 }
 
 // © math.epi
-/* ── 線上題庫：題目放在 mathedu.tw（外掛 server/mathedu-bank），老師用密碼登入，這裡只拿目錄和目前要看的題目。
+/* ── 線上題庫：題目放在 mathedu.tw（外掛 server/mathedu-bank），老師登入後，這裡只拿目錄和目前要看的題目。
    題目內容只放在記憶體，不存進瀏覽器；帳號能不能用、能用哪些題庫，每次都由伺服器判斷。 ── */
 const NET_OPEN=true; // 改成 false 就收起登入按鈕，只有網址加 ?banktest 才看得到
 const NET_ON=NET_OPEN||new URLSearchParams(location.search).has('banktest');
 const NET_KEY='exam_bank_net',NET_PICK='exam_bank_net_books',NET_MAX=50; // 一次最多拿幾題，伺服器也有同樣限制
 const NET_URL=(location.hostname==='localhost'&&localStorage.getItem('exam_bank_net_url'))||'https://mathedu.tw/wp-json/mathedu-bank/v1/call'; // 本機測試可以改用測試用的 WordPress
-const NET_NOTE='輸入你的題庫密碼。為了保護題庫版權，系統會保留使用紀錄，包含帳號、時間、題庫、題數、裝置、瀏覽器和網路位址。';
-const NET_WHY={none:'密碼不對，請再確認一次',off:'這個密碼已經停用，請向題庫管理者詢問',many:'這個密碼用過的裝置太多，已經自動暫停，請向題庫管理者詢問',expired:'這個密碼已經過了使用期限，請向題庫管理者詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 10 分鐘再試',login:'登入已經失效，請重新輸入密碼',book:'有題庫已經停用或更新，請重新選題',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
+const NET_NOTE='為了保護題庫版權，系統會保留使用紀錄，包含帳號、時間、題庫、題數、裝置、瀏覽器和網路位址。';
+const NET_WHY={none:'email 或密碼不對，請再確認一次',off:'這個帳號已經停用，請向題庫管理者詢問',many:'這個帳號用過的裝置太多，已經自動暫停，請向題庫管理者詢問',expired:'這個帳號已經過了使用期限，請向題庫管理者詢問',closed:'線上題庫還沒有開放',slow:'試太多次了，請過 15 分鐘再試。忘記密碼的話，可以按「忘記密碼？」重新設定',login:'登入已經失效，請重新登入',book:'有題庫已經停用或更新，請重新選題',email:'email 的格式不對，請再確認一次',error:'線上題庫暫時有問題，請稍後再試',offline:'連不到線上題庫，請確認網路後再試一次'};
 let netMe=null,netHits={text:'',set:new Set()}; // netMe＝{name,expires,books:[{id,key,title,count,on,items}]}
 
 const netGet=(s,k)=>{try{return s.getItem(k)||'';}catch(e){return '';}};
@@ -7182,11 +7199,28 @@ function netForget(){
   if(netMe)netMe.books.forEach(b=>bankForget(b.key));
   netMe=null;netTok='';netHits={text:'',set:new Set()};netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');
 }
+/** 忘記密碼：輸入 email，伺服器寄出設定密碼的連結。不管 email 有沒有登記，伺服器的回答都一樣。 */
+function netForgot(){
+  const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
+  const dlg=modalBox('lockDlg','忘記密碼',()=>window.removeEventListener('keydown',esc,true),close=>{
+    const mail=h('input',{type:'email',id:'netMail',name:'email',autocomplete:'email',required:true,'aria-label':'email',placeholder:'email',style:'display:block;width:100%;margin-top:10px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)'});
+    const st=h('div',{id:'netMailSt',role:'status',style:'min-height:1.7em;margin-top:8px'}),go=h('button',{type:'submit',class:'btn primary',id:'netMailGo'},'寄連結給我'),no=h('button',{type:'button',class:'btn',id:'lockNo',onclick:close},'取消');
+    const submit=async e=>{
+      e.preventDefault();if(go.disabled)return;go.disabled=true;st.style.color='';st.textContent='處理中…';
+      try{await netCall({op:'forgot',email:mail.value.trim()});go.remove();mail.disabled=true;no.textContent='關閉';no.focus();st.textContent='如果這個 email 有登記，幾分鐘內會收到信。打開信裡的連結，就能設定新密碼，連結 30 分鐘內有效。沒收到的話，請看垃圾信件匣，或請題庫管理者幫你換密碼。';}
+      catch(x){st.style.color='var(--danger)';st.textContent=x.message;go.disabled=false;}
+    };
+    setTimeout(()=>mail.focus(),0);
+    return [h('form',{onsubmit:submit},h('div',{style:'font-weight:700;font-size:17px'},'忘記密碼'),h('div',{class:'hint',style:'margin-top:4px'},'輸入題庫管理者幫你登記的 email，我們會寄一個連結，讓你重新設定密碼。沒有登記 email 的帳號，請直接請題庫管理者換。'),mail,st,
+      h('div',{class:'addrow',style:'justify-content:flex-end;margin-top:8px'},no,go))];
+  },460);
+  window.addEventListener('keydown',esc,true);
+}
 /** 問密碼並登入；按取消回傳 false。 */
 async function netLogin(){
   let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
-  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',remember:true,run:async(pass,keep)=>{
-    const d=await netCall({op:'login',pass:pass.trim(),keep});
+  return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',mail:'自己設過密碼的老師，輸入 email 和密碼。拿到的是像 abcd-efgh-jkmn 這種密碼的老師，email 空著，只輸入密碼。',remember:'在這台電腦記住，到使用期限以前都不用再輸入（公用電腦請不要勾）',forgot:netForgot,run:async(pass,keep,email)=>{
+    const d=await netCall({op:'login',email,pass:pass.normalize('NFKC').trim(),keep});
     netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
     await netLoad();
   }});
@@ -7593,7 +7627,7 @@ async function bankMount(file){
   const d=lockRead(buf);
   if(!d){const text=new TextDecoder().decode(buf),r=bankParse(text,key);return bankKeep(key,r.title||base,r,text,{});}
   let out=null;
-  await lockAsk({title:'輸入題庫密碼',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+  await lockAsk({title:'輸入題庫密碼',who:'題庫檔',note:'「'+(d.title||base)+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
     const k=await lockKey(pass,d.salt,d.iter),r=bankParse(await lockOpen(d,k),key,true);
     out=await bankKeep(key,r.title||base,r,buf,keep?{locked:true,lock:k}:{locked:true});
   }});
@@ -7602,7 +7636,7 @@ async function bankMount(file){
 /** 重新打開網頁後，解開之前掛載的加密題庫。 */
 async function bankUnlock(m){
   const d=lockRead(await bankDb('readonly',(x,st)=>st.get(m.key)));
-  return lockAsk({title:'輸入題庫密碼',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
+  return lockAsk({title:'輸入題庫密碼',who:'題庫檔',note:'「'+m.name+'」有加密，要輸入密碼才能使用。',ok:'打開題庫',remember:true,run:async(pass,keep)=>{
     const k=await lockKey(pass,d.salt,d.iter);bankCache.set(m.key,bankParse(await lockOpen(d,k),m.key,true).items);
     if(keep)await bankDb('readwrite',x=>x.put({...m,lock:k})).catch(()=>{});
   }});
