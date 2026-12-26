@@ -1277,13 +1277,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.93';
+const APP_VER='2.6.95';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-26 17:15';
+const APP_BUILD='2026-12-26 18:44';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1297,6 +1297,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.95',items:[
+    '檢查提醒：填充題的解答開頭如果留著小題編號，例如「(1)」「①」，會提醒你刪掉，因為編號會被當成答案的一部分，也會多佔答案卡格子。答案本身就是「(1)(3)」「①③」時不會提醒。',
+    '檢查提醒：一題有好幾個空格時，會指出第幾個空格還沒有填解答。原本「空格數和解答段數不同」的提醒不變。'
+  ]},
   {v:'2.6.93',items:[
     '掛載題庫改成三步：先選範圍（冊別、章、單元），再選題庫，然後手動勾選或自動挑題。每份題庫會列出在範圍裡有幾題，只有範圍內的題目會出現；不想限制的話，可以勾「全部範圍」。',
     '大考題也能依課本單元挑：題庫檔標了單元以後，勾「三A 平面向量」就會一起列出這個範圍的學測、分科題。用到好幾個單元的題目，要全部勾選才會出現。要照年份選，按「依考試年份」。',
