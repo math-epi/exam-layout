@@ -5436,6 +5436,61 @@ function figWidthRow(q){
   return h('div',{class:'fpk-w'},h('span',{class:'lsl'},q.kind==='calc'?'圖寬（占方格 %）':'圖寬（占版面 %）'),rg,lb);
 }
 
+/* ============================================================
+ * 介面｜點預覽的題目
+ * ------------------------------------------------------------
+ * 點右邊預覽的某一題（或大題標題）時，左邊捲到那一題，預覽留在原地。
+ * 左邊還在捲的時候，畫面經過的是別的題目；這段時間 whereNow() 一律回答「老師剛點的那一題」，
+ * 預覽才不會跟著經過的題目捲走。左邊停下來，或老師自己動了左邊，就恢復成預覽跟著左邊走。
+ * ============================================================ */
+
+let pvPick=null;       // 左邊正在前往的位置 {sid,qid}（點大題標題時 qid 是 null）；不在前往途中就是 null
+let pvPickedQ=null;    // 最後一次在預覽點的題目 id：預覽重畫時讓它留在原來的高度
+
+// 開始前往：左邊停下來（或老師自己動了左邊）才放手
+function pvPickStart(sid,qid){
+  const me=pvPick={sid,qid},t0=performance.now();pvPickedQ=qid;
+  let y=scrollY,still=t0;
+  const m=document.getElementById('outMain');if(m)m.scrollTo({top:m.scrollTop,behavior:'instant'});   // 預覽若還在捲（剛才捲過左邊），就停在這裡
+  const taken=e=>{if(!(e.target.closest&&e.target.closest('#outMain')))end(true);};   // 在預覽上捲動或點選，不影響左邊
+  const evs=['wheel','touchstart','mousedown'];
+  const end=byUser=>{
+    evs.forEach(v=>removeEventListener(v,taken,true));
+    if(pvPick===me)pvPickEnd(byUser);
+  };
+  const tick=now=>{
+    if(pvPick!==me){end();return;}
+    if(Math.abs(scrollY-y)>.5){y=scrollY;still=now;}
+    if((now-t0>700&&now-still>250)||now-t0>5000){end();return;}
+    requestAnimationFrame(tick);
+  };
+  evs.forEach(v=>addEventListener(v,taken,{passive:true,capture:true}));
+  requestAnimationFrame(tick);
+}
+
+// 放手：記下左邊現在停在哪一題，預覽不用再捲過去
+function pvPickEnd(byUser){
+  const to=pvPick;pvPick=null;
+  if(to.qid!=null&&!byUser)userScrolled=false;
+  const w=whereNow();lastPvQ=w?w.qid:null;
+}
+
+// 重畫預覽時用：剛點的那一題若在畫面上，換完內容後留在原來的高度；否則照原本的捲動位置
+function pvSwapKeep(main,swap){
+  const st=main.scrollTop,sl=main.scrollLeft;
+  const top=()=>{
+    const el=pvPickedQ!=null&&pvPickedQ===lastPvQ?main.querySelector(`.paper [data-pq="${pvPickedQ}"]:not(.pv-stage *)`):null;if(!el)return null;
+    const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();
+    return r.bottom>m.top&&r.top<m.bottom?r.top:null;
+  };
+  const a=top();
+  swap();
+  main.scrollTop=st;main.scrollLeft=sl;
+  if(a==null)return;
+  const el=main.querySelector(`.paper [data-pq="${pvPickedQ}"]:not(.pv-stage *)`);
+  if(el)main.scrollTop+=el.getBoundingClientRect().top-a;
+}
+
 function lsControl(q,label){
   const w=h('span',{class:'lsctl','data-lsq':q.id,title:'只調整這一題的行距（行與行之間的距離）。沒設定時跟全卷「行距倍率」一樣。'});
   const mk=(txt,tip,fn,cls)=>{const b=h('button',{type:'button',class:'btn small '+(cls||''),title:tip,'aria-label':tip},txt);
@@ -6943,9 +6998,7 @@ function pvDiffApply(old,fresh,newP,oldP){
   typeset(tmp);hydrateFigs(tmp);
   mjQ=mjQ.then(()=>{
     if(seq!==pvSeq||outTab!=='preview'||!oldP.isConnected||!tmp.isConnected){if(tmp.isConnected)tmp.remove();return;}
-    const st=main.scrollTop,sl=main.scrollLeft;
-    tmp.before(...nm);om.forEach(e=>e.remove());tmp.remove();
-    main.scrollTop=st;main.scrollLeft=sl;
+    pvSwapKeep(main,()=>{tmp.before(...nm);om.forEach(e=>e.remove());tmp.remove();});
     try{markPv();}catch(e){}
   });
   return true;
@@ -7077,10 +7130,7 @@ function renderOut(){
       typeset(p);hydrateFigs(p);
       mjQ=mjQ.then(()=>{
         if(seq!==pvSeq||outTab!=='preview'||!wrap.isConnected||!oldWrap.isConnected){if(wrap.classList.contains('pv-stage'))wrap.remove();return;}
-        const st=main.scrollTop,sl=main.scrollLeft;
-        wrap.classList.remove('pv-stage');wrap.removeAttribute('style');
-        oldWrap.replaceWith(wrap);
-        main.scrollTop=st;main.scrollLeft=sl;
+        pvSwapKeep(main,()=>{wrap.classList.remove('pv-stage');wrap.removeAttribute('style');oldWrap.replaceWith(wrap);});
         try{markPv();}catch(e){}
       });
     }else{
@@ -10205,6 +10255,7 @@ function setTopH(){const t=document.querySelector('.top');document.documentEleme
 window.TOPH=()=>{const t=document.querySelector('.top');return t?t.offsetHeight:0;};
 
 function whereNow(){
+  if(pvPick&&document.querySelector(`#sections [data-sid="${pvPick.sid}"]`))return {sid:pvPick.sid,qid:pvPick.qid};
   const vis=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
   if(lastFocusQ!=null&&!userScrolled){
     const el=document.querySelector(`#sections [data-qid="${lastFocusQ}"]`);
@@ -10290,6 +10341,7 @@ function goQ(id){
   const q=s.qs.find(x=>x.id===id);let need=false;
   if(s.collapsed){s.collapsed=false;need=true;}if(q.collapsed){q.collapsed=false;need=true;}
   lastPvQ=id;lastFocusQ=id;userScrolled=false;markProg();
+  if(!FX.on)pvPickStart(s.id,id);
   if(need)rerender();
   focusQ(id);
 }
@@ -10429,6 +10481,7 @@ function initPvClick(){
       if(qid!=null){goQ(qid);return;}
       if(sid!=null){
         const s=S.sections.find(x=>x.id===sid);if(!s)return;
+        pvPickStart(s.id,null);
         if(s.collapsed){s.collapsed=false;rerender();}
         setTimeout(()=>{const el=document.querySelector(`[data-sid="${s.id}"]`);if(el){markProg();el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500);}},30);
         return;

@@ -3333,6 +3333,7 @@ function colsPicker(count,get,set){
 }
 /*@include ui/qbar.js*/
 /*@include ui/figresize.js*/
+/*@include ui/pvpick.js*/
 function lsControl(q,label){
   const w=h('span',{class:'lsctl','data-lsq':q.id,title:'只調整這一題的行距（行與行之間的距離）。沒設定時跟全卷「行距倍率」一樣。'});
   const mk=(txt,tip,fn,cls)=>{const b=h('button',{type:'button',class:'btn small '+(cls||''),title:tip,'aria-label':tip},txt);
@@ -4401,9 +4402,7 @@ function pvDiffApply(old,fresh,newP,oldP){
   typeset(tmp);hydrateFigs(tmp);
   mjQ=mjQ.then(()=>{
     if(seq!==pvSeq||outTab!=='preview'||!oldP.isConnected||!tmp.isConnected){if(tmp.isConnected)tmp.remove();return;}
-    const st=main.scrollTop,sl=main.scrollLeft;
-    tmp.before(...nm);om.forEach(e=>e.remove());tmp.remove();
-    main.scrollTop=st;main.scrollLeft=sl;
+    pvSwapKeep(main,()=>{tmp.before(...nm);om.forEach(e=>e.remove());tmp.remove();});
     try{markPv();}catch(e){}
   });
   return true;
@@ -4535,10 +4534,7 @@ function renderOut(){
       typeset(p);hydrateFigs(p);
       mjQ=mjQ.then(()=>{
         if(seq!==pvSeq||outTab!=='preview'||!wrap.isConnected||!oldWrap.isConnected){if(wrap.classList.contains('pv-stage'))wrap.remove();return;}
-        const st=main.scrollTop,sl=main.scrollLeft;
-        wrap.classList.remove('pv-stage');wrap.removeAttribute('style');
-        oldWrap.replaceWith(wrap);
-        main.scrollTop=st;main.scrollLeft=sl;
+        pvSwapKeep(main,()=>{wrap.classList.remove('pv-stage');wrap.removeAttribute('style');oldWrap.replaceWith(wrap);});
         try{markPv();}catch(e){}
       });
     }else{
@@ -6074,6 +6070,7 @@ function setTopH(){const t=document.querySelector('.top');document.documentEleme
 window.TOPH=()=>{const t=document.querySelector('.top');return t?t.offsetHeight:0;};
 
 function whereNow(){
+  if(pvPick&&document.querySelector(`#sections [data-sid="${pvPick.sid}"]`))return {sid:pvPick.sid,qid:pvPick.qid};
   const vis=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
   if(lastFocusQ!=null&&!userScrolled){
     const el=document.querySelector(`#sections [data-qid="${lastFocusQ}"]`);
@@ -6159,6 +6156,7 @@ function goQ(id){
   const q=s.qs.find(x=>x.id===id);let need=false;
   if(s.collapsed){s.collapsed=false;need=true;}if(q.collapsed){q.collapsed=false;need=true;}
   lastPvQ=id;lastFocusQ=id;userScrolled=false;markProg();
+  if(!FX.on)pvPickStart(s.id,id);
   if(need)rerender();
   focusQ(id);
 }
@@ -6298,6 +6296,7 @@ function initPvClick(){
       if(qid!=null){goQ(qid);return;}
       if(sid!=null){
         const s=S.sections.find(x=>x.id===sid);if(!s)return;
+        pvPickStart(s.id,null);
         if(s.collapsed){s.collapsed=false;rerender();}
         setTimeout(()=>{const el=document.querySelector(`[data-sid="${s.id}"]`);if(el){markProg();el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500);}},30);
         return;
