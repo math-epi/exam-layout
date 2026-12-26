@@ -1279,13 +1279,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.98';
+const APP_VER='2.6.99';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-26 23:14';
+const APP_BUILD='2026-12-26 23:31';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1299,6 +1299,14 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.99',items:[
+    '點右邊預覽的題目或大題標題時，左邊會移到那裡，預覽停在原地；以前左邊離得比較遠時，預覽會自己捲走。點左邊的題目、捲動左邊時，預覽仍會跟著捲。',
+    'Word：增廣矩陣中間的直線、矩陣的左右邊線，不再不見或變成方框。',
+    'Word：有橫線的算式（例如綜合除法、表格）會照預覽的樣子放成圖片，線不再不見；這種算式在 Word 裡不能直接改。',
+    'Word：混合題的答案卡格號（例如「㉘：」）後面直接接選項，和 PDF 一樣排在同一行；放不下時才換行，並對齊第一個選項。',
+    '編譯 PDF 出錯時，會直接寫出是哪個大題、哪一題，例如「第二大題「選填題」B 題」，題號和考卷上印的一致，混合題指到小題；不再顯示題目的 LaTeX 原始碼。錯在版頭、試卷提醒、大題說明、卷尾提醒時，也會寫出位置。',
+    '編譯 PDF 出錯時，多了「前往修改」按鈕，按了會回到工作台，跳到出錯的地方。'
+  ]},
   {v:'2.6.98',items:[
     'Word：聯立方程式、分段函數、對齊的多行算式不再占滿整行，會和前後的文字排在同一行。',
     'Word：段落中間有換行時，換行前那一行的字不再被拉開。',
@@ -3339,6 +3347,7 @@ function colsPicker(count,get,set){
 }
 /*@include ui/qbar.js*/
 /*@include ui/figresize.js*/
+/*@include ui/pvpick.js*/
 function lsControl(q,label){
   const w=h('span',{class:'lsctl','data-lsq':q.id,title:'只調整這一題的行距（行與行之間的距離）。沒設定時跟全卷「行距倍率」一樣。'});
   const mk=(txt,tip,fn,cls)=>{const b=h('button',{type:'button',class:'btn small '+(cls||''),title:tip,'aria-label':tip},txt);
@@ -4281,6 +4290,7 @@ const rawEsc=t=>t.replace(/(^|[^\\])%/g,'$1\\%').replace(/(^|[^\\])%/g,'$1\\%');
 
 /*@include output/mathbreak.js*/
 /*@include output/tex.js*/
+/*@include output/texplace.js*/
 
 function sheetMath(m){
   const one=x=>x.trim()?'$\\displaystyle '+commaBreak(x)+'$':'';
@@ -4407,9 +4417,7 @@ function pvDiffApply(old,fresh,newP,oldP){
   typeset(tmp);hydrateFigs(tmp);
   mjQ=mjQ.then(()=>{
     if(seq!==pvSeq||outTab!=='preview'||!oldP.isConnected||!tmp.isConnected){if(tmp.isConnected)tmp.remove();return;}
-    const st=main.scrollTop,sl=main.scrollLeft;
-    tmp.before(...nm);om.forEach(e=>e.remove());tmp.remove();
-    main.scrollTop=st;main.scrollLeft=sl;
+    pvSwapKeep(main,()=>{tmp.before(...nm);om.forEach(e=>e.remove());tmp.remove();});
     try{markPv();}catch(e){}
   });
   return true;
@@ -4511,6 +4519,7 @@ function renderOut(){
     ...VERS.map(([v,n])=>h('button',{class:'btn small',type:'button','data-pvver':v,'aria-pressed':pvVerOf()===v,onclick:()=>{pvVerOf();pvVer=v;renderOut();}},n)));
   const msg=h('span',{id:'outMsg',class:'hint',style:'flex:1;min-width:120px'});
   const shown=pvVerOf();
+  tools.style.minHeight=tools.offsetHeight+'px';   // 按鈕重放完之前保持原來的高度，預覽區才不會瞬間變高、捲到底的位置被改掉
   tools.replaceChildren(h('span',{class:'hint'},'顯示版本：'),ver,shown!==verOf()?h('span',{class:'hint',id:'pvVerNote'},`只切換畫面；預設輸出仍是${verName(verOf())}`):'');
   if(outTab==='tex'){
     const t=withVer(shown,genTex);
@@ -4541,10 +4550,7 @@ function renderOut(){
       typeset(p);hydrateFigs(p);
       mjQ=mjQ.then(()=>{
         if(seq!==pvSeq||outTab!=='preview'||!wrap.isConnected||!oldWrap.isConnected){if(wrap.classList.contains('pv-stage'))wrap.remove();return;}
-        const st=main.scrollTop,sl=main.scrollLeft;
-        wrap.classList.remove('pv-stage');wrap.removeAttribute('style');
-        oldWrap.replaceWith(wrap);
-        main.scrollTop=st;main.scrollLeft=sl;
+        pvSwapKeep(main,()=>{wrap.classList.remove('pv-stage');wrap.removeAttribute('style');oldWrap.replaceWith(wrap);});
         try{markPv();}catch(e){}
       });
     }else{
@@ -4565,6 +4571,7 @@ function renderOut(){
     cb.addEventListener('change',()=>{S.cfg.pgGuide=cb.checked;save();pgGuideRefresh();});
     tools.append(h('label',{class:'chk',style:'margin-left:10px',title:'依紙張大小、「第 2 頁起也顯示標頭」與手動換頁，估計每頁從哪裡開始（實際分頁以輸出的 PDF 為準）'},cb,' 顯示分頁線'));
   }
+  tools.style.minHeight='';
   pgGuideSchedule();
   refreshChips();
 }
@@ -5686,6 +5693,7 @@ function qCard(s,q){
     };
     const dsum=h('summary',{class:'hint',style:'cursor:pointer'},...sumNodes());
     const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.replaceChildren(...sumNodes());changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+MathEditor.hotkeyLabel('open')+'）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
+    solTa.dataset.warn='sol';
     MathEditor.bindHotkey(solTa,'open',(t,el)=>{const v=(el.placeholder||'').replace(/（[^（）]*）。換行/,'（'+t+'）。換行');el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
 
     const aiPut=(el,v)=>{
@@ -5952,6 +5960,7 @@ function goWarn(go){
     const card=document.querySelector(q?`#sections [data-qid="${q.id}"]`:`#sections [data-sid="${s.id}"]`);if(!card)return;
     let field=q&&go.f?card.querySelector(`[data-warn="${go.f}"]`):null;
     if(field&&field.hidden)field=null;
+    for(let d=field&&field.closest('details');d;d=d.parentElement.closest('details'))d.open=true;   // 詳解平常是收合的
     const tg=field?(field.closest('.f')||field):card;
     const top=()=>{const nh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navh'))||0;return Math.max(TOPH()+nh+16,q?innerHeight*0.22:0);};
     const place=b=>{markProg();userScrolled=false;window.scrollTo({top:Math.max(0,tg.getBoundingClientRect().top+window.scrollY-top()),behavior:b});};
@@ -6080,6 +6089,7 @@ function setTopH(){const t=document.querySelector('.top');document.documentEleme
 window.TOPH=()=>{const t=document.querySelector('.top');return t?t.offsetHeight:0;};
 
 function whereNow(){
+  if(pvPick&&document.querySelector(`#sections [data-sid="${pvPick.sid}"]`))return {sid:pvPick.sid,qid:pvPick.qid};
   const vis=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
   if(lastFocusQ!=null&&!userScrolled){
     const el=document.querySelector(`#sections [data-qid="${lastFocusQ}"]`);
@@ -6165,6 +6175,7 @@ function goQ(id){
   const q=s.qs.find(x=>x.id===id);let need=false;
   if(s.collapsed){s.collapsed=false;need=true;}if(q.collapsed){q.collapsed=false;need=true;}
   lastPvQ=id;lastFocusQ=id;userScrolled=false;markProg();
+  if(!FX.on)pvPickStart(s.id,id);
   if(need)rerender();
   focusQ(id);
 }
@@ -6304,6 +6315,7 @@ function initPvClick(){
       if(qid!=null){goQ(qid);return;}
       if(sid!=null){
         const s=S.sections.find(x=>x.id===sid);if(!s)return;
+        pvPickStart(s.id,null);
         if(s.collapsed){s.collapsed=false;rerender();}
         setTimeout(()=>{const el=document.querySelector(`[data-sid="${s.id}"]`);if(el){markProg();el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500);}},30);
         return;
@@ -9618,6 +9630,19 @@ async function openCompileTab(){
   compileWin=window.open('wasm/compile.html','exam-compile');
   return false;
 }
+/* 編譯頁按「前往」時，跳到出錯的那一題。每個工作台分頁有自己的名字：只有送出這份考卷的分頁才回應，編譯頁也靠這個名字切回來。 */
+const COMPILE_FROM=/^exam-work-/.test(window.name)?window.name:'exam-work-'+Math.random().toString(36).slice(2,10);   // 重新整理後沿用原本的名字
+if(typeof BroadcastChannel!=='undefined'){
+  const bc=new BroadcastChannel('exam-compile');
+  bc.onmessage=e=>{
+    const m=e.data||{};if(m.type!=='goto'||m.to!==COMPILE_FROM)return;
+    const ok=m.go.q==null||S.sections.some(s=>s.qs.some(q=>q.id===m.go.q));
+    bc.postMessage({type:'gotoDone',from:COMPILE_FROM,ok});
+    if(!ok)return;
+    const dlg=document.getElementById('saveClose');if(dlg)dlg.click();
+    goWarn(m.go);
+  };
+}
 function openSave(){
   if(document.getElementById('saveDlg'))return;
   const ov=h('div',{id:'saveDlg',style:'position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px 12px calc(var(--stagebar,0px) + 12px)'});
@@ -9645,7 +9670,7 @@ function openSave(){
   b2.addEventListener('click',()=>saveFile('main.tex',texWithData(withVer(verSel.value,genTex))));
   bw.addEventListener('click',async()=>{
     try{
-      const cur=verOf(),texs={};try{VERS.forEach(([v])=>{setVer(v);texs[v]=genTex();});}finally{setVer(cur);}localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);localStorage.setItem('exam_wasm_name',examFileBase());
+      const cur=verOf(),texs={},places={};try{VERS.forEach(([v])=>{setVer(v);const r=genTexPlaces();texs[v]=r.tex;places[v]=r.places;});}finally{setVer(cur);}window.name=COMPILE_FROM;localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs,places,from:COMPILE_FROM}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);localStorage.setItem('exam_wasm_name',examFileBase());
       const imgs=[],seen=new Set();
       S.sections.forEach(sc=>sc.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image'&&f.file&&!seen.has(f.file)){seen.add(f.file);const b=dataUrlBytes(f.data);if(b)imgs.push({path:f.file,bytes:b});}});}));
       await new Promise((ok,no)=>{const rq=indexedDB.open('exam_wasm',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>no(rq.error);rq.onsuccess=()=>{const tx=rq.result.transaction('kv','readwrite');tx.objectStore('kv').put(imgs,'imgs');tx.oncomplete=()=>{rq.result.close();ok();};tx.onerror=()=>no(tx.error);};});

@@ -1382,13 +1382,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.98';
+const APP_VER='2.6.99';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-26 23:14';
+const APP_BUILD='2026-12-26 23:31';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1402,6 +1402,14 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.99',items:[
+    '點右邊預覽的題目或大題標題時，左邊會移到那裡，預覽停在原地；以前左邊離得比較遠時，預覽會自己捲走。點左邊的題目、捲動左邊時，預覽仍會跟著捲。',
+    'Word：增廣矩陣中間的直線、矩陣的左右邊線，不再不見或變成方框。',
+    'Word：有橫線的算式（例如綜合除法、表格）會照預覽的樣子放成圖片，線不再不見；這種算式在 Word 裡不能直接改。',
+    'Word：混合題的答案卡格號（例如「㉘：」）後面直接接選項，和 PDF 一樣排在同一行；放不下時才換行，並對齊第一個選項。',
+    '編譯 PDF 出錯時，會直接寫出是哪個大題、哪一題，例如「第二大題「選填題」B 題」，題號和考卷上印的一致，混合題指到小題；不再顯示題目的 LaTeX 原始碼。錯在版頭、試卷提醒、大題說明、卷尾提醒時，也會寫出位置。',
+    '編譯 PDF 出錯時，多了「前往修改」按鈕，按了會回到工作台，跳到出錯的地方。'
+  ]},
   {v:'2.6.98',items:[
     'Word：聯立方程式、分段函數、對齊的多行算式不再占滿整行，會和前後的文字排在同一行。',
     'Word：段落中間有換行時，換行前那一行的字不再被拉開。',
@@ -5442,6 +5450,65 @@ function figWidthRow(q){
   return h('div',{class:'fpk-w'},h('span',{class:'lsl'},q.kind==='calc'?'圖寬（占方格 %）':'圖寬（占版面 %）'),rg,lb);
 }
 
+/* ============================================================
+ * 介面｜點預覽的題目
+ * ------------------------------------------------------------
+ * 點右邊預覽的某一題（或大題標題）時，左邊捲到那一題，預覽留在原地。
+ * 左邊還在捲的時候，畫面經過的是別的題目；這段時間 whereNow() 一律回答「老師剛點的那一題」，
+ * 預覽才不會跟著經過的題目捲走。左邊停下來，或老師自己動了左邊，就恢復成預覽跟著左邊走。
+ * ============================================================ */
+
+let pvPick=null;       // 左邊正在前往的位置 {sid,qid}（點大題標題時 qid 是 null）；不在前往途中就是 null
+let pvPickedQ=null;    // 最後一次在預覽點的題目 id：預覽重畫時讓它留在原來的高度
+
+// 開始前往：左邊停下來（或老師自己動了左邊）才放手
+function pvPickStart(sid,qid){
+  const me=pvPick={sid,qid},t0=performance.now();pvPickedQ=qid;
+  let y=scrollY,still=t0;
+  const m=document.getElementById('outMain');if(m)m.scrollTo({top:m.scrollTop,behavior:'instant'});   // 預覽若還在捲（剛才捲過左邊），就停在這裡
+  const taken=e=>{if(!(e.target.closest&&e.target.closest('#outMain')))end(true);};   // 在預覽上捲動或點選，不影響左邊
+  const evs=['wheel','touchstart','mousedown'];
+  const end=byUser=>{
+    evs.forEach(v=>removeEventListener(v,taken,true));
+    if(pvPick===me)pvPickEnd(byUser);
+  };
+  const arrived=()=>{   // 展開收合的題目要重畫，左邊可能晚一點才開始捲：還沒看到那張卡片就繼續等
+    const el=document.querySelector(qid!=null?`#sections [data-qid="${qid}"]`:`#sections [data-sid="${sid}"]`);if(!el)return false;
+    const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;
+  };
+  const tick=now=>{
+    if(pvPick!==me){end();return;}
+    if(Math.abs(scrollY-y)>.5){y=scrollY;still=now;}
+    if((now-t0>700&&now-still>250&&arrived())||now-t0>5000){end();return;}
+    requestAnimationFrame(tick);
+  };
+  evs.forEach(v=>addEventListener(v,taken,{passive:true,capture:true}));
+  requestAnimationFrame(tick);
+}
+
+// 放手：記下左邊現在停在哪一題，預覽不用再捲過去
+function pvPickEnd(byUser){
+  const to=pvPick;pvPick=null;
+  if(to.qid!=null&&!byUser)userScrolled=false;
+  const w=whereNow();lastPvQ=w?w.qid:null;
+}
+
+// 重畫預覽時用：剛點的那一題若在畫面上，換完內容後留在原來的高度；否則照原本的捲動位置
+function pvSwapKeep(main,swap){
+  const st=main.scrollTop,sl=main.scrollLeft;
+  const top=()=>{
+    const el=pvPickedQ!=null&&pvPickedQ===lastPvQ?main.querySelector(`.paper [data-pq="${pvPickedQ}"]:not(.pv-stage *)`):null;if(!el)return null;
+    const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();
+    return r.bottom>m.top&&r.top<m.bottom?r.top:null;
+  };
+  const a=top();
+  swap();
+  main.scrollTop=st;main.scrollLeft=sl;
+  if(a==null)return;
+  const el=main.querySelector(`.paper [data-pq="${pvPickedQ}"]:not(.pv-stage *)`);
+  if(el)main.scrollTop+=el.getBoundingClientRect().top-a;
+}
+
 function lsControl(q,label){
   const w=h('span',{class:'lsctl','data-lsq':q.id,title:'只調整這一題的行距（行與行之間的距離）。沒設定時跟全卷「行距倍率」一樣。'});
   const mk=(txt,tip,fn,cls)=>{const b=h('button',{type:'button',class:'btn small '+(cls||''),title:tip,'aria-label':tip},txt);
@@ -6459,11 +6526,14 @@ const mbSwitchTex=q=>q&&q.mathBreak&&mbOf(q)!==mbOf()?`\\ExamMB{${mbOf(q)}}`:'';
 /** 一行 ExamSetup 選項：  key = {value}, */
 function texKv(k,v){return `  ${k} = {${v}},`;}
 
-/** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.B 是換頁與計算題的暫存狀態。 */
+/** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.marks 是各題從哪一行開始，X.B 是換頁與計算題的暫存狀態。 */
 function texContext(){
   const C=S.cfg,L=[],gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
-  return {C,L,gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
+  return {C,L,marks:[],gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
 }
+
+/** 記下接下來輸出的是哪個大題、哪一題或哪一段，編譯出錯時用來指出位置（見 output/texplace.js）。 */
+function texMark(X,kind,s,q){X.marks.push({at:X.L.length,kind,s,q});}
 
 /**
  * 學校、年級、科目等基本欄位、讀卡、版頭樣式（含各版型自己加的選項）。
@@ -6756,7 +6826,7 @@ function texQuestion(X,s,q){
   const {L,B}=X;
   if(q.inc===false)return;
   texFlushPb(X);
-  if(!texEmptyGroup(X,q))texFlushCalc(X,q);
+  if(!texEmptyGroup(X,q)){texFlushCalc(X,q);texMark(X,'q',s,q);}
   const qmin=q.kind==='group'?0:gsMinOf(s);
   if(qmin)L.push(`\\GsatQBegin{${qmin}mm}`);
   const o=texQuestionOpts(X,s,q);
@@ -6776,6 +6846,7 @@ function texBody(X){
   S.sections.forEach(s=>{
     if(gs&&!s.qs.some(q=>q.inc!==false))return;
     texFlushPb(X);
+    texMark(X,'sec',s);
     texSectionHead(X,s);
     s.qs.forEach(q=>texQuestion(X,s,q));
     if(s.pbAfter)B.pend=true;
@@ -6787,12 +6858,13 @@ function texBody(X){
  */
 function texTail(X){
   const {C,L,gs,quiz,sheet,comp}=X;
-  {const en=noteList('end');if(en.length){const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
+  {const en=noteList('end');if(en.length){texMark(X,'end');const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
     L.push(`\\ExamEndNote{${f(p)}}{${f(1-p)}}{%`,...noteTex(en).map(x=>x+'%'),'}','');}}
-  if(gs&&gsHasRef())L.push(...gsRefTex(),'');
+  if(gs&&gsHasRef()){texMark(X,'ref');L.push(...gsRefTex(),'');}
   {const b=L.indexOf('\\begin{document}');
     if(b>=0&&L.slice(b+1).every(x=>!x||x==='\\examheader'))L.push('\\mbox{} % 目前沒有題目：仍印出一張只有版頭的考卷','');}
-  if(sheet&&hasSheetBody(comp))L.push(...sheetTex(C,comp,quiz));
+  if(sheet&&hasSheetBody(comp)){texMark(X,'sheet');L.push(...sheetTex(C,comp,quiz));}
+  texMark(X,'close');
   L.push('\\end{document}','');
 }
 
@@ -6814,15 +6886,84 @@ function texQuizColumns(X){
   }
 }
 
-/** 把目前的考卷輸出成 LaTeX 文字。 */
-function genTex(){
+/** 把目前的考卷輸出成一行一行的 LaTeX（X.L），以及各題的位置記號（X.marks）。 */
+function texBuild(){
   const X=texContext();
   texPreamble(X,texClassOptions(X));
   texBody(X);
   texTail(X);
+  const n=X.L.length;
   texQuizColumns(X);
-  return X.L.join('\n');
+  X.marks.forEach(m=>{m.at+=X.L.length-n;});   // 雙欄只改第一個大題前面的行，後面的整段往下移
+  return X;
 }
+
+/** 把目前的考卷輸出成 LaTeX 文字。 */
+function genTex(){return texBuild().L.join('\n');}
+/* ============================================================
+ * 輸出｜main.tex 的行號對照（給「在瀏覽器內編譯」的頁面用）
+ * ------------------------------------------------------------
+ * 編譯出錯時，記錄檔只寫「第幾行」。genTexPlaces() 把 main.tex 分成一段一段
+ * （版頭、每個大題的標題、每一題、卷尾提醒…），記下每一段從第幾行開始、
+ * 老師看得懂的位置說法，以及按「前往」時要跳到工作台的哪裡。
+ * 每一段的記號由 output/tex.js 的 texMark() 記下。
+ * ============================================================ */
+
+/** 題號的說法，和考卷上印的一致：「第 3 題」「B 題」；自訂題號不是單純的數字或字母時加引號。 */
+function placeNo(label){
+  const no=stripFmt(String(label||'')).replace(/\.$/,'').trim();
+  return /^\d+$/.test(no)?`第 ${no} 題`:/^[A-Za-z]+$/.test(no)?`${no} 題`:`題號「${no}」這一題`;
+}
+
+/** 大題的說法，例如「第三大題「選填題」」；學測版型照印出來的標題，沒有標題的混合題寫大題名稱。 */
+function placeSection(s,comp,gsec){
+  const name=noBox(s.name).trim()||typeLabel(s.type);
+  if(!gsec)return `第${comp.secs[s.id].no}大題「${name}」`;
+  return `大題「${noBox(gsec[s.id].title).replace(/（占[^）]*）$/,'')||name}」`;
+}
+
+/** 題幹敘述沒有題號，用它後面第一小題的題號說明是哪一段。 */
+function placeGroup(s,q,comp){
+  const next=s.qs.slice(s.qs.indexOf(q)+1).find(x=>x.inc!==false&&x.kind!=='group');
+  return next?`${placeNo(comp.info[next.id].label)}前面的題幹敘述`:'的題幹敘述';
+}
+
+/** 題目開頭幾個字：數學式和指令換成「…」，不顯示 LaTeX 原始碼。看不出是哪一題（字太少）就不附。 */
+function placeHead(q){
+  if(!cval(q.stem))return '';
+  const t=summary({stem:q.stem.split(FIG_MARK).join('')}).replace(/[□…]+/g,'…').replace(/\s*…\s*/g,'…'),c=[...t].slice(0,20).join('');
+  return (c.match(/[\p{L}\p{N}]/gu)||[]).length<2?'':c+([...t].length>20&&!c.endsWith('…')?'…':'');
+}
+
+/** 一個記號 → {t:位置, x:題目開頭, go:前往的目標（格式同檢查提醒）} */
+function placeOf(m,comp,gsec){
+  const {kind,s,q}=m;
+  if(kind==='q'){
+    const no=q.kind==='group'?placeGroup(s,q,comp):placeNo(comp.info[q.id].label);
+    return {t:placeSection(s,comp,gsec)+no,x:placeHead(q),q:1,go:{q:q.id,f:'stem'}};
+  }
+  if(kind==='sec')return {t:placeSection(s,comp,gsec)+'的標題或說明',go:{cfg:'cfg_secdesc_'+s.id,pane:'opt'}};
+  const head=S.cfg.titleMode==='free'?{cfg:'cfg_titleText',pane:'head'}:{cfg:'',pane:'head',sel:'.hdedit'};
+  if(kind==='head')return {t:'版頭、頁首或頁尾',go:head};
+  if(kind==='top')return {t:'試卷提醒',go:{cfg:'',pane:'head',sel:'#noteTop'}};
+  if(kind==='end')return {t:'卷尾提醒',go:{cfg:'',pane:'head',sel:'#noteEnd'}};
+  if(kind==='close')return {t:'頁首、頁尾或考卷的最後面',go:head};   // 最後一頁的頁首、頁尾到這時才排
+  return {t:kind==='ref'?'卷末的參考公式':'答案卷'};
+}
+
+/** 目前版本的 main.tex 和行號對照：{tex, places:[{at:起始行（從 1 起算）, t, x, go}…]}。 */
+function genTexPlaces(){
+  const X=texBuild(),comp=compute(),gsec=X.gs?gsSections(comp):null;
+  const top=X.L.findIndex(x=>x.startsWith('\\ExamTopNote{'));
+  const marks=[{at:0,kind:'head'},...(top<0?[]:[{at:top,kind:'top'}]),...X.marks];
+  let line=1,i=0;
+  const places=marks.map(m=>{
+    for(;i<m.at;i++)line+=X.L[i].split('\n').length;
+    return {at:line,...placeOf(m,comp,gsec)};
+  });
+  return {tex:X.L.join('\n'),places};
+}
+
 
 function sheetMath(m){
   const one=x=>x.trim()?'$\\displaystyle '+commaBreak(x)+'$':'';
@@ -6949,9 +7090,7 @@ function pvDiffApply(old,fresh,newP,oldP){
   typeset(tmp);hydrateFigs(tmp);
   mjQ=mjQ.then(()=>{
     if(seq!==pvSeq||outTab!=='preview'||!oldP.isConnected||!tmp.isConnected){if(tmp.isConnected)tmp.remove();return;}
-    const st=main.scrollTop,sl=main.scrollLeft;
-    tmp.before(...nm);om.forEach(e=>e.remove());tmp.remove();
-    main.scrollTop=st;main.scrollLeft=sl;
+    pvSwapKeep(main,()=>{tmp.before(...nm);om.forEach(e=>e.remove());tmp.remove();});
     try{markPv();}catch(e){}
   });
   return true;
@@ -7053,6 +7192,7 @@ function renderOut(){
     ...VERS.map(([v,n])=>h('button',{class:'btn small',type:'button','data-pvver':v,'aria-pressed':pvVerOf()===v,onclick:()=>{pvVerOf();pvVer=v;renderOut();}},n)));
   const msg=h('span',{id:'outMsg',class:'hint',style:'flex:1;min-width:120px'});
   const shown=pvVerOf();
+  tools.style.minHeight=tools.offsetHeight+'px';   // 按鈕重放完之前保持原來的高度，預覽區才不會瞬間變高、捲到底的位置被改掉
   tools.replaceChildren(h('span',{class:'hint'},'顯示版本：'),ver,shown!==verOf()?h('span',{class:'hint',id:'pvVerNote'},`只切換畫面；預設輸出仍是${verName(verOf())}`):'');
   if(outTab==='tex'){
     const t=withVer(shown,genTex);
@@ -7083,10 +7223,7 @@ function renderOut(){
       typeset(p);hydrateFigs(p);
       mjQ=mjQ.then(()=>{
         if(seq!==pvSeq||outTab!=='preview'||!wrap.isConnected||!oldWrap.isConnected){if(wrap.classList.contains('pv-stage'))wrap.remove();return;}
-        const st=main.scrollTop,sl=main.scrollLeft;
-        wrap.classList.remove('pv-stage');wrap.removeAttribute('style');
-        oldWrap.replaceWith(wrap);
-        main.scrollTop=st;main.scrollLeft=sl;
+        pvSwapKeep(main,()=>{wrap.classList.remove('pv-stage');wrap.removeAttribute('style');oldWrap.replaceWith(wrap);});
         try{markPv();}catch(e){}
       });
     }else{
@@ -7107,6 +7244,7 @@ function renderOut(){
     cb.addEventListener('change',()=>{S.cfg.pgGuide=cb.checked;save();pgGuideRefresh();});
     tools.append(h('label',{class:'chk',style:'margin-left:10px',title:'依紙張大小、「第 2 頁起也顯示標頭」與手動換頁，估計每頁從哪裡開始（實際分頁以輸出的 PDF 為準）'},cb,' 顯示分頁線'));
   }
+  tools.style.minHeight='';
   pgGuideSchedule();
   refreshChips();
 }
@@ -9817,6 +9955,7 @@ function qCard(s,q){
     };
     const dsum=h('summary',{class:'hint',style:'cursor:pointer'},...sumNodes());
     const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.replaceChildren(...sumNodes());changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+MathEditor.hotkeyLabel('open')+'）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
+    solTa.dataset.warn='sol';
     MathEditor.bindHotkey(solTa,'open',(t,el)=>{const v=(el.placeholder||'').replace(/（[^（）]*）。換行/,'（'+t+'）。換行');el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
 
     const aiPut=(el,v)=>{
@@ -10083,6 +10222,7 @@ function goWarn(go){
     const card=document.querySelector(q?`#sections [data-qid="${q.id}"]`:`#sections [data-sid="${s.id}"]`);if(!card)return;
     let field=q&&go.f?card.querySelector(`[data-warn="${go.f}"]`):null;
     if(field&&field.hidden)field=null;
+    for(let d=field&&field.closest('details');d;d=d.parentElement.closest('details'))d.open=true;   // 詳解平常是收合的
     const tg=field?(field.closest('.f')||field):card;
     const top=()=>{const nh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navh'))||0;return Math.max(TOPH()+nh+16,q?innerHeight*0.22:0);};
     const place=b=>{markProg();userScrolled=false;window.scrollTo({top:Math.max(0,tg.getBoundingClientRect().top+window.scrollY-top()),behavior:b});};
@@ -10211,6 +10351,7 @@ function setTopH(){const t=document.querySelector('.top');document.documentEleme
 window.TOPH=()=>{const t=document.querySelector('.top');return t?t.offsetHeight:0;};
 
 function whereNow(){
+  if(pvPick&&document.querySelector(`#sections [data-sid="${pvPick.sid}"]`))return {sid:pvPick.sid,qid:pvPick.qid};
   const vis=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
   if(lastFocusQ!=null&&!userScrolled){
     const el=document.querySelector(`#sections [data-qid="${lastFocusQ}"]`);
@@ -10296,6 +10437,7 @@ function goQ(id){
   const q=s.qs.find(x=>x.id===id);let need=false;
   if(s.collapsed){s.collapsed=false;need=true;}if(q.collapsed){q.collapsed=false;need=true;}
   lastPvQ=id;lastFocusQ=id;userScrolled=false;markProg();
+  if(!FX.on)pvPickStart(s.id,id);
   if(need)rerender();
   focusQ(id);
 }
@@ -10435,6 +10577,7 @@ function initPvClick(){
       if(qid!=null){goQ(qid);return;}
       if(sid!=null){
         const s=S.sections.find(x=>x.id===sid);if(!s)return;
+        pvPickStart(s.id,null);
         if(s.collapsed){s.collapsed=false;rerender();}
         setTimeout(()=>{const el=document.querySelector(`[data-sid="${s.id}"]`);if(el){markProg();el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500);}},30);
         return;
@@ -13742,22 +13885,50 @@ function wxFence(k,ctx){
   const f=k[0],l=k[k.length-1];
   const b=wxNodeText(f).trim(),e=wxNodeText(l).trim();
   const inner=k.slice(1,-1);
-  return `<m:d><m:dPr><m:begChr m:val="${wxEsc(b)}"/><m:endChr m:val="${wxEsc(e)}"/><m:grow m:val="1"/></m:dPr>${wxE(wxSeq(inner,ctx))}</m:d>`;
+  return wxDelim(b,e,wxDelimParts(inner,ctx));
 }
 
 /** 矩陣、分段函數、方程組、對齊的多行算式，都用 Word 的矩陣，每一欄照原本的方向對齊。
  *  不用方程組（eqArr）：加 maxDist 時 Word 會把算式撐到整行寬，前後的文字被擠到別行；它的對齊記號 & 在 LibreOffice 會印出來。 */
 function wxMtable(n,ctx){
+  const b=wxMtableBlocks(n,ctx),t=b.length>1?wxDelim('','',b):b[0];
+  return wxLineAttr(n,'frame').length?`<m:borderBox>${wxE(t)}</m:borderBox>`:t;
+}
+/** 矩陣在直線的地方切成幾塊；沒有直線就只有一塊。Word 的矩陣不能畫直線，要用括號的分隔線（wxDelim）接起來。 */
+function wxMtableBlocks(n,ctx){
   const cellsOf=r=>wxKids(r).filter(c=>wxName(c)==='mtd');
   const rows=wxKids(n).filter(r=>/^(mtr|mlabeledtr)$/.test(wxName(r))).map(cellsOf);
   const nc=Math.max(1,...rows.map(r=>r.length)),al=(n.getAttribute('columnalign')||'center').trim().split(/\s+/);
   const aligns=Array.from({length:nc},(_,i)=>/^(left|right)$/.test(al[Math.min(i,al.length-1)])?al[Math.min(i,al.length-1)]:'center');
+  const cuts=[0,...wxLineAttr(n,'columnlines').map(i=>i+1).filter(i=>i<nc),nc];
+  return cuts.slice(1).map((to,k)=>wxMatrixPart(rows,aligns,cuts[k],to,ctx));
+}
+/** 矩陣的第 from 到 to-1 欄 */
+function wxMatrixPart(rows,aligns,from,to,ctx){
+  const part=aligns.slice(from,to);
   // 靠右、靠左相鄰的兩欄（例如在等號對齊）要緊接著，欄距設 0，其他欄之間自己補空白
-  const joined=i=>aligns[i-1]==='right'&&aligns[i]==='left',tight=aligns.some((a,i)=>i>0&&joined(i));
+  const joined=i=>part[i-1]==='right'&&part[i]==='left',tight=part.some((a,i)=>i>0&&joined(i));
   const lead=(c,i)=>!tight||!i?'':!joined(i)?wxMR('\u2003',{nor:1},ctx):wxStartsWithRel(c)?wxMR('\u2005',{nor:1},ctx):'';
-  const cell=(c,i)=>wxE((c?lead(c,i)+wxSeq(wxKids(c),ctx):'')||wxMR('\u2009',{nor:1},ctx));   // 空的格子 Word 會畫出虛線方框，放一個細空白
-  return `<m:m><m:mPr>${tight?'<m:cGpRule m:val="3"/><m:cGp m:val="0"/>':''}<m:mcs>${aligns.map(a=>`<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${a}"/></m:mcPr></m:mc>`).join('')}</m:mcs></m:mPr>`
-    +rows.map(r=>'<m:mr>'+aligns.map((_,i)=>cell(r[i],i)).join('')+'</m:mr>').join('')+'</m:m>';
+  const cell=(c,i)=>(c?lead(c,i)+wxSeq(wxKids(c),ctx):'')||wxMR('\u2009',{nor:1},ctx);   // 空的格子 Word 會畫出虛線方框，放一個細空白
+  const row=r=>'<m:mr>'+part.map((_,i)=>wxE(cell(r[from+i],i))).join('')+'</m:mr>';
+  return `<m:m><m:mPr>${tight?'<m:cGpRule m:val="3"/><m:cGp m:val="0"/>':''}<m:mcs>${part.map(a=>`<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${a}"/></m:mcPr></m:mc>`).join('')}</m:mcs></m:mPr>${rows.map(row).join('')}</m:m>`;
+}
+/** 括號；裡面有好幾塊時，中間用和括號一樣高的直線隔開 */
+function wxDelim(b,e,parts){
+  return `<m:d><m:dPr><m:begChr m:val="${wxEsc(b)}"/>${parts.length>1?'<m:sepChr m:val="|"/>':''}<m:endChr m:val="${wxEsc(e)}"/><m:grow m:val="1"/></m:dPr>${parts.map(wxE).join('')}</m:d>`;
+}
+/** 括號裡的內容：只有一個矩陣時，照它的直線切開，否則就是一塊 */
+function wxDelimParts(k,ctx){
+  return k.length===1&&wxName(k[0])==='mtable'&&!wxLineAttr(k[0],'frame').length?wxMtableBlocks(k[0],ctx):[wxSeq(k,ctx)];
+}
+/** MathML 的線（columnlines、rowlines、frame）：傳回有畫線的位置 */
+function wxLineAttr(n,name){
+  return (n.getAttribute(name)||'').trim().split(/\s+/).flatMap((v,i)=>v==='solid'||v==='dashed'?[i]:[]);
+}
+/** Word 的數學式排不出來、要整個改放圖片的算式：有橫線的矩陣或表格；有直線又有分數、根號的矩陣（直線兩邊的列高會不同，數字對不齊） */
+function wxNeedsPicture(doc){
+  return [...doc.getElementsByTagName('mtable')].some(t=>wxLineAttr(t,'rowlines').length>0
+    ||wxLineAttr(t,'columnlines').length>0&&['mfrac','msqrt','mroot','mtable','munder','mover','munderover'].some(x=>t.getElementsByTagName(x).length>0));
 }
 function wxStartsWithRel(c){
   const mo=c.getElementsByTagName('mo')[0];
@@ -13860,7 +14031,9 @@ function wxCvPhantom(n,k,ctx){
 // 框線、刪除線
 function wxCvEnclose(n,k,ctx){
   const nt=(n.getAttribute('notation')||'box').split(/\s+/);
-  const strike=nt.some(x=>/strike/.test(x));
+  const strike=nt.some(x=>/strike/.test(x)),sides=['top','bottom','left','right'];
+  if(nt.every(x=>x==='left'||x==='right'))return wxDelim(nt.includes('left')?'|':'',nt.includes('right')?'|':'',wxDelimParts(k,ctx));   // 左右邊線
+  if(nt.every(x=>sides.includes(x)))return `<m:borderBox><m:borderBoxPr>${[['Top','top'],['Bot','bottom'],['Left','left'],['Right','right']].map(([k,s])=>nt.includes(s)?'':`<m:hide${k} m:val="1"/>`).join('')}</m:borderBoxPr>${wxE(wxSeq(k,ctx))}</m:borderBox>`;   // 只畫其中幾邊
   const pr=strike?`<m:hideTop m:val="1"/><m:hideBot m:val="1"/><m:hideLeft m:val="1"/><m:hideRight m:val="1"/>${nt.includes('updiagonalstrike')?'<m:strikeBLTR m:val="1"/>':''}${nt.includes('downdiagonalstrike')?'<m:strikeTLBR m:val="1"/>':''}${nt.includes('horizontalstrike')?'<m:strikeH m:val="1"/>':''}${nt.includes('verticalstrike')?'<m:strikeV m:val="1"/>':''}`:'';
   return `<m:borderBox><m:borderBoxPr>${pr}</m:borderBoxPr>${wxE(wxSeq(k,ctx))}</m:borderBox>`;
 }
@@ -14026,8 +14199,10 @@ function wxText(s,st,P,ctx){
   while((m=WX_MATH_RE.exec(s))){
     plain(s.slice(last,m.index));
     const disp=m[1]==null,tex=disp?m[2]:m[1];
-    const doc=ctx.mml.get((disp?'D':'I')+tex);
-    if(doc){
+    const key=(disp?'D':'I')+tex,doc=ctx.mml.get(key),pic=ctx.mathPics.get(key);
+    if(pic&&disp){wxFlush(P,ctx);P.out.push(wxP(wxMathPicRun(pic,st,P.width,ctx),{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
+    else if(pic)P.runs+=wxMathPicRun(pic,st,P.width,ctx);
+    else if(doc){
       const om=wxMmlToOmml(doc,{color:st.color,sz:st.sz});
       if(disp){wxFlush(P,ctx);P.out.push(wxP(`<m:oMathPara><m:oMath>${om}</m:oMath></m:oMathPara>`,{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
       else P.runs+=`<m:oMath>${om}</m:oMath>`;
@@ -14106,6 +14281,24 @@ async function wxSvgToPng(svgText){
   let t=svgText.replace(/<svg\b([^>]*)>/,(m,a)=>'<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+` width="${nw*scale}" height="${nh*scale}"`+(/xmlns=/.test(a)?'':' xmlns="http://www.w3.org/2000/svg"')+'>');
   const im=await wxLoadImg(URL.createObjectURL(new Blob([t],{type:'image/svg+xml'})));
   return {bytes:await wxCanvasPng(im,nw*scale,nh*scale),ext:'png',nw,nh};
+}
+
+// 算式畫成圖片：和預覽一樣用 MathJax 畫，記下大小（1em＝1000）和基線以下的深度；畫不出來就略過，照原本轉成數學式
+const WX_MATH_CSS='<style>line[data-line],rect[data-frame]{stroke-width:70px;fill:none}.mjx-dashed{stroke-dasharray:140}.mjx-dotted{stroke-linecap:round;stroke-dasharray:0,140}</style>';   // 表格線的樣式在 MathJax 的網頁樣式表裡，單獨畫成圖要自己帶
+async function wxPrepMathPic(key,tex,disp,ctx){
+  try{
+    const box=await MathJax.tex2svgPromise(wxNparFix(tex),{display:!!disp}),svg=box.querySelector('svg');
+    const pad=60,[x0,y0,w0,h0]=svg.getAttribute('viewBox').split(/[\s,]+/).map(Number),y=y0-pad,w=w0+2*pad,h=h0+2*pad;   // 四周留一點，邊線才不會被切掉
+    svg.setAttribute('viewBox',[x0-pad,y,w,h].join(' '));
+    const {bytes}=await wxSvgToPng(new XMLSerializer().serializeToString(svg).replace(/currentColor/g,'#000000').replace(/(<svg\b[^>]*>)/,'$1'+WX_MATH_CSS));
+    const n=ctx.media.length+1;
+    ctx.media.push({name:`image${n}.png`,data:bytes,ext:'png'});
+    ctx.mathPics.set(key,{rid:'rIdImg'+n,w:w/1000,h:h/1000,depth:(y+h)/1000});
+  }catch(e){}
+}
+function wxMathPicRun(pic,st,maxW,ctx){
+  const em=WX_EM*(st.sz||WX_SZ)/WX_SZ,k=Math.min(1,(maxW||ctx.W)/(pic.w*em)),pos=-Math.round(pic.depth*em*k/10);
+  return wxDrawing(pic,wxEmu(pic.w*em*k),wxEmu(pic.h*em*k),false,ctx).replace('<w:r>',`<w:r><w:rPr><w:position w:val="${pos}"/></w:rPr>`);
 }
 
 // 縮放過的圖（core/figsize.js）在 Word 裡的寬度（twip）；沒縮放過回傳 0。計算證明題的圖寬是占方格的寬度
@@ -14374,7 +14567,8 @@ function wxQuestionHeight(q,w,ctx){
   const b=q.querySelector(':scope>.b')||q,op=q.querySelector('.opts'),sp=q.querySelector('.sp-pt');
   const os=op?[...op.children].filter(x=>x.classList.contains('o')):[];
   const textW=(wxEstW(b)-(op?wxEstW(op):0))*WX_EM,lines=Math.max(1,Math.ceil(textW/Math.max(WX_EM,w-560)));
-  const rows=os.length?Math.ceil(os.length/wxOptColumns(op,os,w-560)):0;
+  const pf=op&&op.querySelector(':scope>.opfx');
+  const rows=os.length?Math.ceil(os.length/(pf?wxPrefixLayout(op,os,pf,ctx,w-560).k:wxOptColumns(op,os,w-560))):0;
   return wxRowsHeight(lines+rows,ctx)+(sp?wxNum(wxStyleAttr(sp,'height'))*WX_EM:0)+wxNum(wxStyleAttr(q,'margin-bottom'),0.35)*WX_EM;
 }
 function wxBlocks(el,st,ctx,opt){
@@ -14616,8 +14810,8 @@ function wxOpts(el,st,ctx,opt){
   const out=[];
   const left=opt.left||0,W=opt.width;
   if(!os.length)return out;
+  if(pf)return wxOptsAfterPrefix(el,os,pf,st,ctx,left,W);
   const k=wxOptColumns(el,os,W);
-  if(pf)out.push(...wxOptPrefix(pf,st,ctx,left,W));
   if(k===1)return wxOptsOneColumn(os,out,st,ctx,left,W);
   return wxOptsGrid(os,out,k,st,ctx,left,W);
 }
@@ -14643,11 +14837,64 @@ function wxOptPara(o,lw,k,st,ctx,W,before){
 }
 // 第 i 列選項上方多留的距離（twip）：第一列不加
 const wxOptBefore=i=>i?Math.round(optGapY(S.cfg)*20):0;
-// 選項前面的說明文字（.opfx）
-function wxOptPrefix(pf,st,ctx,left,W){
-  const P=wxNewP({before:0,after:0,line:ctx.line,left},null,left,W);
+// 選項前面有答案卡格號（.opfx，例如「㉘：」）：選項直接接在格號後面。
+// 一行放得下就全部排在同一行；放不下時照 PDF 的規則分兩欄或一欄，每一行都對齊第一個選項，不對齊格號
+function wxOptsAfterPrefix(el,os,pf,st,ctx,left,W){
+  const lay=wxPrefixLayout(el,os,pf,ctx,W);
+  if(lay.inline)return wxOptsInline(os,pf,lay.pw,st,ctx,left,W);
+  const cells=i=>Array.from({length:lay.k},(_,j)=>{const o=os[i+j],x=j2=>(lay.pw+(W-lay.pw)*j2/lay.k)/W;
+    return {x0:x(j),x1:x(j+1),paras:o?wxOptPara(o,lay.k>=4?480:560,lay.k,st,ctx,W-lay.pw,wxOptBefore(i)):[wxP('',{before:0,after:0},ctx)]};});
+  const rows=[];
+  for(let i=0;i<os.length;i+=lay.k)rows.push({cells:[{x0:0,x1:lay.pw/W,paras:i?[wxP('',{before:0,after:0},ctx)]:wxOptPrefix(pf,st,ctx,lay.pw)},...cells(i)]});
+  return [wxTable(rows,{width:W,left,borders:false,padV:0,padH:0}),wxP('',{before:0,after:0,line:20,rule:'exact'},ctx)];
+}
+function wxOptPrefix(pf,st,ctx,W){
+  const P=wxNewP({before:0,after:0,line:ctx.line},null,0,W);
   [...pf.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
-  wxFlush(P,ctx);return P.out;
+  wxFlush(P,ctx,true);return P.out;
+}
+// 格號和所有選項排成一段；萬一 Word 量出來比估計寬而換行，下一行也對齊第一個選項
+function wxOptsInline(os,pf,pw,st,ctx,left,W){
+  const P=wxNewP({before:0,after:0,line:ctx.line,left:left+pw,hanging:pw,tabs:`<w:tab w:val="left" w:pos="${left+pw}"/>`},null,left+pw,W-pw);
+  [...pf.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  P.runs+=WX_TAB;
+  os.forEach((o,i)=>{
+    const lab=o.querySelector(':scope>.ol'),tx=o.querySelector(':scope>.ot');
+    if(i)P.runs+=wxRun('\u2003'.repeat(wxOptGapEm()),st);
+    if(lab)P.runs+=wxRun(lab.textContent+'\u00a0',st);
+    if(tx)[...tx.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  });
+  wxFlush(P,ctx,true);return P.out;
+}
+// 同一行兩個選項之間空幾個字
+const wxOptGapEm=()=>optGapSet(S.cfg.optGapX)?Math.max(1,Math.round(num(S.cfg.optGapX)*20/WX_EM)):2;
+// 格號後面的選項怎麼排：pw＝格號占的寬度（twip）、inline＝排成一行、k＝分幾欄
+function wxPrefixLayout(el,os,pf,ctx,W){
+  const pw=Math.round((wxNaturalW(pf,ctx)+0.4)*WX_EM),avail=(W-pw)/WX_EM,k0=/repeat\((\d+)/.exec(el.getAttribute('style')||'');
+  if(k0)return {pw,k:Math.min(os.length,Math.max(1,parseInt(k0[1],10)))};
+  if(os.some(o=>o.querySelector('.ofig,img')))return {pw,k:wxOptColumns(el,os,W-pw)};
+  const ws=os.map(o=>wxNaturalW(o,ctx)+0.25);
+  if((ws.reduce((a,w)=>a+w,0)+wxOptGapEm()*(os.length-1))*1.03<=avail)return {pw,inline:true,k:os.length};
+  return {pw,k:2*(Math.max(...ws)+1.5)<=avail?2:1};
+}
+// 一段內容印出來大約多寬（em）：數學式照轉換後的符號估，不是算 LaTeX 原始碼的字數
+function wxNaturalW(el,ctx){
+  let w=0;WX_MATH_RE.lastIndex=0;
+  const t=(el.textContent||'').replace(WX_MATH_RE,(m,a,b)=>{const doc=ctx.mml.get((a==null?'D':'I')+(a==null?b:a));w+=doc?wxMmlW(doc.documentElement):wxCharsW(a==null?b:a);return '';});
+  return w+wxCharsW(t);
+}
+const wxCharsW=t=>[...t.replace(/\u200b/g,'')].reduce((a,ch)=>a+(/[\u2460-\u24ff\u2e80-\u9fff\u3251-\u32bf\uff00-\uffef]/.test(ch)?1:/[(),.;:'|\[\] ]/.test(ch)?0.33:0.55),0);
+function wxMmlW(n){
+  const nm=wxName(n),k=wxKids(n),sum=()=>k.reduce((a,c)=>a+wxMmlW(c),0);
+  if(nm==='mfrac')return Math.max(...k.map(wxMmlW))+0.2;
+  if(nm==='msqrt'||nm==='mroot')return sum()+0.7;
+  if(/^(msup|msub|msubsup)$/.test(nm))return wxMmlW(k[0])+0.7*Math.max(...k.slice(1).map(wxMmlW));
+  if(/^(mover|munder|munderover)$/.test(nm))return Math.max(...k.map(wxMmlW));
+  if(nm==='mtable')return Math.max(0,...k.map(r=>wxKids(r).reduce((a,c)=>a+wxMmlW(c)+1,0)));
+  if(nm==='mspace')return Math.max(0,parseFloat(n.getAttribute('width'))||0);
+  if(k.length)return sum();
+  const t=wxNodeText(n).trim();
+  return nm==='mo'&&wxIsRel(n)&&n.previousElementSibling?1.1:wxCharsW(t);
 }
 // 單欄：每個選項一段；段落的左縮排再加上整區的 left
 function wxOptsOneColumn(os,out,st,ctx,left,W){
@@ -14847,7 +15094,7 @@ function wxPageGeometry(C){
 }
 // 轉換過程共用的狀態：可用寬度、數學式與圖片的暫存、行距
 function wxDocContext(C,pg){
-  const ctx={W:pg.pgW-2*pg.mL,H:pg.pgH-2*pg.mT,mml:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
+  const ctx={W:pg.pgW-2*pg.mL,H:pg.pgH-2*pg.mT,mml:new Map(),mathPics:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
   ctx.line=Math.min(ctx.line,420);
   return ctx;
 }
@@ -14855,6 +15102,7 @@ function wxDocContext(C,pg){
 async function wxPrepareContent(root,ctx){
   const maths=wxCollectMath(root);
   await Promise.all([...maths.entries()].map(async([k,[tex,disp]])=>{ctx.mml.set(k,await wxTexToMml(tex,disp));}));
+  for(const [k,[tex,disp]] of maths){const doc=ctx.mml.get(k);if(doc&&wxNeedsPicture(doc))await wxPrepMathPic(k,tex,disp,ctx);}
 
   for(const im of [...root.querySelectorAll('img')])await wxPrepImage(im,ctx);
   ctx.hangA=Math.max(560,Math.max(0,...[...root.querySelectorAll('.pvq>.a')].map(a=>a.textContent.trim().length))*150+560);
@@ -15005,6 +15253,19 @@ async function openCompileTab(){
   compileWin=window.open('wasm/compile.html','exam-compile');
   return false;
 }
+/* 編譯頁按「前往」時，跳到出錯的那一題。每個工作台分頁有自己的名字：只有送出這份考卷的分頁才回應，編譯頁也靠這個名字切回來。 */
+const COMPILE_FROM=/^exam-work-/.test(window.name)?window.name:'exam-work-'+Math.random().toString(36).slice(2,10);   // 重新整理後沿用原本的名字
+if(typeof BroadcastChannel!=='undefined'){
+  const bc=new BroadcastChannel('exam-compile');
+  bc.onmessage=e=>{
+    const m=e.data||{};if(m.type!=='goto'||m.to!==COMPILE_FROM)return;
+    const ok=m.go.q==null||S.sections.some(s=>s.qs.some(q=>q.id===m.go.q));
+    bc.postMessage({type:'gotoDone',from:COMPILE_FROM,ok});
+    if(!ok)return;
+    const dlg=document.getElementById('saveClose');if(dlg)dlg.click();
+    goWarn(m.go);
+  };
+}
 function openSave(){
   if(document.getElementById('saveDlg'))return;
   const ov=h('div',{id:'saveDlg',style:'position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px 12px calc(var(--stagebar,0px) + 12px)'});
@@ -15032,7 +15293,7 @@ function openSave(){
   b2.addEventListener('click',()=>saveFile('main.tex',texWithData(withVer(verSel.value,genTex))));
   bw.addEventListener('click',async()=>{
     try{
-      const cur=verOf(),texs={};try{VERS.forEach(([v])=>{setVer(v);texs[v]=genTex();});}finally{setVer(cur);}localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);localStorage.setItem('exam_wasm_name',examFileBase());
+      const cur=verOf(),texs={},places={};try{VERS.forEach(([v])=>{setVer(v);const r=genTexPlaces();texs[v]=r.tex;places[v]=r.places;});}finally{setVer(cur);}window.name=COMPILE_FROM;localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs,places,from:COMPILE_FROM}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);localStorage.setItem('exam_wasm_name',examFileBase());
       const imgs=[],seen=new Set();
       S.sections.forEach(sc=>sc.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image'&&f.file&&!seen.has(f.file)){seen.add(f.file);const b=dataUrlBytes(f.data);if(b)imgs.push({path:f.file,bytes:b});}});}));
       await new Promise((ok,no)=>{const rq=indexedDB.open('exam_wasm',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>no(rq.error);rq.onsuccess=()=>{const tx=rq.result.transaction('kv','readwrite');tx.objectStore('kv').put(imgs,'imgs');tx.oncomplete=()=>{rq.result.close();ok();};tx.onerror=()=>no(tx.error);};});
