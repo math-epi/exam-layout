@@ -662,6 +662,8 @@ html.dark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-car
 #bankMode2{margin-bottom:8px}.bkwhole{display:flex;align-items:center;gap:9px;padding:7px 12px;font-size:14px;cursor:pointer}.bkwhole input{width:16px;height:16px;margin:0;accent-color:var(--bk-sel)}
 .bkbook{border-top:1px solid var(--line)}.bkbook>summary{padding:8px 12px;cursor:pointer;font-size:15px}.bkbook>summary:hover{background:var(--bk-tint)}.bkbook>summary em{float:right;font-style:normal;font-size:12.5px;font-weight:600;color:var(--bk-sel)}.bkbook[open]>summary{background:var(--bk-pane)}
 .bkmount label{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.bkmount label:has(input){cursor:pointer}.bkmount label>span{min-width:0}.bkmount label input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--bk-sel)}.bkmount strong{color:var(--bk-sel)}.bkmount.on{border-color:var(--bk-sel);background:var(--bk-tint)}
+.bkavoid{margin:0 0 12px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card);font-size:14px}.bkavoid label{display:flex;align-items:center;gap:9px;padding:3px 0;cursor:pointer}.bkavoid label+label{padding-left:25px;font-size:13.5px}.bkavoid label:has(:disabled){opacity:.5;cursor:default}.bkavoid span{flex:1}.bkavoid em{font-style:normal;font-size:12.5px;color:var(--muted)}.bkavoid input{width:16px;height:16px;margin:0;accent-color:var(--bk-sel)}.bkavoid .btn{margin-top:6px}.bkavoid p{margin:0}
+.bkseen{border:1px solid currentColor;border-radius:4px;padding:0 6px;color:var(--bk-hard);font-weight:600}.bkseen.kin{color:var(--muted);font-weight:400}.bkseenl{max-height:46vh;overflow:auto}
 .bkout{margin:8px 0;font-size:13.5px}.bkout summary{padding:4px 2px;cursor:pointer;color:var(--muted)}.bkout .bkmount{opacity:.75}
 .bkask{margin:12vh auto 0;max-width:420px;text-align:center}.bkask b{font-size:19px}.bkask p{color:var(--muted)}
 .bkseg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);padding:2px;gap:2px}
@@ -7720,6 +7722,80 @@ function planDraw(p){
 }
 
 // © math.epi
+// 出過的題：記下每份考卷用了題庫的哪些題（只記題號和考卷名稱，不記題目內容），挑題時標出來，自動挑題可以避開。
+// 只存在這個瀏覽器（localStorage），考卷、講義工作台共用。換電腦時，可以讀回備份檔，或讀以前存的考卷檔（考卷檔裡本來就有題號）。
+// 什麼時候算出過：考卷工作台列印、編譯 PDF、下載 Word 或 Overleaf 檔的時候（exam.js 的 seenExam）。抽題、放進考卷、存考卷檔都不算。
+// 紀錄：[{t 時間, name 考卷名稱, ids 題號陣列}]
+const SEEN_KEY='exam-bank-seen',SEEN_OPT='exam-bank-avoid',SEEN_FILE='exam-bank-seen';
+const seenList=()=>{try{const L=JSON.parse(localStorage.getItem(SEEN_KEY)||'[]');return Array.isArray(L)?L.filter(r=>r&&Array.isArray(r.ids)):[];}catch(e){return [];}};
+/** 存紀錄；瀏覽器不能存的時候回傳 false。 */
+const seenPut=L=>{try{localStorage.setItem(SEEN_KEY,JSON.stringify(L.sort((a,b)=>b.t-a.t)));return true;}catch(e){return false;}};
+const seenDay=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
+/** 把一份考卷加進 L。同名而且至少一半題目相同，就是同一份考卷改過再印，換掉舊的；同名但題目不同，算另一份。 */
+function seenAdd(L,name,ids,t){
+  const S=new Set(ids),same=r=>r.name===name&&r.ids.filter(i=>S.has(i)).length*2>=Math.min(S.size,r.ids.length),old=L.find(same);
+  return {isNew:!old,list:[...L.filter(r=>r!==old),{t:old?Math.max(old.t,t):t,name,ids:[...S]}]};
+}
+/** 記下現在這份考卷。回傳 null（沒有題庫的題目或不能存），或 {isNew 第一次記, undo 復原}。 */
+function seenNote(name,ids){
+  if(!ids.length)return null;
+  const before=seenList(),r=seenAdd(before,name,ids,Date.now());
+  return seenPut(r.list)?{isNew:r.isNew,undo:()=>seenPut(before)}:null;
+}
+/** 哪些題出過：題目的 key → {same 這一題出過的考卷, kin 同一道原題的其他版本（原題或改編題）出過的考卷}。不同題庫的同一題也算同一題。 */
+function seenMap(all){
+  const recs=seenList(),by=new Map(),out=new Map();
+  if(!recs.length)return out;
+  recs.forEach(r=>r.ids.forEach(i=>{if(!by.has(i))by.set(i,new Set());by.get(i).add(r);}));
+  const orig=new Map(),fam=new Map(),put=(m,k,R)=>{if(!m.has(k))m.set(k,new Set());R.forEach(r=>m.get(k).add(r));};
+  all.forEach(x=>{const R=by.get(x.id);if(!R)return;const k=bankFamily(x);put(fam,k,R);if(!x.variant)put(orig,k,R);});
+  if(fam.size)all.forEach(x=>{
+    const k=bankFamily(x),F=fam.get(k);if(!F)return;
+    const same=new Set([...(by.get(x.id)||[]),...(x.variant?[]:orig.get(k)||[])]);
+    out.set(x.key,{same:[...same],kin:[...F].filter(r=>!same.has(r))});
+  });
+  return out;
+}
+/** 題目卡片上的標示。 */
+function seenTag(s){
+  if(!s)return null;
+  const L=s.same.length?s.same:s.kin,say=r=>r.name+'（'+seenDay(r.t)+'）';if(!L.length)return null;
+  return h('span',{class:'bkseen'+(s.same.length?'':' kin'),title:L.map(say).join('\n')},(s.same.length?'出過：':'原題或改編題出過：')+say(L[0])+(L.length>1?' 等 '+L.length+' 份':''));
+}
+/** 「出過的考卷」視窗。done 在關閉後呼叫。 */
+function openSeen(done){
+  const file=h('input',{type:'file',id:'seenFile',accept:'.json,application/json',multiple:true,hidden:true}),list=h('div',{class:'bkseenl'}),msg=h('p',{class:'hint',role:'status'});
+  const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'';};
+  const draw=()=>{
+    const L=seenList();
+    list.replaceChildren(...(L.length?L.map((r,i)=>h('div',{class:'bkmount'},h('span',{},h('b',{},r.name),h('small',{},seenDay(r.t)+'，題庫的題目 '+r.ids.length+' 題')),
+      h('button',{type:'button',class:'btn small','data-seen':i,title:'不再算出過；考卷檔不受影響',onclick:()=>{const A=seenList();A.splice(i,1);say(seenPut(A)?'已刪除「'+r.name+'」的紀錄。':'刪除失敗，請再試一次。');draw();}},'刪除'))):[h('p',{class:'hint'},'還沒有紀錄。')]));
+    save.disabled=!L.length;
+  };
+  file.onchange=async()=>{
+    const F=[...file.files];file.value='';let L=seenList();const ok=[],bad=[];
+    for(const fl of F){
+      try{
+        const text=await fl.text();let d;try{d=JSON.parse(text);}catch(e){throw new Error('不是考卷檔或備份檔');}
+        if(d&&d.type===SEEN_FILE&&Array.isArray(d.exams)){
+          d.exams.forEach(r=>{if(r&&Array.isArray(r.ids)&&r.ids.length)L=seenAdd(L,String(r.name||'考卷'),r.ids.map(String),+r.t||Date.now()).list;});ok.push('備份 '+d.exams.length+' 份');continue;
+        }
+        const r=BANK_HOST.examIds?await BANK_HOST.examIds(d,fl.name):null;if(!r)throw new Error(BANK_HOST.examIds?'不是考卷檔或備份檔':'這裡只能讀備份檔，考卷檔請到考卷工作台加入');
+        if(!r.ids.length)throw new Error('裡面沒有從題庫挑的題目');
+        L=seenAdd(L,r.name,r.ids,fl.lastModified||Date.now()).list;ok.push('「'+r.name+'」'+r.ids.length+' 題');
+      }catch(e){bad.push(fl.name+'：'+e.message);}
+    }
+    if(ok.length&&!seenPut(L)){say('這個瀏覽器不能儲存，紀錄沒有加入。',true);return;}
+    draw();say([ok.length?'已加入 '+ok.join('、'):'',...bad].filter(Boolean).join('；'),bad.length>0);
+  };
+  const save=h('button',{type:'button',class:'btn',id:'seenSave',onclick:()=>{const L=seenList();anchorDl('出過的題_'+seenDay(Date.now()).replace(/\//g,'-')+'.json',new Blob([JSON.stringify({type:SEEN_FILE,v:1,exams:L})],{type:'application/json'}));}},'存一份備份');
+  modalBox('seenDlg','出過的考卷',done,close=>[h('div',{style:'font-weight:700;font-size:17px'},'出過的考卷'),
+    h('p',{class:'hint',style:'margin:4px 0 10px'},'考卷列印、編譯 PDF、下載 Word 或 Overleaf 檔時，會自動記下用了哪些題；只是抽題或存考卷檔不算。紀錄只存在這台電腦的這個瀏覽器，清除瀏覽資料就會不見。換電腦時，可以讀回備份檔，或直接加入以前存的考卷檔。'),
+    list,file,msg,h('div',{class:'addrow',style:'margin-top:12px'},h('button',{type:'button',class:'btn primary',id:'seenPick',onclick:()=>file.click()},BANK_HOST.examIds?'加入以前的考卷檔或備份…':'讀回備份…'),save,h('button',{type:'button',class:'btn',id:'seenClose',style:'margin-left:auto',onclick:close},'關閉'))],560);
+  draw();
+}
+
+// © math.epi
 // 這個檔案和 lock.js、cloud.js、net.js、bank.css 由考卷、講義兩個工作台共用（講義用 tools/build-bank.js 打包成一個檔）。
 // 和工作台有關的事都交給 BANK_HOST（考卷的在 exam.js）：
 //   doc 文件的名稱　html(文字) 排版成 HTML　figure(TikZ, 容器) 畫圖，畫不出來回傳 false　table(二維陣列) 表格元素　typeset(元素) 排數學式
@@ -7747,6 +7823,11 @@ const BANK_LEVELS=['易','中偏易','中','中偏難','難'],BANK_DIFFS=BANK_LE
 const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒有了，下次再從 IndexedDB 讀）
 // mode：範圍依課本單元（unit）或考試年份（year）；sections 是這個 mode 勾選的單元，other 是另一個 mode 的；whole：不限單元。off：沒有勾選的題庫（預設全部都用）
 const bankFilter={mode:'unit',whole:false,sections:new Set(),other:new Set(),off:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
+// 自動挑題避開出過的題（seen.js）：on 這一題出過就避開，kin 原題或改編題出過也避開；記在瀏覽器
+const bankAvoid={on:true,kin:false};try{const v=localStorage.getItem(SEEN_OPT);if(v)[bankAvoid.on,bankAvoid.kin]=[v[0]==='1',v[1]==='1'];}catch(e){}
+let bankSeen=new Map(); // seenMap 的結果，換題庫或改紀錄時重算
+/** 自動挑題要不要避開這一題。 */
+const bankSkip=x=>{const s=bankAvoid.on&&bankSeen.get(x.key);return !!s&&(s.same.length>0||bankAvoid.kin&&s.kin.length>0);};
 const bankPicked=new Map(); // 題目鍵 → 題目
 const bankWant=new Map(); // 自動挑題「直接填題數」：planCell（題型＋難度）→ 題數
 // 自動挑題（plan.js）的設定：on 用「依比例分配」，types 題型 → 題數，ratio 易中難比重，units 各單元怎麼分（even 平均／size 依題庫多寡／own 自己設），own 單元 → 比重
@@ -7974,8 +8055,8 @@ function bankLink(all){
   });
   if(kin.size)all.forEach(x=>{x.kin=root(bankOwnFamily(x));});
 }
-/** 可以抽的題目：符合範圍，而且不在考卷裡。 */
-function bankPool(all,f,used){return all.filter(x=>!used.has(x.id)&&bankMatch(x,{...f,levels:new Set(),types:new Set(),text:''}));}
+/** 可以抽的題目：符合範圍，不在考卷裡，也不是要避開的出過的題。 */
+function bankPool(all,f,used){return all.filter(x=>!used.has(x.id)&&!bankSkip(x)&&bankMatch(x,{...f,levels:new Set(),types:new Set(),text:''}));}
 /** 從 L 隨機抽 n 題；同一道原題和它的改編只抽其中一題（taken 記錄已經抽過的）。 */
 function bankDraw(L,n,taken){
   const a=L.slice(),out=[];
@@ -8021,7 +8102,7 @@ function bankCard(x,used,onPick,onSwap){
       x.solutionFigures.map(drawing)));
   }
   const meta=h('div',{class:'bkmeta'},h('span',{class:'bktype',style:bankTypeStyle(x.type)},x.type||'未標示題型'),bankLevelEl(x.level),
-    [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),bankStatEls(x.stats||[],false),bankStatEls(x.originStats||[],true),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
+    [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),bankStatEls(x.stats||[],false),bankStatEls(x.originStats||[],true),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,seenTag(bankSeen.get(x.key)),inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
     onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同單元、同題型、同難度的另一題',onclick:()=>onSwap(x)},'換一題'):null);
   // 點卡片任何地方都能勾選；正在選取文字、或點到按鈕時不算
   return h('div',{class:'bkcard'+(inExam?' used':''),onclick:e=>{if(inExam||e.target.closest('button,input,a')||String(getSelection()))return;cb.click();}},cb,h('div',{style:'min-width:0'},meta,body));
@@ -8074,7 +8155,7 @@ async function openBankDlg(){
     if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
     // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到
     scopeFix();[...f.off].forEach(k=>{if(!all.some(x=>bankOf(x)===k))f.off.delete(k);});
-    bankLink(all);f.manyPubs=uniq('publisher').length>1;
+    bankLink(all);bankSeen=seenMap(all);f.manyPubs=uniq('publisher').length>1;
     [['levels','level'],['types','type']].forEach(([k,p])=>[...f[k]].forEach(v=>{if(!all.some(x=>x[p]===v))f[k].delete(v);}));
     if(!all.some(x=>x.variant))f.variant='';
     draw();
@@ -8159,11 +8240,21 @@ async function openBankDlg(){
   }
   /** 單元照範圍清單的順序排。 */
   const byScope=L=>{const at=new Map(scopeUnits(f.mode).map((u,i)=>[u,i]));return [...new Set(L)].sort((a,b)=>(at.has(a)?at.get(a):1e9)-(at.has(b)?at.get(b):1e9));};
+  /** 「避開出過的題」的開關，和「出過的考卷」視窗的入口。 */
+  function avoidBox(){
+    const n=seenList().length,A=bankAvoid,used=BANK_HOST.used(),want={...f,levels:new Set(),types:new Set(),text:''};
+    const hit=n?all.filter(x=>bankSeen.has(x.key)&&!used.has(x.id)&&bankMatch(x,want)).map(x=>bankSeen.get(x.key)):[],same=hit.filter(s=>s.same.length).length,kin=hit.filter(s=>!s.same.length&&s.kin.length).length;
+    const keep=()=>{try{localStorage.setItem(SEEN_OPT,(A.on?'1':'0')+(A.kin?'1':'0'));}catch(e){}drawAuto();};
+    const box=(id,k,t,c,off)=>{const i=h('input',{type:'checkbox',id,checked:A[k]&&!off,disabled:!!off,onchange:()=>{A[k]=i.checked;keep();}});return h('label',{},i,h('span',{},t),h('em',{},c?c+' 題':''));};
+    const open=h('button',{type:'button',class:'btn small',id:'bankSeenOpen',onclick:()=>openSeen(()=>{bankSeen=seenMap(all);drawAuto();drawList();})},n?'出過的考卷（'+n+' 份）…':'加入以前的考卷…');
+    return h('div',{class:'bkavoid'},n?[box('bankAvoid','on','避開出過的題',same),box('bankAvoidKin','kin','原題或改編題出過的，也避開',kin,!A.on)]:h('p',{class:'hint'},'考卷印出來以後會記下用過的題，下次自動挑題可以避開。'),open);
+  }
   function drawAuto(){
     if(!all.length){auto.replaceChildren();return;}
     if(!scoped()){auto.replaceChildren(step('3','自動挑題'),h('p',{class:'hint'},'選好範圍以後，就可以在這裡設定題數。'));return;}
     const pool=bankPool(all,f,BANK_HOST.used()),P=bankPlan;
-    if(!pool.length){auto.replaceChildren(step('3','自動挑題'),h('p',{class:'hint'},'勾選的題庫在這個範圍沒有題目。'));return;}
+    const avoid=avoidBox();
+    if(!pool.length){auto.replaceChildren(step('3','自動挑題'),avoid,h('p',{class:'hint'},'勾選的題庫在這個範圍沒有'+(bankAvoid.on&&bankSeen.size?'還沒出過的':'')+'題目。'));return;}
     const go=h('button',{type:'button',class:'btn primary',id:'bankDraw',title:'抽出來先列在畫面上，看過再加入'}),direct=h('button',{type:'button',class:'btn',id:'bankDirect',title:'抽題後不看題目，直接放進'+BANK_HOST.doc},'不看題目，直接帶入'+BANK_HOST.doc);
     const {body,total,draw}=(P.on?autoPlan:autoGrid)(pool,()=>paint());
     const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;};
@@ -8176,7 +8267,7 @@ async function openBankDlg(){
     };
     direct.onclick=()=>{const {got,note}=draw();put(got,note);};
     const mode=h('div',{class:'bkseg bkfull',id:'bankMode',role:'group','aria-label':'自動挑題的方式'},[[false,'直接填題數'],[true,'依比例分配']].map(([v,n])=>h('button',{type:'button','data-mode':v?'plan':'grid','aria-pressed':String(P.on===v),onclick:()=>{P.on=v;drawAuto();}},n)));
-    auto.replaceChildren(step('3','自動挑題'),mode,...body,h('div',{class:'bkacts'},go,direct));
+    auto.replaceChildren(step('3','自動挑題'),avoid,mode,...body,h('div',{class:'bkacts'},go,direct));
     paint();
   }
   /** 自動挑題兩種填法共用的「各單元的題數」：nodes 畫面、weight 單元比重、show(plan) 更新題數。 */
@@ -8423,6 +8514,13 @@ function bankMixed(x){
   return [bankToQ({...x,...none,stem:r.stem||'請回答下列問題：',figures:x.figures,table:x.table},'mixed','group'),
     ...r.subs.map((s,i)=>bankToQ({...x,...none,stem:s.stem,options:s.options,answer:s.answer,solution:s.solution,solutionFigures:pics[i],...(i?{source:'',level:''}:{})},'mixed',s.kind))];
 }
+/** 考卷裡會印出來的題庫題號。 */
+const seenIds=st=>[...new Set(st.sections.flatMap(s=>s.qs).filter(q=>q.inc!==false&&q.bank&&q.bank.id).map(q=>q.bank.id))];
+/** 考卷印出來或輸出成 PDF、Word、Overleaf 檔時呼叫：記下用過的題。同一份考卷第一次記的時候才提示。 */
+function seenExam(){
+  const name=examFileBase(),ids=seenIds(S),r=DEMO?null:seenNote(name,ids);
+  if(r&&r.isNew)toast('已記下「'+name+'」用了題庫的 '+ids.length+' 題，下次自動挑題會避開。還沒定稿的話，可以按復原。',r.undo);
+}
 const bankUsed=()=>new Set(S.sections.flatMap(s=>s.qs).map(q=>q.bank&&q.bank.id).filter(Boolean));
 
 /** 每題放進考卷裡同題型的最後一個大題；沒有就照題型順序新增一個大題。回傳沒有拆成小題的混合題有幾題。 */
@@ -8456,6 +8554,12 @@ const BANK_HOST={
   table:rows=>tableEl({rows,header:false}),
   typeset:el=>typeset(el),
   used:()=>bankUsed(),
+  /** 考卷檔的內容 → {name,ids}，給「出過的考卷」用；不是考卷檔回傳 null。 */
+  async examIds(d,file){
+    if(d&&d.type===EXAM_LOCK){const t=await examUnlock(d,file);if(t===null)throw new Error('沒有輸入密碼，沒有加入');d=JSON.parse(t);}
+    if(!d||d.v!==1||!d.cfg||!Array.isArray(d.sections))return null;
+    return {name:examFileBase(migrate(d)),ids:seenIds(d)};
+  },
   add(L){
     const whole=bankAdd(L);
     return {note:whole?'有 '+whole+' 題混合題分不出各小題的題型，先整題放進考卷，請自己調整。':'',undo:()=>HIST.undo()};
@@ -13188,7 +13292,7 @@ body.prn>*:not(.prn-host){display:none!important}
   document.head.append(st);res.host.classList.add('prn-host');document.body.classList.add('prn');if(name)document.title=name;
   const undo=()=>{if(name)document.title=oldTitle;document.body.classList.remove('prn');res.host.classList.remove('prn-host');st.remove();window.removeEventListener('afterprint',done);};
 
-  const done=()=>{undo();if(after)setTimeout(after,0);};
+  const done=()=>{undo();seenExam();if(after)setTimeout(after,0);};
   window.addEventListener('afterprint',done);
   try{window.print();}catch(e){undo();throw e;}
 }
@@ -13229,7 +13333,7 @@ function openPrint(){
     setBusy(false);
   }
   const done=r=>{
-    if(r.ok){status.style.color='var(--ok)';status.textContent='已送出下載。';}
+    if(r.ok){status.style.color='var(--ok)';status.textContent='已送出下載。';seenExam();}
     else if(r.why==='declined'){status.textContent='已取消下載。';}
     else{status.style.color='var(--danger)';status.textContent='目前的環境不允許下載檔案（預覽視窗或未登入時可能如此）。請在 claude.ai 的網頁版開啟這個頁面再試一次。';}
   };
@@ -14686,7 +14790,7 @@ function openSave(){
   bc.addEventListener('click',close);bk.addEventListener('click',close);ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
   b1.addEventListener('click',async()=>{
     const r=await saveBinary(examFileBase()+'_overleaf.zip',buildOverleafZip(verSel.value));
-    if(r.ok){markExported();say('已送出下載。Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX，編譯兩次。');}
+    if(r.ok){markExported();seenExam();say('已送出下載。Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX，編譯兩次。');}
     else if(r.why==='declined')say('已取消下載。');
     else say('這個環境不允許下載 zip。可以改到「main.tex」與「examsheet.cls」分頁按「複製」，貼進 Overleaf 的同名檔案。',true);
   });
@@ -14699,6 +14803,7 @@ function openSave(){
       S.sections.forEach(sc=>sc.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image'&&f.file&&!seen.has(f.file)){seen.add(f.file);const b=dataUrlBytes(f.data);if(b)imgs.push({path:f.file,bytes:b});}});}));
       await new Promise((ok,no)=>{const rq=indexedDB.open('exam_wasm',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>no(rq.error);rq.onsuccess=()=>{const tx=rq.result.transaction('kv','readwrite');tx.objectStore('kv').put(imgs,'imgs');tx.oncomplete=()=>{rq.result.close();ok();};tx.onerror=()=>no(tx.error);};});
     }catch(e){say('瀏覽器不讓這個頁面暫存資料，無法開啟編譯。',true);return;}
+    seenExam();
     if(await openCompileTab())say('編譯分頁已經開著，內容已送過去重新編譯（不必重新載入引擎）。請切換到那個分頁看結果。');
     else say('已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。');
   });
@@ -14716,12 +14821,12 @@ function openSave(){
       if(vers.length===1){
         const v=vers[0],blob=await wxBuildDocx(v);
         const r=await saveBinary(examFileBase()+(v==='student'?'':'_'+verName(v))+'.docx',blob);
-        if(r.ok){if(v!=='student')markExported();say('已送出下載：'+verName(v)+'的 Word 檔。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
+        if(r.ok){seenExam();if(v!=='student')markExported();say('已送出下載：'+verName(v)+'的 Word 檔。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
       }else{
         const files=[];
         for(const v of vers){const blob=await wxBuildDocx(v);files.push({name:examFileBase()+(v==='student'?'':'_'+verName(v))+'.docx',data:new Uint8Array(await blob.arrayBuffer())});}
         const r=await saveBinary(examFileBase()+'_Word.zip',makeZip(files));
-        if(r.ok){markExported();say('已送出下載：三個版本的 Word 檔（打包成 zip）。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
+        if(r.ok){markExported();seenExam();say('已送出下載：三個版本的 Word 檔（打包成 zip）。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
       }
     }catch(e){console.error(e);say('Word 檔產生失敗：'+((e&&e.message)||e)+'。其他存檔方式不受影響。',true);}
     finally{wAllBtns.forEach((b,i)=>{b.disabled=false;b.textContent=old[i];});}

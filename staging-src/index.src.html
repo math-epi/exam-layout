@@ -4674,6 +4674,7 @@ const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include output/examlock.js*/
 /*@include bank/mixed.js*/
 /*@include bank/plan.js*/
+/*@include bank/seen.js*/
 /*@include bank/bank.js*/
 /*@include bank/exam.js*/
 /*@include core/switchkind.js*/
@@ -9286,7 +9287,7 @@ body.prn>*:not(.prn-host){display:none!important}
   document.head.append(st);res.host.classList.add('prn-host');document.body.classList.add('prn');if(name)document.title=name;
   const undo=()=>{if(name)document.title=oldTitle;document.body.classList.remove('prn');res.host.classList.remove('prn-host');st.remove();window.removeEventListener('afterprint',done);};
 
-  const done=()=>{undo();if(after)setTimeout(after,0);};
+  const done=()=>{undo();seenExam();if(after)setTimeout(after,0);};
   window.addEventListener('afterprint',done);
   try{window.print();}catch(e){undo();throw e;}
 }
@@ -9327,7 +9328,7 @@ function openPrint(){
     setBusy(false);
   }
   const done=r=>{
-    if(r.ok){status.style.color='var(--ok)';status.textContent='已送出下載。';}
+    if(r.ok){status.style.color='var(--ok)';status.textContent='已送出下載。';seenExam();}
     else if(r.why==='declined'){status.textContent='已取消下載。';}
     else{status.style.color='var(--danger)';status.textContent='目前的環境不允許下載檔案（預覽視窗或未登入時可能如此）。請在 claude.ai 的網頁版開啟這個頁面再試一次。';}
   };
@@ -9597,7 +9598,7 @@ function openSave(){
   bc.addEventListener('click',close);bk.addEventListener('click',close);ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
   b1.addEventListener('click',async()=>{
     const r=await saveBinary(examFileBase()+'_overleaf.zip',buildOverleafZip(verSel.value));
-    if(r.ok){markExported();say('已送出下載。Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX，編譯兩次。');}
+    if(r.ok){markExported();seenExam();say('已送出下載。Overleaf：New Project → Upload Project，選這個 zip，編譯器選 XeLaTeX，編譯兩次。');}
     else if(r.why==='declined')say('已取消下載。');
     else say('這個環境不允許下載 zip。可以改到「main.tex」與「examsheet.cls」分頁按「複製」，貼進 Overleaf 的同名檔案。',true);
   });
@@ -9610,6 +9611,7 @@ function openSave(){
       S.sections.forEach(sc=>sc.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image'&&f.file&&!seen.has(f.file)){seen.add(f.file);const b=dataUrlBytes(f.data);if(b)imgs.push({path:f.file,bytes:b});}});}));
       await new Promise((ok,no)=>{const rq=indexedDB.open('exam_wasm',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>no(rq.error);rq.onsuccess=()=>{const tx=rq.result.transaction('kv','readwrite');tx.objectStore('kv').put(imgs,'imgs');tx.oncomplete=()=>{rq.result.close();ok();};tx.onerror=()=>no(tx.error);};});
     }catch(e){say('瀏覽器不讓這個頁面暫存資料，無法開啟編譯。',true);return;}
+    seenExam();
     if(await openCompileTab())say('編譯分頁已經開著，內容已送過去重新編譯（不必重新載入引擎）。請切換到那個分頁看結果。');
     else say('已在新分頁開啟編譯。第一次要下載約 110 MB（約 1 分鐘），之後只要幾秒。');
   });
@@ -9627,12 +9629,12 @@ function openSave(){
       if(vers.length===1){
         const v=vers[0],blob=await wxBuildDocx(v);
         const r=await saveBinary(examFileBase()+(v==='student'?'':'_'+verName(v))+'.docx',blob);
-        if(r.ok){if(v!=='student')markExported();say('已送出下載：'+verName(v)+'的 Word 檔。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
+        if(r.ok){seenExam();if(v!=='student')markExported();say('已送出下載：'+verName(v)+'的 Word 檔。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
       }else{
         const files=[];
         for(const v of vers){const blob=await wxBuildDocx(v);files.push({name:examFileBase()+(v==='student'?'':'_'+verName(v))+'.docx',data:new Uint8Array(await blob.arrayBuffer())});}
         const r=await saveBinary(examFileBase()+'_Word.zip',makeZip(files));
-        if(r.ok){markExported();say('已送出下載：三個版本的 Word 檔（打包成 zip）。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
+        if(r.ok){markExported();seenExam();say('已送出下載：三個版本的 Word 檔（打包成 zip）。');}else if(r.why==='declined')say('已取消下載。');else say('這個環境不允許下載檔案。',true);
       }
     }catch(e){console.error(e);say('Word 檔產生失敗：'+((e&&e.message)||e)+'。其他存檔方式不受影響。',true);}
     finally{wAllBtns.forEach((b,i)=>{b.disabled=false;b.textContent=old[i];});}

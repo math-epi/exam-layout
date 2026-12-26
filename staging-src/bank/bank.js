@@ -26,6 +26,11 @@ const BANK_LEVELS=['易','中偏易','中','中偏難','難'],BANK_DIFFS=BANK_LE
 const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒有了，下次再從 IndexedDB 讀）
 // mode：範圍依課本單元（unit）或考試年份（year）；sections 是這個 mode 勾選的單元，other 是另一個 mode 的；whole：不限單元。off：沒有勾選的題庫（預設全部都用）
 const bankFilter={mode:'unit',whole:false,sections:new Set(),other:new Set(),off:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
+// 自動挑題避開出過的題（seen.js）：on 這一題出過就避開，kin 原題或改編題出過也避開；記在瀏覽器
+const bankAvoid={on:true,kin:false};try{const v=localStorage.getItem(SEEN_OPT);if(v)[bankAvoid.on,bankAvoid.kin]=[v[0]==='1',v[1]==='1'];}catch(e){}
+let bankSeen=new Map(); // seenMap 的結果，換題庫或改紀錄時重算
+/** 自動挑題要不要避開這一題。 */
+const bankSkip=x=>{const s=bankAvoid.on&&bankSeen.get(x.key);return !!s&&(s.same.length>0||bankAvoid.kin&&s.kin.length>0);};
 const bankPicked=new Map(); // 題目鍵 → 題目
 const bankWant=new Map(); // 自動挑題「直接填題數」：planCell（題型＋難度）→ 題數
 // 自動挑題（plan.js）的設定：on 用「依比例分配」，types 題型 → 題數，ratio 易中難比重，units 各單元怎麼分（even 平均／size 依題庫多寡／own 自己設），own 單元 → 比重
@@ -253,8 +258,8 @@ function bankLink(all){
   });
   if(kin.size)all.forEach(x=>{x.kin=root(bankOwnFamily(x));});
 }
-/** 可以抽的題目：符合範圍，而且不在考卷裡。 */
-function bankPool(all,f,used){return all.filter(x=>!used.has(x.id)&&bankMatch(x,{...f,levels:new Set(),types:new Set(),text:''}));}
+/** 可以抽的題目：符合範圍，不在考卷裡，也不是要避開的出過的題。 */
+function bankPool(all,f,used){return all.filter(x=>!used.has(x.id)&&!bankSkip(x)&&bankMatch(x,{...f,levels:new Set(),types:new Set(),text:''}));}
 /** 從 L 隨機抽 n 題；同一道原題和它的改編只抽其中一題（taken 記錄已經抽過的）。 */
 function bankDraw(L,n,taken){
   const a=L.slice(),out=[];
@@ -300,7 +305,7 @@ function bankCard(x,used,onPick,onSwap){
       x.solutionFigures.map(drawing)));
   }
   const meta=h('div',{class:'bkmeta'},h('span',{class:'bktype',style:bankTypeStyle(x.type)},x.type||'未標示題型'),bankLevelEl(x.level),
-    [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),bankStatEls(x.stats||[],false),bankStatEls(x.originStats||[],true),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
+    [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),bankStatEls(x.stats||[],false),bankStatEls(x.originStats||[],true),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,seenTag(bankSeen.get(x.key)),inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
     onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同單元、同題型、同難度的另一題',onclick:()=>onSwap(x)},'換一題'):null);
   // 點卡片任何地方都能勾選；正在選取文字、或點到按鈕時不算
   return h('div',{class:'bkcard'+(inExam?' used':''),onclick:e=>{if(inExam||e.target.closest('button,input,a')||String(getSelection()))return;cb.click();}},cb,h('div',{style:'min-width:0'},meta,body));
@@ -353,7 +358,7 @@ async function openBankDlg(){
     if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
     // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到
     scopeFix();[...f.off].forEach(k=>{if(!all.some(x=>bankOf(x)===k))f.off.delete(k);});
-    bankLink(all);f.manyPubs=uniq('publisher').length>1;
+    bankLink(all);bankSeen=seenMap(all);f.manyPubs=uniq('publisher').length>1;
     [['levels','level'],['types','type']].forEach(([k,p])=>[...f[k]].forEach(v=>{if(!all.some(x=>x[p]===v))f[k].delete(v);}));
     if(!all.some(x=>x.variant))f.variant='';
     draw();
@@ -438,11 +443,21 @@ async function openBankDlg(){
   }
   /** 單元照範圍清單的順序排。 */
   const byScope=L=>{const at=new Map(scopeUnits(f.mode).map((u,i)=>[u,i]));return [...new Set(L)].sort((a,b)=>(at.has(a)?at.get(a):1e9)-(at.has(b)?at.get(b):1e9));};
+  /** 「避開出過的題」的開關，和「出過的考卷」視窗的入口。 */
+  function avoidBox(){
+    const n=seenList().length,A=bankAvoid,used=BANK_HOST.used(),want={...f,levels:new Set(),types:new Set(),text:''};
+    const hit=n?all.filter(x=>bankSeen.has(x.key)&&!used.has(x.id)&&bankMatch(x,want)).map(x=>bankSeen.get(x.key)):[],same=hit.filter(s=>s.same.length).length,kin=hit.filter(s=>!s.same.length&&s.kin.length).length;
+    const keep=()=>{try{localStorage.setItem(SEEN_OPT,(A.on?'1':'0')+(A.kin?'1':'0'));}catch(e){}drawAuto();};
+    const box=(id,k,t,c,off)=>{const i=h('input',{type:'checkbox',id,checked:A[k]&&!off,disabled:!!off,onchange:()=>{A[k]=i.checked;keep();}});return h('label',{},i,h('span',{},t),h('em',{},c?c+' 題':''));};
+    const open=h('button',{type:'button',class:'btn small',id:'bankSeenOpen',onclick:()=>openSeen(()=>{bankSeen=seenMap(all);drawAuto();drawList();})},n?'出過的考卷（'+n+' 份）…':'加入以前的考卷…');
+    return h('div',{class:'bkavoid'},n?[box('bankAvoid','on','避開出過的題',same),box('bankAvoidKin','kin','原題或改編題出過的，也避開',kin,!A.on)]:h('p',{class:'hint'},'考卷印出來以後會記下用過的題，下次自動挑題可以避開。'),open);
+  }
   function drawAuto(){
     if(!all.length){auto.replaceChildren();return;}
     if(!scoped()){auto.replaceChildren(step('3','自動挑題'),h('p',{class:'hint'},'選好範圍以後，就可以在這裡設定題數。'));return;}
     const pool=bankPool(all,f,BANK_HOST.used()),P=bankPlan;
-    if(!pool.length){auto.replaceChildren(step('3','自動挑題'),h('p',{class:'hint'},'勾選的題庫在這個範圍沒有題目。'));return;}
+    const avoid=avoidBox();
+    if(!pool.length){auto.replaceChildren(step('3','自動挑題'),avoid,h('p',{class:'hint'},'勾選的題庫在這個範圍沒有'+(bankAvoid.on&&bankSeen.size?'還沒出過的':'')+'題目。'));return;}
     const go=h('button',{type:'button',class:'btn primary',id:'bankDraw',title:'抽出來先列在畫面上，看過再加入'}),direct=h('button',{type:'button',class:'btn',id:'bankDirect',title:'抽題後不看題目，直接放進'+BANK_HOST.doc},'不看題目，直接帶入'+BANK_HOST.doc);
     const {body,total,draw}=(P.on?autoPlan:autoGrid)(pool,()=>paint());
     const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;};
@@ -455,7 +470,7 @@ async function openBankDlg(){
     };
     direct.onclick=()=>{const {got,note}=draw();put(got,note);};
     const mode=h('div',{class:'bkseg bkfull',id:'bankMode',role:'group','aria-label':'自動挑題的方式'},[[false,'直接填題數'],[true,'依比例分配']].map(([v,n])=>h('button',{type:'button','data-mode':v?'plan':'grid','aria-pressed':String(P.on===v),onclick:()=>{P.on=v;drawAuto();}},n)));
-    auto.replaceChildren(step('3','自動挑題'),mode,...body,h('div',{class:'bkacts'},go,direct));
+    auto.replaceChildren(step('3','自動挑題'),avoid,mode,...body,h('div',{class:'bkacts'},go,direct));
     paint();
   }
   /** 自動挑題兩種填法共用的「各單元的題數」：nodes 畫面、weight 單元比重、show(plan) 更新題數。 */

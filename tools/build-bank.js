@@ -14,7 +14,7 @@ const main=read('index.src.html'),ver=/^const APP_VER='([\d.]+)';/m.exec(main)[1
 function pick(re){const m=main.match(new RegExp(re.source,'gm'))||[];if(m.length!==1)throw new Error('主程式裡找不到唯一的 '+re.source.slice(0,40));return m[0]+'\n';}
 const tools=[/^function modalBox\([\s\S]*?^\}$/,/^function toast\([\s\S]*?^\}$/,/^function repairCtrlChars\([\s\S]*?^\}$/,/^function anchorDl\(.*$/,/^const TYPE_COLOR=\{.*$/,/^const tcStyle=.*$/].map(pick).join('');
 const css0=read('bank/bank.css').replace(/html\.dark/g,'html.bkdark')+pick(/^\.toast\{.*$/)+pick(/^\.addrow\{.*$/);
-const js=tools+['lock','cloud','net','plan','bank'].map(f=>read('bank/'+f+'.js')).join('');
+const js=tools+['lock','cloud','net','plan','seen','bank'].map(f=>read('bank/'+f+'.js')).join('');
 // 考卷工作台的顏色變數以淺色的色碼命名（--b- 底色、--t- 文字、--l- 線條），這裡照名稱補上；深色時改用講義自己的底色和文字色
 const vars=[...new Set((css0+js).match(/--[btl]-[0-9a-f]{6}\b/g))].sort(),box='#bankDlg,#lockDlg,#cloudDlg';
 const dark={b:'var(--soft)',t:'var(--ink)',l:'var(--line)'};
