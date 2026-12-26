@@ -164,7 +164,19 @@ async function bankItems(key){
 }
 
 /** 單元的鍵 [冊別,章,節號]。節名有節號（1-3 …）時只看節號：各家出版社的節名常常不同。冊別最後的「乙版」不看（南一選修的新版課本，章節和其他家相同）。 */
-const bankUnitKey=([c,p,s])=>[c.replace(/乙版$/,''),p,(s.match(/^\d+-\d+/)||[s])[0]].join('\u0001');
+const bankUnitKey=([c,p,s])=>{
+  c=c.replace(/乙版$/,'');const no=/^第\d+章總複習$/.test(s)?'總複習':(s.match(/^\d+-\d+/)||[s])[0];
+  return (UNIT_SAME[[c,p,no].join('|')]||[c,UNIT_CHAPTER[c+'|'+p]||p,no]).join('\u0001');
+};
+/** 有些題庫檔的單元沒有標成共同單元，讀進來時在這裡併到內容相同的單元，題庫檔不用改。先是章名不同的，再是單一單元。 */
+const UNIT_CHAPTER={
+  '數學(二)|3 排列組合':'3 排列組合與機率','數學(二)|4 機率':'3 排列組合與機率','數學(三)B|3 平面向量':'3 平面上的比例','數學(四)B|1 空間概念與空間坐標系':'1 空間概念','數學(四)B|3 矩陣':'3 矩陣與資料表格',
+  '選修數學甲(下)|1 二次曲線':'3 二次曲線','選修數學甲(下)|2 複數':'2 複數平面','選修數學甲(下)|3 隨機變數與二項分布':'1 分布與統計',
+  '選修數學乙(下)|1 線性規劃':'3 線性規劃','選修數學乙(下)|2 複數':'2 複數平面','選修數學乙(下)|3 隨機變數與二項分布':'1 分布與統計'};
+const UNIT_SAME={
+  '數學(一)|1 數與式|1-2':['數學(一)','1 實數與指對數','1-1'], // 翰林 式的運算；其他家放在 1-1 實數
+  '數學(四)B|3 平面上的比例|3-1':['數學(三)B','3 平面上的比例','3-3'],'數學(四)B|3 平面上的比例|3-2':['數學(三)B','3 平面上的比例','3-3'], // 龍騰放在四B，其他家在三B
+  '數學(四)B|8 圓錐曲線|8-1':['數學(四)B','1 空間概念','1-3'],'數學(四)B|8 圓錐曲線|8-2':['數學(四)B','1 空間概念','1-3']}; // 龍騰 圓錐曲線
 const bankUnit=x=>x.home||(x.home=bankUnitKey(x.unit||[x.course,x.chapter,x.section]));
 /** 大考題對應的課本單元，換成單元的鍵。 */
 const bankAlts=x=>x.alts||(x.alts=(x.units||[]).map(a=>[...new Set(a.map(bankUnitKey))]));
@@ -199,7 +211,7 @@ function bankUnitShort(L,use){
   m.forEach((g,u)=>{
     const [c,p,no]=u.split('\u0001'),S=g.own.size?g.own:g.all,hit=new Map([...S].filter(([s])=>(s.match(/^\d+-\d+/)||[s])[0]===no));
     const first=[...S.keys()].sort((a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true}))[0];
-    const text=(g.pubs.size===1&&S.size>1?first+' 等 '+S.size+' 節':hit.size?most(hit):S.size!==1&&g.std||S.size&&most(S))||'未標示單元';
+    const text=(no==='總複習'||[...S.keys()].every(s=>/^第\d+章總複習$/.test(s))&&S.size?'總複習':g.pubs.size===1&&S.size>1?first+' 等 '+S.size+' 節':hit.size?most(hit):S.size!==1&&g.std||S.size&&most(S))||'未標示單元';
     const o={book:bankCourse(c),text,all:bankUnitName([...g.all.keys()]),chapter:p.replace(/^\d+\s*/,'')},k=o.book+'\u0001'+text;
     out.set(u,o);same.set(k,(same.get(k)||[]).concat(o));
   });

@@ -40,6 +40,8 @@ WordPress 後台左側「線上題庫」，只有網站管理員看得到：開�
 
 已測：本機 WordPress 6.9.12（SQLite、MariaDB）和 7.2（MariaDB，與 mathedu.tw 同版）＋PHP 8.3；Chrome。還沒測：mathedu.tw 本身（PHP 8.4、和其他外掛一起執行）、寄信、Safari、Firefox、整套題庫的速度。
 
+**外掛 0.4.2**：目錄每列最後多一格 `units`（大考題對應的課本單元），只有題庫檔有這個欄位的題目才有。目錄在上傳時產生，所以要先更新外掛、再重傳大考題的檔。資料表不變；舊版工作台會忽略這一格，更新順序不拘。
+
 ## email 登入、自設密碼與忘記密碼（外掛 0.4.0）
 - 兩種密碼並存：
   - **老師自設**：用 email＋密碼登入。存在 `own` 欄，WordPress 的慢速雜湊（`wp_hash_password`）。
