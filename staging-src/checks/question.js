@@ -27,16 +27,34 @@ function chkChoiceAnswer(rep,c){
   else if(q.kind==='single'&&idx.length>1)rep.add(`${at}是單選題，解答有多個選項。`,go);
 }
 
-// 選填題：空格數、解答是否填、答案卡格子、空的根號／分數。
+// 選填題：空格數、解答開頭殘留的小題編號、漏填的段落、答案卡格子、空的根號／分數。
 function chkFillAnswer(rep,c){
   const {q,qi,at,env}=c;
   if(q.kind!=='fill')return;
   const blanks=blankCount(q.stem),ans={q:q.id,f:'ans'};
+  const labels=answerLabels(q.ans),miss=qi.items.map((x,i)=>x===''?i+1:0).filter(Boolean),differ=blanks>0&&blanks!==qi.items.length;
   if(blanks===0)rep.add(`${at}的題目裡沒有空格（用「＋空格」插入 \\blank）。`,{q:q.id,f:'stem'});
-  else if(blanks!==qi.items.length)rep.add(`${at}有 ${blanks} 個空格，但解答欄有 ${qi.items.length} 段（多個空格的答案請用分號 ； 分隔）。`,ans);
+  if(labels.length)rep.add(`${at}的解答開頭有小題編號 ${labels.join('、')}，會被當成答案的一部分。請把編號刪掉，只留答案${blanks>1?`，依空格順序用分號 ； 分隔（目前 ${blanks} 個空格、解答 ${qi.items.length} 段）`:''}。`,ans);
+  else if(differ)rep.add(`${at}有 ${blanks} 個空格，但解答欄有 ${qi.items.length} 段（多個空格的答案請用分號 ； 分隔）。`,ans);
+  else if(blanks>1&&miss.length&&q.ans.trim()!=='')rep.add(`${at}的第 ${miss.join('、')} 個空格還沒有填解答。`,ans);
   if(q.ans.trim()==='')rep.add(`${at}還沒有填解答。`,ans);
   else if(qi.used===0&&env.fillCard)rep.add(`${at}的解答裡沒有數字或正負號，不會產生答案卡格子。`,ans);
   if(hasEmptyRootOrFrac(q.ans))rep.add(`${at}的解答裡有空的根號或分數（大括號裡面沒填），請補上數字。`,ans);
+}
+// 解答各段開頭殘留的小題編號：(1)、（1）、①，後面還要接著答案才算。
+// 整段只有編號時（例如答案就是「①③」「(1)(3)」）是答案本身，不算；(2)^3、(2)(x-1) 這種算式也不算。
+// 回傳找到的編號（照原樣，不重複）。
+function answerLabels(ans){
+  const found=[];
+  String(ans||'').replace(/\$/g,'').split(/\\ansep(?![a-zA-Z])|(?<!\\)[；;]/).forEach((part,i)=>{
+    const m=/^\s*(?:([(（]\s*(\d{1,2})\s*[)）])|([①-⑳]))\s*(.*)$/s.exec(part);
+    if(!m||!m[4])return;
+    if(!m[4].replace(/[(（]\s*\d{1,2}\s*[)）]|[①-⑳]|[\s、，,.。和與及或]/g,''))return;
+    if(m[1]&&((+m[2]!==1&&+m[2]!==i+1)||/^(?:[\^_*/=+]|[(（](?![^()（）]*[,，]|\s*[A-J]\s*[)）]))/.test(m[4])))return;
+    const label=m[1]?`(${m[2]})`:m[3];
+    if(!found.includes(label))found.push(label);
+  });
+  return found;
 }
 // 解答裡有 \sqrt{}、\frac{…}{}、\frac{}{…} 這種大括號是空的。
 function hasEmptyRootOrFrac(ans){

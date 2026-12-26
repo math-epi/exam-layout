@@ -33,7 +33,7 @@ function bankToQ(x,type,sub){
     x.optionFigures.forEach((b,i)=>{if(b)optFigsSet(q,i,String(bankFig(nm+' 選項 '+String.fromCharCode(65+i),b)));});
   }
   q.ans=bankAnswer(x,kind);
-  if(kind==='open'&&x.answer.trim())q.ansText=x.answer.trim(); // 改成選填題時用（switchkind.js）
+  if((kind==='open'||sub==='calc')&&x.answer.trim())q.ansText=x.answer.trim(); // 改成選填題時用（switchkind.js）
   if((kind==='calc'||kind==='open')&&x.answer.trim()&&!q.sol.includes(x.answer.trim()))q.sol='答：'+x.answer.trim()+(q.sol?'\n'+q.sol:'');
   const ids=[];
   x.figures.forEach((b,i,L)=>ids.push(bankFig(nm+' 附圖'+bankNo(i,L.length),b)));
