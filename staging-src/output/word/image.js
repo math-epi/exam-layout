@@ -64,6 +64,24 @@ async function wxSvgToPng(svgText){
   return {bytes:await wxCanvasPng(im,nw*scale,nh*scale),ext:'png',nw,nh};
 }
 
+// 算式畫成圖片：和預覽一樣用 MathJax 畫，記下大小（1em＝1000）和基線以下的深度；畫不出來就略過，照原本轉成數學式
+const WX_MATH_CSS='<style>line[data-line],rect[data-frame]{stroke-width:70px;fill:none}.mjx-dashed{stroke-dasharray:140}.mjx-dotted{stroke-linecap:round;stroke-dasharray:0,140}</style>';   // 表格線的樣式在 MathJax 的網頁樣式表裡，單獨畫成圖要自己帶
+async function wxPrepMathPic(key,tex,disp,ctx){
+  try{
+    const box=await MathJax.tex2svgPromise(wxNparFix(tex),{display:!!disp}),svg=box.querySelector('svg');
+    const pad=60,[x0,y0,w0,h0]=svg.getAttribute('viewBox').split(/[\s,]+/).map(Number),y=y0-pad,w=w0+2*pad,h=h0+2*pad;   // 四周留一點，邊線才不會被切掉
+    svg.setAttribute('viewBox',[x0-pad,y,w,h].join(' '));
+    const {bytes}=await wxSvgToPng(new XMLSerializer().serializeToString(svg).replace(/currentColor/g,'#000000').replace(/(<svg\b[^>]*>)/,'$1'+WX_MATH_CSS));
+    const n=ctx.media.length+1;
+    ctx.media.push({name:`image${n}.png`,data:bytes,ext:'png'});
+    ctx.mathPics.set(key,{rid:'rIdImg'+n,w:w/1000,h:h/1000,depth:(y+h)/1000});
+  }catch(e){}
+}
+function wxMathPicRun(pic,st,maxW,ctx){
+  const em=WX_EM*(st.sz||WX_SZ)/WX_SZ,k=Math.min(1,(maxW||ctx.W)/(pic.w*em)),pos=-Math.round(pic.depth*em*k/10);
+  return wxDrawing(pic,wxEmu(pic.w*em*k),wxEmu(pic.h*em*k),false,ctx).replace('<w:r>',`<w:r><w:rPr><w:position w:val="${pos}"/></w:rPr>`);
+}
+
 // 縮放過的圖（core/figsize.js）在 Word 裡的寬度（twip）；沒縮放過回傳 0。計算證明題的圖寬是占方格的寬度
 function wxFitW(img,ctx){
   const w=parseFloat(img.dataset.fitw)||0,grid=w&&img.closest('.pv-calc');
