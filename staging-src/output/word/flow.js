@@ -209,14 +209,16 @@ function wxPairForOptions(fig,ctx){
   const nx=fig.nextElementSibling;
   if(!nx||!wxCanPair(nx))return null;
   const qs=wxPairQuestions(fig,nx,ctx);
-  return qs.some(q=>wxHasOptionGrid(q,ctx))?qs:null;
+  return qs.some(q=>wxHasOptionGrid(q,ctx)||wxCalcBeside(q))?qs:null;
 }
 function wxHasOptionGrid(q,ctx){
   const op=q.querySelector('.opts'),os=op?[...op.children].filter(x=>x.classList.contains('o')):[];
   return os.length>0&&wxOptColumns(op,os,ctx.W-560)>1;
 }
 // 自己有圖、有表格，或圖另外擺放的題目，不放進別題的圖旁邊
-function wxCanPair(el){return el.classList.contains('pvq')&&!el.classList.contains('clr')&&!el.querySelector('.figbox,.dgwrap,.dgfig,table');}
+// 計算證明題的方框，勾選要排在圖左邊的（core/calcside.js）
+const wxCalcBeside=el=>el.classList.contains('pv-calc')&&el.classList.contains('side');
+function wxCanPair(el){return (el.classList.contains('pvq')||wxCalcBeside(el))&&!el.classList.contains('clr')&&!el.querySelector('.figbox,.dgwrap,.dgfig,table');}
 // 圖組的高度（twip）：並排取最高的，直排加總
 function wxFigHeight(fig,ctx){
   const grp=fig.querySelector('.figgrp');
@@ -232,11 +234,18 @@ function wxFigItemHeight(it,ctx,pct){
 }
 // 一題的高度估計（twip）：文字行數、選項列數、作答留白、題後空白
 function wxQuestionHeight(q,w,ctx){
+  if(wxCalcBeside(q))return wxCalcHeight(q,w,ctx);
   const b=q.querySelector(':scope>.b')||q,op=q.querySelector('.opts'),sp=q.querySelector('.sp-pt');
   const os=op?[...op.children].filter(x=>x.classList.contains('o')):[];
   const textW=(wxEstW(b)-(op?wxEstW(op):0))*WX_EM,lines=Math.max(1,Math.ceil(textW/Math.max(WX_EM,w-560)));
   const rows=os.length?Math.ceil(os.length/wxOptColumns(op,os,w-560)):0;
   return wxRowsHeight(lines+rows,ctx)+(sp?wxNum(wxStyleAttr(sp,'height'))*WX_EM:0)+wxNum(wxStyleAttr(q,'margin-bottom'),0.35)*WX_EM;
+}
+// 一格計算證明題的高度估計（twip）：題目行數、作答列數（或詳解）、上下留白
+function wxCalcHeight(el,w,ctx){
+  const sp=el.querySelector('.cspace'),m=sp&&/calc\(\s*(\d+)/.exec(wxStyleAttr(sp,'height'));
+  const lines=[...el.querySelectorAll('.ct>.b,.psol')].reduce((a,x)=>a+Math.max(1,Math.ceil(wxEstW(x)*WX_EM/Math.max(WX_EM,w-640))),0);
+  return wxRowsHeight(lines+(m?parseInt(m[1],10):0),ctx)+300;
 }
 function wxBlocks(el,st,ctx,opt){
   const out=[];let held=null;const skip=new Set();
