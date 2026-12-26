@@ -123,24 +123,23 @@ function wxFence(k,ctx){
   return `<m:d><m:dPr><m:begChr m:val="${wxEsc(b)}"/><m:endChr m:val="${wxEsc(e)}"/><m:grow m:val="1"/></m:dPr>${wxE(wxSeq(inner,ctx))}</m:d>`;
 }
 
+/** 矩陣、分段函數、方程組、對齊的多行算式，都用 Word 的矩陣，每一欄照原本的方向對齊。
+ *  不用方程組（eqArr）：加 maxDist 時 Word 會把算式撐到整行寬，前後的文字被擠到別行；它的對齊記號 & 在 LibreOffice 會印出來。 */
 function wxMtable(n,ctx){
-  const rows=wxKids(n).filter(r=>/^(mtr|mlabeledtr)$/.test(wxName(r)));
-  const al=(n.getAttribute('columnalign')||'').trim();
-  const sidey=/\b(left|right)\b/.test(al);
   const cellsOf=r=>wxKids(r).filter(c=>wxName(c)==='mtd');
-  if(sidey){
-    const alt=/^right/.test(al);
-    return '<m:eqArr><m:eqArrPr><m:maxDist m:val="1"/></m:eqArrPr>'+rows.map(r=>{
-      const cs=cellsOf(r);let s='';
-      cs.forEach((c,i)=>{
-        if(i>0)s+=alt?(i%2?'<m:r><m:rPr><m:aln/></m:rPr><w:rPr/><m:t></m:t></m:r>':''):wxMR(' ',{nor:1},ctx);
-        s+=wxSeq(wxKids(c),ctx);
-      });
-      return wxE(s);
-    }).join('')+'</m:eqArr>';
-  }
-  const nc=Math.max(1,...rows.map(r=>cellsOf(r).length));
-  return `<m:m><m:mPr><m:mcs><m:mc><m:mcPr><m:count m:val="${nc}"/><m:mcJc m:val="center"/></m:mcPr></m:mc></m:mcs></m:mPr>`+rows.map(r=>'<m:mr>'+cellsOf(r).map(c=>wxE(wxSeq(wxKids(c),ctx))).join('')+'</m:mr>').join('')+'</m:m>';
+  const rows=wxKids(n).filter(r=>/^(mtr|mlabeledtr)$/.test(wxName(r))).map(cellsOf);
+  const nc=Math.max(1,...rows.map(r=>r.length)),al=(n.getAttribute('columnalign')||'center').trim().split(/\s+/);
+  const aligns=Array.from({length:nc},(_,i)=>/^(left|right)$/.test(al[Math.min(i,al.length-1)])?al[Math.min(i,al.length-1)]:'center');
+  // 靠右、靠左相鄰的兩欄（例如在等號對齊）要緊接著，欄距設 0，其他欄之間自己補空白
+  const joined=i=>aligns[i-1]==='right'&&aligns[i]==='left',tight=aligns.some((a,i)=>i>0&&joined(i));
+  const lead=(c,i)=>!tight||!i?'':!joined(i)?wxMR('\u2003',{nor:1},ctx):wxStartsWithRel(c)?wxMR('\u2005',{nor:1},ctx):'';
+  const cell=(c,i)=>wxE((c?lead(c,i)+wxSeq(wxKids(c),ctx):'')||wxMR('\u2009',{nor:1},ctx));   // 空的格子 Word 會畫出虛線方框，放一個細空白
+  return `<m:m><m:mPr>${tight?'<m:cGpRule m:val="3"/><m:cGp m:val="0"/>':''}<m:mcs>${aligns.map(a=>`<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${a}"/></m:mcPr></m:mc>`).join('')}</m:mcs></m:mPr>`
+    +rows.map(r=>'<m:mr>'+aligns.map((_,i)=>cell(r[i],i)).join('')+'</m:mr>').join('')+'</m:m>';
+}
+function wxStartsWithRel(c){
+  const mo=c.getElementsByTagName('mo')[0];
+  return !!mo&&wxIsRel(mo)&&wxNodeText(c).trim().startsWith(wxNodeText(mo).trim());
 }
 
 // © math.epi

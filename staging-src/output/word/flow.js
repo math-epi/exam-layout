@@ -180,9 +180,15 @@ function wxBlock(el,st,ctx,opt){
 function wxPairFloat(fig,qs,st,ctx){
   const W=ctx.W,lw=wxPairTextW(fig,ctx),fw=W-lw;
   const cell=(x0,x1,paras)=>({x0,x1,vAlign:'top',paras});
+  const brk=ctx.pbNext?[wxP('',{before:0,after:0,line:20,rule:'exact'},ctx)]:[];   // 換頁要放在表格外面
   const left=qs.flatMap(q=>wxBlock(q,st,ctx,{left:0,width:lw-160}));
   const right=wxFig(fig,st,ctx,{left:0,width:fw-160});
-  return [wxTable([{cells:[cell(0,lw/W,left),cell(lw/W,1,right)]}],{width:W,left:0,borders:false,split:qs.length>1}),wxP('',{before:0,after:0,line:120,rule:'exact'},ctx)];
+  return [...brk,wxTable([{cells:[cell(0,lw/W,left),cell(lw/W,1,right)]}],{width:W,left:0,borders:false,split:wxPairMaySplit(qs,lw-160,ctx)}),wxP('',{before:0,after:0,line:120,rule:'exact'},ctx)];
+}
+// 圖旁邊有好幾題時可以跨頁；有選項而且整塊不高（不超過版面的三成五）就不拆，免得題幹和選項分在兩頁
+function wxPairMaySplit(qs,w,ctx){
+  if(qs.length<2)return false;
+  return !qs.some(q=>q.querySelector('.opts'))||qs.reduce((a,q)=>a+wxQuestionHeight(q,w,ctx),0)>ctx.H*0.35;
 }
 // 圖組左邊那一欄的寬度（twip）；直排的圖組只占最寬那張的寬度
 function wxPairTextW(fig,ctx){
@@ -197,6 +203,17 @@ function wxPairQuestions(fig,q,ctx){
   let used=wxQuestionHeight(q,w,ctx);
   for(let nx=q.nextElementSibling;nx&&used<figH-0.5*WX_EM&&wxCanPair(nx);nx=nx.nextElementSibling){qs.push(nx);used+=wxQuestionHeight(nx,w,ctx);}
   return qs;
+}
+// 靠右的單張圖：旁邊的題目如果有多欄選項（Word 用表格排，表格不會繞圖，會掉到圖下面），傳回要和圖併成兩欄的題目；沒有就傳回 null，照原本的文繞圖
+function wxPairForOptions(fig,ctx){
+  const nx=fig.nextElementSibling;
+  if(!nx||!wxCanPair(nx))return null;
+  const qs=wxPairQuestions(fig,nx,ctx);
+  return qs.some(q=>wxHasOptionGrid(q,ctx))?qs:null;
+}
+function wxHasOptionGrid(q,ctx){
+  const op=q.querySelector('.opts'),os=op?[...op.children].filter(x=>x.classList.contains('o')):[];
+  return os.length>0&&wxOptColumns(op,os,ctx.W-560)>1;
 }
 // 自己有圖、有表格，或圖另外擺放的題目，不放進別題的圖旁邊
 function wxCanPair(el){return el.classList.contains('pvq')&&!el.classList.contains('clr')&&!el.querySelector('.figbox,.dgwrap,.dgfig,table');}
@@ -237,6 +254,8 @@ function wxBlocks(el,st,ctx,opt){
       }
       if(ch.classList.contains('figbox')&&ch.classList.contains('figwrap')&&!ch.querySelector('.figgrp')){
         const im=ch.querySelector('img');
+        const qs=im&&ctx.imgs.get(im)&&wxPairForOptions(ch,ctx);
+        if(qs){if(held){out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=null;}qs.forEach(q=>skip.add(q));out.push(...wxPairFloat(ch,qs,st,ctx));return;}
         if(im&&ctx.imgs.get(im)){const bw=wxNum(wxStyleAttr(ch,'width'),26)/100*ctx.W;ctx.pendingFig=wxImgRun(im,ctx,true,bw);return;}
       }
 
