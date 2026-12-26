@@ -45,8 +45,9 @@ async function wxImgSvgText(img,ctx){
   if(id){const f=findFig(id);const sv=f?figSvg(f):'';if(sv){
     let frac=1,dg=false;for(let n=img;n;n=n.parentElement)if(n.classList.contains('dgm')||n.classList.contains('dgfig')){frac*=(parseFloat(n.style.width)||100)/100;dg=true;}
     const cell=!dg&&img.closest('.figit');
-    const r=await figDraw(f,dg?frac*ctx.W*0.95/WX_EM:0,cell&&cell.dataset.w?parseFloat(cell.dataset.w)/100*ctx.W*0.9/WX_EM:0);
-    if(r&&!dg&&/em$/.test(img.style.width))img.style.width=dgR(r.wem)+'em';
+    const fit=wxFitW(img,ctx);
+    const r=await figDraw(f,fit?fit/WX_EM:dg?frac*ctx.W*0.95/WX_EM:0,cell&&cell.dataset.w?parseFloat(cell.dataset.w)/100*ctx.W*0.9/WX_EM:0);
+    if(r&&!dg&&!fit&&/em$/.test(img.style.width))img.style.width=dgR(r.wem)+'em';
     svgText=r?new XMLSerializer().serializeToString(r.el):sv;
   }}
   const src=img.getAttribute('src')||'';
@@ -63,9 +64,15 @@ async function wxSvgToPng(svgText){
   return {bytes:await wxCanvasPng(im,nw*scale,nh*scale),ext:'png',nw,nh};
 }
 
+// 縮放過的圖（core/figsize.js）在 Word 裡的寬度（twip）；沒縮放過回傳 0。計算證明題的圖寬是占方格的寬度
+function wxFitW(img,ctx){
+  const w=parseFloat(img.dataset.fitw)||0,grid=w&&img.closest('.pv-calc');
+  return w*ctx.W/(grid&&grid.classList.contains('c2')?2:1);
+}
 function wxImgSize(img,info,ctx,boxW){
   let wtw;const st=wxStyleAttr(img,'width');
-  if(/em$/.test(st))wtw=wxNum(st)*WX_EM;
+  if(wxFitW(img,ctx))wtw=wxFitW(img,ctx);
+  else if(/em$/.test(st))wtw=wxNum(st)*WX_EM;
   else if(/%$/.test(st))wtw=wxNum(st)/100*(boxW||ctx.W);
   else wtw=info.nw*15*0.75;
   const cap=boxW||ctx.W;if(wtw>cap)wtw=cap;
