@@ -5467,10 +5467,14 @@ function pvPickStart(sid,qid){
     evs.forEach(v=>removeEventListener(v,taken,true));
     if(pvPick===me)pvPickEnd(byUser);
   };
+  const arrived=()=>{   // 展開收合的題目要重畫，左邊可能晚一點才開始捲：還沒看到那張卡片就繼續等
+    const el=document.querySelector(qid!=null?`#sections [data-qid="${qid}"]`:`#sections [data-sid="${sid}"]`);if(!el)return false;
+    const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;
+  };
   const tick=now=>{
     if(pvPick!==me){end();return;}
     if(Math.abs(scrollY-y)>.5){y=scrollY;still=now;}
-    if((now-t0>700&&now-still>250)||now-t0>5000){end();return;}
+    if((now-t0>700&&now-still>250&&arrived())||now-t0>5000){end();return;}
     requestAnimationFrame(tick);
   };
   evs.forEach(v=>addEventListener(v,taken,{passive:true,capture:true}));
@@ -7109,6 +7113,7 @@ function renderOut(){
     ...VERS.map(([v,n])=>h('button',{class:'btn small',type:'button','data-pvver':v,'aria-pressed':pvVerOf()===v,onclick:()=>{pvVerOf();pvVer=v;renderOut();}},n)));
   const msg=h('span',{id:'outMsg',class:'hint',style:'flex:1;min-width:120px'});
   const shown=pvVerOf();
+  tools.style.minHeight=tools.offsetHeight+'px';   // 按鈕重放完之前保持原來的高度，預覽區才不會瞬間變高、捲到底的位置被改掉
   tools.replaceChildren(h('span',{class:'hint'},'顯示版本：'),ver,shown!==verOf()?h('span',{class:'hint',id:'pvVerNote'},`只切換畫面；預設輸出仍是${verName(verOf())}`):'');
   if(outTab==='tex'){
     const t=withVer(shown,genTex);
@@ -7160,6 +7165,7 @@ function renderOut(){
     cb.addEventListener('change',()=>{S.cfg.pgGuide=cb.checked;save();pgGuideRefresh();});
     tools.append(h('label',{class:'chk',style:'margin-left:10px',title:'依紙張大小、「第 2 頁起也顯示標頭」與手動換頁，估計每頁從哪裡開始（實際分頁以輸出的 PDF 為準）'},cb,' 顯示分頁線'));
   }
+  tools.style.minHeight='';
   pgGuideSchedule();
   refreshChips();
 }

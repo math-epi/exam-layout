@@ -20,10 +20,14 @@ function pvPickStart(sid,qid){
     evs.forEach(v=>removeEventListener(v,taken,true));
     if(pvPick===me)pvPickEnd(byUser);
   };
+  const arrived=()=>{   // 展開收合的題目要重畫，左邊可能晚一點才開始捲：還沒看到那張卡片就繼續等
+    const el=document.querySelector(qid!=null?`#sections [data-qid="${qid}"]`:`#sections [data-sid="${sid}"]`);if(!el)return false;
+    const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;
+  };
   const tick=now=>{
     if(pvPick!==me){end();return;}
     if(Math.abs(scrollY-y)>.5){y=scrollY;still=now;}
-    if((now-t0>700&&now-still>250)||now-t0>5000){end();return;}
+    if((now-t0>700&&now-still>250&&arrived())||now-t0>5000){end();return;}
     requestAnimationFrame(tick);
   };
   evs.forEach(v=>addEventListener(v,taken,{passive:true,capture:true}));
