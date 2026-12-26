@@ -16,6 +16,9 @@
 //   variant 0＝原題，其他＝改編　variantName 改編方式的名稱
 //   publisher 出版社：同時掛載好幾家時可以篩選
 //   unit 對應的共同單元 [冊別,章,單元]：各家章節編排不同時，用它把相同的單元合併成一列；沒有就看冊別、章和節號
+//   units 大考題對應的課本單元：幾種選擇，每種是用到的所有單元 [冊別,章,節]，第一個是主要單元；unit 仍是年份
+//   examStats 大考中心公布的統計（考古題原題才有），陣列，每筆 {exam 哪份考卷, no 題號, sub 第幾小題（可省略）, kind 答對率／得分率, rate 百分比, full 多選全對率（可省略）, disc 鑑別度百分比}
+//   originStats 改編自哪一題大考題的統計，格式相同；卡片會標明是「原題」的數據
 //   origin 原題的代號、duplicateOf 重複的那一題的代號：自動抽題用來避免同一份考卷抽到原題和它的改編
 const BANK_DB='exam_bank',BANK_PAGE=20;
 const BANK_TYPES={'單選題':'single','多選題':'multi','多重選擇題':'multi','是非題':'tf','填充題':'fill','選填題':'fill','混合題':'mixed','非選題':'calc','非選擇題':'calc','計算題':'calc','計算證明題':'calc','證明題':'calc','作圖題':'calc'};
@@ -54,6 +57,12 @@ function bankDb(mode,fn){
 
 const bankStr=v=>v==null?'':String(v);
 const bankStrs=v=>Array.isArray(v)?v.map(bankStr):[];
+/** 整理大考統計：答對率或鑑別度不是數字的整筆略過。 */
+const bankStats=v=>(Array.isArray(v)?v:[]).filter(s=>s&&Number.isFinite(s.rate)&&Number.isFinite(s.disc))
+  .map(s=>({exam:bankStr(s.exam),no:bankStr(s.no),sub:bankStr(s.sub),kind:s.kind==='得分率'?'得分率':'答對率',rate:s.rate,full:Number.isFinite(s.full)?s.full:null,disc:s.disc}));
+/** 題目卡片上的大考統計，每筆一段。origin 為真時標明是改編前原題的數據。 */
+const bankStatEls=(L,origin)=>L.map(s=>h('span',{class:'bkstat',title:(origin?'這題是改編題，數據是原題的，不是這一題的。':'')+'大考中心公布的統計。'+(s.kind==='得分率'?'多選題以得分率代替答對率'+(s.full===null?'':'，全對率 '+s.full+'%')+'。':'')+'鑑別度是高分組（前 33%）減低分組（後 33%）的'+s.kind+'。'},
+  (origin?'原題 ':'')+s.exam+' 第 '+s.no+' 題'+(s.sub&&!origin?'（第 '+s.sub+' 小題）':'')+'　',h('b',{},s.kind+' '+s.rate+'%'),'　',h('b',{},'鑑別度 '+(s.disc/100).toFixed(2))));
 /** 整理一張圖：TikZ 字串或圖片物件；空的、格式不對的回傳 ''。 */
 function bankPic(v){
   if(v&&typeof v==='object')return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v.image)?{image:v.image,w:+v.w||0,h:+v.h||0}:'';
@@ -105,7 +114,7 @@ function bankParse(text,key,locked){
     if(!id||!stem.trim()||seen.has(id))return;
     seen.add(id);
     items.push({key:key+'/'+id,id,stem,locked:!!locked,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,units:bankUnits(x.units),
-      level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),
+      level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),stats:bankStats(x.examStats),originStats:bankStats(x.originStats),
       options:bankStrs(x.options).map(t=>bankParallel(t)),answer:bankTex(x.answer),solution:bankTex(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
       optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(r=>bankStrs(r).map(t=>bankParallel(t))):null});
   });
@@ -291,7 +300,7 @@ function bankCard(x,used,onPick,onSwap){
       x.solutionFigures.map(drawing)));
   }
   const meta=h('div',{class:'bkmeta'},h('span',{class:'bktype',style:bankTypeStyle(x.type)},x.type||'未標示題型'),bankLevelEl(x.level),
-    [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
+    [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),bankStatEls(x.stats||[],false),bankStatEls(x.originStats||[],true),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
     onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同單元、同題型、同難度的另一題',onclick:()=>onSwap(x)},'換一題'):null);
   // 點卡片任何地方都能勾選；正在選取文字、或點到按鈕時不算
   return h('div',{class:'bkcard'+(inExam?' used':''),onclick:e=>{if(inExam||e.target.closest('button,input,a')||String(getSelection()))return;cb.click();}},cb,h('div',{style:'min-width:0'},meta,body));
