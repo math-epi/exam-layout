@@ -103,7 +103,7 @@ function netPicker(done,cancel){
 }
 /** 打開或收起一份題庫。打開時只下載目錄（單元、題型、難度），沒有題目內容。 */
 async function netBook(b,on){
-  if(on&&!b.items)b.items=(await netCall({op:'index',book:b.id})).rows.map(([hash,id,course,chapter,section,unit,level,type,variant,publisher,family,sig])=>({key:b.key+'/'+id,net:b.id+'/'+hash,stub:true,id,stem:'',locked:true,publisher,course,chapter,section,unit,level,type,variant,variantName:'',family,sig,source:'',options:[],answer:'',solution:'',figures:[],solutionFigures:[],optionFigures:[],table:null}));
+  if(on&&!b.items)b.items=(await netCall({op:'index',book:b.id})).rows.map(([hash,id,course,chapter,section,unit,level,type,variant,publisher,family,sig,units])=>({key:b.key+'/'+id,net:b.id+'/'+hash,stub:true,id,stem:'',locked:true,publisher,course,chapter,section,unit,units:bankUnits(units),level,type,variant,variantName:'',family,sig,source:'',options:[],answer:'',solution:'',figures:[],solutionFigures:[],optionFigures:[],table:null}));
   b.on=on;netHits.text='';if(!on)bankForget(b.key);
 }
 const netSave=()=>netPut(localStorage,NET_PICK,netMe.books.filter(b=>b.on).map(b=>b.title).join('\n')||'\n');
@@ -115,7 +115,7 @@ async function netFill(L){
     part.forEach(x=>{
       const raw=d.items[x.net];if(!raw)return;
       const y=bankParse(JSON.stringify({type:'exam-bank',v:1,items:[raw]}),x.key.slice(0,x.key.indexOf('/')),true).items[0];
-      Object.assign(x,y,{key:x.key,family:x.family,stub:false});
+      Object.assign(x,y,{key:x.key,family:x.family,units:x.units,stub:false});
     });
   }
   if(need.some(x=>x.stub))throw Object.assign(new Error(NET_WHY.book),{why:'book'});

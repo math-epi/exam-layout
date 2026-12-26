@@ -34,13 +34,13 @@ function planRank(units,seed){
 function planMake(pool,{cells,types,ratio,weight,seed}){
   const slot=cells?planCell:planKind,ask=cells||types;
   const fam=new Map(),add=(k,x)=>{if(!fam.has(k))fam.set(k,new Set());fam.get(k).add(bankFamily(x));},size=k=>fam.has(k)?fam.get(k).size:0;
-  const units=[...new Set(pool.map(bankUnit))],all=new Map(units.map(u=>[u,new Set()]));
-  pool.forEach(x=>all.get(bankUnit(x)).add(bankFamily(x)));
-  const w=new Map(units.map(u=>[u,weight(u,all.get(u).size)])),L=pool.filter(x=>w.get(bankUnit(x))>0);
-  L.forEach(x=>{add('S'+slot(x),x);add('SU'+slot(x)+bankUnit(x),x);});
+  const units=[...new Set(pool.map(bankAt))],all=new Map(units.map(u=>[u,new Set()]));
+  pool.forEach(x=>all.get(bankAt(x)).add(bankFamily(x)));
+  const w=new Map(units.map(u=>[u,weight(u,all.get(u).size)])),L=pool.filter(x=>w.get(bankAt(x))>0);
+  L.forEach(x=>{add('S'+slot(x),x);add('SU'+slot(x)+bankAt(x),x);});
   const want=new Map([...ask].map(([k,n])=>[k,Math.min(n,size('S'+k))]).filter(([,n])=>n>0)),n=[...want.values()].reduce((a,b)=>a+b,0);
   const use=L.filter(x=>want.has(slot(x)));
-  use.forEach(x=>{add('U'+bankUnit(x),x);add('L'+planLevel(x),x);});
+  use.forEach(x=>{add('U'+bankAt(x),x);add('L'+planLevel(x),x);});
   // 一個單元最多能出幾題：每種題型（和難度）最多出到要的題數
   const cap=u=>Math.min(size('U'+u),[...want].reduce((a,[k,m])=>a+Math.min(m,size('SU'+k+u)),0));
   const qu=planQuota(n,units.map(u=>w.get(u)),units.map(cap),planRank(units,seed));
@@ -56,7 +56,7 @@ function planMake(pool,{cells,types,ratio,weight,seed}){
 function planDraw(p){
   if(!p.n)return [];
   const cells=new Map();
-  p.use.forEach(x=>{const u=bankUnit(x),l=planLevel(x),t=p.slot(x),k=t+'\u0002'+u+'\u0002'+l;if(!cells.has(k))cells.set(k,{t,u,l,items:[]});cells.get(k).items.push(x);});
+  p.use.forEach(x=>{const u=bankAt(x),l=planLevel(x),t=p.slot(x),k=t+'\u0002'+u+'\u0002'+l;if(!cells.has(k))cells.set(k,{t,u,l,items:[]});cells.get(k).items.push(x);});
   const byKind=new Map([...p.want.keys()].map(t=>[t,[...cells.values()].filter(c=>c.t===t)]));
   const need=l=>l<0?0:p.levels[l];
   // 每一項：[計數的鍵, 目標題數, 重要程度]。單元和難度的總題數最重要，其次才是每個單元、每種題型裡的難度也不要太偏
@@ -88,5 +88,5 @@ function planDraw(p){
     if(!best||cost<best.cost)best={cost,exact:got.length===p.n&&[...p.units].every(([u,n])=>num('U'+u)===n),L:got.map(g=>g.x)};
   }
   const kinds=Object.keys(PLAN_KINDS);
-  return best.L.sort((a,b)=>kinds.indexOf(planKind(a))-kinds.indexOf(planKind(b))||planLevel(a)-planLevel(b)||(bankUnit(a)<bankUnit(b)?-1:1));
+  return best.L.sort((a,b)=>kinds.indexOf(planKind(a))-kinds.indexOf(planKind(b))||planLevel(a)-planLevel(b)||(bankAt(a)<bankAt(b)?-1:1));
 }
