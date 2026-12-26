@@ -39,9 +39,11 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
   <div id="sub"></div>
   <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <span style="font-size:13px;color:#5B6577">版本：</span><span id="vers" style="display:flex;gap:6px"></span>
+    <button class="btn primary" id="btnGoto" type="button" title="回到工作台，跳到出錯的地方" hidden>前往修改 →</button>
     <button class="btn primary" id="btnGo" type="button" disabled>重新編譯</button>
     <a class="btn" id="btnDl" style="display:none;text-decoration:none">下載 PDF</a>
     <button class="btn" id="btnLog" type="button" style="display:none">看編譯記錄</button>
+    <span id="gotoMsg" role="status" style="font-size:13px;color:#5B6577"></span>
   </div>
 </div>
 <div class="card" id="srcCard" hidden>
@@ -75,6 +77,7 @@ async function getBytes(url,label,done){
   for(;;){const {done:d,value}=await rd.read();if(d)break;parts.push(value);got+=value.length;done&&done(got,total);}
   const out=new Uint8Array(got);let p=0;for(const c of parts){out.set(c,p);p+=c.length;}return out;
 }
+const bc=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('exam-compile'):null;
 let runner=null,files=null,cls=null,busy=false,pending=false,pdfUrl=null,lastLog='';
 function loadImgs(){return new Promise(res=>{try{const rq=indexedDB.open('exam_wasm',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>res([]);rq.onsuccess=()=>{const g=rq.result.transaction('kv').objectStore('kv').get('imgs');g.onsuccess=()=>{rq.result.close();res((g.result||[]).map(x=>({path:x.path,content:x.bytes})));};g.onerror=()=>res([]);};}catch(e){res([]);}});}
 async function ensureEngine(){
@@ -108,7 +111,7 @@ function texError(log){
     const rest=L.slice(i+1,i+16),at=rest.findIndex(t=>/^(l\.\d+ |<\*>)/.test(t));
     if(at<0)continue;
     const run=L.slice(Math.max(0,i-4),i),k=run.findIndex(t=>t.startsWith('Runaway argument?'));
-    return {msg:L[i].slice(2).trim(),near:rest.find(t=>t.trim())||'',line:+((/^l\.(\d+)/.exec(rest[at])||[])[1]||0),runaway:k<0?'':run.slice(k+1).join('')};
+    return {msg:L[i].slice(2).trim(),near:rest.find(t=>t.trim())||'',quotes:rest.slice(0,at+1),line:+((/^l\.(\d+)/.exec(rest[at])||[])[1]||0),runaway:k<0?'':run.slice(k+1).join('')};
   }
   return null;
 }
@@ -123,27 +126,61 @@ function errReason(e){
   if(f)return '找不到檔案 '+f[1]+'。';
   return 'LaTeX 的錯誤訊息是「'+e.msg+'」。';
 }
-/* 題目開頭 30 個字；拿掉工作台加的換行指令和最外層的大括號，空格寫成底線 */
-function excerpt(t){
-  const s=t.trim().replace(/^\{(.*)\}$/,'$1').replace(/^[\s{]+/,'').replace(/\\opbrk(in)?\b ?/g,'').replace(/\\blank\b ?/g,'＿＿').trim(),c=[...s];
-  return c.length>30?c.slice(0,30).join('')+'…':s;
+/* 編譯用的 src 第 n 行 → 工作台送來的 main.tex 第幾行：扣掉 patchTex 加的行；老師改過 main.tex 時，用前後相同的行對回去 */
+function origLine(n,src){
+  const T=$('tex').value.split('\n'),O=(origTex[cur]||'').split('\n');
+  const i=Math.max(1,n-(src.split('\n').length-T.length));
+  let a=0;while(a<T.length&&a<O.length&&T[a]===O[a])a++;
+  if(i<=a)return i;
+  let b=0;while(b<T.length-a&&b<O.length-a&&T[T.length-1-b]===O[O.length-1-b])b++;
+  return i>T.length-b?i+O.length-T.length:Math.min(a+1,O.length);
 }
-/* 從出錯的行往回找最近的題目，摘錄題目開頭，讓老師知道是哪一題 */
-function errWhere(e,src){
-  if(e.runaway)return '「'+excerpt(e.runaway)+'」';
-  const L=src.split('\n');
-  for(let i=Math.min(e.line,L.length)-1;i>=0;i--){
-    const m=/^\\(fillin|singlechoice|multichoice|openq|calcq|examgroup|examsol|\w+section)\b(?:\[.*\])?(.*)$/.exec(L[i]);
-    if(!m)continue;
-    if(m[1].endsWith('section'))return '大題標題';
-    const t=excerpt(m[2])||excerpt(L[i+1]||'');
-    return t?(m[1]==='examsol'?'詳解':cur==='solution'?'題目（或它的詳解）':'題目')+'「'+t+'」':'';
-  }
-  return '';
+const squash=t=>t.replace(/\s+/g,'');
+/* 記錄檔裡引用的原文片段，用來核對出錯的是哪一段；太短的不算。記錄檔每次引用印成兩行，出錯的字在第一行的最後 */
+function errSnippets(e){
+  if(e.runaway)return [squash(e.runaway).replace(/^\{/,'').replace(/\\ETC\.$/,'').slice(0,20)];
+  return e.quotes.filter(t=>/^(<|\\\w+ ?->)/.test(t)&&!/^<(inserted text|to be read again)>/.test(t))
+    .map(t=>squash(t.replace(/^(<[^>]*>|\\\w+ ?->)/,'').replace(/^.*\.\.\./,'')).slice(-12)).filter(t=>t.length>2);
 }
-function errText(e,src){
-  const w=errWhere(e,src);
-  return '原因：'+errReason(e)+(w?'出錯的位置在'+w+'附近。':'');
+/* 出錯的位置（工作台送來的對照表裡的一段）；sol＝錯在詳解。沒有對照表時回傳 null */
+function errPlace(e,src){
+  const P=places[cur]||[];if(!P.length)return null;
+  const O=(origTex[cur]||'').split('\n'),text=k=>O.slice(P[k].at-1,k+1<P.length?P[k+1].at-1:O.length);
+  const flat=P.map((p,i)=>squash(text(i).join(''))),snip=errSnippets(e).find(t=>flat.some(x=>x.includes(t)))||'';
+  const n=e.line?origLine(e.line,src):0;
+  let k=n?P.findLastIndex(p=>p.at<=n):-1;
+  // 錯誤發現得比較晚（例如少了大括號、版頭的字）時，行號會落在後面，改找真的有那段文字的地方
+  if(snip&&(k<0||!flat[k].includes(snip)))k=flat.findIndex(x=>x.includes(snip));
+  if(k<0)return null;
+  const L=text(k),q=L.findIndex(t=>/^\\(fillin|singlechoice|multichoice|openq|calcq)\b/.test(t));
+  const sol=!!snip&&q>0&&flat[k].lastIndexOf(snip)<squash(L.slice(0,q).join('')).length;   // 詳解寫在題目前面
+  return {...P[k],sol,maybeSol:!snip&&q>0,...(sol?{go:{...P[k].go,f:'sol'}}:{})};
+}
+function errWhere(e,p){
+  if(p)return p.t+(p.sol?'的詳解':p.maybeSol?'，或這題的詳解':'')+(p.x?'（題目開頭：'+p.x+'）':'');
+  return e.line?'下方 main.tex 的第 '+e.line+' 行附近':'';
+}
+function errText(e,p){
+  const w=errWhere(e,p);
+  return '原因：'+errReason(e)+(w?'出錯的位置：'+w+'。':'');
+}
+/* 「前往」：請工作台跳到出錯的地方，再切回工作台的分頁 */
+function showGoto(p){
+  const b=$('btnGoto');b.hidden=!(p&&p.go&&from&&bc);
+  b.onclick=()=>gotoWork(p.go);
+}
+function gotoWork(target){
+  const say=t=>{$('gotoMsg').textContent=t;};
+  const t=setTimeout(()=>{bc.removeEventListener('message',done);say('找不到原本的工作台分頁，請自己回到工作台修改。');},600);
+  const done=ev=>{
+    const m=ev.data||{};if(m.type!=='gotoDone'||m.from!==from)return;
+    clearTimeout(t);bc.removeEventListener('message',done);
+    if(!m.ok)return say('這一題已經不在工作台的考卷裡。');
+    say('工作台已經跳到出錯的地方；畫面沒有切過去時，請自己點回工作台的分頁。');
+    try{if(window.opener&&!window.opener.closed&&window.opener.name===from)window.open('',from);}catch(x){}
+  };
+  bc.addEventListener('message',done);
+  bc.postMessage({type:'goto',to:from,go:{...target}});
 }
 const RESTORE='你改過 main.tex。請先展開「進階：main.tex」，按「還原成工作台版本」，再重新編譯一次；若還原後就成功，問題出在你改的內容。';
 function setPdf(bytes){
@@ -162,16 +199,18 @@ function showDone(pdf,ver,sec){
 /* 只剩出錯前的頁面：留著讓老師對照停在哪裡，但不給下載，避免拿去印 */
 function showPartial(pdf,e,src){
   setPdf(pdf);$('btnDl').style.display='none';
+  const p=errPlace(e,src);showGoto(p);
   bar(0);stat('PDF 不完整，請不要拿去印',true);
-  sub(errText(e,src)+'出錯的那一頁和後面的題目都沒有印出來，下面只有出錯前的頁面。'+(texModified()?RESTORE:'請回工作台修改，再重新編譯。'));
+  sub(errText(e,p)+'出錯的那一頁和後面的題目都沒有印出來，下面只有出錯前的頁面。'+(texModified()?RESTORE:'請回工作台修改，再重新編譯。'));
 }
 function showFail(e,src){
   $('pdf').hidden=true;$('btnDl').style.display='none';
+  const p=e&&errPlace(e,src);showGoto(p);
   bar(0);stat('編譯失敗',true);
-  sub((e?errText(e,src):'')+(texModified()?RESTORE:e?'請回工作台修改，再重新編譯。':'展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。'));
+  sub((e?errText(e,p):'')+(texModified()?RESTORE:e?'請回工作台修改，再重新編譯。':'展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。'));
 }
 async function go(){
-  if(busy)return;busy=true;const ver=cur;$('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';
+  if(busy)return;busy=true;const ver=cur;$('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';$('btnGoto').hidden=true;$('gotoMsg').textContent='';
   try{
     await ensureEngine();
     const src=patchTex($('tex').value);
@@ -195,12 +234,13 @@ $('btnLog').addEventListener('click',()=>{$('logCard').hidden=!$('logCard').hidd
 const VN=[['student','學生版'],['answer','簡答版'],['solution','詳解版']];
 /* 讀工作台放在瀏覽器暫存的考卷內容（工作台按「在瀏覽器內編譯」時寫入） */
 function readStored(){
-  let t={},c='student';
-  try{const raw=localStorage.getItem('exam_wasm_tex');if(raw){try{const o=JSON.parse(raw);t=o.texs||{};c=o.cur||'student';}catch(e){t={student:raw};}}}catch(e){}
-  return {t,c};
+  let t={},c='student',p={},f='';
+  try{const raw=localStorage.getItem('exam_wasm_tex');if(raw){try{const o=JSON.parse(raw);t=o.texs||{};c=o.cur||'student';p=o.places||{};f=o.from||'';}catch(e){t={student:raw};}}}catch(e){}
+  return {t,c,p,f};
 }
-let texs={},cur='student',has=false;
-{const r=readStored();texs=r.t;cur=r.c;}
+/* places：各版本的行號對照；from：送來這份考卷的工作台分頁 */
+let texs={},cur='student',has=false,places={},from='';
+{const r=readStored();texs=r.t;cur=r.c;places=r.p;from=r.f;}
 has=!!texs[cur]||Object.keys(texs).length>0;
 if(has&&!texs[cur])cur=Object.keys(texs)[0];
 const edited={};
@@ -223,7 +263,7 @@ if(has){go();}else{stat('沒有收到考卷內容');sub('請回到工作台，�
 
 /* 編譯分頁已開著時，工作台不再另開分頁，而是通知這裡重新讀取內容並重編（省下重新載入引擎的時間） */
 function reloadInput(){
-  const r=readStored();texs=r.t;cur=r.c;
+  const r=readStored();texs=r.t;cur=r.c;places=r.p;from=r.f;
   has=!!texs[cur]||Object.keys(texs).length>0;
   if(has&&!texs[cur])cur=Object.keys(texs)[0];
   for(const k of Object.keys(origTex))delete origTex[k];
@@ -234,7 +274,6 @@ function reloadInput(){
   [...$('vers').children].forEach(b=>{b.disabled=!texs[b._v];b.classList.toggle('on',b._v===cur);});
   texModSync();
 }
-const bc=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('exam-compile'):null;
 if(bc)bc.onmessage=e=>{
   const m=e.data||{};
   if(m.type==='ping')bc.postMessage({type:'ack',busy});

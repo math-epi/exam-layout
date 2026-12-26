@@ -6459,11 +6459,14 @@ const mbSwitchTex=q=>q&&q.mathBreak&&mbOf(q)!==mbOf()?`\\ExamMB{${mbOf(q)}}`:'';
 /** 一行 ExamSetup 選項：  key = {value}, */
 function texKv(k,v){return `  ${k} = {${v}},`;}
 
-/** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.B 是換頁與計算題的暫存狀態。 */
+/** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.marks 是各題從哪一行開始，X.B 是換頁與計算題的暫存狀態。 */
 function texContext(){
   const C=S.cfg,L=[],gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
-  return {C,L,gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
+  return {C,L,marks:[],gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
 }
+
+/** 記下接下來輸出的是哪個大題、哪一題或哪一段，編譯出錯時用來指出位置（見 output/texplace.js）。 */
+function texMark(X,kind,s,q){X.marks.push({at:X.L.length,kind,s,q});}
 
 /**
  * 學校、年級、科目等基本欄位、讀卡、版頭樣式（含各版型自己加的選項）。
@@ -6756,7 +6759,7 @@ function texQuestion(X,s,q){
   const {L,B}=X;
   if(q.inc===false)return;
   texFlushPb(X);
-  if(!texEmptyGroup(X,q))texFlushCalc(X,q);
+  if(!texEmptyGroup(X,q)){texFlushCalc(X,q);texMark(X,'q',s,q);}
   const qmin=q.kind==='group'?0:gsMinOf(s);
   if(qmin)L.push(`\\GsatQBegin{${qmin}mm}`);
   const o=texQuestionOpts(X,s,q);
@@ -6776,6 +6779,7 @@ function texBody(X){
   S.sections.forEach(s=>{
     if(gs&&!s.qs.some(q=>q.inc!==false))return;
     texFlushPb(X);
+    texMark(X,'sec',s);
     texSectionHead(X,s);
     s.qs.forEach(q=>texQuestion(X,s,q));
     if(s.pbAfter)B.pend=true;
@@ -6787,12 +6791,13 @@ function texBody(X){
  */
 function texTail(X){
   const {C,L,gs,quiz,sheet,comp}=X;
-  {const en=noteList('end');if(en.length){const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
+  {const en=noteList('end');if(en.length){texMark(X,'end');const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
     L.push(`\\ExamEndNote{${f(p)}}{${f(1-p)}}{%`,...noteTex(en).map(x=>x+'%'),'}','');}}
-  if(gs&&gsHasRef())L.push(...gsRefTex(),'');
+  if(gs&&gsHasRef()){texMark(X,'ref');L.push(...gsRefTex(),'');}
   {const b=L.indexOf('\\begin{document}');
     if(b>=0&&L.slice(b+1).every(x=>!x||x==='\\examheader'))L.push('\\mbox{} % 目前沒有題目：仍印出一張只有版頭的考卷','');}
-  if(sheet&&hasSheetBody(comp))L.push(...sheetTex(C,comp,quiz));
+  if(sheet&&hasSheetBody(comp)){texMark(X,'sheet');L.push(...sheetTex(C,comp,quiz));}
+  texMark(X,'close');
   L.push('\\end{document}','');
 }
 
@@ -6814,15 +6819,84 @@ function texQuizColumns(X){
   }
 }
 
-/** 把目前的考卷輸出成 LaTeX 文字。 */
-function genTex(){
+/** 把目前的考卷輸出成一行一行的 LaTeX（X.L），以及各題的位置記號（X.marks）。 */
+function texBuild(){
   const X=texContext();
   texPreamble(X,texClassOptions(X));
   texBody(X);
   texTail(X);
+  const n=X.L.length;
   texQuizColumns(X);
-  return X.L.join('\n');
+  X.marks.forEach(m=>{m.at+=X.L.length-n;});   // 雙欄只改第一個大題前面的行，後面的整段往下移
+  return X;
 }
+
+/** 把目前的考卷輸出成 LaTeX 文字。 */
+function genTex(){return texBuild().L.join('\n');}
+/* ============================================================
+ * 輸出｜main.tex 的行號對照（給「在瀏覽器內編譯」的頁面用）
+ * ------------------------------------------------------------
+ * 編譯出錯時，記錄檔只寫「第幾行」。genTexPlaces() 把 main.tex 分成一段一段
+ * （版頭、每個大題的標題、每一題、卷尾提醒…），記下每一段從第幾行開始、
+ * 老師看得懂的位置說法，以及按「前往」時要跳到工作台的哪裡。
+ * 每一段的記號由 output/tex.js 的 texMark() 記下。
+ * ============================================================ */
+
+/** 題號的說法，和考卷上印的一致：「第 3 題」「B 題」；自訂題號不是單純的數字或字母時加引號。 */
+function placeNo(label){
+  const no=stripFmt(String(label||'')).replace(/\.$/,'').trim();
+  return /^\d+$/.test(no)?`第 ${no} 題`:/^[A-Za-z]+$/.test(no)?`${no} 題`:`題號「${no}」這一題`;
+}
+
+/** 大題的說法，例如「第三大題「選填題」」；學測版型照印出來的標題，沒有標題的混合題寫大題名稱。 */
+function placeSection(s,comp,gsec){
+  const name=noBox(s.name).trim()||typeLabel(s.type);
+  if(!gsec)return `第${comp.secs[s.id].no}大題「${name}」`;
+  return `大題「${noBox(gsec[s.id].title).replace(/（占[^）]*）$/,'')||name}」`;
+}
+
+/** 題幹敘述沒有題號，用它後面第一小題的題號說明是哪一段。 */
+function placeGroup(s,q,comp){
+  const next=s.qs.slice(s.qs.indexOf(q)+1).find(x=>x.inc!==false&&x.kind!=='group');
+  return next?`${placeNo(comp.info[next.id].label)}前面的題幹敘述`:'的題幹敘述';
+}
+
+/** 題目開頭幾個字：數學式和指令換成「…」，不顯示 LaTeX 原始碼。看不出是哪一題（字太少）就不附。 */
+function placeHead(q){
+  if(!cval(q.stem))return '';
+  const t=summary({stem:q.stem.split(FIG_MARK).join('')}).replace(/[□…]+/g,'…').replace(/\s*…\s*/g,'…'),c=[...t].slice(0,20).join('');
+  return (c.match(/[\p{L}\p{N}]/gu)||[]).length<2?'':c+([...t].length>20&&!c.endsWith('…')?'…':'');
+}
+
+/** 一個記號 → {t:位置, x:題目開頭, go:前往的目標（格式同檢查提醒）} */
+function placeOf(m,comp,gsec){
+  const {kind,s,q}=m;
+  if(kind==='q'){
+    const no=q.kind==='group'?placeGroup(s,q,comp):placeNo(comp.info[q.id].label);
+    return {t:placeSection(s,comp,gsec)+no,x:placeHead(q),q:1,go:{q:q.id,f:'stem'}};
+  }
+  if(kind==='sec')return {t:placeSection(s,comp,gsec)+'的標題或說明',go:{cfg:'cfg_secdesc_'+s.id,pane:'opt'}};
+  const head=S.cfg.titleMode==='free'?{cfg:'cfg_titleText',pane:'head'}:{cfg:'',pane:'head',sel:'.hdedit'};
+  if(kind==='head')return {t:'版頭、頁首或頁尾',go:head};
+  if(kind==='top')return {t:'試卷提醒',go:{cfg:'',pane:'head',sel:'#noteTop'}};
+  if(kind==='end')return {t:'卷尾提醒',go:{cfg:'',pane:'head',sel:'#noteEnd'}};
+  if(kind==='close')return {t:'頁首、頁尾或考卷的最後面',go:head};   // 最後一頁的頁首、頁尾到這時才排
+  return {t:kind==='ref'?'卷末的參考公式':'答案卷'};
+}
+
+/** 目前版本的 main.tex 和行號對照：{tex, places:[{at:起始行（從 1 起算）, t, x, go}…]}。 */
+function genTexPlaces(){
+  const X=texBuild(),comp=compute(),gsec=X.gs?gsSections(comp):null;
+  const top=X.L.findIndex(x=>x.startsWith('\\ExamTopNote{'));
+  const marks=[{at:0,kind:'head'},...(top<0?[]:[{at:top,kind:'top'}]),...X.marks];
+  let line=1,i=0;
+  const places=marks.map(m=>{
+    for(;i<m.at;i++)line+=X.L[i].split('\n').length;
+    return {at:line,...placeOf(m,comp,gsec)};
+  });
+  return {tex:X.L.join('\n'),places};
+}
+
 
 function sheetMath(m){
   const one=x=>x.trim()?'$\\displaystyle '+commaBreak(x)+'$':'';
@@ -9817,6 +9891,7 @@ function qCard(s,q){
     };
     const dsum=h('summary',{class:'hint',style:'cursor:pointer'},...sumNodes());
     const solTa=bindInput(q,'sol',{type:'textarea',rows:4,mm:true,after:()=>{dsum.replaceChildren(...sumNodes());changed();},placeholder:'寫這題的詳解；(1)(2)、1. 2.、・ 開頭的行會自動縮排，空一行結束。數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+MathEditor.hotkeyLabel('open')+'）。換行＝換行，空一行＝換段落。只會出現在「詳解版」。'});
+    solTa.dataset.warn='sol';
     MathEditor.bindHotkey(solTa,'open',(t,el)=>{const v=(el.placeholder||'').replace(/（[^（）]*）。換行/,'（'+t+'）。換行');el.placeholder=v;if(el._rtv)el._rtv.dataset.ph=v;});
 
     const aiPut=(el,v)=>{
@@ -10083,6 +10158,7 @@ function goWarn(go){
     const card=document.querySelector(q?`#sections [data-qid="${q.id}"]`:`#sections [data-sid="${s.id}"]`);if(!card)return;
     let field=q&&go.f?card.querySelector(`[data-warn="${go.f}"]`):null;
     if(field&&field.hidden)field=null;
+    for(let d=field&&field.closest('details');d;d=d.parentElement.closest('details'))d.open=true;   // 詳解平常是收合的
     const tg=field?(field.closest('.f')||field):card;
     const top=()=>{const nh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navh'))||0;return Math.max(TOPH()+nh+16,q?innerHeight*0.22:0);};
     const place=b=>{markProg();userScrolled=false;window.scrollTo({top:Math.max(0,tg.getBoundingClientRect().top+window.scrollY-top()),behavior:b});};
@@ -15005,6 +15081,19 @@ async function openCompileTab(){
   compileWin=window.open('wasm/compile.html','exam-compile');
   return false;
 }
+/* 編譯頁按「前往」時，跳到出錯的那一題。每個工作台分頁有自己的名字：只有送出這份考卷的分頁才回應，編譯頁也靠這個名字切回來。 */
+const COMPILE_FROM=/^exam-work-/.test(window.name)?window.name:'exam-work-'+Math.random().toString(36).slice(2,10);   // 重新整理後沿用原本的名字
+if(typeof BroadcastChannel!=='undefined'){
+  const bc=new BroadcastChannel('exam-compile');
+  bc.onmessage=e=>{
+    const m=e.data||{};if(m.type!=='goto'||m.to!==COMPILE_FROM)return;
+    const ok=m.go.q==null||S.sections.some(s=>s.qs.some(q=>q.id===m.go.q));
+    bc.postMessage({type:'gotoDone',from:COMPILE_FROM,ok});
+    if(!ok)return;
+    const dlg=document.getElementById('saveClose');if(dlg)dlg.click();
+    goWarn(m.go);
+  };
+}
 function openSave(){
   if(document.getElementById('saveDlg'))return;
   const ov=h('div',{id:'saveDlg',style:'position:fixed;inset:0;background:rgba(24,30,46,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px 12px calc(var(--stagebar,0px) + 12px)'});
@@ -15032,7 +15121,7 @@ function openSave(){
   b2.addEventListener('click',()=>saveFile('main.tex',texWithData(withVer(verSel.value,genTex))));
   bw.addEventListener('click',async()=>{
     try{
-      const cur=verOf(),texs={};try{VERS.forEach(([v])=>{setVer(v);texs[v]=genTex();});}finally{setVer(cur);}localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);localStorage.setItem('exam_wasm_name',examFileBase());
+      const cur=verOf(),texs={},places={};try{VERS.forEach(([v])=>{setVer(v);const r=genTexPlaces();texs[v]=r.tex;places[v]=r.places;});}finally{setVer(cur);}window.name=COMPILE_FROM;localStorage.setItem('exam_wasm_tex',JSON.stringify({cur,texs,places,from:COMPILE_FROM}));localStorage.setItem('exam_wasm_cls',EXAM_CLS);localStorage.setItem('exam_wasm_name',examFileBase());
       const imgs=[],seen=new Set();
       S.sections.forEach(sc=>sc.qs.forEach(q=>{if(q.inc===false)return;eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image'&&f.file&&!seen.has(f.file)){seen.add(f.file);const b=dataUrlBytes(f.data);if(b)imgs.push({path:f.file,bytes:b});}});}));
       await new Promise((ok,no)=>{const rq=indexedDB.open('exam_wasm',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>no(rq.error);rq.onsuccess=()=>{const tx=rq.result.transaction('kv','readwrite');tx.objectStore('kv').put(imgs,'imgs');tx.oncomplete=()=>{rq.result.close();ok();};tx.onerror=()=>no(tx.error);};});

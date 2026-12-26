@@ -12,11 +12,14 @@
 /** 一行 ExamSetup 選項：  key = {value}, */
 function texKv(k,v){return `  ${k} = {${v}},`;}
 
-/** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.B 是換頁與計算題的暫存狀態。 */
+/** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.marks 是各題從哪一行開始，X.B 是換頁與計算題的暫存狀態。 */
 function texContext(){
   const C=S.cfg,L=[],gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
-  return {C,L,gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
+  return {C,L,marks:[],gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
 }
+
+/** 記下接下來輸出的是哪個大題、哪一題或哪一段，編譯出錯時用來指出位置（見 output/texplace.js）。 */
+function texMark(X,kind,s,q){X.marks.push({at:X.L.length,kind,s,q});}
 
 /**
  * 學校、年級、科目等基本欄位、讀卡、版頭樣式（含各版型自己加的選項）。
@@ -309,7 +312,7 @@ function texQuestion(X,s,q){
   const {L,B}=X;
   if(q.inc===false)return;
   texFlushPb(X);
-  if(!texEmptyGroup(X,q))texFlushCalc(X,q);
+  if(!texEmptyGroup(X,q)){texFlushCalc(X,q);texMark(X,'q',s,q);}
   const qmin=q.kind==='group'?0:gsMinOf(s);
   if(qmin)L.push(`\\GsatQBegin{${qmin}mm}`);
   const o=texQuestionOpts(X,s,q);
@@ -329,6 +332,7 @@ function texBody(X){
   S.sections.forEach(s=>{
     if(gs&&!s.qs.some(q=>q.inc!==false))return;
     texFlushPb(X);
+    texMark(X,'sec',s);
     texSectionHead(X,s);
     s.qs.forEach(q=>texQuestion(X,s,q));
     if(s.pbAfter)B.pend=true;
@@ -340,12 +344,13 @@ function texBody(X){
  */
 function texTail(X){
   const {C,L,gs,quiz,sheet,comp}=X;
-  {const en=noteList('end');if(en.length){const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
+  {const en=noteList('end');if(en.length){texMark(X,'end');const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
     L.push(`\\ExamEndNote{${f(p)}}{${f(1-p)}}{%`,...noteTex(en).map(x=>x+'%'),'}','');}}
-  if(gs&&gsHasRef())L.push(...gsRefTex(),'');
+  if(gs&&gsHasRef()){texMark(X,'ref');L.push(...gsRefTex(),'');}
   {const b=L.indexOf('\\begin{document}');
     if(b>=0&&L.slice(b+1).every(x=>!x||x==='\\examheader'))L.push('\\mbox{} % 目前沒有題目：仍印出一張只有版頭的考卷','');}
-  if(sheet&&hasSheetBody(comp))L.push(...sheetTex(C,comp,quiz));
+  if(sheet&&hasSheetBody(comp)){texMark(X,'sheet');L.push(...sheetTex(C,comp,quiz));}
+  texMark(X,'close');
   L.push('\\end{document}','');
 }
 
@@ -367,12 +372,17 @@ function texQuizColumns(X){
   }
 }
 
-/** 把目前的考卷輸出成 LaTeX 文字。 */
-function genTex(){
+/** 把目前的考卷輸出成一行一行的 LaTeX（X.L），以及各題的位置記號（X.marks）。 */
+function texBuild(){
   const X=texContext();
   texPreamble(X,texClassOptions(X));
   texBody(X);
   texTail(X);
+  const n=X.L.length;
   texQuizColumns(X);
-  return X.L.join('\n');
+  X.marks.forEach(m=>{m.at+=X.L.length-n;});   // 雙欄只改第一個大題前面的行，後面的整段往下移
+  return X;
 }
+
+/** 把目前的考卷輸出成 LaTeX 文字。 */
+function genTex(){return texBuild().L.join('\n');}
