@@ -335,7 +335,16 @@ async function openBankDlg(){
 
   /* 線上題庫 */
   let picking=false; // 正在選冊：中間只顯示選冊表
-  const netOpen=async()=>{if(await netLogin()){picking=!!netMe&&netMe.books.length>0&&!netMe.books.some(b=>b.on);await reload();say(netMe&&netMe.books.length?'已登入線上題庫。':'這個帳號目前沒有可以用的題庫，請向題庫管理者詢問。',!(netMe&&netMe.books.length));}};
+  const NET_WAITING='正在用記住的帳號連線上題庫，請稍候…';
+  const netOpen=async()=>{
+    if(netTok){ // 已經登入，或這台電腦記住了登入：不用再問密碼
+      const wait=!netMe||netWait;
+      if(wait){say(NET_WAITING);try{await netResume();}catch(e){await netFail(e);}if(!ov.isConnected)return;}
+      if(netMe){picking=netMe.books.length>0&&(!wait||!netMe.books.some(b=>b.on));await reload();if(msg.textContent===NET_WAITING)say('');return;}
+      if(netTok)return; // 連不上網站，登入還留著，可以再按一次
+    }
+    if(await netLogin()){picking=!!netMe&&netMe.books.length>0&&!netMe.books.some(b=>b.on);await reload();say(netMe&&netMe.books.length?'已登入線上題庫。':'這個帳號目前沒有可以用的題庫，請向題庫管理者詢問。',!(netMe&&netMe.books.length));}
+  };
   // 線上題庫出錯：帳號不能用時 netCall 已經登出；題庫停用或更新時重新讀清單
   const netFail=async e=>{if(e.why==='book')try{await netLoad();}catch(x){e=x;}await reload();say(e.message,true);};
   const netChoose=async L=>{
@@ -591,7 +600,7 @@ async function openBankDlg(){
     return [me,h('div',{class:'bkmount',id:'bankNetOn'},h('span',{},h('b',{},on.length?'已打開 '+on.length+' 份':'還沒有選題庫'),h('small',{},on.map(b=>b.pub+' '+b.vol+(b.extra?' '+b.extra:'')).join('、'))),h('button',{type:'button',class:'btn small','data-act':'choose',onclick:()=>{picking=true;draw();}},on.length?'換題庫':'選題庫'))];
   }
   function drawMounts(){
-    const none=!metas.length&&!netMe,drop=h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',onclick:()=>netOpen()},'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'));
+    const none=!metas.length&&!netMe,drop=h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',id:'bankNetGo',disabled:!!netWait,onclick:()=>netOpen()},netWait?'正在連線上題庫…':netTok?'開線上題庫…':'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'));
     // 每個題庫在範圍裡有幾題
     const hit=new Map(),total=new Map(),inc=(m,k)=>m.set(k,(m.get(k)||0)+1),want={...f,off:new Set(),levels:new Set(),types:new Set(),text:''};
     all.forEach(x=>{const k=bankOf(x);inc(total,k);if(bankMatch(x,want))inc(hit,k);});
@@ -642,7 +651,9 @@ async function openBankDlg(){
     else mix.replaceChildren(all.length?'還沒有選題目。勾選右邊的題目，或用左邊的自動挑題。':'');
   }
   function draw(){drawScope();drawMounts();drawAuto();drawFilters();drawList();drawFoot();}
-  drawFoot();say('讀取中…');await reload();
-  if(netTok&&!netMe)try{await netLoad();await reload();}catch(e){await netFail(e);}
-  if(msg.textContent==='讀取中…')say('');
+  const back=netTok&&(!netMe||netWait)?netResume():null; // 這台電腦記住了登入
+  if(back)back.catch(()=>{}); // 錯誤在下面處理
+  drawFoot();say(back?NET_WAITING:'讀取中…');await reload();
+  if(back)try{await back;await reload();}catch(e){await netFail(e);}
+  if(['讀取中…',NET_WAITING].includes(msg.textContent))say('');
 }
