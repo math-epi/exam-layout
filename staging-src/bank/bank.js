@@ -156,10 +156,32 @@ async function bankItems(key){
   return bankCache.get(key);
 }
 
-/** 單元的鍵 [冊別,章,節號]。節名有節號（1-3 …）時只看節號：各家出版社的節名常常不同。 */
-const bankUnit=x=>{const [c,p,s]=x.unit||[x.course,x.chapter,x.section];return [c,p,(s.match(/^\d+-\d+/)||[s])[0]].join('\u0001');};
+/** 單元的鍵 [冊別,章,節號]。節名有節號（1-3 …）時只看節號：各家出版社的節名常常不同。冊別最後的「乙版」不看（南一選修的新版課本，章節和其他家相同）。 */
+const bankUnit=x=>{const [c,p,s]=x.unit||[x.course,x.chapter,x.section];return [c.replace(/乙版$/,''),p,(s.match(/^\d+-\d+/)||[s])[0]].join('\u0001');};
 /** 章或單元的名稱；幾家名稱不同時並列，例如「3-3 平面向量的應用／面積與二階行列式」。 */
 const bankUnitName=L=>[...new Set(L.map((s,i)=>i?s.replace(/^\d+(-\d+)?\s*/,''):s))].filter((s,i,a)=>!i||s!==a[0].replace(/^\d+(-\d+)?\s*/,'')).join('／');
+/** 冊別的簡稱：數學(三)A → 三A、數學(一) → 第一冊、選修數學甲(上) → 甲上；其他照原來的名稱。 */
+const bankCourse=c=>{const a=/^數學\((.)\)([AB]?)$/.exec(c),b=/^選修數學([甲乙])\((.)\)$/.exec(c);return a?(a[2]?a[1]+a[2]:'第'+a[1]+'冊'):b?b[1]+b[2]:c;};
+/** 每個單元一個短名稱，前面標出冊別，例如「三A　3-1 平面向量的運算」。L 是全部題目，pubs 是選到的出版社；回傳 單元的鍵 → {book 冊別, text 名稱, all 各家名稱}。
+ *  各家節名不同時，用節號和共同單元相同、題數最多的那一個；都不同就用共同單元的名稱。只有一家、
+ *  而且這個單元合併了好幾節時，寫成「8-1 向量的表示法 等 5 節」。名稱重複的（例如學測改題的數A、數B 都有「115 年」）再加上章名。 */
+function bankUnitShort(L,pubs){
+  const m=new Map(),out=new Map(),same=new Map(),most=c=>[...c].sort((a,b)=>b[1]-a[1])[0][0];
+  L.forEach(x=>{const u=bankUnit(x);if(!m.has(u))m.set(u,{all:new Map(),own:new Map(),pubs:new Set(),std:''});const g=m.get(u);
+    if(x.unit&&/^\d+-\d+\s*\S/.test(x.unit[2]))g.std=x.unit[2];
+    const on=!pubs.size||pubs.has(x.publisher);if(on)g.pubs.add(x.publisher);
+    (on?[g.all,g.own]:[g.all]).forEach(c=>c.set(x.section,(c.get(x.section)||0)+1));});
+  m.forEach((g,u)=>{
+    const [c,p,no]=u.split('\u0001'),S=g.own.size?g.own:g.all,hit=new Map([...S].filter(([s])=>(s.match(/^\d+-\d+/)||[s])[0]===no));
+    const first=[...S.keys()].sort((a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true}))[0];
+    const text=(g.pubs.size===1&&S.size>1?first+' 等 '+S.size+' 節':hit.size?most(hit):S.size>1&&g.std||most(S))||'未標示單元';
+    const o={book:bankCourse(c),text,all:bankUnitName([...g.all.keys()]),chapter:p.replace(/^\d+\s*/,'')},k=o.book+'\u0001'+text;
+    out.set(u,o);same.set(k,(same.get(k)||[]).concat(o));
+  });
+  const dup=new Set([...same.values()].filter(G=>G.length>1).flat()),books=new Set([...dup].map(o=>o.book));
+  out.forEach(o=>{if(o.chapter&&(dup.has(o)||books.has(o.book)&&!/^\d+-\d+/.test(o.text)))o.text=o.chapter+'　'+o.text;});
+  return out;
+}
 function bankMatch(x,f){
   return (!f.pubs.size||f.pubs.has(x.publisher))&&(!f.sections.size||f.sections.has(bankUnit(x)))
     &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
@@ -331,8 +353,12 @@ async function openBankDlg(){
     scope.replaceChildren(pubs.length>1?h('div',{class:'bkpubs'},h('div',{class:'bkh'},'出版社',h('span',{class:'hint'},'沒有選＝全部')),pub):'',h('div',{class:'bkh'},'範圍',sum),h('div',{class:'bktree'},groups),all.some(x=>x.variant)?vr:'');
     sum.textContent=f.sections.size?'已選 '+f.sections.size+' 個單元':'沒有勾選＝全部單元';
   }
-  /** 單元的鍵 → 顯示的名稱。 */
-  function unitNames(){const m=new Map();all.forEach(x=>{const u=bankUnit(x);if(!m.has(u))m.set(u,new Set());m.get(u).add(x.section);});return u=>bankUnitName([...m.get(u)||[]])||'未標示單元';}
+  /** 單元的鍵 → 顯示的名稱：name(u) 是文字，name.tag(u) 是把冊別標出來的畫面，滑鼠停在上面會列出各家的名稱。 */
+  function unitNames(){
+    const m=bankUnitShort(all,f.pubs),of=u=>m.get(u)||{book:'',text:'未標示單元',all:''},name=u=>{const o=of(u);return (o.book?o.book+'　':'')+o.text;};
+    name.tag=u=>{const o=of(u);return h('span',{class:'bkname',title:o.all},o.book?h('b',{},o.book):null,h('span',{},o.text));};
+    return name;
+  }
   function drawAuto(){
     if(!all.length){auto.replaceChildren();return;}
     const pool=bankPool(all,f,BANK_HOST.used()),P=bankPlan;
@@ -356,10 +382,14 @@ async function openBankDlg(){
     const P=bankPlan,name=unitNames(),list=[...new Set(pool.map(bankUnit))],count=new Map(list.map(u=>[u,h('em',{})]));
     const how=h('div',{class:'bkseg bkfull',id:'bankSpread',role:'group','aria-label':'各單元的題數怎麼分'},[['even','平均'],['size','依題庫多寡'],['own','自己設比重']].map(([k,n])=>h('button',{type:'button','data-spread':k,'aria-pressed':String(P.units===k),onclick:()=>{P.units=k;drawAuto();}},n)));
     const own=u=>{const i=h('input',{type:'number',min:0,max:99,value:(P.own.has(u)?P.own.get(u):1)||'',placeholder:'0','aria-label':name(u)+'的比重',oninput:()=>{P.own.set(u,Math.max(0,Math.min(99,parseInt(i.value,10)||0)));paint();}});return h('div',{class:'bkcell'},i);};
-    const units=h('div',{class:'bkrows bkspread',id:'bankPlanUnits'},list.map(u=>h('label',{},h('span',{},name(u)),P.units==='own'?own(u):null,count.get(u))));
-    return {nodes:[autoSub('各單元的題數',P.units==='own'?'比重 0＝不抽這個單元':''),how,units],
+    const units=h('div',{class:'bkrows bkspread',id:'bankPlanUnits'},list.map(u=>h('label',{},name.tag(u),P.units==='own'?own(u):null,count.get(u))));
+    const few=h('p',{class:'hint',id:'bankFew'});
+    return {nodes:[autoSub('各單元的題數',P.units==='own'?'比重 0＝不抽這個單元':'系統會從每個單元抽幾題'),how,units,few],
       weight:(u,n)=>P.units==='own'?(P.own.has(u)?P.own.get(u):1):P.units==='size'?n:1,
-      show:plan=>count.forEach((e,u)=>{const n=plan.units.get(u)||0;e.textContent=plan.n?n+' 題':'';e.classList.toggle('zero',!n);})};
+      show:plan=>{
+        count.forEach((e,u)=>{const n=plan.units.get(u)||0;e.textContent=plan.n?n+' 題':'';e.classList.toggle('zero',!n);});
+        few.textContent=P.units==='even'&&plan.n&&plan.n<list.length?'總共 '+plan.n+' 題，比單元數（'+list.length+' 個）少，所以有些單元是 0 題。':'';
+      }};
   }
   const autoSub=(t,hint)=>h('div',{class:'bksub'},t,hint?h('span',{class:'hint'},hint):null);
   /** 題庫裡這種題型的名稱：只有一種寫法就照題庫的。 */
@@ -450,7 +480,7 @@ async function openBankDlg(){
     const cols=[0,1,2].concat(sum[3]?[3]:[]),n=L.length,units=[...new Set(all.map(bankUnit))].filter(u=>by.has(u)),none=g?g.units.filter(u=>!by.has(u)).map(name):[];
     const row=(t,a,cls)=>h('tr',{class:cls||''},h('th',{},t),cols.map(j=>h('td',{},a[j]?String(a[j]):'–')),h('td',{},String(a.reduce((p,q)=>p+q,0))));
     return h('details',{id:'bankMixTable',class:'bkdist',open:true},h('summary',{},'題目分配'),h('table',{},
-      h('tr',{},h('th',{},'單元'),cols.map(j=>h('th',{},PLAN_LEVELS[j]||'未標示')),h('th',{},'合計')),units.map(u=>row(name(u),by.get(u))),row('合計',sum,'sum'),
+      h('tr',{},h('th',{},'單元'),cols.map(j=>h('th',{},PLAN_LEVELS[j]||'未標示')),h('th',{},'合計')),units.map(u=>row(name.tag(u),by.get(u))),row('合計',sum,'sum'),
       h('tr',{},h('th',{colspan:cols.length+2},'題型')),Object.keys(PLAN_KINDS).filter(k=>kind.has(k)).map(k=>row(kindName(L,k),kind.get(k))),
       h('tr',{class:'pct'},h('th',{},'比例'),cols.map(j=>h('td',{},Math.round(sum[j]/n*100)+'%')),h('td',{})),
       g?h('tr',{class:'pct'},h('th',{},'抽題時的設定'),cols.map(j=>h('td',{},j<3?g.levels[j]+' 題':'')),h('td',{})):null),
