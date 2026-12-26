@@ -235,7 +235,8 @@ function wxQuestionHeight(q,w,ctx){
   const b=q.querySelector(':scope>.b')||q,op=q.querySelector('.opts'),sp=q.querySelector('.sp-pt');
   const os=op?[...op.children].filter(x=>x.classList.contains('o')):[];
   const textW=(wxEstW(b)-(op?wxEstW(op):0))*WX_EM,lines=Math.max(1,Math.ceil(textW/Math.max(WX_EM,w-560)));
-  const rows=os.length?Math.ceil(os.length/wxOptColumns(op,os,w-560)):0;
+  const pf=op&&op.querySelector(':scope>.opfx');
+  const rows=os.length?Math.ceil(os.length/(pf?wxPrefixLayout(op,os,pf,ctx,w-560).k:wxOptColumns(op,os,w-560))):0;
   return wxRowsHeight(lines+rows,ctx)+(sp?wxNum(wxStyleAttr(sp,'height'))*WX_EM:0)+wxNum(wxStyleAttr(q,'margin-bottom'),0.35)*WX_EM;
 }
 function wxBlocks(el,st,ctx,opt){

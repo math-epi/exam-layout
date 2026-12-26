@@ -14374,7 +14374,8 @@ function wxQuestionHeight(q,w,ctx){
   const b=q.querySelector(':scope>.b')||q,op=q.querySelector('.opts'),sp=q.querySelector('.sp-pt');
   const os=op?[...op.children].filter(x=>x.classList.contains('o')):[];
   const textW=(wxEstW(b)-(op?wxEstW(op):0))*WX_EM,lines=Math.max(1,Math.ceil(textW/Math.max(WX_EM,w-560)));
-  const rows=os.length?Math.ceil(os.length/wxOptColumns(op,os,w-560)):0;
+  const pf=op&&op.querySelector(':scope>.opfx');
+  const rows=os.length?Math.ceil(os.length/(pf?wxPrefixLayout(op,os,pf,ctx,w-560).k:wxOptColumns(op,os,w-560))):0;
   return wxRowsHeight(lines+rows,ctx)+(sp?wxNum(wxStyleAttr(sp,'height'))*WX_EM:0)+wxNum(wxStyleAttr(q,'margin-bottom'),0.35)*WX_EM;
 }
 function wxBlocks(el,st,ctx,opt){
@@ -14616,8 +14617,8 @@ function wxOpts(el,st,ctx,opt){
   const out=[];
   const left=opt.left||0,W=opt.width;
   if(!os.length)return out;
+  if(pf)return wxOptsAfterPrefix(el,os,pf,st,ctx,left,W);
   const k=wxOptColumns(el,os,W);
-  if(pf)out.push(...wxOptPrefix(pf,st,ctx,left,W));
   if(k===1)return wxOptsOneColumn(os,out,st,ctx,left,W);
   return wxOptsGrid(os,out,k,st,ctx,left,W);
 }
@@ -14643,11 +14644,64 @@ function wxOptPara(o,lw,k,st,ctx,W,before){
 }
 // 第 i 列選項上方多留的距離（twip）：第一列不加
 const wxOptBefore=i=>i?Math.round(optGapY(S.cfg)*20):0;
-// 選項前面的說明文字（.opfx）
-function wxOptPrefix(pf,st,ctx,left,W){
-  const P=wxNewP({before:0,after:0,line:ctx.line,left},null,left,W);
+// 選項前面有答案卡格號（.opfx，例如「㉘：」）：選項直接接在格號後面。
+// 一行放得下就全部排在同一行；放不下時照 PDF 的規則分兩欄或一欄，每一行都對齊第一個選項，不對齊格號
+function wxOptsAfterPrefix(el,os,pf,st,ctx,left,W){
+  const lay=wxPrefixLayout(el,os,pf,ctx,W);
+  if(lay.inline)return wxOptsInline(os,pf,lay.pw,st,ctx,left,W);
+  const cells=i=>Array.from({length:lay.k},(_,j)=>{const o=os[i+j],x=j2=>(lay.pw+(W-lay.pw)*j2/lay.k)/W;
+    return {x0:x(j),x1:x(j+1),paras:o?wxOptPara(o,lay.k>=4?480:560,lay.k,st,ctx,W-lay.pw,wxOptBefore(i)):[wxP('',{before:0,after:0},ctx)]};});
+  const rows=[];
+  for(let i=0;i<os.length;i+=lay.k)rows.push({cells:[{x0:0,x1:lay.pw/W,paras:i?[wxP('',{before:0,after:0},ctx)]:wxOptPrefix(pf,st,ctx,lay.pw)},...cells(i)]});
+  return [wxTable(rows,{width:W,left,borders:false,padV:0,padH:0}),wxP('',{before:0,after:0,line:20,rule:'exact'},ctx)];
+}
+function wxOptPrefix(pf,st,ctx,W){
+  const P=wxNewP({before:0,after:0,line:ctx.line},null,0,W);
   [...pf.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
-  wxFlush(P,ctx);return P.out;
+  wxFlush(P,ctx,true);return P.out;
+}
+// 格號和所有選項排成一段；萬一 Word 量出來比估計寬而換行，下一行也對齊第一個選項
+function wxOptsInline(os,pf,pw,st,ctx,left,W){
+  const P=wxNewP({before:0,after:0,line:ctx.line,left:left+pw,hanging:pw,tabs:`<w:tab w:val="left" w:pos="${left+pw}"/>`},null,left+pw,W-pw);
+  [...pf.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  P.runs+=WX_TAB;
+  os.forEach((o,i)=>{
+    const lab=o.querySelector(':scope>.ol'),tx=o.querySelector(':scope>.ot');
+    if(i)P.runs+=wxRun('\u2003'.repeat(wxOptGapEm()),st);
+    if(lab)P.runs+=wxRun(lab.textContent+'\u00a0',st);
+    if(tx)[...tx.childNodes].forEach(ch=>wxInline(ch,st,P,ctx));
+  });
+  wxFlush(P,ctx,true);return P.out;
+}
+// 同一行兩個選項之間空幾個字
+const wxOptGapEm=()=>optGapSet(S.cfg.optGapX)?Math.max(1,Math.round(num(S.cfg.optGapX)*20/WX_EM)):2;
+// 格號後面的選項怎麼排：pw＝格號占的寬度（twip）、inline＝排成一行、k＝分幾欄
+function wxPrefixLayout(el,os,pf,ctx,W){
+  const pw=Math.round((wxNaturalW(pf,ctx)+0.4)*WX_EM),avail=(W-pw)/WX_EM,k0=/repeat\((\d+)/.exec(el.getAttribute('style')||'');
+  if(k0)return {pw,k:Math.min(os.length,Math.max(1,parseInt(k0[1],10)))};
+  if(os.some(o=>o.querySelector('.ofig,img')))return {pw,k:wxOptColumns(el,os,W-pw)};
+  const ws=os.map(o=>wxNaturalW(o,ctx)+0.25);
+  if((ws.reduce((a,w)=>a+w,0)+wxOptGapEm()*(os.length-1))*1.03<=avail)return {pw,inline:true,k:os.length};
+  return {pw,k:2*(Math.max(...ws)+1.5)<=avail?2:1};
+}
+// 一段內容印出來大約多寬（em）：數學式照轉換後的符號估，不是算 LaTeX 原始碼的字數
+function wxNaturalW(el,ctx){
+  let w=0;WX_MATH_RE.lastIndex=0;
+  const t=(el.textContent||'').replace(WX_MATH_RE,(m,a,b)=>{const doc=ctx.mml.get((a==null?'D':'I')+(a==null?b:a));w+=doc?wxMmlW(doc.documentElement):wxCharsW(a==null?b:a);return '';});
+  return w+wxCharsW(t);
+}
+const wxCharsW=t=>[...t.replace(/\u200b/g,'')].reduce((a,ch)=>a+(/[\u2460-\u24ff\u2e80-\u9fff\u3251-\u32bf\uff00-\uffef]/.test(ch)?1:/[(),.;:'|\[\] ]/.test(ch)?0.33:0.55),0);
+function wxMmlW(n){
+  const nm=wxName(n),k=wxKids(n),sum=()=>k.reduce((a,c)=>a+wxMmlW(c),0);
+  if(nm==='mfrac')return Math.max(...k.map(wxMmlW))+0.2;
+  if(nm==='msqrt'||nm==='mroot')return sum()+0.7;
+  if(/^(msup|msub|msubsup)$/.test(nm))return wxMmlW(k[0])+0.7*Math.max(...k.slice(1).map(wxMmlW));
+  if(/^(mover|munder|munderover)$/.test(nm))return Math.max(...k.map(wxMmlW));
+  if(nm==='mtable')return Math.max(0,...k.map(r=>wxKids(r).reduce((a,c)=>a+wxMmlW(c)+1,0)));
+  if(nm==='mspace')return Math.max(0,parseFloat(n.getAttribute('width'))||0);
+  if(k.length)return sum();
+  const t=wxNodeText(n).trim();
+  return nm==='mo'&&wxIsRel(n)&&n.previousElementSibling?1.1:wxCharsW(t);
 }
 // 單欄：每個選項一段；段落的左縮排再加上整區的 left
 function wxOptsOneColumn(os,out,st,ctx,left,W){
