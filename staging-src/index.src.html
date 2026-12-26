@@ -1279,13 +1279,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.94';
+const APP_VER='2.6.95';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-26 22:34';
+const APP_BUILD='2026-12-26 22:41';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1299,6 +1299,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.6.95',items:[
+    '修正線上題庫勾了「在這台電腦記住」，下次好像還要再輸入密碼：打開掛載題庫時會自動連線，連線的幾秒內會顯示「正在用記住的帳號連線上題庫」，不會再出現輸入密碼的按鈕。',
+    '已經登入時按「線上題庫…」，會直接列出題庫讓你選，不再問密碼。要換帳號，請先按「登出」。',
+    '在好幾個分頁使用線上題庫時，在其中一頁重新登入，其他分頁會跟著使用新的登入，不會被登出。'
+  ]},
   {v:'2.6.94',items:[
     '在預覽點一下圖，四個角會出現控點，拉動就能縮放。按「－」「＋」或拉控點，都從畫面上看到的大小開始算，不會再發生按「－」反而變大。',
     '縮放圖時，原本的排法不變。混合題題幹敘述的圖，縮放後小題仍排在圖的左邊。',

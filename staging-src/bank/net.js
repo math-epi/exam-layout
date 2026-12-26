@@ -25,19 +25,25 @@ function netDevice(){
 }
 /** 呼叫伺服器；失敗時丟出的錯誤有 why。帳號不能用了就登出，已經讀進來的題目一起清掉。 */
 async function netCall(q){
-  let d;
+  const tok=netTok;let d;
   // 用 text/plain 送，不會觸發跨網域的預先詢問
-  try{d=await (await fetch(NET_URL,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...q,token:netTok,dev:netDevice(),ua:netUA()}),signal:AbortSignal.timeout(30000)})).json();}
+  try{d=await (await fetch(NET_URL,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...q,token:tok,dev:netDevice(),ua:netUA()}),signal:AbortSignal.timeout(30000)})).json();}
   catch(e){d={ok:false,why:'offline'};}
   if(d&&d.ok===true)return d;
   const why=d&&NET_WHY[d.why]?d.why:'error';
+  // 在別的分頁重新登入過：這個分頁的登入已經作廢，改用那邊記住的，不要把它清掉
+  if(why==='login'){if(netTok===tok)netTok=netGet(localStorage,NET_KEY)||tok;if(netTok&&netTok!==tok)return netCall(q);}
   if(['off','many','expired','closed','login'].includes(why))netForget();
   throw Object.assign(new Error(NET_WHY[why]),{why});
 }
+/** 忘掉這個分頁的登入；瀏覽器裡存的若是別的分頁剛登入的，就留著。 */
 function netForget(){
   if(netMe)netMe.books.forEach(b=>bankForget(b.key));
-  netMe=null;netTok='';netHits={text:'',set:new Set()};netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');
+  for(const s of [sessionStorage,localStorage])if(netGet(s,NET_KEY)===netTok)netPut(s,NET_KEY,'');
+  netMe=null;netTok='';netHits={text:'',set:new Set()};
 }
+/** 清掉瀏覽器裡存的登入，不管是哪個分頁存的。 */
+const netWipe=()=>{netPut(sessionStorage,NET_KEY,'');netPut(localStorage,NET_KEY,'');};
 /** 忘記密碼：輸入 email，伺服器寄出設定密碼的連結。不管 email 有沒有登記，伺服器的回答都一樣。 */
 function netForgot(){
   const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dlg.close();}};
@@ -60,11 +66,11 @@ async function netLogin(){
   let rule='';try{rule=(await netCall({op:'notice'})).text;}catch(e){} // 提醒文字由題庫主人在網站後台設定
   return lockAsk({title:'開啟線上題庫',note:[rule?h('b',{id:'netRule',style:'display:block;margin:4px 0 6px;color:var(--ink)'},rule):null,NET_NOTE],ok:'登入',mail:'自己設過密碼的老師，輸入 email 和密碼。拿到的是像 abcd-efgh-jkmn 這種密碼的老師，email 空著，只輸入密碼。',remember:'在這台電腦記住，到使用期限以前都不用再輸入（公用電腦請不要勾）',forgot:netForgot,run:async(pass,keep,email)=>{
     const d=await netCall({op:'login',email,pass:pass.normalize('NFKC').trim(),keep});
-    netForget();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
+    netForget();netWipe();netTok=d.token;netPut(keep?localStorage:sessionStorage,NET_KEY,d.token);
     await netLoad();
   }});
 }
-async function netLogout(){try{await netCall({op:'logout'});}catch(e){}netForget();}
+async function netLogout(){try{await netCall({op:'logout'});}catch(e){}netForget();netWipe();}
 /** 讀取帳號資料和可用的題庫，並打開上次選的題庫。第一次用時一份都不打開，由老師選；只有一份就直接打開。 */
 async function netLoad(){
   const d=await netCall({op:'books'}),old=netMe?netMe.books:[],saved=netGet(localStorage,NET_PICK),pick=saved?saved.split('\n'):null;
@@ -72,6 +78,9 @@ async function netLoad(){
   netMe={name:d.name,expires:d.expires,books:d.books.map(b=>old.find(o=>o.id===b.id)||{...b,...netPlace(b.title),key:'n'+b.id,on:false,items:null})};
   await netOpenBooks(netMe.books.filter(b=>pick?pick.includes(b.title):d.books.length===1));
 }
+/** 用記住的登入讀取帳號和題庫。同一時間只讀一次，讀到一半關掉視窗再打開也接著等。 */
+let netWait=null;
+const netResume=()=>netWait||(netWait=netLoad().finally(()=>{netWait=null;}));
 /** 打開 L 裡的題庫，同時最多下載 4 份目錄。 */
 async function netOpenBooks(L){
   const wait=L.filter(b=>!b.on);
