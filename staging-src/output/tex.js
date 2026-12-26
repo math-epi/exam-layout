@@ -288,7 +288,7 @@ function texCalcQ(X,s,q,o){
   o.push(`rows=${calcRows(q)}`);
   if(q.pts!=='')o.push(`pts=${q.pts}`);
   {const figs=figsOf(q),k=calcColsOf(s)===1?1:0.5;
-    if(figs.length===1&&!figBelow(q)){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figOneTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
+    if(figs.length===1&&!figBelow(q)){const w=figWOf(q)/100*k;o.push('figure={'+figOneTex(figs[0],figFitR(q,figs[0]))+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
     else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
   if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q,calcColsOf(s)===1?1:0.5)}}`);
   L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,plainBlankTex(rawEsc(qpT(q,q.stem).trim()))+ptsNoteTxt(q,s),calcColsOf(s)===1?1:0.5)}}`,'');

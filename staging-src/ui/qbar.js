@@ -39,6 +39,7 @@ function questionBar(q){
   // 面板裡任何一項改動後，更新按鈕上的摘要
   ['click','change'].forEach(t=>panel.addEventListener(t,()=>setTimeout(paint,0)));
   draw();
+  if(q.kind==='group')return {tools:[bFig],panel}; // 題幹敘述只需要調圖
   return {tools:[bFig,lsControl(q,'行距'),gapOK(q)?gapLineControl(q):null,bMore].filter(Boolean),panel};
 }
 
