@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 學數圈 線上題庫（mathedu-bank）
  * Description: 考卷排版工作台的線上題庫：老師登入後，題目由這個網站一頁一頁送出，沒有整冊下載。啟用後預設「不開放」，只有試用帳號能登入。
- * Version: 0.4.1
+ * Version: 0.4.2
  * Requires PHP: 8.0
  * Author: math.epi
  */
@@ -12,7 +12,7 @@
 // 管理端：POST /wp-json/mathedu-bank/v1/admin，只有網站管理員能用（後台「線上題庫」頁）。
 if (!defined('ABSPATH')) exit;
 
-const MBANK_VER = '0.4.1';
+const MBANK_VER = '0.4.2';
 const MBANK_ORIGINS = ['https://math-epi.github.io']; // 可以從瀏覽器讀取的網站；開發時用常數 MBANK_DEV_ORIGIN 加一個
 const MBANK_LIMIT = 5, MBANK_DAYS = 30;  // 一個帳號在 MBANK_DAYS 天內用到超過 MBANK_LIMIT 台裝置就自動暫停；每個帳號可以另設
 const MBANK_ALERT = 1500;                // 一個帳號一天看超過這麼多題就寄信提醒（只提醒，不限制）
@@ -466,7 +466,7 @@ function mbank_finish_book($id) {
     // 分批讀，避免一次把整冊放進記憶體
     while ($L = $wpdb->get_results($wpdb->prepare("SELECT id, qhash, data FROM $I WHERE book_id = %d AND id > %d ORDER BY id LIMIT 300", $id, $last))) foreach ($L as $r) {
         $last = $r->id; $x = json_decode(mbank_open($r->data, "$id/$r->qhash"), true); $words[$r->qhash] = mbank_words($x); $s = fn($k) => is_scalar($x[$k] ?? null) ? (string) $x[$k] : '';
-        $rows[] = [$r->qhash, $s('id'), $s('course'), $s('chapter'), $s('section'), is_array($x['unit'] ?? null) && count($x['unit']) === 3 ? $x['unit'] : null, $s('level'), $s('type'), (int) $s('variant'), $s('publisher'), $s('duplicateOf') ?: ($s('origin') ?: $s('id')), mbank_sig($x)];
+        $rows[] = [$r->qhash, $s('id'), $s('course'), $s('chapter'), $s('section'), is_array($x['unit'] ?? null) && count($x['unit']) === 3 ? $x['unit'] : null, $s('level'), $s('type'), (int) $s('variant'), $s('publisher'), $s('duplicateOf') ?: ($s('origin') ?: $s('id')), mbank_sig($x), ...(is_array($x['units'] ?? null) && $x['units'] ? [$x['units']] : [])]; // 最後一格 units（大考題對應的課本單元）只有大考題才有
     }
     if (!$rows) { mbank_drop_book($id); return mbank_err('題庫檔裡沒有可以用的題目'); }
     $old = $wpdb->get_results($wpdb->prepare("SELECT id, off FROM $B WHERE name = %s AND ready = 1", $b->name));
