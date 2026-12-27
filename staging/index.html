@@ -1390,7 +1390,7 @@ const APP_VER='2.8.4';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 15:01';
+const APP_BUILD='2026-12-27 15:08';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -18888,8 +18888,11 @@ function mmAlBar(){
     Object.assign(ln.style,{left:x+'px',top:Math.max(0,top-o.top-4)+'px',height:bot-top+8+'px'});ln.hidden=false;
   }catch(e){}});
 }
+var mmPrevSeq=0;
 
 function mmPrev(){
+
+  const seq=++mmPrevSeq;mmBox.querySelector('#mmErr').hidden=true;
   if(mlMode==='visual'&&mlEl){
     const L=mmBox.querySelector('#mmLx');if(L){const v=mlClean(mlEl.getValue('latex'));L.textContent=v||'（對應的 LaTeX 會顯示在這裡）';L.title=v;}mmMatrix();
     return;
@@ -18900,10 +18903,9 @@ function mmPrev(){
   if(!v){pv.textContent='（公式預覽會顯示在這裡）';pv.className='mm-pv empty';return;}
   pv.className='mm-pv';
   if(!(window.MathJax&&MathJax.tex2svg)){pv.textContent='數學排版載入中…（'+v+'）';pv.className='mm-pv empty';return;}
-  const seq=++mmPrevSeq;
   const done=node=>{
     if(seq!==mmPrevSeq)return;
-    const bad=node.querySelector('[data-mml-node="merror"],[fill="red"],[data-mjx-error]');
+    const bad=node.querySelector('[data-mml-node="merror"],[data-mml-node="mtext"][fill="red"],[data-mjx-error]');
     pv.replaceChildren(node);
     if(bad){er.hidden=false;er.textContent='⚠ 公式可能有錯（紅字處）：請檢查括號是否成對、指令是否寫完整。';}
   };
@@ -18913,7 +18915,6 @@ function mmPrev(){
     else done(MathJax.tex2svg(v,{display:true}));
   }catch(err){fail(err);}
 }
-var mmPrevSeq=0;
 
 function mmMatrix(){
   mmAlBar();
@@ -19335,9 +19336,33 @@ function mmPosSave(p){
 
 function mmFieldEl(ta){
   if(!ta||!document.contains(ta))return null;
+  const ok=e=>{const r=e.getBoundingClientRect();return r.width>20&&r.height>10&&getComputedStyle(e).visibility!=='hidden';};
   const a=document.activeElement;if(a&&a._rteTa===ta)return a;
-  let el=ta;while(el&&el!==document.body){const r=el.getBoundingClientRect();if(r.width>20&&r.height>10)return el;el=el.parentElement;}
+
+  const v=[...document.querySelectorAll('[contenteditable="true"]')].find(e=>e._rteTa===ta);if(v)return ok(v)?v:null;
+  for(let el=ta,n=0;el&&el!==document.body&&n<3;el=el.parentElement,n++)if(ok(el))return el;
   return null;
+}
+
+// © math.epi
+let mmGuess=null;
+
+function mmAvoid(){
+  let el=mmFieldEl(lastTa);if(el){mmGuess=null;return [lastTa,el];}
+  if(mmGuess&&(el=mmFieldEl(mmGuess)))return [mmGuess,el];
+  mmGuess=null;let best=0,hit=null;
+  for(const ta of document.querySelectorAll('textarea,input[type="text"]')){
+    if(mmBox.contains(ta)||!isTarget(ta))continue;
+    const e=mmFieldEl(ta);if(!e)continue;
+    const r=e.getBoundingClientRect(),l=Math.max(0,r.left),t=Math.max(0,r.top),w=Math.min(innerWidth,r.right)-l,hh=Math.min(innerHeight,r.bottom)-t;
+    if(w<=20||hh<=10||w*hh<=best)continue;
+
+    const top=document.elementsFromPoint(l+w/2,t+hh/2).find(x=>!mmBox.contains(x));
+    if(!top||!(e.contains(top)||top.contains(e)))continue;
+    best=w*hh;hit=[ta,e];
+  }
+  if(hit)mmGuess=hit[0];
+  return hit||[null,null];
 }
 
 function mmFieldRect(el,ta,room){
@@ -19402,10 +19427,10 @@ function mmPlace(again){
   if(!mmBox||mmBox.hidden)return;
 
   clearTimeout(mmSettle);if(again!=='settled')mmSettle=setTimeout(()=>{if(!mmPtr)mmPlace('settled');},600);
-  const W=document.documentElement.clientWidth,H=innerHeight,el=mmFieldEl(lastTa),[pw,ph]=mmBig?MM_SIZE.big:MM_SIZE.small;
+  const W=document.documentElement.clientWidth,H=innerHeight,[ta,el]=mmAvoid(),[pw,ph]=mmBig?MM_SIZE.big:MM_SIZE.small;
   const [T,B,T2]=mmInsets(el),sc=el&&mmScroller(el),
     lo=Math.max(T2,sc&&sc!==document.scrollingElement?sc.getBoundingClientRect().top:0)+8,hi=H-B-8;
-  const f=el&&mmFieldRect(el,lastTa,hi-lo);
+  const f=el&&mmFieldRect(el,ta,hi-lo);
 
   const need=(a,b)=>f.t<a?f.t-a:f.t+f.h>b?f.t+f.h-b:0;
 
@@ -19489,7 +19514,7 @@ window.addEventListener('resize',()=>mmPlace());
 function openMM(ta){
   if(ta)lastTa=ta;
   if(ta&&ta._tok&&ta._tok.on)ta._tok.editAt(false);
-  mmBox.hidden=false;$('#mmLaunch').hidden=true;MEC.onToggle(true);MEC.place();mmPlace();mmRender();
+  mmGuess=null;mmBox.hidden=false;$('#mmLaunch').hidden=true;MEC.onToggle(true);MEC.place();mmPlace();mmRender();
   const d=mmDraftEl();
   if(ta&&d&&!mmGet().trim()&&ta.selectionStart!==ta.selectionEnd){mmSetVal(ta.value.slice(ta.selectionStart,ta.selectionEnd).trim().replace(/^(\$\$?|\\[(\[])|(\$\$?|\\[)\]])$/g,''));}
   mmEdit=null;
