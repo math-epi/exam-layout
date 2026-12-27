@@ -66,7 +66,13 @@ function wxDragFig(box,st,ctx,left,W,inCell){
 // 拖曳擺放的題目：文字行照一般段落，圖和圖旁的文字用無框表格；整塊同頁（和 PDF 一樣）
 function wxDragWrap(wrap,st,P,ctx){
   wxDragRows(wrap,st,P,ctx);
-  wxKeepTogether(P.out);
+  wxKeepRows(P.out);
+}
+// 每一列都和下一列同頁。最後一列不用設：表格列本來就不可拆開，設了只會在 Word 裡多出格式記號（小黑點）
+function wxKeepRows(out){
+  let last=out.length-1;
+  while(last>0&&!/<w:tbl>|<w:r>|<m:oMath/.test(out[last]))last--;   // 後面固定高度的空段落不算
+  out.splice(0,last,...out.slice(0,last).map(wxKeepNextAll));
 }
 // 第一列就是圖（或圖旁的文字）時，題號放進同一個表格：自成一段會單獨留在前一頁。
 // 傳回題號的內容和縮排；換頁、文繞圖的圖要掛在表格外面的段落
