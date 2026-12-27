@@ -1390,7 +1390,7 @@ const APP_VER='2.8.10';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 17:22';
+const APP_BUILD='2026-12-27 18:26';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -18063,7 +18063,7 @@ window.MathEditorConfig={
 
 const IS_MAC=/Mac|iPhone|iPad/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
 
-/*! 數學式編輯器 math-editor v1.6.0
+/*! 數學式編輯器 math-editor v1.6.1
  * mathedu.tw @math.epi 提供　© 2026 math.epi　版權所有
  * 使用規則：可內嵌到任何網頁程式使用，但必須標示來源「mathedu.tw @math.epi 提供」（編輯器頁尾會固定顯示，請勿移除）；
  * 不得營利或商業使用，不得複製後當作自己的作品。程式碼裡標有「© math.epi」的註解請保留。
@@ -18092,7 +18092,7 @@ function h(tag,attrs,...kids){
 
 // © math.epi
 
-const MM_VER='1.6.0';
+const MM_VER='1.6.1';
 const MEC=Object.assign({
   fieldClass:'mm-target',
   store:'exam-mm-',
@@ -19323,6 +19323,7 @@ function mmAlBar(){
 var mmPrevSeq=0;
 
 function mmPrev(){
+  if(!mmBox)return;
 
   const seq=++mmPrevSeq;mmBox.querySelector('#mmErr').hidden=true;
   if(mlMode==='visual'&&mlEl){
