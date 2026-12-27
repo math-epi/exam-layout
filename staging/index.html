@@ -14160,17 +14160,33 @@ function wxMtableBlocks(n,ctx){
   const nc=Math.max(1,...rows.map(r=>r.length)),al=(n.getAttribute('columnalign')||'center').trim().split(/\s+/);
   const aligns=Array.from({length:nc},(_,i)=>/^(left|right)$/.test(al[Math.min(i,al.length-1)])?al[Math.min(i,al.length-1)]:'center');
   const cuts=[0,...wxLineAttr(n,'columnlines').map(i=>i+1).filter(i=>i<nc),nc];
-  return cuts.slice(1).map((to,k)=>wxMatrixPart(rows,aligns,cuts[k],to,ctx));
+  const gap=wxRowGapLines(n,rows.length);
+  return cuts.slice(1).map((to,k)=>wxMatrixPart(rows,aligns,cuts[k],to,gap,ctx));
 }
-/** 矩陣的第 from 到 to-1 欄 */
-function wxMatrixPart(rows,aligns,from,to,ctx){
+/** 換行寫成 \\[4pt] 時加寬的行距，換算成 Word 要多幾個「半行」（一行約 1.17em）。
+ *  Word 的行距是整個矩陣共用一個值，只能是半行的倍數，所以取各列的平均；縮小行距（負值）Word 做不到，不處理。
+ *  不用「固定行高」：遇到分數那種高的列，上下會疊在一起。
+ *  MathJax 的 rowspacing 每列一個值，最後一列後面那個是沒有加寬的原本行距；整個表格只有一個值就是都沒有加寬。 */
+function wxRowGapLines(n,nr){
+  const g=(n.getAttribute('rowspacing')||'').trim().split(/\s+/).map(v=>parseFloat(v)/(/pt$/.test(v)?10:1));
+  if(nr<2||g.length<nr||!g.every(isFinite))return 0;
+  const extra=g.slice(0,nr-1).reduce((a,v)=>a+v-g[nr-1],0)/(nr-1);
+  return Math.max(0,Math.round(extra/0.585));
+}
+/** 矩陣的行距：1、2 是 1.5 倍和兩倍行距，更寬的用「幾個半行」 */
+function wxRowGapProps(gap){
+  return gap<1?['','']:gap<3?[`<m:rSpRule m:val="${gap}"/>`,'']:['<m:rSpRule m:val="4"/>',`<m:rSp m:val="${gap+2}"/>`];
+}
+/** 矩陣的第 from 到 to-1 欄；gap＝行距要多幾個半行 */
+function wxMatrixPart(rows,aligns,from,to,gap,ctx){
   const part=aligns.slice(from,to);
   // 靠右、靠左相鄰的兩欄（例如在等號對齊）要緊接著，欄距設 0，其他欄之間自己補空白
   const joined=i=>part[i-1]==='right'&&part[i]==='left',tight=part.some((a,i)=>i>0&&joined(i));
   const lead=(c,i)=>!tight||!i?'':!joined(i)?wxMR('\u2003',{nor:1},ctx):wxStartsWithRel(c)?wxMR('\u2005',{nor:1},ctx):'';
   const cell=(c,i)=>(c?lead(c,i)+wxSeq(wxKids(c),ctx):'')||wxMR('\u2009',{nor:1},ctx);   // 空的格子 Word 會畫出虛線方框，放一個細空白
   const row=r=>'<m:mr>'+part.map((_,i)=>wxE(cell(r[from+i],i))).join('')+'</m:mr>';
-  return `<m:m><m:mPr>${tight?'<m:cGpRule m:val="3"/><m:cGp m:val="0"/>':''}<m:mcs>${part.map(a=>`<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${a}"/></m:mcPr></m:mc>`).join('')}</m:mcs></m:mPr>${rows.map(row).join('')}</m:m>`;
+  const [rule,size]=wxRowGapProps(gap);
+  return `<m:m><m:mPr>${rule}${tight?'<m:cGpRule m:val="3"/>':''}${size}${tight?'<m:cGp m:val="0"/>':''}<m:mcs>${part.map(a=>`<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${a}"/></m:mcPr></m:mc>`).join('')}</m:mcs></m:mPr>${rows.map(row).join('')}</m:m>`;
 }
 /** 括號；裡面有好幾塊時，中間用和括號一樣高的直線隔開 */
 function wxDelim(b,e,parts){
