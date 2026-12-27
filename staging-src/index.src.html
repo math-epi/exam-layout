@@ -1281,13 +1281,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.6';
+const APP_VER='2.8.7';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 15:23';
+const APP_BUILD='2026-12-27 15:26';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1301,6 +1301,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.7',items:[
+    '預覽：聯立方程式的左大括號，彎勾改成比較圓順的樣子；行距、換頁、PDF 和 Word 都不變。'
+  ]},
   {v:'2.8.6',items:[
     '預覽和 Word：聯立方程式、等號對齊的式子、矩陣的行距，還原成 v2.8.4 的樣子。'
   ]},
@@ -1922,7 +1925,7 @@ const CAN_COMPILE=true;
 const AI_FIG_URL='https://claude.ai/artifact/56eVkXvhqNSSEhcP3tvxmn#fig-convert'+(/\/staging(\/|$)/.test(location.pathname)?'-test':'');
 
 function typeset(el){
-  mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>{try{const lb=MathJax.startup.document.outputJax.options.linebreaks;if(lb)lb.inline=mbOf()!=='none';}catch(e){}return MathJax.typesetPromise([el]);});}).catch(()=>{}).then(()=>{try{flexLines(el);}catch(e){}try{fixOpts(el);}catch(e){}try{fitTables(el);}catch(e){}try{fitQuizTitle(el);fitLineBlanks(el);}catch(e){}try{placeFigs(el);}catch(e){}});
+  mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>{try{const lb=MathJax.startup.document.outputJax.options.linebreaks;if(lb)lb.inline=mbOf()!=='none';}catch(e){}return MathJax.typesetPromise([el]);}).then(()=>braceFix(el));}).catch(()=>{}).then(()=>{try{flexLines(el);}catch(e){}try{fixOpts(el);}catch(e){}try{fitTables(el);}catch(e){}try{fitQuizTitle(el);fitLineBlanks(el);}catch(e){}try{placeFigs(el);}catch(e){}});
 }
 
 // © math.epi
@@ -3028,6 +3031,7 @@ function tfNorm(s){const o=tfOpts();s.qs.forEach(q=>{if(q.kind!=='single'||!isTf
 /*@include core/numbering.js*/
 /*@include core/figsize.js*/
 /*@include core/peek.js*/
+/*@include core/brace.js*/
 
 // © math.epi
 
