@@ -58,7 +58,7 @@ import {BusyTexRunner,XeLatex} from './lib/index.js';
 const $=id=>document.getElementById(id);
 const base=new URL('.',location.href).href;
 const stat=(t,warn)=>{$('stat').textContent=t;$('stat').classList.toggle('warn',!!warn)},sub=t=>{$('sub').textContent=t},bar=p=>{$('bar').firstElementChild.style.width=Math.max(0,Math.min(100,p))+'%'};
-const SUPPORT=['xeCJK.sty','xeCJK.cfg','xeCJKfntef.sty','xunicode-addon.sty','xunicode-extra.def','ctexhook.sty'];
+const SUPPORT=['cmsy5.pfb','cmsy6.pfb','cmsy7.pfb','cmsy8.pfb','cmsy9.pfb','cmsy10.pfb','xeCJK.sty','xeCJK.cfg','xeCJKfntef.sty','xunicode-addon.sty','xunicode-extra.def','ctexhook.sty'];
 const FONTS=['NotoSerifTC-Regular.otf','NotoSansTC-Regular.otf','NotoSansTC-Bold.otf','STIXTwoMath-Regular.ttf'];
 const FONT_SETUP=`  font-sans = {NotoSansTC-Regular.otf}, font-sans-bold = {NotoSansTC-Bold.otf},
   font-serif = {NotoSerifTC-Regular.otf}, font-serif-bold = {NotoSansTC-Bold.otf},

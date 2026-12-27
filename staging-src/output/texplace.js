@@ -26,10 +26,16 @@ function placeGroup(s,q,comp){
   return next?`${placeNo(comp.info[next.id].label)}前面的題幹敘述`:'的題幹敘述';
 }
 
+/** 去掉指令，數學式整段換成「□」 */
+function headNoMath(stem){
+  let t=stem.replace(/\\blank/g,'＿＿').replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g,'□').replace(/\\(?:textbf|uline|dline|wline|dotuline|emph|text|ExamFrame)\s*\{([^{}]*)\}/g,'$1').replace(/\\[A-Za-z]+\*?/g,'').replace(/[{}]/g,'').replace(/□(?:\s*□)+/g,'□').replace(/\s+/g,' ').trim();
+  return t.slice(0,46);
+}
+
 /** 題目開頭幾個字：數學式和指令換成「…」，不顯示 LaTeX 原始碼。看不出是哪一題（字太少）就不附。 */
 function placeHead(q){
   if(!cval(q.stem))return '';
-  const t=summary({stem:q.stem.split(FIG_MARK).join('')}).replace(/[□…]+/g,'…').replace(/\s*…\s*/g,'…'),c=[...t].slice(0,20).join('');
+  const t=headNoMath(q.stem.split(FIG_MARK).join('')).replace(/[□…]+/g,'…').replace(/\s*…\s*/g,'…'),c=[...t].slice(0,20).join('');
   return (c.match(/[\p{L}\p{N}]/gu)||[]).length<2?'':c+([...t].length>20&&!c.endsWith('…')?'…':'');
 }
 

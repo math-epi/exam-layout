@@ -134,6 +134,8 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 .chip.fill{background:#1F625E}.chip.open{background:#74582C}.chip.calc{background:#7C3648}.chip.group{background:#4B5568}
 .q.off{opacity:.55;background:var(--b-f3f4f7)}.q.off .chip{background:var(--b-9aa3b2)}
 .q-sum{flex:1 1 100%;min-width:0;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-sum sup,.q-sum sub,.mvp-n sup,.mvp-n sub{font-size:.74em;line-height:0}
+.pk-over{border-top:1px solid currentColor;line-height:1;display:inline-block}
 .q-tools{display:flex;gap:4px;flex-wrap:wrap}
 
 .q-tools .btn.q-fold{font-weight:700;border-width:1.5px;min-width:76px}
@@ -1279,13 +1281,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.6.99';
+const APP_VER='2.8.0';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-26 23:31';
+const APP_BUILD='2026-12-27 10:56';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1299,6 +1301,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.0',items:[
+    '題目卡的標題列直接顯示題目文字和算式，例如 x²、√(a+1)、1/2、向量AB，不再用「□」代替數學式；太長的題目後面用「…」截斷。矩陣和表格寫成［矩陣］、［表格］，只有圖的題目寫（只有圖）。',
+    '「移到…」的題目清單、專注出題上方題號的提示，也一樣顯示題目文字和算式。',
+    '題目裡用圈號指令 \\textcircled{1} 時，編譯 PDF 不再失敗。'
+  ]},
   {v:'2.6.99',items:[
     '點右邊預覽的題目或大題標題時，左邊會移到那裡，預覽停在原地；以前左邊離得比較遠時，預覽會自己捲走。點左邊的題目、捲動左邊時，預覽仍會跟著捲。',
     'Word：增廣矩陣中間的直線、矩陣的左右邊線，不再不見或變成方框。',
@@ -2997,6 +3004,7 @@ function tfNorm(s){const o=tfOpts();s.qs.forEach(q=>{if(q.kind!=='single'||!isTf
 /*@include checks/index.js*/
 /*@include core/numbering.js*/
 /*@include core/figsize.js*/
+/*@include core/peek.js*/
 
 // © math.epi
 
@@ -5411,17 +5419,12 @@ function toggleCollapse(o,sel){
   step();
 }
 
-function summary(q){
-  let t=(q.stem||'').replace(/\\blank/g,'＿＿').replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g,'□').replace(/\\(?:textbf|uline|dline|wline|dotuline|emph|text|ExamFrame)\s*\{([^{}]*)\}/g,'$1').replace(/\\[A-Za-z]+\*?/g,'').replace(/[{}]/g,'').replace(/□(?:\s*□)+/g,'□').replace(/\s+/g,' ').trim();
-  return t.slice(0,46)||'（尚未輸入題目）';
-}
-
 function qCard(s,q){
   const card=h('div',{class:'q'+(q.collapsed?' collapsed':''),'data-qid':q.id});
   const grip=h('span',{class:'grip',title:'按住拖曳排序'},'⠿');
   const badge=h('span',{class:'qbadge','data-qbadge':q.id,title:'題號'},'');
   const chip=h('span',{class:'chip '+(q.kind==='fill'?'fill':q.kind==='open'?'open':q.kind==='calc'?'calc':q.kind==='group'?'group':''),'data-chip':q.id},'…');
-  const sum=h('span',{class:'q-sum','data-sum':q.id},summary(q));
+  const sum=h('span',{class:'q-sum','data-sum':q.id},...stemPeek(q));
   const incCb=h('input',{type:'checkbox',title:'勾選才會排進考卷'});incCb.checked=q.inc!==false;
   incCb.addEventListener('change',()=>{q.inc=incCb.checked;card.classList.toggle('off',!q.inc);changed();});
   card.classList.toggle('off',q.inc===false);
@@ -5431,7 +5434,7 @@ function qCard(s,q){
   const pbLb=h('label',{class:'chk',style:'font-size:12.5px;white-space:nowrap'},pbCb,'此題後換頁');
   const tools=h('div',{class:'q-tools'},
     mvPair(s.qs,q,'這一題','[data-qid="'+q.id+'"]'),
-    mvJumpBtn(s.qs,q,'這一題','[data-qid="'+q.id+'"]',(it,c)=>{const i=c.info[it.id];return ((i&&i.label)||(it.kind==='group'?'題幹敘述':'—')).replace(/\.$/,'')+'　'+summary(it).slice(0,26)+(it.inc===false?'（未排進考卷）':'');}),
+    mvJumpBtn(s.qs,q,'這一題','[data-qid="'+q.id+'"]',(it,c)=>{const i=c.info[it.id];return [((i&&i.label)||(it.kind==='group'?'題幹敘述':'—')).replace(/\.$/,'')+'　',...stemPeek(it,40),it.inc===false?'（未排進考卷）':''];}),
     h('button',{class:'btn small q-fold '+(q.collapsed?'to-open':'to-close'),type:'button','aria-expanded':q.collapsed?'false':'true',onclick:()=>toggleCollapse(q,'[data-qid="'+q.id+'"]')},q.collapsed?'▼ 展開':'▲ 收合'),
     h('button',{class:'btn small',type:'button',onclick:()=>{const c=JSON.parse(JSON.stringify(q));c.id=newId();s.qs.splice(s.qs.indexOf(q)+1,0,c);rerender();focusQ(c.id);}},'複製'),
     twoClick(h('button',{class:'btn small danger',type:'button'},'刪除'),()=>{s.qs.splice(s.qs.indexOf(q),1);rerender();}));
@@ -5443,7 +5446,7 @@ function qCard(s,q){
   if(q.src==null)q.src='';
   const moreBox=h('div',{class:'card-b',style:'padding:8px 0 0'});
   const moreDet=h('details',{class:'morebox'},h('summary',{class:'hint',style:'cursor:pointer'},'更多設定與調整'),moreBox);
-  const after=()=>{const e=card.querySelector('[data-sum]');if(e)e.textContent=summary(q);changed();};
+  const after=()=>{const e=card.querySelector('[data-sum]');if(e)e.replaceChildren(...stemPeek(q));changed();};
   const stemLabel={single:'題目',multi:'題目',fill:'題目（要填答案的地方按「＋空格」）',open:'題目',calc:'題目（題號與題目會印在方格左上角）',group:'題幹敘述（情境或共用的敘述，不編題號）'}[q.kind];
   if(q.stem)q.stem=figClean(q.stem);
   const stem=bindInput(q,'stem',{type:'textarea',rows:q.kind==='group'?3:3,mm:true,after,placeholder:'直接打文字；數學式用 $…$，或按右下角「∑ 數學式編輯器」（'+MathEditor.hotkeyLabel('open')+'）'});
@@ -13997,7 +14000,7 @@ var FX=(()=>{
         const qi=comp.info[q.id]||{},lab=q.inc===false?'—':(q.kind==='group'?'敘':String(qi.label||'').replace(/\.$/,''));
         const sec=comp.secs[s.id];
         kids.push(h('button',{class:'fx-num'+(isBlank(q)?' blank':'')+(q.inc===false?' off':''),type:'button',style:tcStyle(s.type),'data-fxq':q.id,'aria-current':q.id===cur?'true':'false',
-          title:`${sec?sec.no+'. ':''}${noBox(s.name)}　${summary(q)}`,onclick:()=>X.go(q.id,'stem')},lab));
+          title:`${sec?sec.no+'. ':''}${noBox(s.name)}　${stemPeekText(q)}`,onclick:()=>X.go(q.id,'stem')},lab));
       });
     });
     pills=h('div',{class:'fx-pills'},...kids);
