@@ -1390,7 +1390,7 @@ const APP_VER='2.8.10';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 16:51';
+const APP_BUILD='2026-12-27 17:22';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -18669,7 +18669,7 @@ function mmBkIn(s){
 function mmBkGo(i){
   mmBk.list[mmBk.at]=mmCur();
   const n=mmBk.list.slice(0,i).filter(x=>!x.trim()).length;mmBk.list=mmBk.list.filter((x,j)=>j===i||x.trim());
-  mmBk.at=i-n;mmSlash=null;mmAl=null;mmPick=null;mmPerm=null;mmLogG=false;mmFill1(mmBk.list[mmBk.at]);
+  mmBk.at=i-n;mmSlash=null;mmAl=null;mmPick=null;mmPerm=null;mmLogG=false;mmLogT=0;mmFill1(mmBk.list[mmBk.at]);
   if(mmBk.list.length<2)mmBk=null;
   mmPrev();mmFocus();
 }
@@ -18680,7 +18680,7 @@ function mmBkAdd(){
   if(mmTag){const P=mmTagParse(mlClean(mlEl.getValue('latex'))),n=P?mmTagList(P.rows.map(w=>w.some(Boolean))).filter(Boolean).length:0;if(n&&mmTag.s+n<=20)next={k:mmTag.k,s:mmTag.s+n,off:[]};}
   if(!mmBk)mmBk={list:[cur],at:0,src:'',was:''};
   mmBk.list[mmBk.at]=cur;mmBk.list.splice(++mmBk.at,0,'');
-  mmSlash=null;mmPick=null;mmPerm=null;mmLogG=false;mmAl={m:'eq'};mmAlK=0;mmSame='';mlEl.setValue('');mmTag=next;
+  mmSlash=null;mmPick=null;mmPerm=null;mmLogG=false;mmLogT=0;mmAl={m:'eq'};mmAlK=0;mmSame='';mlEl.setValue('');mmTag=next;
   mmPrev();mmFocus();mmMsg('已在下面加一組。點上面的式子可以回去改；不要這一組時，空白時按 Backspace。');
 }
 
@@ -18691,6 +18691,7 @@ function mmBkBack(){
 
 function mmBkDraw(){
   const up=mmBox.querySelector('#mmUp'),dn=mmBox.querySelector('#mmDn'),add=mmBox.querySelector('#mmMore');if(!up||!mlEl)return;
+  mmLogTip();
   add.hidden=!(mmBk||/\\begin\{/.test(mlEl.getValue('latex')));
   [[up,mmBk?mmBk.list.slice(0,mmBk.at):[],0],[dn,mmBk?mmBk.list.slice(mmBk.at+1):[],mmBk?mmBk.at+1:0]].forEach(([box,list,from])=>{
     const key=from+'\n'+list.join('\n');box.hidden=!list.length;if(box.dataset.k===key)return;box.dataset.k=key;
@@ -18759,10 +18760,12 @@ function mmSpaceAdds(mf,e){
 }
 
 let mmLogG=false;
+let mmLogT=0;
 
 function mmLogKey(mf,e){
   const was=mmLogG;if(/^(?:Shift|Control|Alt|Meta|CapsLock)$/.test(e.key))return false;
   mmLogG=e.key==='g';
+  mmLogT=mmLogG?1:mmLogT===1&&/^(?:[0-9]|Backspace)$/.test(e.key)?1:0;
 
   if(e.key==='Backspace'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&mf.selectionIsCollapsed)try{
     const m=mf._mathfield.model,a=m.at(mf.position);
@@ -18776,10 +18779,26 @@ function mmLogKey(mf,e){
   if(!was||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!mf.selectionIsCollapsed)return false;
   try{
     const a=mf._mathfield.model.at(mf.position);if(a.command!=='\\log'||(a.rightSibling&&a.rightSibling.type==='subsup'))return false;
-    if(e.code==='Space')return true;
+    if(e.code==='Space'){mmLogT=2;return true;}
     if(/^[0-9]$/.test(e.key))mf.executeCommand('moveToSubscript');
   }catch(err){}
   return false;
+}
+
+function mmLogTip(){
+  const box=mmBox&&mmBox.querySelector('#mmLogTip');if(!box||!mlEl)return;
+  let k=0;
+  if(mmLogT)try{
+    const a=mlEl._mathfield.model.at(mlEl.position);
+    if(a.command==='\\log'?!(a.rightSibling&&a.rightSibling.type==='subsup'):mmLogT===1&&a.parentBranch==='subscript'&&a.parent.command==='\\log')k=mmLogT;
+  }catch(e){}
+  if(box.dataset.k===String(k))return;box.dataset.k=k;box.hidden=!k;if(!k)return;
+  const key=t=>h('kbd',{},t),log=(b,x)=>h('i',{},'log',b?h('sub',{},b):'',x?' '+x:'');
+  box.replaceChildren(...(k===2?[h('b',{},'現在輸入的數字就是真數'),h('div',{},'例如 ',key('100'),' → ',log('','100'))]:
+    [h('b',{},'要打真數：先按空白鍵，再打數字'),h('div',{},key('log'),key('空白鍵'),key('100'),' → ',log('','100')),
+     h('small',{},'直接打數字是底數：',log('8',''),'，打完按 → 再打真數。底數是字母時先打 _')]));
+  box.classList.remove('s');if(mlEl.clientHeight<70)box.classList.add('s');
+  try{mlEl.executeCommand('scrollIntoView');}catch(e){}
 }
 
 const MM_SLASH2='\\mathrel{/\\!/}';
@@ -18882,9 +18901,9 @@ function mmBuildML(){
   const wrap=mmBox.querySelector('#mmVisWrap');
   const mf=document.createElement('math-field');
   mf.id='mmVis';mf.setAttribute('math-virtual-keyboard-policy','manual');mf.setAttribute('aria-label','公式輸入框');
-  mf.addEventListener('input',()=>mmPrev());mf.addEventListener('selection-change',mmMatrix);
+  mf.addEventListener('input',()=>{mmPrev();mmLogTip();});mf.addEventListener('selection-change',()=>{mmMatrix();mmLogTip();});
   mf.addEventListener('keydown',e=>{
-    if(mmLogKey(mf,e)){e.preventDefault();e.stopPropagation();mmPrev();return;}
+    if(mmLogKey(mf,e)){e.preventDefault();e.stopPropagation();mmPrev();mmLogTip();return;}
     if(mmSlashPar(mf,e)){e.preventDefault();e.stopPropagation();mmPrev();mmMsg('已加到公式：平行（斜線）。');return;}
 
     if(e.key==='Enter'&&(e.isComposing||e.keyCode===229||(mf.mode==='latex'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)))return;
@@ -18904,7 +18923,7 @@ function mmBuildML(){
   },true);
   let blank=null;
   mf.addEventListener('pointerdown',e=>{
-    mmLogG=false;mmPerm=null;blank=null;if(mmPickAt(e)){e.preventDefault();e.stopImmediatePropagation();return;}
+    mmLogG=false;mmLogT=0;mmLogTip();mmPerm=null;blank=null;if(mmPickAt(e)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(e.button===0&&!e.shiftKey)blank={x:e.clientX,y:e.clientY,to:mmBlankAt(e)};
   },true);
 
@@ -19983,7 +20002,7 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
 .mm-ed:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 #mmTgs{position:absolute;top:0;width:0;height:0}.mm #mmTgs button{position:absolute;left:0;transform:translateY(-50%);height:1.3em;padding:0;border:0;font:1em/1.3 STIX2,'STIX Two Math',KaTeX_Main,serif;color:var(--ink)}.mm #mmTgs button.off{height:24px;font:12px/24px system-ui,sans-serif;color:var(--muted);opacity:.7}.mm #mmTgs button:hover{background:var(--hov);opacity:1}
 .mm-al label{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--muted);font-size:12.5px}#mmTg span,#mmTg label{white-space:nowrap;flex:none}#mmTg label input{flex:none;box-sizing:border-box;width:46px;min-width:0;height:24px;min-height:0;margin:0;box-shadow:none;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px}
-#mmVisWrap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}.mm-bk{flex:0 1 auto;max-height:36%;overflow:auto;background:var(--panel)}#mmUp{border-bottom:1px dashed var(--line)}#mmDn{border-top:1px dashed var(--line)}.mm .mm-bk button{display:block;width:100%;height:auto;padding:4px 16px;border:0;border-radius:0;text-align:left;font-size:15px;color:var(--ink);background:none;overflow:hidden}.mm .mm-bk button:hover{background:var(--hov)}.mm .mm-bk mjx-container{margin:0!important;text-align:left!important;pointer-events:none}.mm #mmMore{flex:none;align-self:flex-start;height:24px;margin:2px 8px 4px;padding:0 8px;border:0;font-size:12.5px;font-weight:600;color:var(--accent);background:none}.mm #mmMore:hover{background:var(--hov)}#mmAlLn{position:absolute;width:0;border-left:1.5px dashed var(--accent);opacity:.55;pointer-events:none}.mm .mm-picking{cursor:crosshair}
+#mmVisWrap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}.mm-bk{flex:0 1 auto;max-height:36%;overflow:auto;background:var(--panel)}#mmUp{border-bottom:1px dashed var(--line)}#mmDn{border-top:1px dashed var(--line)}.mm .mm-bk button{display:block;width:100%;height:auto;padding:4px 16px;border:0;border-radius:0;text-align:left;font-size:15px;color:var(--ink);background:none;overflow:hidden}.mm .mm-bk button:hover{background:var(--hov)}.mm .mm-bk mjx-container{margin:0!important;text-align:left!important;pointer-events:none}.mm #mmMore{flex:none;align-self:flex-start;height:24px;margin:2px 8px 4px;padding:0 8px;border:0;font-size:12.5px;font-weight:600;color:var(--accent);background:none}.mm #mmMore:hover{background:var(--hov)}#mmLogTip{flex:none;position:relative;z-index:1;padding:6px 12px;border-top:2px solid var(--accent);background:var(--hov);color:var(--ink);font-size:14px;line-height:1.7}#mmLogTip b{font-size:16px}#mmLogTip.s>:not(b){display:none}#mmLogTip small{font-size:13px}#mmLogTip i{font:1.1em STIX2,'STIX Two Math',KaTeX_Main,serif}#mmLogTip sub{font-size:.7em}#mmLogTip kbd{display:inline-block;margin-right:5px;padding:0 7px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--panel);color:var(--ink);font:13px/1.6 system-ui,sans-serif;box-shadow:none}#mmAlLn{position:absolute;width:0;border-left:1.5px dashed var(--accent);opacity:.55;pointer-events:none}.mm .mm-picking{cursor:crosshair}
 .mm .mm-al button.on{background:var(--star);border-color:var(--star)}
 .mm-al{display:flex;align-items:center;gap:3px;height:34px;padding:0 8px;border-top:1px solid var(--line)}.mm-al span{color:var(--muted);font-size:12.5px;padding:0 4px}.mm-al button{height:26px;padding:0 9px;border-radius:6px;font-size:13px}.mm-al button[aria-pressed=true]{background:var(--accent);color:#fff}
 .mm #mmVisWrap math-field{flex:1;min-width:0;width:100%;display:flex;align-items:flex-start;justify-content:flex-start;overflow:auto;padding:12px 16px;border:0;outline:0;background:none;color:var(--ink);--hue:212;--caret-color:var(--accent);--selection-background-color:#2F6FBD;--selection-color:#fff;--contains-highlight-background-color:var(--hov);--placeholder-color:var(--accent)}
@@ -20068,7 +20087,7 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
   const calcRow=h('div',{class:'mm-calc'},h('span',{class:'hint',title:'有選取就只算選取的部分；結果僅供驗算參考'},'驗算'),
     calcBtn('計算','eval','算出結果，例如 1/2＋1/3 → 5/6'),calcBtn('化簡','simp','化簡，例如 (x²−1)/(x−1) → x＋1'),calcBtn('展開','expand','展開，例如 (x＋1)³ → x³＋3x²＋3x＋1'),calcBtn('小數值','num','算成小數，例如 √2 → 1.414…'),
     h('div',{id:'mmCalcRes',class:'mm-cres',role:'status','aria-live':'polite'}));
-  const visWrap=h('div',{id:'mmVisWrap',hidden:true},h('div',{id:'mmUp',class:'mm-bk',hidden:true}),h('div',{id:'mmDn',class:'mm-bk',hidden:true}),h('button',{type:'button',id:'mmMore',hidden:true,title:'在這一組式子下面，再加一組聯立方程式或其他式子',onmousedown:e=>e.preventDefault(),onclick:mmBkAdd},'＋ 在下面加式子'),h('div',{id:'mmAlLn',hidden:true}),h('div',{id:'mmTgs',hidden:true}));
+  const visWrap=h('div',{id:'mmVisWrap',hidden:true},h('div',{id:'mmUp',class:'mm-bk',hidden:true}),h('div',{id:'mmDn',class:'mm-bk',hidden:true}),h('div',{id:'mmLogTip',hidden:true,role:'status','aria-live':'polite'}),h('button',{type:'button',id:'mmMore',hidden:true,title:'在這一組式子下面，再加一組聯立方程式或其他式子',onmousedown:e=>e.preventDefault(),onclick:mmBkAdd},'＋ 在下面加式子'),h('div',{id:'mmAlLn',hidden:true}),h('div',{id:'mmTgs',hidden:true}));
   const tool=h('div',{class:'mm-tool'},modes,
     h('div',{class:'mm-vc'},ctl('＋列','addRowAfter','在目前這一列下面加一列'),ctl('＋欄','addColumnAfter','在目前這一欄右邊加一欄'),ctl('−列','removeRow','刪除目前這一列'),ctl('−欄','removeColumn','刪除目前這一欄')),
     h('div',{class:'mm-zoom'},hb({title:'式子縮小（不影響插入的公式）','aria-label':'式子縮小',onclick:()=>mmZoomBy(-1)},'－'),h('small',{}),hb({title:'式子放大（不影響插入的公式）','aria-label':'式子放大',onclick:()=>mmZoomBy(1)},'＋')));
