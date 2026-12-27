@@ -12715,7 +12715,15 @@ function mmBuildML(){
     else if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key))mmAl=null;
     else if(mmSpaceAdds(mf,e)){e.preventDefault();e.stopPropagation();mf.insert('\\;',{format:'latex',selectionMode:'after'});mmPrev();}
   },true);
-  mf.addEventListener('pointerdown',e=>{mmPerm=null;if(mmPickAt(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
+  let blank=null;
+  mf.addEventListener('pointerdown',e=>{
+    mmPerm=null;blank=null;if(mmPickAt(e)){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(e.button===0&&!e.shiftKey)blank={x:e.clientX,y:e.clientY,to:mmBlankAt(e)};
+  },true);
+
+  mf.addEventListener('click',e=>{const k=blank;blank=null;if(k&&k.to>=0&&e.detail<2&&Math.hypot(e.clientX-k.x,e.clientY-k.y)<5)mf.position=k.to;});
+
+  mf.addEventListener('focusout',()=>{if(mmPick){mmPick=null;mmAlBar();}});
   mf.addEventListener('scroll',mmAlBar);
   mmBox.addEventListener('pointerdown',()=>{mmSlash=null;},true);
   wrap.prepend(mf);mlEl=mf;mlNpar(mf);mmZoomApply();
@@ -12907,6 +12915,19 @@ function mmRowBack(){
   return true;
 }
 
+function mmAlSafe(run){
+  const was=mlEl.getValue('latex'),pos=mlEl.position,al=mmAl,kind=mmAlK;
+
+  const bare=s=>s.replace(/\\(?:begin|end)\{(?:aligned|align\*?|split|gathered|gather\*?|cases)\}|\\left\\(?:\{|lbrace)|\\right\.|\\placeholder\{\}|\\\\(?:\[[^\]]*\])?|[&\s]/g,'');
+  let ok=false;try{run();ok=bare(mlEl.getValue('latex'))===bare(was);}catch(e){}
+  if(!ok){
+    mmPick=null;mmAl=al;mmAlK=kind;
+    try{mlEl.setValue(was);mlEl.position=Math.min(pos,mlEl.lastOffset);}catch(e){}
+    mmMsg('這裡沒辦法這樣對齊，已還原成原本的式子，可以繼續打字。',true);
+  }
+  mmPrev();return ok;
+}
+
 function mmAlSet(k){
   if(!mlEl)return;mlEl.focus();
   const was=mmPick;mmPick=null;
@@ -12916,7 +12937,7 @@ function mmAlSet(k){
     mmAlBar();return;
   }
   const L=mmLines();if(!L)return;
-  mmAl={m:k};mmPut2(L,L.rows.map((x,i)=>mmSplit(x,i)),L.row,true);mmPrev();
+  if(!mmAlSafe(()=>{mmAl={m:k};mmPut2(L,L.rows.map((x,i)=>mmSplit(x,i)),L.row,true);}))return;
   mmMsg({eq:'已對齊等號（<、≤ 也算）。',left:'已對齊每一行的開頭。',center:'每一行都置中。',right:'每一行都靠右。'}[k]);
 }
 
@@ -12935,19 +12956,37 @@ function mmPickAt(e){
       const dx=Math.max(b.left-e.clientX,0,e.clientX-b.right),dy=Math.max(b.top-e.clientY,0,e.clientY-b.bottom),d=dx+dy*3;
       if(d<best){best=d;hit={i,x};}
     }));
-    if(!hit||best>60)return true;
+
+    if(!hit||best>40){mmPickEnd();return false;}
     const cut=()=>{const [a,b]=mmSegCut(L.rows[hit.i],hit.x.at);return [mmSegTex(a),mmSegTex(b)];},miss=[];let rows;
     mmAlRead();mmPick=null;
     const one=mmAl.m==='pick'&&(hit.x.key===mmAl.key||!mmSegAtoms(L.rows[hit.i]).some(x=>x.key===mmAl.key));
+    if(!mmAlSafe(()=>{
     if(one)rows=L.both.map((c,i)=>i===hit.i?cut():[c[0]?mmPart(...c[0]):'',c[1]?mmPart(...c[1]):'']);
     else{
       mmAl={m:'pick',key:hit.x.key,n:mmSegAtoms(L.rows[hit.i]).filter(x=>x.key===hit.x.key&&x.at<hit.x.at).length};
       rows=L.rows.map((seg,i)=>i===hit.i?cut():mmSplit(seg,i,miss));
     }
-    mmPut2(L,rows,hit.i,true);mmPrev();
+    mmPut2(L,rows,hit.i,true);
+    }))return true;
     mmMsg(one?'已改這一行的對齊位置，可以繼續打字。':miss.length?'第 '+miss.join('、')+' 行沒有這個符號：再按一次「指定位置」，點那一行要對齊的地方。':'已對齊，可以繼續打字。');
-  }catch(err){mmPick=null;}
+  }catch(err){mmPick=null;mmAlBar();}
   return true;
+}
+
+function mmBlankAt(e){
+  try{
+    const L=mmLines();if(!L||L.rows.length<2)return -1;
+    let to=-1,best=1e9;
+    L.rows.forEach(seg=>{
+      if(!seg.length)return;
+      const bs=mmSegAtoms(seg).map(x=>(mlEl.getElementInfo(x.to)||{}).bounds).filter(Boolean);if(!bs.length)return;
+      const l=Math.min(...bs.map(b=>b.left)),r=Math.max(...bs.map(b=>b.right)),t=Math.min(...bs.map(b=>b.top)),b=Math.max(...bs.map(b=>b.bottom));
+      const dy=Math.max(t-e.clientY,0,e.clientY-b);
+      if(dy<best){best=dy;to=e.clientX>r+4?seg[seg.length-1][1]:e.clientX<l-4?seg[0][0]:dy>8?seg[seg.length-1][1]:-1;}
+    });
+    return to;
+  }catch(err){return -1;}
 }
 
 function mmAlBar(){
