@@ -1288,7 +1288,7 @@ const APP_VER='2.8.5';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 15:11';
+const APP_BUILD='2026-12-27 15:14';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -12453,7 +12453,7 @@ document.addEventListener('keydown',e=>{
   if(mmBox&&!mmBox.hidden&&mmBox.contains(e.target)){
     if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();mmCommit(true);}
     else if(e.key==='Enter'&&e.altKey){e.preventDefault();mmCommit(false);}
-    else if(e.key==='Escape'){e.preventDefault();closeMM();if(lastTa&&document.contains(lastTa))lastTa.focus();}
+    else if(e.key==='Escape'){e.preventDefault();if(mmPickEnd())return;closeMM();if(lastTa&&document.contains(lastTa))lastTa.focus();}
   }
 });
 document.addEventListener('focusin',e=>{const t=(e.target&&e.target._rteTa)||e.target;if(isTarget(t))lastTa=t;});
@@ -12704,7 +12704,7 @@ function mmBuildML(){
       if(e.ctrlKey||e.metaKey){e.preventDefault();e.stopPropagation();mmCommit(true);}
       else if(e.altKey){e.preventDefault();e.stopPropagation();mmCommit(false);}
       else{e.preventDefault();e.stopPropagation();mmPerm=null;mmNewLine();mmPrev();}
-    }else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMM();if(lastTa&&document.contains(lastTa))lastTa.focus();}
+    }else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(mmPickEnd())return;closeMM();if(lastTa&&document.contains(lastTa))lastTa.focus();}
     else if(mmPerm&&e.key==='Tab'&&!e.shiftKey&&mmPerm.step===1){e.preventDefault();e.stopPropagation();mf.executeCommand('moveToPreviousPlaceholder');mmPerm.step=2;}
     else if(mmPerm&&(e.key==='Tab'||e.key==='ArrowRight')&&!e.shiftKey&&mmPerm.step===2){e.preventDefault();e.stopPropagation();mf.position=Math.max(0,mf.lastOffset-mmPerm.tail);mmPerm=null;}
     else if(mf.mode==='text'&&!e.isComposing&&e.keyCode!==229&&!e.shiftKey&&(e.key==='Tab'||(e.key==='ArrowRight'&&mf.position===mf.lastOffset))){e.preventDefault();e.stopPropagation();mf.executeCommand(['switchMode','math']);}
@@ -12910,13 +12910,18 @@ function mmAlSet(k){
   if(!mlEl)return;mlEl.focus();
   const was=mmPick;mmPick=null;
   if(k==='pick'){
-    if(!was){mmPick={n:0};mmMsg('請點式子裡要對齊的符號，其他行會自動找一樣的符號來對齊。');}
-    else mmMsg('對齊完成，可以繼續打字。');
+    if(!was){mmPick=true;mmMsg('點要對齊的符號，按 Esc 取消。');}
+    else mmMsg('已取消指定位置。');
     mmAlBar();return;
   }
   const L=mmLines();if(!L)return;
   mmAl={m:k};mmPut2(L,L.rows.map((x,i)=>mmSplit(x,i)),L.row,true);mmPrev();
   mmMsg({eq:'已對齊等號（<、≤ 也算）。',left:'已對齊每一行的開頭。',center:'每一行都置中。',right:'每一行都靠右。'}[k]);
+}
+
+function mmPickEnd(){
+  if(!mmPick)return false;
+  mmPick=null;mmAlBar();mmMsg('已取消指定位置。');return true;
 }
 
 function mmPickAt(e){
@@ -12931,13 +12936,15 @@ function mmPickAt(e){
     }));
     if(!hit||best>60)return true;
     const cut=()=>{const [a,b]=mmSegCut(L.rows[hit.i],hit.x.at);return [mmSegTex(a),mmSegTex(b)];},miss=[];let rows;
-    if(mmPick.n++){mmAlRead();rows=L.both.map((c,i)=>i===hit.i?cut():[c[0]?mmPart(...c[0]):'',c[1]?mmPart(...c[1]):'']);}
+    mmAlRead();mmPick=null;
+    const one=mmAl.m==='pick'&&(hit.x.key===mmAl.key||!mmSegAtoms(L.rows[hit.i]).some(x=>x.key===mmAl.key));
+    if(one)rows=L.both.map((c,i)=>i===hit.i?cut():[c[0]?mmPart(...c[0]):'',c[1]?mmPart(...c[1]):'']);
     else{
       mmAl={m:'pick',key:hit.x.key,n:mmSegAtoms(L.rows[hit.i]).filter(x=>x.key===hit.x.key&&x.at<hit.x.at).length};
       rows=L.rows.map((seg,i)=>i===hit.i?cut():mmSplit(seg,i,miss));
     }
     mmPut2(L,rows,hit.i,true);mmPrev();
-    mmMsg((miss.length?'第 '+miss.join('、')+' 行沒有這個符號，請直接點那一行要對齊的地方。':'已對齊。哪一行不對，再點那一行要對齊的地方；')+(miss.length?'':'都對了就直接打字，或再按一次「指定位置」。'));
+    mmMsg(one?'已改這一行的對齊位置，可以繼續打字。':miss.length?'第 '+miss.join('、')+' 行沒有這個符號：再按一次「指定位置」，點那一行要對齊的地方。':'已對齊，可以繼續打字。');
   }catch(err){mmPick=null;}
   return true;
 }
@@ -12947,7 +12954,11 @@ function mmAlBar(){
   let L=null;try{L=mlMode==='visual'?mmLines():null;}catch(e){}
   const on=!!L&&L.rows.length>1;bar.hidden=!on;mlEl.classList.toggle('mm-picking',on&&!!mmPick);ln.hidden=true;
   if(!on){mmPick=null;return;}
-  mmAlRead();bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.al===(mmPick?'pick':mmAl.m))));
+  mmAlRead();bar.querySelectorAll('button').forEach(b=>{
+    b.setAttribute('aria-pressed',String(b.dataset.al===(mmPick?'pick':mmAl.m)));
+
+    if(b.dataset.al==='pick'){const t=mmPick?'取消指定':'指定位置';if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',!!mmPick);}
+  });
   if(mmAl.m==='center')return;
   requestAnimationFrame(()=>{try{
     const N=mmLines();if(!N)return;
@@ -13643,6 +13654,7 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
 .mm-ed{flex:1 1 0;min-height:64px;display:flex;flex-direction:column;overflow:hidden;border-block:1px solid var(--line);background:radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/16px 16px var(--panel)}
 .mm-ed:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 #mmVisWrap{flex:1;min-height:0;display:flex;position:relative}#mmAlLn{position:absolute;width:0;border-left:1.5px dashed var(--accent);opacity:.55;pointer-events:none}.mm .mm-picking{cursor:crosshair}
+.mm .mm-al button.on{background:var(--star);border-color:var(--star)}
 .mm-al{display:flex;align-items:center;gap:3px;height:34px;padding:0 8px;border-top:1px solid var(--line)}.mm-al span{color:var(--muted);font-size:12.5px;padding:0 4px}.mm-al button{height:26px;padding:0 9px;border-radius:6px;font-size:13px}.mm-al button[aria-pressed=true]{background:var(--accent);color:#fff}
 .mm #mmVisWrap math-field{flex:1;min-width:0;width:100%;display:flex;align-items:flex-start;justify-content:flex-start;overflow:auto;padding:12px 16px;border:0;outline:0;background:none;color:var(--ink);--hue:212;--caret-color:var(--accent);--selection-background-color:#2F6FBD;--selection-color:#fff;--contains-highlight-background-color:var(--hov);--placeholder-color:var(--accent)}
 #mmVisWrap math-field::part(virtual-keyboard-toggle),#mmVisWrap math-field::part(menu-toggle){display:none}
