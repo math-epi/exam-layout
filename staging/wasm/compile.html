@@ -27,6 +27,10 @@ iframe{width:100%;height:78vh;border:1px solid #D7DDE8;border-radius:8px;backgro
 pre{white-space:pre-wrap;word-break:break-all;background:#0F172A;color:#E2E8F0;padding:10px;border-radius:8px;max-height:50vh;overflow:auto;font-size:12px}
 textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-sizing:border-box}
 .warn{color:#B45309}
+#err{background:#FFF7ED;border-left:4px solid #EA580C;border-radius:6px;padding:10px 14px;margin:10px 0;color:#1F2937;font-size:15px}
+#err .where{font-size:18px;font-weight:700;color:#9A3412}
+#err .head{color:#374151}
+#err div+div{margin-top:4px}
 </style>
 </head>
 <body>
@@ -36,6 +40,7 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
 <div class="card">
   <div id="stat">準備中…</div>
   <div id="bar"><i></i></div>
+  <div id="err" role="alert" hidden></div>
   <div id="sub"></div>
   <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <span style="font-size:13px;color:#5B6577">版本：</span><span id="vers" style="display:flex;gap:6px"></span>
@@ -157,12 +162,14 @@ function errPlace(e,src){
   return {...P[k],sol,maybeSol:!snip&&q>0,...(sol?{go:{...P[k].go,f:'sol'}}:{})};
 }
 function errWhere(e,p){
-  if(p)return p.t+(p.sol?'的詳解':p.maybeSol?'，或這題的詳解':'')+(p.x?'（題目開頭：'+p.x+'）':'');
+  if(p)return p.t+(p.sol?'的詳解':p.maybeSol?'，或這題的詳解':'');
   return e.line?'下方 main.tex 的第 '+e.line+' 行附近':'';
 }
-function errText(e,p){
-  const w=errWhere(e,p);
-  return '原因：'+errReason(e)+(w?'出錯的位置：'+w+'。':'');
+/* 錯誤框：哪一題（最大）、什麼原因、題目開頭，各一行；沒有的就不列。e 是 null 時收起來 */
+function showErr(e,p){
+  const rows=e?[['where','出錯的位置：',errWhere(e,p)],['why','原因：',errReason(e)],['head','題目開頭：',p&&p.x]]:[];
+  $('err').replaceChildren(...rows.filter(x=>x[2]).map(([c,label,t])=>{const d=document.createElement('div');d.className=c;d.textContent=label+t;return d;}));
+  $('err').hidden=!e;
 }
 /* 「前往」：請工作台跳到出錯的地方，再切回工作台的分頁 */
 function showGoto(p){
@@ -199,18 +206,18 @@ function showDone(pdf,ver,sec){
 /* 只剩出錯前的頁面：留著讓老師對照停在哪裡，但不給下載，避免拿去印 */
 function showPartial(pdf,e,src){
   setPdf(pdf);$('btnDl').style.display='none';
-  const p=errPlace(e,src);showGoto(p);
+  const p=errPlace(e,src);showErr(e,p);showGoto(p);
   bar(0);stat('PDF 不完整，請不要拿去印',true);
-  sub(errText(e,p)+'出錯的那一頁和後面的題目都沒有印出來，下面只有出錯前的頁面。'+(texModified()?RESTORE:'請回工作台修改，再重新編譯。'));
+  sub('出錯的那一頁和後面的題目都沒有印出來，下面只有出錯前的頁面。'+(texModified()?RESTORE:'請回工作台修改，再重新編譯。'));
 }
 function showFail(e,src){
   $('pdf').hidden=true;$('btnDl').style.display='none';
-  const p=e&&errPlace(e,src);showGoto(p);
+  const p=e&&errPlace(e,src);showErr(e,p);showGoto(p);
   bar(0);stat('編譯失敗',true);
-  sub((e?errText(e,p):'')+(texModified()?RESTORE:e?'請回工作台修改，再重新編譯。':'展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。'));
+  sub(texModified()?RESTORE:e?'請回工作台修改，再重新編譯。':'展開「看編譯記錄」查看原因（通常是題目裡有 LaTeX 不認得的指令）。');
 }
 async function go(){
-  if(busy)return;busy=true;const ver=cur;$('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';$('btnGoto').hidden=true;$('gotoMsg').textContent='';
+  if(busy)return;busy=true;const ver=cur;$('btnGo').disabled=true;$('logCard').hidden=true;$('btnLog').style.display='none';$('btnGoto').hidden=true;showErr(null);$('gotoMsg').textContent='';
   try{
     await ensureEngine();
     const src=patchTex($('tex').value);
