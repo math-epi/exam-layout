@@ -84,6 +84,12 @@ function figPullMove(n,dx){
   figFrameFit(n.el);
 }
 
+// ---- 取消拖曳 ----
+const FIG_STATE_KEYS=['figW','figFit','figAt','figGrp','figPad'];
+/** 記下這一題圖的大小和位置，拖到一半取消時用 figStateBack 還原。 */
+function figState(q){return JSON.stringify(FIG_STATE_KEYS.filter(k=>k in q).map(k=>[k,q[k]]));}
+function figStateBack(q,state){FIG_STATE_KEYS.forEach(k=>delete q[k]);Object.assign(q,Object.fromEntries(JSON.parse(state)));}
+
 // ---- 圖的位置 ----
 /** 取消拖過的位置，圖照題目的排法放。 */
 function figUnplace(q){delete q.figGrp;delete q.figAt;delete q.figPad;}

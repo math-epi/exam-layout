@@ -1281,13 +1281,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.0';
+const APP_VER='2.8.1';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 11:27';
+const APP_BUILD='2026-12-27 11:29';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1301,6 +1301,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.1',items:[
+    '在預覽上拖圖或拉控點，拖到一半按 Esc，圖會回到拖之前的位置和大小。以前會留下改變；沒有先點圖就直接拖時，Esc 也沒有作用。'
+  ]},
   {v:'2.8.0',items:[
     '題目卡的標題列直接顯示題目文字和算式，例如 x²、√(a+1)、1/2、向量AB，不再用「□」代替數學式；太長的題目後面用「…」截斷。矩陣和表格寫成［矩陣］、［表格］，只有圖的題目寫（只有圖）。',
     '「移到…」的題目清單、專注出題上方題號的提示，也一樣顯示題目文字和算式。',
@@ -8343,7 +8346,7 @@ document.addEventListener('pointermove',e=>{
 function dgMove(d,e){
   if(!d.moved){
     if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<4)return;
-    d.moved=true;
+    d.moved=true;d.before=figState(d.q);
     if(d.rz&&!figDrag(d.q)){d.pull=figPullStart(d.q,d.id);dgMove(d,e);return;}
     if(dgStart(d.q)){
 
@@ -8400,15 +8403,16 @@ function dgEnd(cancel){
   dgGuidesOff();if(d.ghost)d.ghost.remove();if(d.drop)d.drop.remove();
   dgSel={q:d.q.id,id:d.id,m:d.member||undefined};
   if(!d.moved){dgMarkSel();return;}
-  if(d.rz&&!d.a){if(d.pull&&!cancel)figSetW(d.q,d.id,d.pull.w,d.pull.shown);dgCommit(d.q);return;}
-  if(!cancel&&!d.rz&&d.t){const {top,...t}=d.t;Object.assign(d.a,t);delete d.a.n;}
-  if(d.side)dgSideEnd(d,cancel);
+  if(cancel){figStateBack(d.q,d.before);dgCommit(d.q);return;}
+  if(d.rz&&!d.a){if(d.pull)figSetW(d.q,d.id,d.pull.w,d.pull.shown);dgCommit(d.q);return;}
+  if(!d.rz&&d.t){const {top,...t}=d.t;Object.assign(d.a,t);delete d.a.n;}
+  if(d.side)dgSideEnd(d);
   dgCommit(d.q);
 }
 // 題組的圖從右邊拖開：放回附近就維持原排法；拖遠了才改成自由位置，並告訴老師小題會往下排
-function dgSideEnd(d,cancel){
+function dgSideEnd(d){
   const q=d.q;
-  if(cancel||!d.host||figBackToSide(d.a,d.host)){figUnplace(q);return;}
+  if(!d.host||figBackToSide(d.a,d.host)){figUnplace(q);return;}
   toast('圖已移到新的位置，小題改從圖下面開始排。',null,{label:'改回右邊，小題排左邊',fn:()=>figPosSet(q,'wrap')});
 }
 document.addEventListener('pointerup',()=>dgEnd(false),true);
@@ -8426,8 +8430,9 @@ function dgNudge(dx,dy){
   dgCommit(q);
 }
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&dgDrag&&dgDrag.moved){e.preventDefault();e.stopImmediatePropagation();dgEnd(true);dgSel=null;dgMarkSel();return;}   // 拖到一半：只取消這次拖曳，不關閉別的視窗
   if(!dgSel||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
-  if(e.key==='Escape'){if(dgDrag)dgEnd(true);dgSel=null;dgMarkSel();return;}
+  if(e.key==='Escape'){dgDrag=null;dgSel=null;dgMarkSel();return;}
   const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!d||e.ctrlKey||e.metaKey||e.altKey||!document.querySelector('.dgfig.sel,.paper .figsel'))return;
   e.preventDefault();const s=e.shiftKey?8:1;dgNudge(d[0]*s,d[1]*s);
