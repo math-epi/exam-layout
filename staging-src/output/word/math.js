@@ -136,18 +136,18 @@ function wxMtableBlocks(n,ctx){
   const nc=Math.max(1,...rows.map(r=>r.length)),al=(n.getAttribute('columnalign')||'center').trim().split(/\s+/);
   const aligns=Array.from({length:nc},(_,i)=>/^(left|right)$/.test(al[Math.min(i,al.length-1)])?al[Math.min(i,al.length-1)]:'center');
   const cuts=[0,...wxLineAttr(n,'columnlines').map(i=>i+1).filter(i=>i<nc),nc];
-  const gap=wxRowGapLines(n,rows.length,ctx.ls||rowPitchGlobal(S.cfg));
+  const gap=wxRowGapLines(n,rows.length);
   return cuts.slice(1).map((to,k)=>wxMatrixPart(rows,aligns,cuts[k],to,gap,ctx));
 }
-/** 照 PDF 的行距（core/rowpitch.js），換算成 Word 要比單行多幾個「半行」（一行約 1.17em）。
- *  Word 的行距是整個矩陣共用一個值，只能是半行的倍數，所以取各列的平均；比單行更窄的 Word 做不到，不處理。
+/** 換行寫成 \\[4pt] 時加寬的行距，換算成 Word 要多幾個「半行」（一行約 1.17em）。
+ *  Word 的行距是整個矩陣共用一個值，只能是半行的倍數，所以取各列的平均；縮小行距（負值）Word 做不到，不處理。
  *  不用「固定行高」：遇到分數那種高的列，上下會疊在一起。
- *  列裡有分數、根號或別的表格時，列本身就高，只算用 \\[4pt] 另外加的空白。 */
-function wxRowGapLines(n,nr,ls){
-  const r=nr>1&&!n.getAttribute('data-mjx-smallmatrix')&&rowPitchRead(n.getAttribute('rowspacing'),nr);if(!r)return 0;
-  const tall=['mfrac','msqrt','mroot','mtable','munderover'].some(x=>n.getElementsByTagName(x).length>0);
-  const extra=(r.kind.jot+r.extra.reduce((a,v)=>a+v,0)/(nr-1))/bodyPt(S.cfg),line=tall?1.17:ROW_PITCH_TEXT*ls*r.kind.stretch;
-  return Math.max(0,Math.round((line+extra-1.17)/0.585));
+ *  MathJax 的 rowspacing 每列一個值，最後一列後面那個是沒有加寬的原本行距；整個表格只有一個值就是都沒有加寬。 */
+function wxRowGapLines(n,nr){
+  const g=(n.getAttribute('rowspacing')||'').trim().split(/\s+/).map(v=>parseFloat(v)/(/pt$/.test(v)?10:1));
+  if(nr<2||g.length<nr||!g.every(isFinite))return 0;
+  const extra=g.slice(0,nr-1).reduce((a,v)=>a+v-g[nr-1],0)/(nr-1);
+  return Math.max(0,Math.round(extra/0.585));
 }
 /** 矩陣的行距：1、2 是 1.5 倍和兩倍行距，更寬的用「幾個半行」 */
 function wxRowGapProps(gap){
