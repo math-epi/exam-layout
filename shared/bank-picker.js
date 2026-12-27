@@ -1,4 +1,4 @@
-/*! 掛載題庫（考卷、講義共用） v2.8.7　© math.epi
+/*! 掛載題庫（考卷、講義共用） v2.8.8　© math.epi
    這是建置產物，不要直接改。原始檔在 math-epi/exam-layout 的 staging-src/bank/，改完執行 node tools/build-bank.js。 */
 window.BankPicker=function(BANK_HOST){
 const {h,GD_ON,GD_API,GD_API_KEY,gdLoad,gdToken,gdFetch,gdErrText,gdPick}=BANK_HOST,DEMO='';
@@ -575,7 +575,44 @@ function bankParallel(s,fig){
 }
 const bankPics=v=>(Array.isArray(v)?v:[v]).map(bankPic).filter(Boolean);
 
-const bankTex=v=>bankParallel(bankStr(v));
+/* 聯立方程式的行距：各家題庫寫 cases，行距比數學式編輯器對齊後的式子擠。改成編輯器的寫法（\left\{＋aligned，換行加 4pt），預覽和 PDF 的行距才會完全相同。
+   只加寬 cases 的換行不行：PDF 裡 cases 每行有固定高度，一般式子和分數要加的量不同。分段函數、矩陣、表格不動；看不出是不是聯立的也不動。 */
+const SYS_ENV=/\\begin\{cases\}((?:(?!\\(?:begin|end)\{cases\})[\s\S])*)\\end\{cases\}|\\left\s*\\\{\s*\\begin\{array\}\{l\}((?:(?!\\(?:begin|end)\{array\})[\s\S])*)\\end\{array\}\s*\\right\s*\./g;
+const SYS_REL=/[=<>]|\\(?:leqslant|geqslant|leqq|geqq|leq|geq|neq|le|ge|ne|lt|gt|in|perp|parallel|mathrel|npar)(?![a-zA-Z])/;
+/** 切成一行一行；大括號、括號、內層環境裡的換行和 & 不算。每行是 {cells, gap}，gap 是換行處原本寫的間距。 */
+function sysRows(t){
+  const R=[{cells:[''],gap:''}];let d=0;
+  t.replace(/\\begin\{[^{}]*\}|\\end\{[^{}]*\}|\\\\(\s*\[\s*-?[\d.]+\s*(?:pt|em|ex|mm|cm)\s*\])?|\\[a-zA-Z]+|\\[\s\S]|[\s\S]/g,(m,gap)=>{
+    const w=R[R.length-1];
+    if(!d&&/^\\\\/.test(m)){w.gap=(gap||'').replace(/\s/g,'');R.push({cells:[''],gap:''});return '';}
+    if(!d&&m==='&'){w.cells.push('');return '';}
+    if(m==='{'||m.startsWith('\\begin{'))d++;else if(m==='}'||m.startsWith('\\end{'))d--;
+    w.cells[w.cells.length-1]+=m;return '';
+  });
+  if(R.length>1&&!R[R.length-1].cells.join('').trim())R.pop();
+  return d?[]:R;
+}
+/** 這一行是不是條件式：關係符號要在第一個逗號、「若」「當」之前（分段函數的條件寫在後面；坐標括號裡的逗號不算），或是「x, y≥0」「x, y 為整數」這種範圍。 */
+const sysRow=w=>{
+  let t=w.cells[0].replace(/\\[,;:!]/g,' '),p;
+  do{p=t;t=t.replace(/\([^()]*\)/g,'');}while(t!==p);
+  if(SYS_REL.test(t.split(/[,，﹐]|\\text\s*\{[^{}]*[，,﹐若當]/)[0]))return true;
+  const v=/^\s*([a-zA-Z](?:\s*[,，]\s*[a-zA-Z])+)\s*([\s\S]*)/.exec(t),L=v?v[1].split(/\s*[,，]\s*/):[];
+  return !!v&&!w.cells[1]&&new Set(L).size===L.length&&(SYS_REL.test(v[2])||/^\\text\s*\{[^{}]*整數/.test(v[2]));
+};
+/** & 後面只能是編號或推得的結果（…①、⇒、∴），不能是分段函數的條件。 */
+const SYS_TAIL=/^\s*(?:(?:\\[,;:! ]|\\q?quad(?![a-zA-Z])|\\text\s*\{)\s*)*(?:\\[cl]?dots|…|\\Rightarrow|\\therefore|∴|[①-⑳])/;
+/** 開頭的負號包成 {-}：aligned 的 & 後面會把它當成減號，和後面的字空太開。 */
+function sysMath(t){
+  return t.replace(SYS_ENV,(m,a,b,at)=>{
+    const R=sysRows(a===undefined?b:a);
+    if(R.length<2||/=\s*$/.test(t.slice(0,at))||R.some(w=>w.cells.length>2||!sysRow(w)||(w.cells[1]&&!SYS_TAIL.test(w.cells[1]))))return m;
+    return '\\left\\{\\begin{aligned}'+R.map((w,i)=>'&'+w.cells.map(c=>c.trim()).join('\\quad ').replace(/^(?:[-+]|\\[pm][mp](?![a-zA-Z]))/,'{$&}')+(i<R.length-1?'\\\\'+(w.gap||'[4pt]')+' ':'')).join('')+'\\end{aligned}\\right.';
+  });
+}
+const bankSystem=s=>/\\begin\{(?:cases|array)\}/.test(s)?s.split(BANK_MATH).map((t,i)=>i%2?sysMath(t):t).join(''):s;
+
+const bankTex=v=>bankSystem(bankParallel(bankStr(v)));
 
 /** 大考題對應的課本單元：幾種選擇（例如數A、數B 各一種），每種是用到的所有單元 [冊別,章,節]，第一個是主要單元。沒有這個欄位或格式不對就是 null。 */
 function bankUnits(v){
@@ -597,7 +634,7 @@ function bankParse(text,key,locked){
     seen.add(id);
     items.push({key:key+'/'+id,id,stem,locked:!!locked,publisher:bankStr(x.publisher),course:bankStr(x.course),chapter:bankStr(x.chapter),section:bankStr(x.section),unit:Array.isArray(x.unit)&&x.unit.length===3?bankStrs(x.unit):null,units:bankUnits(x.units),
       level:bankStr(x.level),type:bankStr(x.type),variant:parseInt(x.variant,10)||0,variantName:bankStr(x.variantName),family:bankStr(x.duplicateOf)||bankStr(x.origin)||id,source:bankStr(x.source),stats:bankStats(x.examStats),originStats:bankStats(x.originStats),
-      options:bankStrs(x.options).map(t=>bankParallel(t)),answer:bankTex(x.answer),solution:bankTex(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
+      options:bankStrs(x.options).map(bankTex),answer:bankTex(x.answer),solution:bankTex(x.solution),figures:bankPics(x.figure),solutionFigures:bankPics(x.solutionFigure),
       optionFigures:Array.isArray(x.optionFigures)?x.optionFigures.map(bankPic):[],table:Array.isArray(x.table)&&x.table.length?x.table.map(r=>bankStrs(r).map(t=>bankParallel(t))):null});
   });
   if(!items.length)throw new Error('題庫檔裡沒有可以用的題目');
@@ -1140,5 +1177,5 @@ async function openBankDlg(){
   if(['讀取中…',NET_WAITING].includes(msg.textContent))say('');
 }
 
-return {version:'2.8.7',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
+return {version:'2.8.8',open(){document.documentElement.classList.toggle('bkdark',!!BANK_HOST.dark());return openBankDlg();}};
 };
