@@ -1390,7 +1390,7 @@ const APP_VER='2.8.10';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 16:26';
+const APP_BUILD='2026-12-27 16:44';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -18209,7 +18209,7 @@ n 次方根 :: \sqrt[§]{}
 反餘弦 :: \arccos §
 反正切 :: \arctan §
 對數（底數） :: \log_{§}{}
-常用對數 :: \log_{10} §
+常用對數 :: \log §
 自然對數 :: \ln §
 指數 e :: e^{§}
 極限 :: \lim_{§ \to }
@@ -18620,6 +18620,7 @@ function mlClean0(s){
     .replace(/\\vv\s+([A-Za-z0-9])/g,'\\vv{$1}')
     .replace(/\\left\|((?:[^{}\\|]|\\(?:vv|overrightarrow)\{[^{}]*\})*\\(?:vv|overrightarrow)\{[^{}]*\}(?:[^{}\\|]|\\(?:vv|overrightarrow)\{[^{}]*\})*)\\right\|/g,'\\bigl|$1\\bigr|')
     .replace(/\\npar(?![A-Za-z])\s*/g,'\\npar ')
+    .replace(/\\log\s*_\{\s*\}\s*/g,'\\log ')
     .replace(/\\(d?frac)\s*(\d)\s*(\d)/g,'\\$1{$2}{$3}')
     .replace(/\\sqrt\s*(\d)(?![\d{])/g,'\\sqrt{$1}')
     .replace(/\\(overrightarrow|overline|overleftrightarrow|widehat)\s+([A-Za-z0-9])/g,'\\$1{$2}')
@@ -18692,6 +18693,30 @@ function mmSpaceAdds(mf,e){
   if(!(d>0))return true;
 
   for(let i=mf.position+1;i<=mf.lastOffset;i++){const up=mf.getElementInfo(i);if(up&&up.depth<d)return /^\\(left|[lr](paren|brack|brace)|[({\[|])/.test(up.latex||'');}
+  return false;
+}
+
+let mmLogG=false;
+
+function mmLogKey(mf,e){
+  const was=mmLogG;if(/^(?:Shift|Control|Alt|Meta|CapsLock)$/.test(e.key))return false;
+  mmLogG=e.key==='g';
+
+  if(e.key==='Backspace'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&mf.selectionIsCollapsed)try{
+    const m=mf._mathfield.model,a=m.at(mf.position);
+    if(a.type!=='first'&&a.parentBranch==='subscript'&&a.parent.command==='\\log'){
+      const g=a.parent,one=a.leftSibling.type==='first'&&a.isLastSibling&&!g.superscript;
+      mf.selection={ranges:[one?[m.offsetOf(g.leftSibling),m.offsetOf(g)]:[m.offsetOf(a.leftSibling),mf.position]]};
+      if(one){mf.insert('\\log',{format:'latex',selectionMode:'after'});mmLogG=true;}else mf.executeCommand('deleteBackward');
+      return true;
+    }
+  }catch(err){}
+  if(!was||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!mf.selectionIsCollapsed)return false;
+  try{
+    const a=mf._mathfield.model.at(mf.position);if(a.command!=='\\log'||(a.rightSibling&&a.rightSibling.type==='subsup'))return false;
+    if(e.code==='Space')return true;
+    if(/^[0-9]$/.test(e.key))mf.executeCommand('moveToSubscript');
+  }catch(err){}
   return false;
 }
 
@@ -18797,6 +18822,7 @@ function mmBuildML(){
   mf.id='mmVis';mf.setAttribute('math-virtual-keyboard-policy','manual');mf.setAttribute('aria-label','公式輸入框');
   mf.addEventListener('input',()=>mmPrev());mf.addEventListener('selection-change',mmMatrix);
   mf.addEventListener('keydown',e=>{
+    if(mmLogKey(mf,e)){e.preventDefault();e.stopPropagation();mmPrev();return;}
     if(mmSlashPar(mf,e)){e.preventDefault();e.stopPropagation();mmPrev();mmMsg('已加到公式：平行（斜線）。');return;}
 
     if(e.key==='Enter'&&(e.isComposing||e.keyCode===229||(mf.mode==='latex'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)))return;
@@ -18816,7 +18842,7 @@ function mmBuildML(){
   },true);
   let blank=null;
   mf.addEventListener('pointerdown',e=>{
-    mmPerm=null;blank=null;if(mmPickAt(e)){e.preventDefault();e.stopImmediatePropagation();return;}
+    mmLogG=false;mmPerm=null;blank=null;if(mmPickAt(e)){e.preventDefault();e.stopImmediatePropagation();return;}
     if(e.button===0&&!e.shiftKey)blank={x:e.clientX,y:e.clientY,to:mmBlankAt(e)};
   },true);
 
@@ -18834,7 +18860,7 @@ function mmBuildML(){
   try{mf.smartSuperscript=mmSupAuto();}catch(e){}
   try{mf.menuItems=[];}catch(e){}
 
-  try{mf.inlineShortcuts=Object.fromEntries(Object.entries(mf.inlineShortcuts).filter(([k])=>!/^!?[A-Z]{2,}$/.test(k)&&!MM_SC_OFF.includes(k)));}catch(e){}
+  try{mf.inlineShortcuts=Object.fromEntries(Object.entries(mf.inlineShortcuts).filter(([k])=>!/^!?[A-Z]{2,}$/.test(k)&&!MM_SC_OFF.includes(k)));mf.inlineShortcuts={...mf.inlineShortcuts,log:'\\log'};}catch(e){}
 }
 
 // © math.epi
@@ -19894,7 +19920,7 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
 .mm-ed{flex:1 1 0;min-height:64px;display:flex;flex-direction:column;overflow:hidden;border-block:1px solid var(--line);background:radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/16px 16px var(--panel)}
 .mm-ed:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 #mmTgs{position:absolute;top:0;width:0;height:0}.mm #mmTgs button{position:absolute;left:0;transform:translateY(-50%);height:1.3em;padding:0;border:0;font:1em/1.3 STIX2,'STIX Two Math',KaTeX_Main,serif;color:var(--ink)}.mm #mmTgs button.off{height:24px;font:12px/24px system-ui,sans-serif;color:var(--muted);opacity:.7}.mm #mmTgs button:hover{background:var(--hov);opacity:1}
-.mm-al label{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--muted);font-size:12.5px}.mm-al label input{width:46px;height:24px;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px}
+.mm-al label{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--muted);font-size:12.5px}#mmTg span,#mmTg label{white-space:nowrap;flex:none}#mmTg label input{flex:none;box-sizing:border-box;width:46px;min-width:0;height:24px;min-height:0;margin:0;box-shadow:none;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px}
 #mmVisWrap{flex:1;min-height:0;display:flex;position:relative}#mmAlLn{position:absolute;width:0;border-left:1.5px dashed var(--accent);opacity:.55;pointer-events:none}.mm .mm-picking{cursor:crosshair}
 .mm .mm-al button.on{background:var(--star);border-color:var(--star)}
 .mm-al{display:flex;align-items:center;gap:3px;height:34px;padding:0 8px;border-top:1px solid var(--line)}.mm-al span{color:var(--muted);font-size:12.5px;padding:0 4px}.mm-al button{height:26px;padding:0 9px;border-radius:6px;font-size:13px}.mm-al button[aria-pressed=true]{background:var(--accent);color:#fff}
