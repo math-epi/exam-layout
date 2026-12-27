@@ -381,6 +381,7 @@ function texBuild(){
   const n=X.L.length;
   texQuizColumns(X);
   X.marks.forEach(m=>{m.at+=X.L.length-n;});   // 雙欄只改第一個大題前面的行，後面的整段往下移
+  X.L=X.L.map(texBraces);
   return X;
 }
 

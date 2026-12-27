@@ -1,16 +1,20 @@
 /* ============================================================
- * 聯立方程式的左大括號｜只改預覽上的筆畫
+ * 聯立方程式的左大括號｜預覽和 PDF 用同一個形狀
  * ------------------------------------------------------------
- * 字型裡較矮的大括號是歪斜的一筆，很高的才是「上勾＋中間尖角＋下勾」拼起來的，彎勾比較圓、直線是直的。
- * 這裡用同一套零件，把較矮的左大括號也畫成拼起來的樣子：高度、位置、佔的寬度都不變，所以不影響行距和換頁。
- * 在 MathJax 排好版之後才換筆畫；不碰題目內容，也不影響 PDF 和 Word。
+ * 形狀照數學式編輯器輸入區的大括號（KaTeX 字型），直的部分是直的。原本的數學字型，直的部分是歪斜的。
+ * 只換筆畫：高度、位置、佔的寬度都不變，所以不影響行距和換頁。Word 用自己的大括號，不受影響。
+ * 預覽（考卷和題目欄位的小預覽）：MathJax 排好版之後，braceFix() 換掉筆畫。
+ * PDF：texBraces() 把 \left\{…\right. 換成 \ExamSysL…\ExamSysR，由類別檔（EXAM_CLS）畫；cases 由類別檔直接處理。
+ * 兩邊的形狀和尺寸要一致：改這裡的 BRACE_* 時，類別檔的 \exam@sysbrace 也要改。
  * ============================================================ */
 
-const BRACE_HOOK=450;             // 上勾、下勾彎曲部分的高度（1em＝1000），中間的零件不可以伸進去
-const BRACE_NARROW=.88;           // 左右縮窄的倍率
-const braceBoxes=new Map();       // 筆畫 → 範圍，量過就記住
-let braceKit=null;                // 上勾、中間、下勾的筆畫
+/** 筆畫（1em＝1000）：M 起點、L 直線、Q 曲線；上下對稱於 BRACE_MID */
+const BRACE_SHAPE='M661 -1243L655 -1249L622 -1249L604 -1240Q480 -1179 410 -1075Q361 -1001 348 -909Q346 -897 346 -499L345 -98Q343 -58 332 -24Q313 53 267.5 117Q222 181 157 223Q144 230 144 240L144 261Q144 270 157 278Q222 320 267.5 384Q313 448 332 525Q343 559 345 600L346 1001Q346 1398 348 1410Q355 1459 371 1500Q413 1610 520 1689Q553 1714 600 1739L622 1750L655 1750L661 1744L661 1727Q661 1706 651 1702Q603 1675 561.5 1630Q520 1585 495 1533Q465 1470 459 1398Q458 1389 458 1001Q458 614 457 605Q446 477 356 370Q281 290 202 251Q261 215 301 185Q325 165 356 131Q446 24 457 -104Q458 -113 458 -501Q458 -888 459 -897Q469 -1017 543 -1108Q589 -1167 651 -1201Q661 -1205 661 -1226Z';
+const BRACE_HEIGHT=2999,BRACE_MID=250.5,BRACE_CENTER=402.5;   // 全高、上下的中線、左右的中線
+const BRACE_WIDE=.8;                                          // 左右縮窄的倍率，才放得進原本的位置
+const BRACE_STEM=[400,800];                                   // 直的部分（離中線的距離），比原本高時拉長這裡
 
+const braceBoxes=new Map();       // 筆畫 → 範圍，量過就記住
 /** 量一段筆畫的範圍。放在看不見的地方量，預覽收起來時也量得到 */
 function braceBox(d){
   if(!braceBoxes.has(d)){
@@ -22,40 +26,59 @@ function braceBox(d){
   }
   return braceBoxes.get(d);
 }
-/** 請 MathJax 畫一個很高的大括號，取出三個零件 */
-async function braceParts(){
-  if(!braceKit){
-    const box=await MathJax.tex2svgPromise('\\left\\{\\rule[-3em]{0pt}{6em}\\right.');
-    const kit=['23A7','23A8','23A9'].map(c=>box.querySelector(`path[data-c="${c}"]`)?.getAttribute('d'));
-    if(kit.every(Boolean))braceKit=kit;
-  }
-  return braceKit;
+/** 以 (cx,cy) 為中心、高度 height 的大括號筆畫。比較矮時整個壓扁，比較高時只拉長直的部分 */
+function bracePath(cx,cy,height){
+  const k=Math.min(1,height/BRACE_HEIGHT),stretch=Math.max(0,height-BRACE_HEIGHT)/2,cut=(BRACE_STEM[0]+BRACE_STEM[1])/2;
+  return BRACE_SHAPE.replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,x,y)=>{
+    const v=y-BRACE_MID,far=Math.abs(v)>cut?Math.sign(v)*stretch:0;
+    return (cx+(x-BRACE_CENTER)*BRACE_WIDE).toFixed(1)+' '+(cy+v*k+far).toFixed(1);
+  });
 }
 /** 這個大括號是不是聯立方程式的：後面接表格，而且右邊沒有大括號 */
 function braceIsSystem(mo){
   const row=mo.parentElement;
-  return !!row&&row.firstElementChild===mo&&!!row.querySelector('g[data-mml-node="mtable"]')&&!row.lastElementChild.querySelector('path[data-c="7D"]');
+  return !!row&&row.firstElementChild===mo&&!!row.querySelector('g[data-mml-node="mtable"]')&&!/^(7D|23A[BCD])$/.test(row.lastElementChild.querySelector('path')?.getAttribute('data-c')||'');
 }
-/** 把一個大括號換成拼起來的筆畫：上下對齊原本的兩端；零件比較寬，縮窄一點再置中，左右才不會碰到旁邊的字 */
-function braceRedraw(path,kit){
-  const old=braceBox(path.getAttribute('d')),[top,mid,bot]=kit.map(braceBox);
-  if(old.height<4*BRACE_HOOK)return;
-  const k=Math.min(1,(old.height-2*BRACE_HOOK)/mid.height),
-    left=Math.min(top.x,mid.x),right=top.x+top.width,x=old.x+old.width/2-(left+right)/2*BRACE_NARROW;
-  const place=[
-    [kit[0],old.y+old.height-(top.y+top.height),1],
-    [kit[1],old.y+old.height/2-(mid.y+mid.height/2)*k,k],
-    [kit[2],old.y-bot.y,1]
-  ];
-  path.replaceWith(...place.map(([d,y,s])=>{
-    const p=path.cloneNode();
-    p.setAttribute('d',d);p.setAttribute('data-c','brace');p.setAttribute('transform',`translate(${x},${y}) scale(${BRACE_NARROW},${s})`);
-    return p;
-  }));
+/** 原本大括號的範圍：矮的是一個字，很高的是好幾個零件拼起來的，要把零件的位置算進去 */
+function braceSpan(paths){
+  const boxes=paths.map(p=>{
+    const b=braceBox(p.getAttribute('d')),dy=parseFloat((p.getAttribute('transform')||'').split(/[ ,]+/)[1])||0;
+    return {l:b.x,r:b.x+b.width,b:b.y+dy,t:b.y+b.height+dy};
+  });
+  const l=Math.min(...boxes.map(b=>b.l)),r=Math.max(...boxes.map(b=>b.r)),b=Math.min(...boxes.map(b=>b.b)),t=Math.max(...boxes.map(b=>b.t));
+  return {cx:(l+r)/2,cy:(b+t)/2,height:t-b};
 }
-/** 考卷預覽排好版之後，換掉裡面聯立方程式的左大括號 */
-async function braceFix(root){
-  const list=[...root.querySelectorAll('g[data-mml-node="mo"]>path[data-c="7B"]:only-child')].filter(p=>p.closest('.paper')&&braceIsSystem(p.parentElement));
-  const kit=list.length&&await braceParts();
-  if(kit)list.forEach(p=>braceRedraw(p,kit));
+function braceRedraw(mo){
+  const {cx,cy,height}=braceSpan([...mo.querySelectorAll(':scope>path')]),path=mo.querySelector('path').cloneNode();
+  path.setAttribute('d',bracePath(cx,cy,height));path.setAttribute('data-c','brace');path.removeAttribute('transform');
+  mo.replaceChildren(path);
+}
+/** MathJax 排好版之後，換掉聯立方程式的左大括號。考卷預覽和題目欄位的小預覽都會用到（typeset） */
+function braceFix(root){
+  root.querySelectorAll('g[data-mml-node="mo"]>path:is([data-c="7B"],[data-c="23A7"])').forEach(p=>{
+    if(braceIsSystem(p.parentElement))braceRedraw(p.parentElement);
+  });
+}
+
+const BRACE_ENVS='aligned|alignedat|gathered|split|array|matrix';
+const BRACE_OPEN=new RegExp(String.raw`\\left\s*(?:\\\{|\\lbrace(?![A-Za-z]))\s*(?=\\begin\{(?:${BRACE_ENVS})\})`,'g');
+/** 從 \begin 開始，找到和它成對的 \end{…} 後面；找不到回傳 -1 */
+function braceEnvEnd(tex,from){
+  const re=/\\(begin|end)\{[^}]*\}/g;re.lastIndex=from;
+  for(let m,depth=0;(m=re.exec(tex));){
+    depth+=m[1]==='begin'?1:-1;
+    if(!depth)return re.lastIndex;
+  }
+  return -1;
+}
+/** LaTeX：\left\{\begin{…}…\end{…}\right. → \ExamSysL \begin{…}…\end{…}\ExamSysR。中間還有別的東西就不換 */
+function texBraces(tex){
+  let out='',at=0;
+  for(const m of tex.matchAll(BRACE_OPEN)){
+    const begin=m.index+m[0].length,end=braceEnvEnd(tex,begin),close=end<0?null:/^\s*\\right\s*\./.exec(tex.slice(end));
+    if(!close||m.index<at)continue;
+    out+=tex.slice(at,m.index)+'\\ExamSysL '+texBraces(tex.slice(begin,end))+'\\ExamSysR ';
+    at=end+close[0].length;
+  }
+  return out+tex.slice(at);
 }
