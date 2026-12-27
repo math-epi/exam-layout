@@ -1287,7 +1287,7 @@ const APP_VER='2.8.7';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 15:36';
+const APP_BUILD='2026-12-27 15:53';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -12995,13 +12995,14 @@ function mmBlankAt(e){
 
 // © math.epi
 var mmTag=null;
-const MM_TAG_ARR='{@{}c@{\\quad}l@{}}';
+const MM_TAG_ARR='{@{}c@{\\quad}l@{}}',MM_TAG_GAP='\\hspace{10pt}',MM_TAG_DOTS='\\cdots\\cdots';
 const mmTagText=(k,n)=>k==='p'||n>20?'('+n+')':String.fromCharCode(0x245F+n);
 
 function mmTagParse(s){
-  const m=/^\s*(\\left\s*(?:\\\{|\\lbrace)\s*)?\\begin\{(cases|aligned|gathered|array)\}([\s\S]*)\\end\{\2\}\s*(\\right\s*\.)?\s*$/.exec(s);
+  const m=/^\s*(\\left\s*(?:\\\{|\\lbrace)\s*)?\\begin\{(cases|aligned|alignedat|gathered|array)\}([\s\S]*)\\end\{\2\}\s*(\\right\s*\.)?\s*$/.exec(s);
   if(!m||!!m[1]!==!!m[4])return null;
   let body=m[3];if(m[2]==='array'){if(!body.startsWith(MM_TAG_ARR))return null;body=body.slice(MM_TAG_ARR.length);}
+  if(m[2]==='alignedat'){if(!body.startsWith('{2}'))return null;body=body.slice(3);}
   const rows=[['']],seps=[],re=/\\begin\{[^{}]*\}|\\end\{[^{}]*\}|\\\\(?:\s*\[[^\]]*\])?|\\[\s\S]|[\s\S]/g;let d=0,t;
   while((t=re.exec(body))){
     const x=t[0],w=rows[rows.length-1];
@@ -13021,34 +13022,36 @@ function mmTagList(full){
 
 function mmTagOut(s){
   if(!mmTag)return s;
-  const P=mmTagParse(s);if(!P||P.env==='array'||P.rows.length<2)return s;
+  const P=mmTagParse(s);if(!P||/^a.*(?:y|at)$/.test(P.env)||P.rows.length<2)return s;
   const n=P.env==='aligned'?2:1;if(P.rows.some(r=>r.length>n))return s;
   const tags=mmTagList(P.rows.map(r=>r.some(Boolean)));if(!tags.some(Boolean))return s;
-  const mid=P.env==='gathered',env=mid?'array':P.env;
+  const mid=P.env==='gathered',env=mid?'array':n===2?'alignedat':P.env,pre=n===2?MM_TAG_GAP:'';
   const out=P.rows.map((r,i)=>{
     const c=r.slice();while(c.length<n)c.push('');
     if(mid&&c[0])c[0]='\\displaystyle '+c[0];
-    if(tags[i])c.push('\\cdots\\cdots'+(tags[i][0]==='('?tags[i]:'\\text{'+tags[i]+'}'));
+    if(tags[i])c.push(pre+MM_TAG_DOTS+(tags[i][0]==='('?tags[i]:'\\text{'+tags[i]+'}'));
     return c.join(' & ')+(i<P.seps.length?P.seps[i]+' ':'');
   }).join('');
-  return P.l+'\\begin{'+env+'}'+(mid?MM_TAG_ARR:'')+out+'\\end{'+env+'}'+P.r;
+  return P.l+'\\begin{'+env+'}'+(mid?MM_TAG_ARR:n===2?'{2}':'')+out+'\\end{'+env+'}'+P.r;
 }
 
 function mmTagIn(s){
   mmTag=null;const P=mmTagParse(s);if(!P||P.env==='gathered'||P.rows.length<2)return s;
-  const n=P.env==='aligned'?2:1;let k='',first=0,next=0;const off=[];
+  const at=P.env==='alignedat',n=at||P.env==='aligned'?2:1;let k='',first=0,next=0;const off=[];
+
+  const no=()=>at?P.l+'\\begin{aligned}'+P.rows.map((r,i)=>r.join(' & ')+(i<P.seps.length?P.seps[i]+' ':'')).join('')+'\\end{aligned}'+P.r:s;
   for(let i=0;i<P.rows.length;i++){
-    const r=P.rows[i];if(r.length>n+1)return s;
+    const r=P.rows[i];if(r.length>n+1)return no();
     const c=r[n]||'';if(!c){off.push(i);continue;}
-    const m=/^\\cdots\s*\\cdots\s*(?:\\text\{([①-⑳])\}|\((\d+)\))$/.exec(c);if(!m)return s;
+    const m=/^(?:\\hspace\{10pt\}\s*)?\\cdots\s*\\cdots\s*(?:\\text\{([①-⑳])\}|\(([1-9]\d*)\))$/.exec(c);if(!m)return no();
     const v=m[1]?m[1].charCodeAt(0)-0x245F:+m[2];
     if(!first){first=next=v;k=m[1]?'c':'p';}
-    if(v!==next||c!=='\\cdots\\cdots'+(m[1]?'\\text{'+m[1]+'}':'('+v+')')||(m[1]?k!=='c':k==='c'&&v<=20))return s;
+    if(v!==next||(m[1]?k!=='c':k==='c'&&v<=20))return no();
     next++;
   }
-  if(!first)return s;
+  if(!first)return no();
   mmTag={k,s:first,off};
-  const mid=P.env==='array',env=mid?'gathered':P.env;
+  const mid=P.env==='array',env=mid?'gathered':at?'aligned':P.env;
   return P.l+'\\begin{'+env+'}'+P.rows.map((r,i)=>{
     const c=r.slice(0,n);while(c.length<n)c.push('');if(mid)c[0]=c[0].replace(/^\\displaystyle\s*/,'');
     return c.join(' & ')+(i<P.seps.length?P.seps[i]+' ':'');
@@ -13083,9 +13086,10 @@ function mmTagBar(L){
       if(y===null||!full[i]||y<6||y>o.height-6)return null;
       return h('button',{type:'button',class:tags[i]?'':'off',title:tags[i]?'拿掉這一行的式號':'加回這一行的式號',style:'top:'+y+'px',onmousedown:e=>e.preventDefault(),onclick:()=>{
         mmTag.off=tags[i]?[...mmTag.off,i]:mmTag.off.filter(x=>x!==i);mmPrev();mmFocus();
-      }},tags[i]?'⋯⋯ '+tags[i]:'＋式號');
+      }},...(tags[i]?['⋅⋅⋅\u2009⋅⋅⋅\u2009',h('span',tags[i][0]==='('?{}:{style:'font-size:.76em'},tags[i])]:['＋式號']));
     }).filter(Boolean));
-    box.style.left=Math.max(0,Math.min(right-o.left+18,o.width-86))+'px';
+    const em=parseFloat(getComputedStyle(mlEl).fontSize)||22;box.style.fontSize=em+'px';
+    box.style.left=Math.max(0,Math.min(right-o.left+em*.85,o.width-em*3.5))+'px';
   }catch(e){box.hidden=true;}});
 }
 
@@ -13794,7 +13798,7 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
 
 .mm-ed{flex:1 1 0;min-height:64px;display:flex;flex-direction:column;overflow:hidden;border-block:1px solid var(--line);background:radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/16px 16px var(--panel)}
 .mm-ed:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
-#mmTgs{position:absolute;top:0;width:0;height:0}.mm #mmTgs button{position:absolute;left:0;transform:translateY(-50%);height:24px;padding:0 6px;font-size:16px;color:var(--ink)}.mm #mmTgs button.off{font-size:12px;color:var(--muted);opacity:.7}.mm #mmTgs button:hover{background:var(--hov);opacity:1}
+#mmTgs{position:absolute;top:0;width:0;height:0}.mm #mmTgs button{position:absolute;left:0;transform:translateY(-50%);height:1.3em;padding:0;border:0;font:1em/1.3 STIX2,'STIX Two Math',KaTeX_Main,serif;color:var(--ink)}.mm #mmTgs button.off{height:24px;font:12px/24px system-ui,sans-serif;color:var(--muted);opacity:.7}.mm #mmTgs button:hover{background:var(--hov);opacity:1}
 .mm-al label{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--muted);font-size:12.5px}.mm-al label input{width:46px;height:24px;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px}
 #mmVisWrap{flex:1;min-height:0;display:flex;position:relative}#mmAlLn{position:absolute;width:0;border-left:1.5px dashed var(--accent);opacity:.55;pointer-events:none}.mm .mm-picking{cursor:crosshair}
 .mm .mm-al button.on{background:var(--star);border-color:var(--star)}
