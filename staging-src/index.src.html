@@ -1287,7 +1287,7 @@ const APP_VER='2.8.3';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 14:16';
+const APP_BUILD='2026-12-27 14:26';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -12540,7 +12540,7 @@ function mlClean0(s){
     .replace(/\\(overrightarrow|overline|overleftrightarrow|widehat)\s+([A-Za-z0-9])/g,'\\$1{$2}')
     .replace(/\\\\\s*(?=\\end\{)/g,'')
 
-    .replace(/(?:\\\\(?:\s*\[[^\]]*\])?[\s&]*)+(?=\\end\{(?:aligned|gathered)\})/g,'')
+    .replace(/(?:\\\\(?:\s*\[[^\]]*\])?[\s&]*)+(?=\\end\{(?:aligned|gathered|cases)\})/g,'')
     .replace(/^\s*\\begin\{(?:aligned|gathered)\}((?:(?!\\\\|\\begin|\\end|\\&).)*)\\end\{(?:aligned|gathered)\}\s*$/,(m,t)=>t.replace(/\s*&\s*/g,'').trim());
 }
 
@@ -12548,7 +12548,7 @@ function mmGet(){return mlMode==='visual'&&mlEl?mlClean(mlEl.getValue('latex')):
 
 function mmSetVal(s){mmSlash=null;mmAl=null;mmPick=null;const d=mmDraftEl();if(d)d.value=s;if(mlEl){try{mlEl.setValue(mlToField(s));}catch(e){}}}
 
-function mmClearVal(){mmPerm=null;mmSlash=null;mmLine=false;mmAl={m:'eq'};mmPick=null;const d=mmDraftEl();if(d)d.value='';if(mlEl){try{mlEl.setValue('');}catch(e){}}}
+function mmClearVal(){mmPerm=null;mmSlash=null;mmLine=false;mmAl={m:'eq'};mmAlK=0;mmPick=null;const d=mmDraftEl();if(d)d.value='';if(mlEl){try{mlEl.setValue('');}catch(e){}}}
 
 function mmFocus(){if(mlMode==='visual'&&mlEl)mlEl.focus();else{const d=mmDraftEl();if(d)d.focus();}}
 
@@ -12734,23 +12734,28 @@ const MM_REL=/^(?:[=<>≠≤≥≈≡∼≅]|\\(?:ne|neq|lt|gt|le|leq|leqslant|g
 const mmPart=(a,b)=>a<b?mlEl.getValue({ranges:[[a,b]]},'latex').trim():'';
 
 // © math.epi
-let mmAl={m:'eq'},mmPick=null;
+let mmAl={m:'eq'},mmPick=null,mmAlK=0;
 const mmLineEnv=/^(?:aligned|align\*?|split|gathered|gather\*?)$/;
+
+const mmIsLines=t=>t.type==='array'&&(mmLineEnv.test(t.environmentName)||(t.environmentName==='cases'&&t.rows.every(w=>w.length===1)));
+const mmBrace=t=>!!t&&t.type==='leftright'&&/^(?:\\\{|\\lbrace|\{)$/.test(t.leftDelim)&&t.rightDelim==='.'&&!!t.body&&t.body.length===2&&mmIsLines(t.body[1]);
 const mmVoid=c=>!c||c.every(t=>t.type==='first'||t.type==='placeholder');
 
 function mmLines(inner){
   const m=mlEl._mathfield.model;let a=m.at(mlEl.position),env=null,cell=null;
-  if(inner){const e=m.parentEnvironment;if(e&&!mmLineEnv.test(e.environmentName)&&e.environmentName!=='lines')return null;}
-  for(let t=a;t;t=t.parent)if(t.parent&&t.parent.type==='array'&&mmLineEnv.test(t.parent.environmentName)&&Array.isArray(t.parentBranch)){env=t.parent;cell=t.parentBranch;break;}
+  if(inner){const e=m.parentEnvironment;if(e&&!mmIsLines(e)&&e.environmentName!=='lines')return null;}
+  for(let t=a;t;t=t.parent)if(t.parent&&mmIsLines(t.parent)&&Array.isArray(t.parentBranch)){env=t.parent;cell=t.parentBranch;break;}
   if(!env){
 
-    const all=m.root.body.filter(t=>t.type==='array'&&mmLineEnv.test(t.environmentName));env=all.find(t=>t===a)||(all.length===1&&!inner?all[0]:null);
-    if(!env)return null;
+    const all=m.root.body.filter(t=>mmIsLines(t)||mmBrace(t));env=all.find(t=>t===a)||(all.length===1&&!inner?all[0]:null);
+    if(!env)return null;if(env.type==='leftright')env=env.body[1];
   }
   if(env.rows.some(w=>w.length>2))return null;
   const span=c=>c?[m.offsetOf(c[0]),m.offsetOf(c[c.length-1])]:null;
   const rows=env.rows.map(w=>w.filter(c=>!mmVoid(c)).map(span));
-  return {m,env,rows,both:env.rows.map(w=>w.map(c=>mmVoid(c)?null:span(c))),row:cell?cell[0]:env.rows.length-1,alone:env.parent===m.root&&m.root.body.length===2};
+  const kind=env.environmentName==='cases'?1:mmBrace(env.parent)?2:0,out=kind===2?env.parent:env;
+  const gap=kind?(/\\\\(\[[^\]]*\])/.exec(mmPart(m.offsetOf(out.leftSibling),m.offsetOf(out)))||['',''])[1].replace(' ',''):'';
+  return {m,env,out,kind,gap,rows,both:env.rows.map(w=>[...(kind===1?[null]:[]),...w.map(c=>mmVoid(c)?null:span(c))]),row:cell?cell[0]:env.rows.length-1,alone:out.parent===m.root&&m.root.body.length===2};
 }
 
 const mmSegTex=seg=>seg.map(x=>mmPart(x[0],x[1])).filter(Boolean).join(' ');
@@ -12797,8 +12802,9 @@ function mmKeep(L,i){
 }
 
 function mmAlRead(){
-  if(mmAl)return;
-  mmAl={m:'eq'};const L=mmLines();if(!L)return;
+  const L=mmLines();if(mmAl&&(!L||L.kind===mmAlK))return;
+  mmAl={m:'eq'};mmAlK=L?L.kind:0;if(!L)return;
+  if(L.kind===1){mmAl={m:'left'};return;}
   if(/^gather/.test(L.env.environmentName)){mmAl={m:'center'};return;}
   const on=L.both.filter(c=>c[0]||c[1]);if(!on.length)return;
   if(on.every(c=>!c[0])){mmAl={m:'left'};return;}
@@ -12811,20 +12817,24 @@ function mmAlRead(){
 }
 
 function mmPut2(L,rows,go,end){
-  const one=mmAl.m==='center',ph='\\placeholder{}',env=one?'gathered':'aligned';
-  const tex='\\begin{'+env+'}'+rows.map((r,i)=>{
+  const sys=!!L&&L.kind>0,cs=sys&&mmAl.m==='left',one=cs||mmAl.m==='center',ph='\\placeholder{}',env=cs?'cases':one?'gathered':'aligned';
+  mmAlK=cs?1:sys?2:0;
+
+  const gap=cs?(L.kind===2&&L.gap==='[4pt]'?'':L.gap):(L&&L.gap)||'[4pt]';
+  const tex=(mmAlK===2?'\\left\\{':'')+'\\begin{'+env+'}'+rows.map((r,i)=>{
     let [a,b]=r;
     if(one)return [a,b].filter(Boolean).join(' ')||ph;
     if(!a&&!b){if(mmAl.m==='left')b=ph;else a=ph;}
     return a+' & '+b;
-  }).join('\\\\[4pt] ')+'\\end{'+env+'}';
-  const m=mlEl._mathfield.model;let at=1;
+  }).join('\\\\'+gap+' ')+'\\end{'+env+'}'+(mmAlK===2?'\\right.':'');
+  const m=mlEl._mathfield.model;let e;
   if(!L||L.alone)mlEl.setValue(tex,{selectionMode:'after'});
   else{
-    const from=m.offsetOf(L.env.leftSibling);mlEl.selection={ranges:[[from,m.offsetOf(L.env)]]};
-    mlEl.insert(tex,{format:'latex',selectionMode:'after'});at=from+1;
+    const from=m.offsetOf(L.out.leftSibling);mlEl.selection={ranges:[[from,m.offsetOf(L.out)]]};
+    mlEl.insert(tex,{format:'latex',selectionMode:'after'});e=m.at(from).rightSibling;
   }
-  const e=m.atoms.slice(at).find(a=>a.type==='array'&&mmLineEnv.test(a.environmentName));if(!e)return;
+  if(!L||L.alone)e=m.root.body[1];
+  if(e&&e.type==='leftright')e=e.body[1];if(!e||!e.rows)return;
   const w=e.rows[Math.max(0,Math.min(go,e.rows.length-1))],full=w.filter(c=>c.length>1),c=full[end?full.length-1:0]||w[0],f=m.offsetOf(c[0]),t=m.offsetOf(c[c.length-1]);
   if(mmVoid(c)&&t>f)mlEl.selection={ranges:[[f,t]]};else mlEl.position=end?t:f;
 }
@@ -12835,11 +12845,15 @@ function mmNewLine(){
     const m=mlEl._mathfield.model,near=m.parentEnvironment,L=mmLines(true);
     if(!L&&near&&near.environmentName!=='lines'){mlEl.executeCommand('addRowAfter');return;}
 
-    const up=L?L.env:m.root;let a=m.at(mlEl.position),p=mlEl.position;
-    if(L&&a===L.env)p=(L.rows[L.row].slice(-1)[0]||[0,p])[1];
+    const up=L?L.out:m.root;let a=m.at(mlEl.position),p=mlEl.position;
+    if(L&&(a===L.env||a===L.out))p=(L.rows[L.row].slice(-1)[0]||[0,p])[1];
     else{while(a.parent&&a.parent!==up)a=a.parent;p=m.offsetOf(a);}
     const seg=L?L.rows[L.row]:[[0,mlEl.lastOffset]],row=L?L.row:0;
     if(!mmSegTex(seg))return;
+    if(L&&!mmSegTex(mmSegCut(seg,p)[1])&&L.rows[row+1]&&!L.rows[row+1].length){
+      const c=L.env.rows[row+1][0],f=m.offsetOf(c[0]),t=m.offsetOf(c[c.length-1]);if(t>f)mlEl.selection={ranges:[[f,t]]};else mlEl.position=f;
+      return;
+    }
     const [x,y]=mmSegCut(seg,p),rows=L?L.rows.map((_,i)=>mmKeep(L,i)):[];
     if(!L||mmSegTex(y))rows[row]=mmSplit(x,row);
 
@@ -12865,11 +12879,23 @@ function mmToRel(sym){
 
 function mmLineBack(){
   try{
-    const L=mmLines(true);if(!L||L.row===0||L.rows[L.row].length)return false;
+    const L=mmLines(true);if(!L)return mmRowBack();
+    if(L.rows[L.row].length||L.rows.length<2||(L.row===0&&!L.rows.some(r=>r.length)))return false;
     mmAlRead();const rows=L.rows.map((_,i)=>mmKeep(L,i));rows.splice(L.row,1);
-    if(rows.length===1&&L.alone){mlEl.setValue(rows[0].filter(Boolean).join(' '));mlEl.position=mlEl.lastOffset;mmLine=false;mmAl={m:'eq'};return true;}
-    mmPut2(L,rows,L.row-1,true);return true;
+    if(rows.length===1&&L.alone&&!L.kind){mlEl.setValue(rows[0].filter(Boolean).join(' '));mlEl.position=mlEl.lastOffset;mmLine=false;mmAl={m:'eq'};return true;}
+    mmPut2(L,rows,Math.max(0,L.row-1),L.row>0);return true;
   }catch(e){return false;}
+}
+
+function mmRowBack(){
+  const m=mlEl._mathfield.model;if(!mlEl.selectionIsCollapsed&&m.at(mlEl.position).type!=='placeholder')return false;
+  let t=m.at(mlEl.position);while(t&&!(t.parent&&t.parent.type==='array'&&Array.isArray(t.parentBranch)))t=t.parent;
+  if(!t||t.parent.environmentName==='lines')return false;
+  const env=t.parent,r=t.parentBranch[0],full=w=>w.some(c=>!mmVoid(c));
+  if(full(env.rows[r])||!env.rows.some(full))return false;
+  mlEl.executeCommand('removeRow');
+  const w=env.rows[Math.max(0,r-1)],c=r?w[w.length-1]:w[0];mlEl.position=m.offsetOf(r?c[c.length-1]:c[0]);
+  return true;
 }
 
 function mmAlSet(k){
