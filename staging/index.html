@@ -1384,13 +1384,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.1';
+const APP_VER='2.8.2';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 12:00';
+const APP_BUILD='2026-12-27 12:12';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1404,6 +1404,12 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.2',items:[
+    '在預覽上點圖、拖圖或縮放後，可以用快速鍵復原：Mac 按 ⌘Z，Windows 按 Ctrl+Z；加 Shift 是重做。以前游標還留在題目欄裡，快速鍵只對文字有作用。用注音輸入法時也可以按。',
+    '拖完圖放開滑鼠時，不會再跳進題目欄。',
+    '編譯 PDF 出錯時，用醒目的方框寫出是哪一題、什麼原因；題目開頭的算式也看得懂了，不再變成「…」。',
+    '匯出 Word：有圖的題目換頁時，題號會和題目、圖一起移到下一頁，不再單獨留在前一頁；題號後面也不再多空一行。'
+  ]},
   {v:'2.8.1',items:[
     '在預覽上拖圖或拉控點，拖到一半按 Esc，圖會回到拖之前的位置和大小。以前會留下改變；沒有先點圖就直接拖時，Esc 也沒有作用。'
   ]},
