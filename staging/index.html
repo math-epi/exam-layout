@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <script>try{localStorage.removeItem('MathJax-Menu-Settings');}catch(e){}
-window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'},svg:{fontCache:'none'},options:{enableMenu:false,skipHtmlTags:['script','noscript','style','textarea','pre','input']},startup:{typeset:false}};</script>
+window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,postFilters:[a=>window.rowPitchFilter&&rowPitchFilter(a)],packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'},svg:{fontCache:'none'},options:{enableMenu:false,skipHtmlTags:['script','noscript','style','textarea','pre','input']},startup:{typeset:false}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg-nofont.js" onload="window.__mjReady&&window.__mjReady()"></script>
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
@@ -744,6 +744,7 @@ html.dark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-car
 .paper mjx-container[jax="SVG"]{font-size:93.5%!important}
 .paper mjx-container svg ellipse{stroke-width:45px}
 .paper mjx-container.tall{display:inline-block!important;padding:.3em 0!important}
+.paper mjx-container.tall:has(g[data-mml-node="mtable"]){padding:.05em 0!important}
 .paper mjx-container[display="true"]{display:block!important;text-align:center!important;margin:.45em 0!important}
 .bl{display:inline-block}
 .sp-pt{display:block}
@@ -1384,13 +1385,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.4';
+const APP_VER='2.8.5';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 15:13';
+const APP_BUILD='2026-12-27 15:14';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1404,6 +1405,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.5',items:[
+    '預覽和 Word：聯立方程式、等號對齊的式子、矩陣，行距加大到接近 PDF，新舊題目都適用；PDF 不變。'
+  ]},
   {v:'2.8.4',items:[
     '拖圖或縮放後，「上一步」和「下一步」（⌘Z、⇧⌘Z）可以來回重複按。以前來回一兩次之後，「下一步」就沒有作用。'
   ]},
@@ -5109,6 +5113,58 @@ const peekNone=q=>figIds(q).length||/【插圖|\\begin\{tikzpicture\}/.test(q.st
 function stemPeek(q,max=PEEK_MAX){const ns=peekNodes(q.stem,max);return peekPlain(ns).trim()?peekDom(ns):[peekNone(q)];}
 /** 同一段內容的純文字（title 提示用） */
 function stemPeekText(q,max=PEEK_MAX){return peekPlain(peekNodes(q.stem,max)).trim()||peekNone(q);}
+
+/* ============================================================
+ * 多行算式的行距｜預覽和 Word 照 PDF 的算法
+ * ------------------------------------------------------------
+ * PDF（LaTeX）裡聯立方程式、等號對齊、矩陣的行距會跟著內文的行距倍率放大；MathJax 和 Word 不會，兩行會擠在一起。
+ * 這裡照 LaTeX 的算法算出每種表格的行距，給預覽（rowPitchFilter）和 Word（output/word/math.js 的 wxRowGapLines）用。
+ * 只改畫面和 Word，不碰題目內容，也不影響 LaTeX 和 PDF。
+ * 要改回 MathJax 原本的行距：讓 rowPitchLs() 一律回傳 0。
+ * ============================================================ */
+
+const ROW_PITCH_TEXT=14.5/12;     // 行距倍率 1 的時候，內文一行的高度（單位：字高），和 LaTeX 的 12pt 字配 14.5pt 行高相同
+const ROW_PITCH_MATH=.935;        // 預覽的算式比內文小一點（.paper mjx-container 的 font-size）
+/** 用 MathJax 原本的行距（em）分辨表格種類。stretch＝列高倍率（\arraystretch），jot＝列和列之間多出來的空白（pt） */
+const ROW_PITCH_KINDS=[
+  {base:.2,stretch:1.2,jot:0},    // 帶大括號的聯立（cases）
+  {base:.3,stretch:1,jot:3},      // 等號對齊（aligned、gathered、align）
+  {base:.4,stretch:1,jot:0}       // 矩陣、array
+];
+let rowPitchPic=0;                // Word 要把算式畫成圖片時的行距倍率（這時算式不在頁面上，沒有題目可查）
+
+/** 全卷的行距倍率。學測版型沒填時，LaTeX 用 1.35 */
+function rowPitchGlobal(C){return num(C.lineSpacing)||(GS_ST(layoutKeyOf(C))?1.35:1.5);}
+/** 頁面上某個位置的行距倍率：先看這題自己的設定，再看全卷；不在考卷預覽裡（編輯器、圖上的標籤）回傳 0＝不調整 */
+function rowPitchLs(node){
+  const el=node&&(node.nodeType===1?node:node.parentElement);if(!el)return rowPitchPic;
+  if(!el.closest('.paper'))return 0;
+  const own=el.closest('[data-ls]');
+  return own&&parseFloat(own.dataset.ls)||rowPitchGlobal(S.cfg);
+}
+/** 讀表格的 rowspacing：算出種類，以及每一列後面用 \\[4pt] 加的空白（pt）。MathJax 的 1em＝10pt；認不得的表格回傳 null */
+function rowPitchRead(spacing,rows){
+  const v=String(spacing||'').trim().split(/\s+/).map(s=>parseFloat(s)*(/pt$/.test(s)?1:10)),base=v[v.length-1];
+  const kind=v.every(isFinite)&&ROW_PITCH_KINDS.find(k=>Math.abs(k.base*10-base)<.01);
+  // 有加空白時每列一個值，最後一個是原本的行距；只有一個值就是都沒加
+  return kind?{kind,extra:Array.from({length:Math.max(0,rows-1)},(_,i)=>i<v.length?v[i]-base:0)}:null;
+}
+
+/** MathJax 的後處理：每一列放一根看不見的支柱（和 LaTeX 的 \strut 一樣，七成在基線上、三成在下），原本就比較高的列不會再加寬 */
+function rowPitchFilter({math,data}){
+  const ls=rowPitchLs(math.start&&math.start.node);if(!ls)return;
+  const pt=1/(bodyPt(S.cfg)*ROW_PITCH_MATH),em=x=>x.toFixed(3)+'em';
+  for(const t of data.getList('mtable')){
+    if(t.attributes.get('data-mjx-smallmatrix'))continue;
+    const rows=t.childNodes,r=rowPitchRead(t.attributes.get('rowspacing'),rows.length);if(!r)continue;
+    const line=ROW_PITCH_TEXT*ls*r.kind.stretch/ROW_PITCH_MATH;
+    for(const row of rows){
+      const cell=row.childNodes.find(c=>c.isKind('mtd'));
+      if(cell)cell.appendChild(data.nodeFactory.create('node','mspace',[],{width:'0',height:em(line*.7),depth:em(line*.3)}));
+    }
+    t.attributes.set('rowspacing',[...r.extra,0].map(x=>em((r.kind.jot+x)*pt)).join(' '));
+  }
+}
 
 
 // © math.epi
@@ -14177,18 +14233,18 @@ function wxMtableBlocks(n,ctx){
   const nc=Math.max(1,...rows.map(r=>r.length)),al=(n.getAttribute('columnalign')||'center').trim().split(/\s+/);
   const aligns=Array.from({length:nc},(_,i)=>/^(left|right)$/.test(al[Math.min(i,al.length-1)])?al[Math.min(i,al.length-1)]:'center');
   const cuts=[0,...wxLineAttr(n,'columnlines').map(i=>i+1).filter(i=>i<nc),nc];
-  const gap=wxRowGapLines(n,rows.length);
+  const gap=wxRowGapLines(n,rows.length,ctx.ls||rowPitchGlobal(S.cfg));
   return cuts.slice(1).map((to,k)=>wxMatrixPart(rows,aligns,cuts[k],to,gap,ctx));
 }
-/** 換行寫成 \\[4pt] 時加寬的行距，換算成 Word 要多幾個「半行」（一行約 1.17em）。
- *  Word 的行距是整個矩陣共用一個值，只能是半行的倍數，所以取各列的平均；縮小行距（負值）Word 做不到，不處理。
+/** 照 PDF 的行距（core/rowpitch.js），換算成 Word 要比單行多幾個「半行」（一行約 1.17em）。
+ *  Word 的行距是整個矩陣共用一個值，只能是半行的倍數，所以取各列的平均；比單行更窄的 Word 做不到，不處理。
  *  不用「固定行高」：遇到分數那種高的列，上下會疊在一起。
- *  MathJax 的 rowspacing 每列一個值，最後一列後面那個是沒有加寬的原本行距；整個表格只有一個值就是都沒有加寬。 */
-function wxRowGapLines(n,nr){
-  const g=(n.getAttribute('rowspacing')||'').trim().split(/\s+/).map(v=>parseFloat(v)/(/pt$/.test(v)?10:1));
-  if(nr<2||g.length<nr||!g.every(isFinite))return 0;
-  const extra=g.slice(0,nr-1).reduce((a,v)=>a+v-g[nr-1],0)/(nr-1);
-  return Math.max(0,Math.round(extra/0.585));
+ *  列裡有分數、根號或別的表格時，列本身就高，只算用 \\[4pt] 另外加的空白。 */
+function wxRowGapLines(n,nr,ls){
+  const r=nr>1&&!n.getAttribute('data-mjx-smallmatrix')&&rowPitchRead(n.getAttribute('rowspacing'),nr);if(!r)return 0;
+  const tall=['mfrac','msqrt','mroot','mtable','munderover'].some(x=>n.getElementsByTagName(x).length>0);
+  const extra=(r.kind.jot+r.extra.reduce((a,v)=>a+v,0)/(nr-1))/bodyPt(S.cfg),line=tall?1.17:ROW_PITCH_TEXT*ls*r.kind.stretch;
+  return Math.max(0,Math.round((line+extra-1.17)/0.585));
 }
 /** 矩陣的行距：1、2 是 1.5 倍和兩倍行距，更寬的用「幾個半行」 */
 function wxRowGapProps(gap){
@@ -14495,7 +14551,7 @@ function wxText(s,st,P,ctx){
     if(pic&&disp){wxFlush(P,ctx);P.out.push(wxP(wxMathPicRun(pic,st,P.width,ctx),{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
     else if(pic)P.runs+=wxMathPicRun(pic,st,P.width,ctx);
     else if(doc){
-      const om=wxMmlToOmml(doc,{color:st.color,sz:st.sz});
+      const om=wxMmlToOmml(doc,{color:st.color,sz:st.sz,ls:ctx.ls});
       if(disp){wxFlush(P,ctx);P.out.push(wxP(`<m:oMathPara><m:oMath>${om}</m:oMath></m:oMathPara>`,{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
       else P.runs+=`<m:oMath>${om}</m:oMath>`;
     }else plain(tex);
@@ -14579,6 +14635,7 @@ async function wxSvgToPng(svgText){
 const WX_MATH_CSS='<style>line[data-line],rect[data-frame]{stroke-width:70px;fill:none}.mjx-dashed{stroke-dasharray:140}.mjx-dotted{stroke-linecap:round;stroke-dasharray:0,140}</style>';   // 表格線的樣式在 MathJax 的網頁樣式表裡，單獨畫成圖要自己帶
 async function wxPrepMathPic(key,tex,disp,ctx){
   try{
+    rowPitchPic=rowPitchGlobal(S.cfg);
     const box=await MathJax.tex2svgPromise(wxNparFix(tex),{display:!!disp}),svg=box.querySelector('svg');
     const pad=60,[x0,y0,w0,h0]=svg.getAttribute('viewBox').split(/[\s,]+/).map(Number),y=y0-pad,w=w0+2*pad,h=h0+2*pad;   // 四周留一點，邊線才不會被切掉
     svg.setAttribute('viewBox',[x0-pad,y,w,h].join(' '));
@@ -14586,7 +14643,7 @@ async function wxPrepMathPic(key,tex,disp,ctx){
     const n=ctx.media.length+1;
     ctx.media.push({name:`image${n}.png`,data:bytes,ext:'png'});
     ctx.mathPics.set(key,{rid:'rIdImg'+n,w:w/1000,h:h/1000,depth:(y+h)/1000});
-  }catch(e){}
+  }catch(e){}finally{rowPitchPic=0;}
 }
 function wxMathPicRun(pic,st,maxW,ctx){
   const em=WX_EM*(st.sz||WX_SZ)/WX_SZ,k=Math.min(1,(maxW||ctx.W)/(pic.w*em)),pos=-Math.round(pic.depth*em*k/10);
@@ -15066,8 +15123,8 @@ function wxQuestion(el,st,ctx,opt){
   const pqid=el.dataset&&el.dataset.pq,q=pqid?qById(pqid):null;
   const fin=o=>wxGapMarks(wxKeepMarks(o,q),q,ctx);
   if(!(l>0))return fin(wxQuestion0(el,st,ctx,opt));
-  const old=ctx.line;ctx.line=Math.max(240,Math.round(240*l));
-  try{return fin(wxQuestion0(el,st,ctx,opt));}finally{ctx.line=old;}
+  const old=ctx.line;ctx.line=Math.max(240,Math.round(240*l));ctx.ls=l;
+  try{return fin(wxQuestion0(el,st,ctx,opt));}finally{ctx.line=old;ctx.ls=0;}
 }
 // 圖放在題目旁（靠右或靠左、非絕對定位）：題目與圖併成「左右兩欄」的無框表格，Word 內才不會把圖掉到選項下面
 // 一題：有「圖在題旁」就左右分欄（文字一欄、圖一欄），否則直接輸出段落
