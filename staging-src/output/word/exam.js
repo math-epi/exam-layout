@@ -133,8 +133,8 @@ function wxQuestion(el,st,ctx,opt){
   const pqid=el.dataset&&el.dataset.pq,q=pqid?qById(pqid):null;
   const fin=o=>wxGapMarks(wxKeepMarks(o,q),q,ctx);
   if(!(l>0))return fin(wxQuestion0(el,st,ctx,opt));
-  const old=ctx.line;ctx.line=Math.max(240,Math.round(240*l));
-  try{return fin(wxQuestion0(el,st,ctx,opt));}finally{ctx.line=old;}
+  const old=ctx.line;ctx.line=Math.max(240,Math.round(240*l));ctx.ls=l;
+  try{return fin(wxQuestion0(el,st,ctx,opt));}finally{ctx.line=old;ctx.ls=0;}
 }
 // 圖放在題目旁（靠右或靠左、非絕對定位）：題目與圖併成「左右兩欄」的無框表格，Word 內才不會把圖掉到選項下面
 // 一題：有「圖在題旁」就左右分欄（文字一欄、圖一欄），否則直接輸出段落

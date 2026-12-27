@@ -126,7 +126,7 @@ function wxText(s,st,P,ctx){
     if(pic&&disp){wxFlush(P,ctx);P.out.push(wxP(wxMathPicRun(pic,st,P.width,ctx),{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
     else if(pic)P.runs+=wxMathPicRun(pic,st,P.width,ctx);
     else if(doc){
-      const om=wxMmlToOmml(doc,{color:st.color,sz:st.sz});
+      const om=wxMmlToOmml(doc,{color:st.color,sz:st.sz,ls:ctx.ls});
       if(disp){wxFlush(P,ctx);P.out.push(wxP(`<m:oMathPara><m:oMath>${om}</m:oMath></m:oMathPara>`,{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
       else P.runs+=`<m:oMath>${om}</m:oMath>`;
     }else plain(tex);
