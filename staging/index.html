@@ -1390,7 +1390,7 @@ const APP_VER='2.8.1';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 11:37';
+const APP_BUILD='2026-12-27 12:00';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -18367,7 +18367,20 @@ function mlStd(s){
 }
 
 // © math.epi
-function mlClean(s){
+function mlClean(s){return mmRowGap(mlClean0(s));}
+
+function mmRowGap(s){
+  if(!s.includes('\\begin{aligned}'))return s;
+  const st=[];
+  return s.replace(/\\begin\{([^{}]*)\}|\\end\{[^{}]*\}|\\\\(\s*\[)?|\\[\s\S]|[{}]/g,(m,env,own)=>{
+    if(env!==undefined||m==='{')st.push(env||m);
+    else if(m.startsWith('\\end{')||m==='}')st.pop();
+    else if(m==='\\\\'&&!own&&st[st.length-1]==='aligned')return '\\\\[4pt]';
+    return m;
+  });
+}
+
+function mlClean0(s){
   return mlStd(s).replace(/\\(?:vec|overrightharpoon)(?![A-Za-z])/g,'\\vv').replace(/\\overset\{\\rightharpoonup\}\{/g,'\\vv{').replace(/\\bm\{/g,'\\mathbf{').replace(/\\operatorname\{\\mathrm\{(\w+)\}\}/g,'\\operatorname{$1}').replace(/\\middle\{\|\}/g,'\\middle|')
     .replace(/(\\vv)\\placeholder(\[[^\]]*\])?\{\}/g,'$1{}')
     .replace(/\\placeholder(\[[^\]]*\])?\{([^{}]*)\}/g,'$2')
@@ -18378,7 +18391,7 @@ function mlClean(s){
     .replace(/\\(overrightarrow|overline|overleftrightarrow|widehat)\s+([A-Za-z0-9])/g,'\\$1{$2}')
     .replace(/\\\\\s*(?=\\end\{)/g,'')
 
-    .replace(/(?:\\\\[\s&]*)+(?=\\end\{aligned\})/g,'')
+    .replace(/(?:\\\\(?:\s*\[[^\]]*\])?[\s&]*)+(?=\\end\{aligned\})/g,'')
     .replace(/^\s*\\begin\{aligned\}((?:(?!\\\\|\\begin|\\end|\\&).)*)\\end\{aligned\}\s*$/,(m,t)=>t.replace(/\s*&\s*/g,'').trim());
 }
 
@@ -18577,7 +18590,12 @@ function mmCellBare(c){
 
 function mmNewLine(){
   try{
-    const m=mlEl._mathfield.model,L=mmLineAt();
+    const m=mlEl._mathfield.model;let L=mmLineAt();
+
+    const last=!L&&!m.parentEnvironment&&mlEl.selectionIsCollapsed&&m.at(mlEl.position);
+    if(last&&last.type==='array'&&last.environmentName==='aligned'){
+      const w=last.rows[last.rows.length-1],c=w[w.length-1];mlEl.position=m.offsetOf(c[c.length-1]);L=mmLineAt();
+    }
     if(!L&&m.parentEnvironment&&m.parentEnvironment.environmentName!=='lines'){mlEl.executeCommand('addRowAfter');return;}
     if(!L){
 
