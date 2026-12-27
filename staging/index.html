@@ -12841,7 +12841,14 @@ function dgStart(q){
   if(q.figAt)return false;
   q.figAt=dgDefault(q,figShownAt(q));return true;
 }
+// 點圖或拖圖時離開正在打字的欄位，復原快速鍵和方向鍵才會作用在圖上；先前打的字自成一步
+function dgTakeFocus(){
+  const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();
+  HIST.commit();
+}
+let dgJustDragged=false;   // 拖完放開時瀏覽器會再送一次 click，不可當成「點題目」而跳進題目欄
 document.addEventListener('pointerdown',e=>{
+  dgJustDragged=false;
   if(e.button>0)return;
   if(dgBar&&dgBar.contains(e.target))return;
   const hit=dgFind(e.target);
@@ -12850,6 +12857,7 @@ document.addEventListener('pointerdown',e=>{
   const member=e.target.closest('.dgm');
   dgDrag={q:hit.q,id,member:member&&member.dataset.m,rz,corner:rz&&e.target.className,side:hit.q.kind==='group'&&!figDrag(hit.q)&&!!hit.el.closest('.figwrap'),box:hit.el.closest('.fx-pv')?'.fx-pv':'#outMain',x0:e.clientX,y0:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,r,el:hit.el,paper:hit.el.closest('.paper'),moved:false,t:null,w0:0};
   e.preventDefault();
+  dgTakeFocus();
 },true);
 document.addEventListener('pointermove',e=>{
   const d=dgDrag;if(!d)return;
@@ -12916,6 +12924,7 @@ function dgEnd(cancel){
   dgGuidesOff();if(d.ghost)d.ghost.remove();if(d.drop)d.drop.remove();
   dgSel={q:d.q.id,id:d.id,m:d.member||undefined};
   if(!d.moved){dgMarkSel();return;}
+  dgJustDragged=true;
   if(cancel){figStateBack(d.q,d.before);dgCommit(d.q);return;}
   if(d.rz&&!d.a){if(d.pull)figSetW(d.q,d.id,d.pull.w,d.pull.shown);dgCommit(d.q);return;}
   if(!d.rz&&d.t){const {top,...t}=d.t;Object.assign(d.a,t);delete d.a.n;}
@@ -12930,7 +12939,7 @@ function dgSideEnd(d){
 }
 document.addEventListener('pointerup',()=>dgEnd(false),true);
 document.addEventListener('pointercancel',()=>dgEnd(true),true);
-document.addEventListener('click',e=>{if(dgFind(e.target)){e.stopPropagation();e.preventDefault();}},true);
+document.addEventListener('click',e=>{const after=dgJustDragged&&e.detail>0;dgJustDragged=false;if(after||dgFind(e.target)){e.stopPropagation();e.preventDefault();}},true);
 document.addEventListener('dragstart',e=>{if(dgFind(e.target))e.preventDefault();},true);
 
 function dgNudge(dx,dy){
@@ -20657,9 +20666,11 @@ $('#btnRedo').onclick=()=>HIST.redo();
 
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button')&&!e.target.closest('.hist-undo,.hist-redo'))HIST.commit();},true);
 
+// 按鍵的字母；用注音等輸入法時 e.key 不是英文字母，改看鍵盤位置
+const histKey=e=>/^[\x00-\x7f]+$/.test(e.key)?e.key.toLowerCase():e.code.replace(/^Key/,'').toLowerCase();
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.altKey||!(e.ctrlKey||e.metaKey))return;
-  const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;
+  const k=histKey(e);if(k!=='z'&&k!=='y')return;
   const t=e.target;
   if(t&&t.closest&&t.closest('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]),[contenteditable]:not([contenteditable="false"]),math-field'))return;
   if(document.querySelector('#sampleDlg,.ocr-modal,#texDlg,#pdfDlg,#saveDlg,#restoreDlg,#repDlg,#bkDlg,[aria-modal="true"]')||prState)return;
