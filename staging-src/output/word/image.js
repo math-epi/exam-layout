@@ -68,6 +68,7 @@ async function wxSvgToPng(svgText){
 const WX_MATH_CSS='<style>line[data-line],rect[data-frame]{stroke-width:70px;fill:none}.mjx-dashed{stroke-dasharray:140}.mjx-dotted{stroke-linecap:round;stroke-dasharray:0,140}</style>';   // 表格線的樣式在 MathJax 的網頁樣式表裡，單獨畫成圖要自己帶
 async function wxPrepMathPic(key,tex,disp,ctx){
   try{
+    rowPitchPic=rowPitchGlobal(S.cfg);
     const box=await MathJax.tex2svgPromise(wxNparFix(tex),{display:!!disp}),svg=box.querySelector('svg');
     const pad=60,[x0,y0,w0,h0]=svg.getAttribute('viewBox').split(/[\s,]+/).map(Number),y=y0-pad,w=w0+2*pad,h=h0+2*pad;   // 四周留一點，邊線才不會被切掉
     svg.setAttribute('viewBox',[x0-pad,y,w,h].join(' '));
@@ -75,7 +76,7 @@ async function wxPrepMathPic(key,tex,disp,ctx){
     const n=ctx.media.length+1;
     ctx.media.push({name:`image${n}.png`,data:bytes,ext:'png'});
     ctx.mathPics.set(key,{rid:'rIdImg'+n,w:w/1000,h:h/1000,depth:(y+h)/1000});
-  }catch(e){}
+  }catch(e){}finally{rowPitchPic=0;}
 }
 function wxMathPicRun(pic,st,maxW,ctx){
   const em=WX_EM*(st.sz||WX_SZ)/WX_SZ,k=Math.min(1,(maxW||ctx.W)/(pic.w*em)),pos=-Math.round(pic.depth*em*k/10);
