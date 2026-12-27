@@ -1390,7 +1390,7 @@ const APP_VER='2.8.7';
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 15:26';
+const APP_BUILD='2026-12-27 15:36';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -18549,11 +18549,11 @@ function mlClean0(s){
     .replace(/^\s*\\begin\{(?:aligned|gathered)\}((?:(?!\\\\|\\begin|\\end|\\&).)*)\\end\{(?:aligned|gathered)\}\s*$/,(m,t)=>t.replace(/\s*&\s*/g,'').trim());
 }
 
-function mmGet(){return mlMode==='visual'&&mlEl?mlClean(mlEl.getValue('latex')):(mmDraftEl()?mmDraftEl().value:'');}
+function mmGet(){return mlMode==='visual'&&mlEl?mmTagOut(mlClean(mlEl.getValue('latex'))):(mmDraftEl()?mmDraftEl().value:'');}
 
-function mmSetVal(s){mmSlash=null;mmAl=null;mmPick=null;const d=mmDraftEl();if(d)d.value=s;if(mlEl){try{mlEl.setValue(mlToField(s));}catch(e){}}}
+function mmSetVal(s){mmSlash=null;mmAl=null;mmPick=null;const d=mmDraftEl();if(d)d.value=s;const v=mmTagIn(s);if(mlEl){try{mlEl.setValue(mlToField(v));}catch(e){}}}
 
-function mmClearVal(){mmPerm=null;mmSlash=null;mmLine=false;mmAl={m:'eq'};mmAlK=0;mmPick=null;const d=mmDraftEl();if(d)d.value='';if(mlEl){try{mlEl.setValue('');}catch(e){}}}
+function mmClearVal(){mmPerm=null;mmSlash=null;mmLine=false;mmAl={m:'eq'};mmAlK=0;mmPick=null;mmTag=null;const d=mmDraftEl();if(d)d.value='';if(mlEl){try{mlEl.setValue('');}catch(e){}}}
 
 function mmFocus(){if(mlMode==='visual'&&mlEl)mlEl.focus();else{const d=mmDraftEl();if(d)d.focus();}}
 
@@ -18565,8 +18565,8 @@ function mmSetMode(m,auto){
     return;
   }
   const d=mmDraftEl();
-  if(m==='visual'&&mlEl){mmSlash=null;mmAl=null;mlEl.setValue(mlToField(d.value));}
-  else if(m==='text'&&mlEl&&mlMode==='visual'){d.value=mlClean(mlEl.getValue('latex'));}
+  if(m==='visual'&&mlEl){mmSlash=null;mmAl=null;mlEl.setValue(mlToField(mmTagIn(d.value)));}
+  else if(m==='text'&&mlEl&&mlMode==='visual'){d.value=mmGet();}
   mlMode=m;
   if(!auto){try{localStorage.setItem(MEC.store+'mode',m);}catch(e){}}
   mmApplyMode();mmPrev();mmFocus();
@@ -18578,7 +18578,7 @@ function mmApplyMode(){
   const vis=mlMode==='visual'&&!!mlEl;
   const w=mmBox.querySelector('#mmVisWrap'),d=mmDraftEl(),pv=mmBox.querySelector('#mmPrev');
   if(w)w.hidden=!vis;if(d)d.hidden=vis;if(pv)pv.hidden=vis;
-  mmBox.querySelectorAll('.mm-vc,.mm-lx,.mm-calc').forEach(x=>{x.hidden=!vis;});if(!vis)mmBox.querySelector('#mmAl').hidden=true;if(vis)mmBox.querySelector('#mmErr').hidden=true;
+  mmBox.querySelectorAll('.mm-vc,.mm-lx,.mm-calc').forEach(x=>{x.hidden=!vis;});if(!vis)for(const q of ['#mmAl','#mmTg','#mmTgs'])mmBox.querySelector(q).hidden=true;if(vis)mmBox.querySelector('#mmErr').hidden=true;
   mmBox.querySelectorAll('.mm-modes button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.m==='visual')===vis)));
 }
 
@@ -18872,7 +18872,7 @@ function mmNewLine(){
 
     if(L&&mmSegTex(y)&&L.both[row][0]&&L.both[row][1]&&p>L.both[row][1][0])rows[row]=[mmPart(...L.both[row][0]),mmPart(L.both[row][1][0],p)];
     rows.splice(row+1,0,mmSplit(y,row+1));
-    mmPut2(L,rows,row+1);if(!L)mmLine=true;
+    mmTagMove(row+1,1);mmPut2(L,rows,row+1);if(!L)mmLine=true;
     mmMsg(mmAl.m==='eq'?'已換行。這一行可以直接從「＝」開始打；空白行按 Backspace 會刪掉。':'已換行。空白行按 Backspace 會刪掉。');
   }catch(e){mmMsg('這裡沒辦法換行，請改用「矩陣」分類的「多行對齊」。',true);}
 }
@@ -18894,7 +18894,7 @@ function mmLineBack(){
   try{
     const L=mmLines(true);if(!L)return mmRowBack();
     if(L.rows[L.row].length||L.rows.length<2||(L.row===0&&!L.rows.some(r=>r.length)))return false;
-    mmAlRead();const rows=L.rows.map((_,i)=>mmKeep(L,i));rows.splice(L.row,1);
+    mmAlRead();const rows=L.rows.map((_,i)=>mmKeep(L,i));rows.splice(L.row,1);mmTagMove(L.row,-1);
     if(rows.length===1&&L.alone&&!L.kind){mlEl.setValue(rows[0].filter(Boolean).join(' '));mlEl.position=mlEl.lastOffset;mmLine=false;mmAl={m:'eq'};return true;}
     mmPut2(L,rows,Math.max(0,L.row-1),L.row>0);return true;
   }catch(e){return false;}
@@ -18985,11 +18985,108 @@ function mmBlankAt(e){
   }catch(err){return -1;}
 }
 
+// © math.epi
+var mmTag=null;
+const MM_TAG_ARR='{@{}c@{\\quad}l@{}}';
+const mmTagText=(k,n)=>k==='p'||n>20?'('+n+')':String.fromCharCode(0x245F+n);
+
+function mmTagParse(s){
+  const m=/^\s*(\\left\s*(?:\\\{|\\lbrace)\s*)?\\begin\{(cases|aligned|gathered|array)\}([\s\S]*)\\end\{\2\}\s*(\\right\s*\.)?\s*$/.exec(s);
+  if(!m||!!m[1]!==!!m[4])return null;
+  let body=m[3];if(m[2]==='array'){if(!body.startsWith(MM_TAG_ARR))return null;body=body.slice(MM_TAG_ARR.length);}
+  const rows=[['']],seps=[],re=/\\begin\{[^{}]*\}|\\end\{[^{}]*\}|\\\\(?:\s*\[[^\]]*\])?|\\[\s\S]|[\s\S]/g;let d=0,t;
+  while((t=re.exec(body))){
+    const x=t[0],w=rows[rows.length-1];
+    if(!d&&/^\\\\/.test(x)){seps.push(x);rows.push(['']);continue;}
+    if(!d&&x==='&'){w.push('');continue;}
+    if(x==='{'||x.startsWith('\\begin'))d++;else if(x==='}'||x.startsWith('\\end'))d--;
+    if(d<0)return null;
+    w[w.length-1]+=x;
+  }
+  return d?null:{l:m[1]||'',env:m[2],rows:rows.map(r=>r.map(c=>c.trim())),seps,r:m[4]||''};
+}
+
+function mmTagList(full){
+  let n=mmTag?mmTag.s:1;
+  return full.map((f,i)=>mmTag&&f&&!mmTag.off.includes(i)?mmTagText(mmTag.k,n++):'');
+}
+
+function mmTagOut(s){
+  if(!mmTag)return s;
+  const P=mmTagParse(s);if(!P||P.env==='array'||P.rows.length<2)return s;
+  const n=P.env==='aligned'?2:1;if(P.rows.some(r=>r.length>n))return s;
+  const tags=mmTagList(P.rows.map(r=>r.some(Boolean)));if(!tags.some(Boolean))return s;
+  const mid=P.env==='gathered',env=mid?'array':P.env;
+  const out=P.rows.map((r,i)=>{
+    const c=r.slice();while(c.length<n)c.push('');
+    if(mid&&c[0])c[0]='\\displaystyle '+c[0];
+    if(tags[i])c.push('\\cdots\\cdots'+(tags[i][0]==='('?tags[i]:'\\text{'+tags[i]+'}'));
+    return c.join(' & ')+(i<P.seps.length?P.seps[i]+' ':'');
+  }).join('');
+  return P.l+'\\begin{'+env+'}'+(mid?MM_TAG_ARR:'')+out+'\\end{'+env+'}'+P.r;
+}
+
+function mmTagIn(s){
+  mmTag=null;const P=mmTagParse(s);if(!P||P.env==='gathered'||P.rows.length<2)return s;
+  const n=P.env==='aligned'?2:1;let k='',first=0,next=0;const off=[];
+  for(let i=0;i<P.rows.length;i++){
+    const r=P.rows[i];if(r.length>n+1)return s;
+    const c=r[n]||'';if(!c){off.push(i);continue;}
+    const m=/^\\cdots\s*\\cdots\s*(?:\\text\{([①-⑳])\}|\((\d+)\))$/.exec(c);if(!m)return s;
+    const v=m[1]?m[1].charCodeAt(0)-0x245F:+m[2];
+    if(!first){first=next=v;k=m[1]?'c':'p';}
+    if(v!==next||c!=='\\cdots\\cdots'+(m[1]?'\\text{'+m[1]+'}':'('+v+')')||(m[1]?k!=='c':k==='c'&&v<=20))return s;
+    next++;
+  }
+  if(!first)return s;
+  mmTag={k,s:first,off};
+  const mid=P.env==='array',env=mid?'gathered':P.env;
+  return P.l+'\\begin{'+env+'}'+P.rows.map((r,i)=>{
+    const c=r.slice(0,n);while(c.length<n)c.push('');if(mid)c[0]=c[0].replace(/^\\displaystyle\s*/,'');
+    return c.join(' & ')+(i<P.seps.length?P.seps[i]+' ':'');
+  }).join('')+'\\end{'+env+'}'+P.r;
+}
+
+function mmTagMove(at,d){
+  if(mmTag)mmTag.off=mmTag.off.filter(i=>d>0||i!==at).map(i=>i>=at?i+d:i);
+}
+
+function mmTagSet(k){
+  mmTag=k?{k,s:mmTag?mmTag.s:1,off:mmTag?mmTag.off:[]}:null;
+  mmPrev();mmFocus();mmMsg(k?'已標式號。點某一行的式號，可以只拿掉那一行；再點一次加回來。':'已拿掉式號。');
+}
+
+function mmTagBar(L){
+  const bar=mmBox.querySelector('#mmTg'),box=mmBox.querySelector('#mmTgs');if(!bar||!box)return;
+  const on=!!L&&L.alone;bar.hidden=!on;box.hidden=!on||!mmTag;
+  if(!on)return;
+  bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tg===(mmTag?mmTag.k:''))));
+  const from=bar.querySelector('label'),num=bar.querySelector('input');
+  from.hidden=!mmTag;if(mmTag&&document.activeElement!==num)num.value=mmTag.s;
+  if(!mmTag)return;
+  requestAnimationFrame(()=>{try{
+    const N=mmLines();if(!N||!mmTag){box.hidden=true;return;}
+    const o=box.parentNode.getBoundingClientRect(),full=N.rows.map(r=>!!r.length),tags=mmTagList(full);let right=0;
+    const ys=N.rows.map(seg=>{
+      let t=1e9,b=0;for(const x of mmSegAtoms(seg)){const v=(mlEl.getElementInfo(x.to)||{}).bounds;if(v){t=Math.min(t,v.top);b=Math.max(b,v.bottom);right=Math.max(right,v.right);}}
+      return b?(t+b)/2-o.top:null;
+    });
+    box.replaceChildren(...ys.map((y,i)=>{
+      if(y===null||!full[i]||y<6||y>o.height-6)return null;
+      return h('button',{type:'button',class:tags[i]?'':'off',title:tags[i]?'拿掉這一行的式號':'加回這一行的式號',style:'top:'+y+'px',onmousedown:e=>e.preventDefault(),onclick:()=>{
+        mmTag.off=tags[i]?[...mmTag.off,i]:mmTag.off.filter(x=>x!==i);mmPrev();mmFocus();
+      }},tags[i]?'⋯⋯ '+tags[i]:'＋式號');
+    }).filter(Boolean));
+    box.style.left=Math.max(0,Math.min(right-o.left+18,o.width-86))+'px';
+  }catch(e){box.hidden=true;}});
+}
+
 function mmAlBar(){
   const bar=mmBox&&mmBox.querySelector('#mmAl'),ln=mmBox&&mmBox.querySelector('#mmAlLn');if(!bar||!ln||!mlEl)return;
   let L=null;try{L=mlMode==='visual'?mmLines():null;}catch(e){}
   const on=!!L&&L.rows.length>1;bar.hidden=!on;mlEl.classList.toggle('mm-picking',on&&!!mmPick);ln.hidden=true;
-  if(!on){mmPick=null;return;}
+  if(!on){mmPick=null;mmTagBar(null);return;}
+  mmTagBar(L);
   mmAlRead();bar.querySelectorAll('button').forEach(b=>{
     b.setAttribute('aria-pressed',String(b.dataset.al===(mmPick?'pick':mmAl.m)));
 
@@ -19015,7 +19112,7 @@ function mmPrev(){
 
   const seq=++mmPrevSeq;mmBox.querySelector('#mmErr').hidden=true;
   if(mlMode==='visual'&&mlEl){
-    const L=mmBox.querySelector('#mmLx');if(L){const v=mlClean(mlEl.getValue('latex'));L.textContent=v||'（對應的 LaTeX 會顯示在這裡）';L.title=v;}mmMatrix();
+    const L=mmBox.querySelector('#mmLx');if(L){const v=mmGet();L.textContent=v||'（對應的 LaTeX 會顯示在這裡）';L.title=v;}mmMatrix();
     return;
   }
   const d=mmDraftEl();if(!d)return;
@@ -19689,6 +19786,8 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
 
 .mm-ed{flex:1 1 0;min-height:64px;display:flex;flex-direction:column;overflow:hidden;border-block:1px solid var(--line);background:radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/16px 16px var(--panel)}
 .mm-ed:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+#mmTgs{position:absolute;top:0;width:0;height:0}.mm #mmTgs button{position:absolute;left:0;transform:translateY(-50%);height:24px;padding:0 6px;font-size:16px;color:var(--ink)}.mm #mmTgs button.off{font-size:12px;color:var(--muted);opacity:.7}.mm #mmTgs button:hover{background:var(--hov);opacity:1}
+.mm-al label{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--muted);font-size:12.5px}.mm-al label input{width:46px;height:24px;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px}
 #mmVisWrap{flex:1;min-height:0;display:flex;position:relative}#mmAlLn{position:absolute;width:0;border-left:1.5px dashed var(--accent);opacity:.55;pointer-events:none}.mm .mm-picking{cursor:crosshair}
 .mm .mm-al button.on{background:var(--star);border-color:var(--star)}
 .mm-al{display:flex;align-items:center;gap:3px;height:34px;padding:0 8px;border-top:1px solid var(--line)}.mm-al span{color:var(--muted);font-size:12.5px;padding:0 4px}.mm-al button{height:26px;padding:0 9px;border-radius:6px;font-size:13px}.mm-al button[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -19774,7 +19873,7 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
   const calcRow=h('div',{class:'mm-calc'},h('span',{class:'hint',title:'有選取就只算選取的部分；結果僅供驗算參考'},'驗算'),
     calcBtn('計算','eval','算出結果，例如 1/2＋1/3 → 5/6'),calcBtn('化簡','simp','化簡，例如 (x²−1)/(x−1) → x＋1'),calcBtn('展開','expand','展開，例如 (x＋1)³ → x³＋3x²＋3x＋1'),calcBtn('小數值','num','算成小數，例如 √2 → 1.414…'),
     h('div',{id:'mmCalcRes',class:'mm-cres',role:'status','aria-live':'polite'}));
-  const visWrap=h('div',{id:'mmVisWrap',hidden:true},h('div',{id:'mmAlLn',hidden:true}));
+  const visWrap=h('div',{id:'mmVisWrap',hidden:true},h('div',{id:'mmAlLn',hidden:true}),h('div',{id:'mmTgs',hidden:true}));
   const tool=h('div',{class:'mm-tool'},modes,
     h('div',{class:'mm-vc'},ctl('＋列','addRowAfter','在目前這一列下面加一列'),ctl('＋欄','addColumnAfter','在目前這一欄右邊加一欄'),ctl('−列','removeRow','刪除目前這一列'),ctl('−欄','removeColumn','刪除目前這一欄')),
     h('div',{class:'mm-zoom'},hb({title:'式子縮小（不影響插入的公式）','aria-label':'式子縮小',onclick:()=>mmZoomBy(-1)},'－'),h('small',{}),hb({title:'式子放大（不影響插入的公式）','aria-label':'式子放大',onclick:()=>mmZoomBy(1)},'＋')));
@@ -19793,6 +19892,8 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
     h('div',{class:'mm-nav'},h('div',{class:'mm-c'},h('div',{class:'mm-quick',role:'tablist','aria-label':'快速取用'}),h('span',{class:'mm-find'},search)),h('div',{class:'mm-tabs',role:'tablist','aria-label':'符號分類'})),
     h('div',{class:'mm-pal'},grid,more),tool,
     h('div',{class:'mm-al',id:'mmAl',role:'group','aria-label':'每一行怎麼對齊',hidden:true},h('span',{},'對齊'),...[['eq','等號','每一行的＝、<、≤ 對在一起'],['left','開頭','每一行從同一個位置開始'],['center','置中','每一行都放在中間'],['right','靠右','每一行的結尾對在一起'],['pick','指定位置','點式子裡的一個符號，每一行都對齊它']].map(([k,n,tip])=>h('button',{type:'button','data-al':k,title:tip,onmousedown:e=>e.preventDefault(),onclick:()=>mmAlSet(k)},n))),
+    h('div',{class:'mm-al',id:'mmTg',role:'group','aria-label':'每一行後面標式號',hidden:true},h('span',{},'式號'),...[['','不標','不標式號'],['c','①②③','每一行後面標 ……①、……②'],['p','(1)(2)(3)','每一行後面標 ……(1)、……(2)']].map(([k,n,tip])=>h('button',{type:'button','data-tg':k,title:tip,onmousedown:e=>e.preventDefault(),onclick:()=>mmTagSet(k)},n)),
+      h('label',{hidden:true},'從',h('input',{type:'number',min:1,max:20,'aria-label':'式號從幾號開始',oninput:e=>{const v=Math.round(+e.target.value);if(mmTag&&v>=1&&v<=20){mmTag.s=v;mmPrev();}},onblur:e=>{if(mmTag)e.target.value=mmTag.s;}}),'開始')),
     h('div',{class:'mm-ed'},visWrap,draft,pv,er),...(MM_CALC_ON?[calcRow]:[]),h('div',{id:'mmLx',class:'mm-lx',hidden:true}),
     h('div',{class:'mm-act'},mode,clr,ins2,ins),
     h('div',{class:'mm-foot'},status,tip,h('div',{class:'mm-copy'},h('span',{class:'mm-upd',id:'mmUpd',hidden:true}),h('button',{type:'button',class:'copybtn',id:'mmCopyBtn',onclick:()=>{if(MEC.onFooterClick)MEC.onFooterClick();}},MEC.footerText))),
