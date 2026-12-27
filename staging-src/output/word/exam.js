@@ -171,19 +171,25 @@ function wxQuestionPlain(el,st,ctx,opt){
   P.imgW=opt.width-hang;
   if(a)P.runs+=wxRun(ans+' ',Object.assign({},st,{color:wxColorOf(wxStyleAttr(a,'color'))||'B01E2E'}));
   if(n){wxInline(n,st,P,ctx);P.runs+=WX_TAB;}
+  const lead=P.runs;
   if(par)wxInline(par,st,P,ctx);
   const q=el.dataset&&el.dataset.pq?qById(el.dataset.pq):null;
-  if(b)[...b.childNodes].forEach(ch=>{wxInline(ch,st,P,ctx);if(ch.nodeType===1&&(!q||q.keep!=='no')&&(ch.classList.contains('opts')||ch.querySelector('.opts')))wxKeepWithOptions(P.out);});
+  if(b)[...b.childNodes].forEach(ch=>{wxInline(ch,st,P,ctx);if(ch.nodeType===1&&(!q||q.keep!=='no')&&(ch.matches('.opts,.figbox')||ch.querySelector('.opts')||(ch.querySelector('.figbox')&&!ch.matches('.psol')&&!ch.querySelector('.psol'))))wxKeepTogether(P.out);});
   else[...el.childNodes].forEach(ch=>{if(ch!==n&&ch!==a&&ch!==par&&!(ch.nodeType===1&&ch.classList.contains('figbox')))wxInline(ch,st,P,ctx);});
   wxFlush(P,ctx,true);
 
-  [...el.children].forEach(ch=>{if(ch.classList.contains('figbox')&&ch!==ctx.skipFig)P.out.push(...wxFig(ch,st,ctx,{left,width:opt.width-hang}));});
+  [...el.children].forEach(ch=>{if(ch.classList.contains('figbox')&&ch!==ctx.skipFig){P.out.push(...wxFig(ch,st,ctx,{left,width:opt.width-hang}));if(!el.querySelector('.psol')&&(!q||q.keep!=='no'))wxKeepTogether(P.out);}});
 
+  wxKeepLead(P.out,lead);
   wxAddBottomGap(P.out,mb,ctx);
   return P.out;
 }
-// 題幹和選項同頁（和 PDF 一樣，單選、多選不拆頁）：到選項為止，除了最後一段都設「與下段同頁」
-function wxKeepWithOptions(out){
+// 題幹一開始就是表格或圖時，題號自成一段：一定要和下一段同頁
+function wxKeepLead(out,lead){
+  if(lead&&out.length>1&&out[0].endsWith(lead+'</w:p>')&&!/^<w:p><w:pPr><w:keepNext/.test(out[0]))out[0]=out[0].replace('<w:p><w:pPr>','<w:p><w:pPr><w:keepNext/>');
+}
+// 題幹和選項、圖同頁（和 PDF 一樣，單選、多選不拆頁）：目前為止的段落，除了最後一段都設「與下段同頁」
+function wxKeepTogether(out){
   const s=out.join('\u0001'),last=s.lastIndexOf('<w:p><w:pPr>');
   const r=s.replace(/<w:p><w:pPr>(?:<w:keepNext\/>)?(?:<w:keepLines\/>)?/g,(m,at)=>at===last?m:'<w:p><w:pPr><w:keepNext/><w:keepLines/>');
   out.splice(0,out.length,...r.split('\u0001'));

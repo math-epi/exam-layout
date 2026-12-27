@@ -12,7 +12,7 @@ function wxInline(node,st,P,ctx){
   const tag=node.tagName.toLowerCase(),c=node.classList;
   if(tag==='script'||tag==='style'||c.contains('lastm')||c.contains('figres')||c.contains('pv-pb'))return;
   if(c.contains('dgwrap')){wxDragWrap(node,st,P,ctx);return;}
-  if(c.contains('dgfig')){wxFlush(P,ctx);P.out.push(...wxDragFig(node,st,ctx,(P.left||0)+Math.round(Math.max(0,parseFloat(node.style.left)||0)/100*(P.width||ctx.W)),P.width||ctx.W));return;}
+  if(c.contains('dgfig')){wxFlush(P,ctx);P.out.push(...wxDragFig(node,st,ctx,(P.left||0)+Math.round(Math.max(0,parseFloat(node.style.left)||0)/100*(P.width||ctx.W)),P.width||ctx.W));if(!node.parentElement.querySelector('.psol'))wxKeepTogether(P.out);return;}
   if(tag==='br'){P.runs+='<w:r><w:br/></w:r>';return;}
   if(tag==='img'){P.runs+=wxImgRun(node,ctx,false,P.imgW);return;}
   if(c.contains('pgn')){P.runs+=wxPageTotal(node.textContent,st,ctx);return;}
@@ -63,26 +63,59 @@ function wxDragFig(box,st,ctx,left,W,inCell){
   if(!out.length||/<\/w:tbl>$/.test(out[out.length-1]))out.push(wxP('',{before:0,after:0,line:40,rule:'exact'},ctx));
   return out;
 }
+// 拖曳擺放的題目：文字行照一般段落，圖和圖旁的文字用無框表格；整塊同頁（和 PDF 一樣）
 function wxDragWrap(wrap,st,P,ctx){
+  wxDragRows(wrap,st,P,ctx);
+  wxKeepTogether(P.out);
+}
+// 第一列就是圖（或圖旁的文字）時，題號放進同一個表格：自成一段會單獨留在前一頁。
+// 傳回題號的內容和縮排；換頁、文繞圖的圖要掛在表格外面的段落
+function wxDragLead(P,ctx){
+  const lead={runs:P.runs,hang:P.ppr.hanging||0};
+  P.runs='';P.first=false;
+  if(ctx.pbNext||ctx.pendingFig)P.out.push(wxP('',{before:0,after:0,line:20,rule:'exact'},ctx));
+  return lead.runs?lead:null;
+}
+// 圖旁的文字欄；lead＝排在第一行前面的題號，後面幾行對齊題號後的文字
+function wxDragCol(col,st,ctx,width,lead){
+  const hang=lead?lead.hang:0,base={before:0,after:0,line:ctx.line,left:hang};
+  return [...col.children].flatMap((l,i)=>{
+    if(!lead)return wxFlow(l,st,ctx,{left:0,width},{before:0,after:0,line:ctx.line},null);
+    const P=wxNewP(i?base:Object.assign({hanging:hang,tabs:`<w:tab w:val="left" w:pos="${hang}"/>`},base),base,hang,width);
+    P.imgW=width;if(!i)P.runs=lead.runs;
+    [...l.childNodes].forEach(n=>wxInline(n,st,P,ctx));
+    wxFlush(P,ctx,!i);return P.out;
+  });
+}
+// 一列的無框表格；有題號時表格往左延伸到題號的位置（儲存格左邊留白 80 也算進去），題號併入第一格或自成一格
+function wxDragTable(cells,lead,inText,W,left,ctx){
+  if(!lead)return wxTable([{cells}],{width:W,left,borders:false});
+  const ext=lead.hang+80,tot=W+ext,f=x=>(ext+x*W)/tot;
+  const cs=cells.map(c=>Object.assign({},c,{x0:f(c.x0),x1:f(c.x1)}));
+  if(inText)cs[0].x0=0;
+  else cs.unshift({x0:0,x1:f(0),vAlign:'top',paras:[wxP(lead.runs,{before:0,after:0,line:ctx.line},ctx)]});
+  return wxTable([{cells:cs}],{width:tot,left:left-ext,borders:false});
+}
+function wxDragRows(wrap,st,P,ctx){
   const W=P.width||ctx.W,left=P.left||0,pct=e=>(parseFloat(e.style.width)||26)/100;
   [...wrap.children].forEach(ch=>{
     if(ch.classList.contains('dgl')){[...ch.childNodes].forEach(n=>wxInline(n,st,P,ctx));wxFlush(P,ctx);return;}
-    wxFlush(P,ctx,P.first);
+    const lead=P.first?wxDragLead(P,ctx):(wxFlush(P,ctx),null);let inText=false;
     const cells=[];let x=0;
     const add=(w,paras)=>{const x1=Math.min(1,x+w);cells.push({x0:x,x1,vAlign:'top',paras:paras.length?paras:[wxP('',{before:0,after:0},ctx)]});x=x1;};
     if(ch.classList.contains('dgblock')){
       const figs=[...ch.children];
-      if(figs.length===1){P.out.push(...wxDragFig(figs[0],st,ctx,left+(parseFloat(figs[0].style.marginLeft)||0)/100*W,W));return;}
+      if(figs.length===1&&!lead){P.out.push(...wxDragFig(figs[0],st,ctx,left+(parseFloat(figs[0].style.marginLeft)||0)/100*W,W));return;}
       figs.forEach(f=>{const gap=Math.max(0,(parseFloat(f.style.marginLeft)||0)/100);if(gap>0.005)add(gap,[]);add(pct(f),wxDragFig(f,st,ctx,0,W,true));});
     }else{
       const kids=[...ch.children],used=kids.filter(k=>k.classList.contains('dgfig')).reduce((a,f)=>a+pct(f)+0.02,0);
       kids.forEach(k=>{
         if(k.classList.contains('dgfig'))add(pct(k)+0.02,wxDragFig(k,st,ctx,0,W,true));
-        else{const w=Math.max(0.1,1-used),paras=[];[...k.children].forEach(l=>paras.push(...wxFlow(l,st,ctx,{left:0,width:w*W-160},{before:0,after:0,line:ctx.line},null)));add(w,paras);}
+        else{const w=Math.max(0.1,1-used);if(!cells.length)inText=true;add(w,wxDragCol(k,st,ctx,w*W-160,inText&&lead));}
       });
     }
     if(x<0.995)add(1-x,[]);
-    P.out.push(wxTable([{cells}],{width:W,left,borders:false}),wxP('',{before:0,after:0,line:60,rule:'exact'},ctx));
+    P.out.push(wxDragTable(cells,lead,inText,W,left,ctx),wxP('',{before:0,after:0,line:60,rule:'exact'},ctx));
   });
 }
 
