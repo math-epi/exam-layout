@@ -174,7 +174,7 @@ function wxQuestionPlain(el,st,ctx,opt){
   const lead=P.runs;
   if(par)wxInline(par,st,P,ctx);
   const q=el.dataset&&el.dataset.pq?qById(el.dataset.pq):null;
-  if(b)[...b.childNodes].forEach(ch=>{wxInline(ch,st,P,ctx);if(ch.nodeType===1&&(!q||q.keep!=='no')&&(ch.matches('.opts,.figbox')||ch.querySelector('.opts')||(ch.querySelector('.figbox')&&!ch.matches('.psol')&&!ch.querySelector('.psol'))))wxKeepTogether(P.out);});
+  if(b)[...b.childNodes].forEach(ch=>{wxInline(ch,st,P,ctx);if(ch.nodeType===1&&(!q||q.keep!=='no')&&(ch.matches('.opts,.figbox')||ch.querySelector('.opts')||(ch.querySelector('.figbox')&&!ch.matches('.psol,.dgwrap,.dgfig')&&!ch.querySelector('.psol'))))wxKeepTogether(P.out);});
   else[...el.childNodes].forEach(ch=>{if(ch!==n&&ch!==a&&ch!==par&&!(ch.nodeType===1&&ch.classList.contains('figbox')))wxInline(ch,st,P,ctx);});
   wxFlush(P,ctx,true);
 
@@ -189,9 +189,11 @@ function wxKeepLead(out,lead){
   if(lead&&out.length>1&&out[0].endsWith(lead+'</w:p>')&&!/^<w:p><w:pPr><w:keepNext/.test(out[0]))out[0]=out[0].replace('<w:p><w:pPr>','<w:p><w:pPr><w:keepNext/>');
 }
 // 題幹和選項、圖同頁（和 PDF 一樣，單選、多選不拆頁）：目前為止的段落，除了最後一段都設「與下段同頁」
+const WX_KEEP_RE=/<w:p><w:pPr>(?:<w:keepNext\/>)?(?:<w:keepLines\/>)?/g,WX_KEEP='<w:p><w:pPr><w:keepNext/><w:keepLines/>';
+const wxKeepNextAll=s=>s.replace(WX_KEEP_RE,WX_KEEP);
 function wxKeepTogether(out){
   const s=out.join('\u0001'),last=s.lastIndexOf('<w:p><w:pPr>');
-  const r=s.replace(/<w:p><w:pPr>(?:<w:keepNext\/>)?(?:<w:keepLines\/>)?/g,(m,at)=>at===last?m:'<w:p><w:pPr><w:keepNext/><w:keepLines/>');
+  const r=s.replace(WX_KEEP_RE,(m,at)=>at===last?m:WX_KEEP);
   out.splice(0,out.length,...r.split('\u0001'));
 }
 // 題後空白：最後一段本來 after=0 就改成 mb；最後不是一般段落（如表格）就補一個固定高度的空段

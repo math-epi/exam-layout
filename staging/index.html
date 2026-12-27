@@ -1384,13 +1384,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.2';
+const APP_VER='2.8.3';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-27 12:12';
+const APP_BUILD='2026-12-27 12:36';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1404,6 +1404,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.3',items:[
+    '專注出題：打開或放大數學式編輯器時，「排版預覽」會自動移開或縮小，不再蓋住正在輸入的欄位；真的放不下才先收起，按「展開預覽」可以打開，空間夠了也會自己展開。',
+    '匯出 Word：多行式子（聯立、等號對齊、矩陣等）用編輯器加寬的行距，Word 裡也會跟著加寬。',
+    '匯出 Word：有圖的填充題，題號旁不再出現小黑點（格式記號）。'
+  ]},
   {v:'2.8.2',items:[
     '在預覽上點圖、拖圖或縮放後，可以用快速鍵復原：Mac 按 ⌘Z，Windows 按 Ctrl+Z；加 Shift 是重做。以前游標還留在題目欄裡，快速鍵只對文字有作用。用注音輸入法時也可以按。',
     '拖完圖放開滑鼠時，不會再跳進題目欄。',
@@ -14169,17 +14174,33 @@ function wxMtableBlocks(n,ctx){
   const nc=Math.max(1,...rows.map(r=>r.length)),al=(n.getAttribute('columnalign')||'center').trim().split(/\s+/);
   const aligns=Array.from({length:nc},(_,i)=>/^(left|right)$/.test(al[Math.min(i,al.length-1)])?al[Math.min(i,al.length-1)]:'center');
   const cuts=[0,...wxLineAttr(n,'columnlines').map(i=>i+1).filter(i=>i<nc),nc];
-  return cuts.slice(1).map((to,k)=>wxMatrixPart(rows,aligns,cuts[k],to,ctx));
+  const gap=wxRowGapLines(n,rows.length);
+  return cuts.slice(1).map((to,k)=>wxMatrixPart(rows,aligns,cuts[k],to,gap,ctx));
 }
-/** 矩陣的第 from 到 to-1 欄 */
-function wxMatrixPart(rows,aligns,from,to,ctx){
+/** 換行寫成 \\[4pt] 時加寬的行距，換算成 Word 要多幾個「半行」（一行約 1.17em）。
+ *  Word 的行距是整個矩陣共用一個值，只能是半行的倍數，所以取各列的平均；縮小行距（負值）Word 做不到，不處理。
+ *  不用「固定行高」：遇到分數那種高的列，上下會疊在一起。
+ *  MathJax 的 rowspacing 每列一個值，最後一列後面那個是沒有加寬的原本行距；整個表格只有一個值就是都沒有加寬。 */
+function wxRowGapLines(n,nr){
+  const g=(n.getAttribute('rowspacing')||'').trim().split(/\s+/).map(v=>parseFloat(v)/(/pt$/.test(v)?10:1));
+  if(nr<2||g.length<nr||!g.every(isFinite))return 0;
+  const extra=g.slice(0,nr-1).reduce((a,v)=>a+v-g[nr-1],0)/(nr-1);
+  return Math.max(0,Math.round(extra/0.585));
+}
+/** 矩陣的行距：1、2 是 1.5 倍和兩倍行距，更寬的用「幾個半行」 */
+function wxRowGapProps(gap){
+  return gap<1?['','']:gap<3?[`<m:rSpRule m:val="${gap}"/>`,'']:['<m:rSpRule m:val="4"/>',`<m:rSp m:val="${gap+2}"/>`];
+}
+/** 矩陣的第 from 到 to-1 欄；gap＝行距要多幾個半行 */
+function wxMatrixPart(rows,aligns,from,to,gap,ctx){
   const part=aligns.slice(from,to);
   // 靠右、靠左相鄰的兩欄（例如在等號對齊）要緊接著，欄距設 0，其他欄之間自己補空白
   const joined=i=>part[i-1]==='right'&&part[i]==='left',tight=part.some((a,i)=>i>0&&joined(i));
   const lead=(c,i)=>!tight||!i?'':!joined(i)?wxMR('\u2003',{nor:1},ctx):wxStartsWithRel(c)?wxMR('\u2005',{nor:1},ctx):'';
   const cell=(c,i)=>(c?lead(c,i)+wxSeq(wxKids(c),ctx):'')||wxMR('\u2009',{nor:1},ctx);   // 空的格子 Word 會畫出虛線方框，放一個細空白
   const row=r=>'<m:mr>'+part.map((_,i)=>wxE(cell(r[from+i],i))).join('')+'</m:mr>';
-  return `<m:m><m:mPr>${tight?'<m:cGpRule m:val="3"/><m:cGp m:val="0"/>':''}<m:mcs>${part.map(a=>`<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${a}"/></m:mcPr></m:mc>`).join('')}</m:mcs></m:mPr>${rows.map(row).join('')}</m:m>`;
+  const [rule,size]=wxRowGapProps(gap);
+  return `<m:m><m:mPr>${rule}${tight?'<m:cGpRule m:val="3"/>':''}${size}${tight?'<m:cGp m:val="0"/>':''}<m:mcs>${part.map(a=>`<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${a}"/></m:mcPr></m:mc>`).join('')}</m:mcs></m:mPr>${rows.map(row).join('')}</m:m>`;
 }
 /** 括號；裡面有好幾塊時，中間用和括號一樣高的直線隔開 */
 function wxDelim(b,e,parts){
@@ -14666,7 +14687,13 @@ function wxDragFig(box,st,ctx,left,W,inCell){
 // 拖曳擺放的題目：文字行照一般段落，圖和圖旁的文字用無框表格；整塊同頁（和 PDF 一樣）
 function wxDragWrap(wrap,st,P,ctx){
   wxDragRows(wrap,st,P,ctx);
-  wxKeepTogether(P.out);
+  wxKeepRows(P.out);
+}
+// 每一列都和下一列同頁。最後一列不用設：表格列本來就不可拆開，設了只會在 Word 裡多出格式記號（小黑點）
+function wxKeepRows(out){
+  let last=out.length-1;
+  while(last>0&&!/<w:tbl>|<w:r>|<m:oMath/.test(out[last]))last--;   // 後面固定高度的空段落不算
+  out.splice(0,last,...out.slice(0,last).map(wxKeepNextAll));
 }
 // 第一列就是圖（或圖旁的文字）時，題號放進同一個表格：自成一段會單獨留在前一頁。
 // 傳回題號的內容和縮排；換頁、文繞圖的圖要掛在表格外面的段落
@@ -15077,7 +15104,7 @@ function wxQuestionPlain(el,st,ctx,opt){
   const lead=P.runs;
   if(par)wxInline(par,st,P,ctx);
   const q=el.dataset&&el.dataset.pq?qById(el.dataset.pq):null;
-  if(b)[...b.childNodes].forEach(ch=>{wxInline(ch,st,P,ctx);if(ch.nodeType===1&&(!q||q.keep!=='no')&&(ch.matches('.opts,.figbox')||ch.querySelector('.opts')||(ch.querySelector('.figbox')&&!ch.matches('.psol')&&!ch.querySelector('.psol'))))wxKeepTogether(P.out);});
+  if(b)[...b.childNodes].forEach(ch=>{wxInline(ch,st,P,ctx);if(ch.nodeType===1&&(!q||q.keep!=='no')&&(ch.matches('.opts,.figbox')||ch.querySelector('.opts')||(ch.querySelector('.figbox')&&!ch.matches('.psol,.dgwrap,.dgfig')&&!ch.querySelector('.psol'))))wxKeepTogether(P.out);});
   else[...el.childNodes].forEach(ch=>{if(ch!==n&&ch!==a&&ch!==par&&!(ch.nodeType===1&&ch.classList.contains('figbox')))wxInline(ch,st,P,ctx);});
   wxFlush(P,ctx,true);
 
@@ -15092,9 +15119,11 @@ function wxKeepLead(out,lead){
   if(lead&&out.length>1&&out[0].endsWith(lead+'</w:p>')&&!/^<w:p><w:pPr><w:keepNext/.test(out[0]))out[0]=out[0].replace('<w:p><w:pPr>','<w:p><w:pPr><w:keepNext/>');
 }
 // 題幹和選項、圖同頁（和 PDF 一樣，單選、多選不拆頁）：目前為止的段落，除了最後一段都設「與下段同頁」
+const WX_KEEP_RE=/<w:p><w:pPr>(?:<w:keepNext\/>)?(?:<w:keepLines\/>)?/g,WX_KEEP='<w:p><w:pPr><w:keepNext/><w:keepLines/>';
+const wxKeepNextAll=s=>s.replace(WX_KEEP_RE,WX_KEEP);
 function wxKeepTogether(out){
   const s=out.join('\u0001'),last=s.lastIndexOf('<w:p><w:pPr>');
-  const r=s.replace(/<w:p><w:pPr>(?:<w:keepNext\/>)?(?:<w:keepLines\/>)?/g,(m,at)=>at===last?m:'<w:p><w:pPr><w:keepNext/><w:keepLines/>');
+  const r=s.replace(WX_KEEP_RE,(m,at)=>at===last?m:WX_KEEP);
   out.splice(0,out.length,...r.split('\u0001'));
 }
 // 題後空白：最後一段本來 after=0 就改成 mb；最後不是一般段落（如表格）就補一個固定高度的空段
@@ -20304,11 +20333,14 @@ var FX=(()=>{
     if(!STY_ON.includes(sty))sty=STY_ON[STY_ON.length-1];
     let ai=1;try{const v=+localStorage.getItem('exam-fx-alpha');if(v>=0&&v<3&&localStorage.getItem('exam-fx-alpha')!==null)ai=v;}catch(e){}
     let hold=null,paper=null,base=13.5,used=0,pos=null,manual=false,mini=false,has=false,field=null,scrolledFor=null,timer=0,down=false;
+    let wide=false,tuck=false,untuck=null;   // wide：可以放到出題區外面；tuck：放不下時自動收起；untuck：老師又按了展開的那一欄，不再自動收
+    const folded=()=>mini||tuck;
     const btn=(t,title,fn)=>{const b=h('button',{type:'button',title,onclick:fn},t);b.addEventListener('mousedown',e=>e.preventDefault());return b;};
     const alphaB=btn('','預覽窗的透明程度',()=>{ai=(ai+1)%3;try{localStorage.setItem('exam-fx-alpha',String(ai));}catch(e){}paint();});
     const styB=btn('','切換預覽窗的樣式：標準'+(FEATURES.fxTech?'／科技':'')+'／懸浮玻璃（按鈕浮在玻璃上方）',()=>{sty=STY_ON[(STY_ON.indexOf(sty)+1)%STY_ON.length];try{localStorage.setItem('exam-fx-style',STY_KEY[sty]);}catch(e){}paint();schedule(30);});
     const autoB=btn('自動找位置','讓預覽窗自己找畫面上的空位',()=>{manual=false;pos=null;paint();place();});
-    const miniB=btn('','',ev=>{if(mini&&ev&&ev.detail>0)return;mini=!mini;paint();if(paper)fit(paper);else place();});
+    const toggle=()=>{if(folded()){mini=false;if(tuck)untuck=field;tuck=false;}else mini=true;paint();if(paper)fit(paper);else place();};
+    const miniB=btn('','',ev=>{if(folded()&&ev&&ev.detail>0)return;toggle();});
     let dragMoved=false;
     const titleB=h('b',{},'排版預覽');
     const head=h('div',{class:'fx-fh',title:'按住可以把預覽窗拖到別的地方'},titleB,h('span',{class:'sp'}),autoB,styB,alphaB,miniB);
@@ -20316,10 +20348,12 @@ var FX=(()=>{
 
     function paint(){
       el.style.setProperty('--fxa',ALPHA[ai][1]+'%');el.style.setProperty('--fxa-n',String(ALPHA[ai][1]/100*(sty?.9:1)));el.classList.toggle('tech',sty>0);el.classList.toggle('hud',sty===2);styB.textContent='樣式：'+['標準','科技','懸浮'][sty];alphaB.textContent='透明：'+ALPHA[ai][0];
-            el.classList.toggle('mini',mini);miniB.textContent=mini?'展開預覽':'收起';miniB.classList.toggle('fx-expand',mini);miniB.title=mini?'按一下展開，按住可拖曳':'先收起預覽，只留「展開預覽」鈕';
-      alphaB.hidden=mini;styB.hidden=mini;autoB.hidden=mini||!manual;
+      const f=folded();el.classList.toggle('mini',f);miniB.textContent=f?'展開預覽':'收起';miniB.classList.toggle('fx-expand',f);miniB.title=f?'按一下展開，按住可拖曳':'先收起預覽，只留「展開預覽」鈕';
+      alphaB.hidden=f;styB.hidden=f;autoB.hidden=f||!manual;
     }
-    const bounds=()=>{const r=edit.getBoundingClientRect();return {l:r.left+8,t:r.top+8,r:Math.min(r.right,innerWidth)-18,b:Math.min(r.bottom,innerHeight)-8};};
+    const editBounds=()=>{const r=edit.getBoundingClientRect();return {l:r.left+8,t:r.top+8,r:Math.min(r.right,innerWidth)-18,b:Math.min(r.bottom,innerHeight)-8};};
+    // 平常只放在出題區裡；編輯器佔太多位置時，題型列、題號列和右邊空出來的地方也可以放
+    const bounds=()=>{const B=editBounds();return wide?{l:B.l,t:low.getBoundingClientRect().top+4,r:innerWidth-18,b:B.b}:B;};
     const setPf=(p,pf)=>{p.style.width=(FULL*pf)+'px';p.style.padding='calc(var(--pf)*.5) calc(var(--pf)*1)';p.style.setProperty('--pf',pf+'px');p.style.fontSize='calc(var(--pf)*var(--bs,1))';};
 
     function usedRight(p){
@@ -20338,7 +20372,7 @@ var FX=(()=>{
     const headH=()=>head.offsetHeight+(parseFloat(getComputedStyle(head).marginBottom)||0);
 
     function measure(scale){
-      const B=bounds(),maxW=Math.max(280,Math.min(960,(B.r-B.l)*(zoom>1?.9:.66)));
+      const B=editBounds(),maxW=Math.max(280,Math.min(960,(B.r-B.l)*(zoom>1?.9:.66)));
       let pf=base*scale;setPf(paper,pf);used=usedRight(paper)||FULL*pf*.5;
       const full=!!paper.querySelector('.dghost,.figbox');
       if(full){pf=Math.min(pf,Math.max(7,(maxW-2)/FULL));setPf(paper,pf);used=FULL*pf;}
@@ -20346,10 +20380,10 @@ var FX=(()=>{
       const w=full?Math.round(FULL*pf)+2:Math.round(Math.max(290,Math.min(maxW,used+pf*1.2)));
       const own=paper.querySelector('[data-pq]');hold={pf,w,q:own&&Number(own.dataset.pq)};
       el.style.width=w+'px';
-      const hh=headH()||26,body=mini?0:Math.ceil(paper.offsetHeight);
+      const hh=headH()||26,small=folded(),body=small?0:Math.ceil(paper.offsetHeight);
       const maxH=Math.max(110,(B.b-B.t)*(zoom>1?.8:.6));
-      pv.style.height=mini?'':Math.min(body,maxH)+'px';
-      return {w:mini?Math.min(w,300):w,h:(mini?0:Math.min(body,maxH))+hh+3};
+      pv.style.height=small?'':Math.min(body,maxH)+'px';
+      return {w:small?Math.min(w,300):w,h:(small?0:Math.min(body,maxH))+hh+3};
     }
     const over=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
     const box=r=>({l:r.left,t:r.top,r:r.right,b:r.bottom});
@@ -20381,15 +20415,16 @@ var FX=(()=>{
       const list=[],B=bounds(),a=document.activeElement;
       if(a&&edit.contains(a)&&isText(a))field=a;
 
-      else if(MathEditor.isOpen()&&MathEditor.lastField()&&edit.contains(MathEditor.lastField()))field=visible(MathEditor.lastField())?MathEditor.lastField():MathEditor.lastField()._rtv;
+      else if(MathEditor.isOpen()&&MathEditor.lastField()&&edit.contains(MathEditor.lastField()))field=MathEditor.lastField()._rtv||MathEditor.lastField();   // 看得到的是 _rtv，原本的欄位縮成 1px
       if(field&&!(edit.contains(field)&&visible(field)))field=null;
       let act=null;
       if(field){
         const x=textExtent(field),w=x.box.r-x.box.l,lb=field.closest('.f');
         act={l:x.l,t:Math.min(x.t,lb?lb.getBoundingClientRect().top:x.t),r:Math.min(x.box.r,Math.max(x.r+170,x.l+Math.min(w,Math.max(260,w*.34)))),b:Math.min(x.box.b,x.b+x.lh*1.3)};
         if(field.tagName==='INPUT')act.b=x.box.b;
+        if(MathEditor.isOpen()){act.r=x.box.r;act.b=x.box.b;}   // 編輯器開著：式子會插進這一欄，整欄都要看得到
       }
-      edit.querySelectorAll('textarea,input,select,button,label,summary,.hint,.lb,.rtv,.slotinfo,img,svg').forEach(e=>{
+      (wide?low:edit).querySelectorAll('textarea,input,select,button,label,summary,.hint,.lb,.rtv,.slotinfo,img,svg').forEach(e=>{
         if(e===field||!visible(e))return;
         const r=box(e.getBoundingClientRect());if(r.b<B.t||r.t>B.b||r.r-r.l<2)return;
         if(e.matches('textarea,input[type="text"],.rtv')){
@@ -20438,7 +20473,7 @@ var FX=(()=>{
       if(!has||!el.isConnected)return;
       if(down){schedule(200);return;}
       if(dgDrag){schedule(200);return;}
-      if(dgSel&&pos&&hold&&hold.q===dgSel.q&&paper&&paper.isConnected&&paper.querySelector('[data-q="'+dgSel.q+'"],[data-pq="'+dgSel.q+'"]')&&!mini){
+      if(dgSel&&pos&&hold&&hold.q===dgSel.q&&paper&&paper.isConnected&&paper.querySelector('[data-q="'+dgSel.q+'"],[data-pq="'+dgSel.q+'"]')&&!folded()){
         const B=bounds(),st0=pv.scrollTop;
         setPf(paper,hold.pf);el.style.width=hold.w+'px';
         const body=Math.min(Math.ceil(paper.offsetHeight),Math.max(110,(B.b-B.t)*.8)),all=body+(headH()||26)+3;
@@ -20450,8 +20485,9 @@ var FX=(()=>{
       const anim=!!pos,st=pv.scrollTop;
       const sizeAt=k=>{
         if(paper&&paper.isConnected)return measure(k);
-        el.style.width='320px';pv.style.height='';return {w:320,h:mini?(headH()+3):el.offsetHeight||70};
+        el.style.width='320px';pv.style.height='';return {w:320,h:folded()?(headH()+3):el.offsetHeight||70};
       };
+      wide=false;if(tuck){tuck=false;paint();}
       if(manual&&pos){
         const sz=sizeAt(1),B=bounds();
         apply(Math.max(B.l,Math.min(B.r-sz.w,pos.right?pos.x+pos.w-sz.w:pos.x)),Math.max(B.t,Math.min(B.b-head.offsetHeight,pos.y)),sz,false);
@@ -20460,7 +20496,7 @@ var FX=(()=>{
       let ob=obstacles(),pick=null;
       const tryAll=()=>{
         let p=null;
-        for(const k of [1,.86,.74]){
+        for(const k of wide?[1,.86,.74,.6]:[1,.86,.74]){
           const sz=sizeAt(k),r=search(sz,ob);
           if(!p||r.a<p.r.a)p={r,sz,k};
           if(!r.a)break;
@@ -20468,6 +20504,8 @@ var FX=(()=>{
         return p;
       };
       pick=tryAll();
+      const widen=()=>{wide=true;ob=obstacles();pick=tryAll();};
+      if(pick.r.a&&MathEditor.isOpen())widen();
 
       if(pick.r.a&&ob.act&&field!==scrolledFor){
         scrolledFor=field;
@@ -20475,7 +20513,9 @@ var FX=(()=>{
         if(d>24){edit.scrollTop+=d;ob=obstacles();pick=tryAll();}
       }
 
-      if(pick.r.a&&!mini&&ob.act){
+      if(pick.r.a&&!mini&&ob.act&&MathEditor.isOpen()&&untuck!==field){
+        tuck=true;paint();pick=tryAll();sizeAt(pick.k);
+      }else if(pick.r.a&&!mini&&ob.act){
         const B=bounds(),room=Math.max(B.b-ob.act.b-6,ob.act.t-B.t-6),hh=headH()+3;
         if(room>hh+50&&room<pick.sz.h){const sz={w:sizeAt(pick.k).w,h:room};pv.style.height=(room-hh)+'px';pick={r:search(sz,ob),sz,k:pick.k};}
         else{sizeAt(pick.k);}
@@ -20510,16 +20550,16 @@ var FX=(()=>{
       },0);
     });
     head.addEventListener('pointerdown',ev=>{
-      const exp=mini&&ev.target.closest('.fx-expand');
+      const exp=folded()&&ev.target.closest('.fx-expand');
       if(ev.target.closest('button')&&!exp)return;
       ev.preventDefault();dragMoved=false;head.setPointerCapture(ev.pointerId);el.classList.remove('moving');
       const r=el.getBoundingClientRect(),dx=ev.clientX-r.left,dy=ev.clientY-r.top;
       const mv=e=>{
         const x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dx)),y=Math.max(0,Math.min(innerHeight-head.offsetHeight,e.clientY-dy));
         if(!manual&&Math.abs(e.clientX-ev.clientX)+Math.abs(e.clientY-ev.clientY)<4)return;
-        dragMoved=true;manual=true;autoB.hidden=mini;el.style.left=x+'px';el.style.top=y+'px';pos={x,y,w:r.width,right:false};
+        dragMoved=true;manual=true;if(tuck){tuck=false;mini=true;}autoB.hidden=folded();el.style.left=x+'px';el.style.top=y+'px';pos={x,y,w:r.width,right:false};
       };
-      const up=e2=>{if(e2&&e2.type==='pointerup'&&!dragMoved&&mini&&exp){mini=false;paint();if(paper)fit(paper);else place();}head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
+      const up=e2=>{if(e2&&e2.type==='pointerup'&&!dragMoved&&folded()&&exp)toggle();head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);};
       head.addEventListener('pointermove',mv);head.addEventListener('pointerup',up);head.addEventListener('pointercancel',up);
     });
 
