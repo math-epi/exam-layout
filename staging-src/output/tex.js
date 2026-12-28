@@ -214,7 +214,7 @@ function texSectionHead(X,s){
   const keys=[`name={${plainEsc(s.name)}}`,`pts={${s.pts}}`];
   if(inCalc)keys.push(`cols=${calcColsOf(s)}`);
   const perBk=perBlankSec(s);if(perBk)keys.push('unit={格}');
-  {const dd=secDesc(s);if(dd)keys.push(`desc={${descBoxed(s)?descTex(dd):plainEsc(dd)}}`);else if(line||(s.type==='multi'&&String(s.pts).trim()===''))keys.push('desc={}');if(ptsBoxed(s))keys.push('pts-box');if(dd&&descBoxed(s))keys.push('desc-box');}
+  {const dd=secDesc(s);if(dd)keys.push(`desc={${descBoxed(s)?descTex(dd):plainEsc(dd)}}`);else if(line||(s.type==='multi'&&(String(s.pts).trim()===''||ptsHidden())))keys.push('desc={}');if(ptsHidden())keys.push('no-pts');if(ptsBoxed(s))keys.push('pts-box');if(dd&&descBoxed(s))keys.push('desc-box');}
   if(gs){
     const g=gsec[s.id];
     if(texGsFirst(s))L.push(`\\GsatNeed{${texGsFirst(s)+30}mm}`);
