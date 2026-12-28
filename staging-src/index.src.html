@@ -1295,13 +1295,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.13';
+const APP_VER='2.8.14';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-28 21:09';
+const APP_BUILD='2026-12-28 21:36';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1315,6 +1315,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.14',items:[
+    '題目卡上的「複製」改名為「加副本」，功能不變：在這份考卷裡，這一題後面加一題一樣的。要放到另一份考卷，請用題目區上方的「複製／貼上題目」。'
+  ]},
   {v:'2.8.13',items:[
     '可以把題目複製到另一份考卷：題目區上方新增「複製／貼上題目」。勾選幾題按「複製」，到另一份考卷按 Ctrl+V（Mac 按 ⌘V）或同一個按鈕貼上，不同分頁、不同 Chrome 使用者、無痕視窗都可以。題目會放進相同題型的大題，沒有就自動新增；選項、解答、詳解、出處、圖、表格和題組小題都一起帶過去，題號自動重排，可以按「上一步」退回。',
     '同時開好幾個分頁出不同的考卷，自動暫存不會再互相蓋掉：重新整理會回到這個分頁自己的那一份；沒存檔就關掉的考卷，到「更多」的「找回考卷」可以拿回來，清單上會寫考卷名稱。'
@@ -5510,7 +5513,7 @@ function qCard(s,q){
     mvPair(s.qs,q,'這一題','[data-qid="'+q.id+'"]'),
     mvJumpBtn(s.qs,q,'這一題','[data-qid="'+q.id+'"]',(it,c)=>{const i=c.info[it.id];return [((i&&i.label)||(it.kind==='group'?'題幹敘述':'—')).replace(/\.$/,'')+'　',...stemPeek(it,40),it.inc===false?'（未排進考卷）':''];}),
     h('button',{class:'btn small q-fold '+(q.collapsed?'to-open':'to-close'),type:'button','aria-expanded':q.collapsed?'false':'true',onclick:()=>toggleCollapse(q,'[data-qid="'+q.id+'"]')},q.collapsed?'▼ 展開':'▲ 收合'),
-    h('button',{class:'btn small',type:'button',title:'在這份考卷裡再放一題一樣的。要放到另一份考卷，請按上方「複製／貼上題目」',onclick:()=>{const c=JSON.parse(JSON.stringify(q));c.id=newId();s.qs.splice(s.qs.indexOf(q)+1,0,c);rerender();focusQ(c.id);}},'複製'),
+    h('button',{class:'btn small',type:'button',title:'在這份考卷裡，這一題後面加一題一樣的。要放到另一份考卷，請按上方「複製／貼上題目」',onclick:()=>{const c=JSON.parse(JSON.stringify(q));c.id=newId();s.qs.splice(s.qs.indexOf(q)+1,0,c);rerender();focusQ(c.id);}},'加副本'),
     twoClick(h('button',{class:'btn small danger',type:'button'},'刪除'),()=>{s.qs.splice(s.qs.indexOf(q),1);rerender();}));
   card.append(h('div',{class:'q-h'},badge,grip,incLb,pbLb,chip,sum,tools));
   {const kb=kindBar(s,q);if(kb)card.append(kb);}
