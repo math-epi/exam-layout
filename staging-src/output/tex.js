@@ -46,6 +46,7 @@ function texOptMathAndBoxes(X,st){
     [['D','desc'],['T','text'],['N','note']].forEach(([K,n])=>{const a=C['boxStyle'+K],b=C['boxW'+K];if(LINE_STYLES.some(x=>x[0]===a))st.push(`  ${n}-box-style = ${a},`);if(b&&BOX_PT[b])st.push(`  ${n}-box-width = ${BOX_PT[b]},`);const c=C['boxColor'+K];if(c==='black'||c==='blue')st.push(`  ${n}-box-color = ${c},`);});
     if(C.boxColor==='blue')st.push('  box-color = blue,');
     if(descBoxPos()==='flush')st.push('  desc-box-pos = flush,');}
+  if(!isGsNew()&&qnumPos()==='flush')st.push('  qnum-pos = flush,');
 }
 
 /**
