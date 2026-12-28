@@ -6,6 +6,7 @@
  *   b.figW   圖寬（占整行 %）。同一段的圖共用；表格不看它，照內容的寬度。
  * 三種輸出（預覽、PDF、Word）的排法相同：印在這一段文字下面，跟著這一段靠左／置中／靠右；
  * 連續的圖排成一列，表格自己一列。有外框時，框和整行一樣寬。
+ * 拖動過的段落多一個 b.figAt，改成每張圖記自己的位置（header/notemove.js）。
  * 版型檔不帶圖庫，所以存版型時把 figs 拿掉（noteBare）。
  * ============================================================ */
 
@@ -15,16 +16,20 @@ const NOTEFIG_W=30,NOTEFIG_MIN=5,NOTEFIG_MAX=6,NOTEFIG_GAP=2;
 function noteFigClean(x){
   const ids=(Array.isArray(x.figs)?x.figs:[]).map(Number).filter(v=>Number.isInteger(v)&&v>0).slice(0,NOTEFIG_MAX);
   if(!ids.length)return {};
-  const w=Number(x.figW);
-  return w>0?{figs:ids,figW:Math.max(NOTEFIG_MIN,Math.min(100,w))}:{figs:ids};
+  const w=Number(x.figW),at=noteAtClean(x.figAt,ids);
+  return {figs:ids,...(w>0?{figW:Math.max(NOTEFIG_MIN,Math.min(100,w))}:{}),...(at?{figAt:at}:{})};
 }
 /** 存進版型用的提醒：不帶圖，只有圖的段落整段不存。 */
 function noteBare(list){
-  return cleanBlocks(list).filter(b=>b.t.trim()||!b.figs).map(({figs,figW,...b})=>b);
+  return cleanBlocks(list).filter(b=>b.t.trim()||!b.figs).map(({figs,figW,figAt,...b})=>b);
 }
 function noteFigsOf(b){return (b.figs||[]).map(findFig).filter(Boolean);}
 function noteHas(b){return !!(b.t.trim()||noteFigsOf(b).length);}
-function noteFigsSet(b,ids){if(ids.length)b.figs=ids;else{delete b.figs;delete b.figW;}}
+function noteFigsSet(b,ids){
+  if(!ids.length){delete b.figs;delete b.figW;delete b.figAt;return;}
+  b.figs=ids;
+  if(b.figAt)Object.keys(b.figAt).forEach(id=>{if(!ids.some(v=>String(v)===id))delete b.figAt[id];});
+}
 /** 兩種提醒的每一段。 */
 function eachNote(fn){['top','end'].forEach(k=>(S.cfg[k]||[]).forEach(b=>fn(b,k)));}
 function eachNoteFig(fn){eachNote((b,k)=>(b.figs||[]).forEach(id=>fn(id,k)));}
@@ -58,23 +63,27 @@ function noteFigsEl(b){
 }
 /** 把圖和表格接在文字下面；有外框時文字和圖一起框。沒有圖就原樣傳回。 */
 function noteWithFigs(b,textEl){
-  const figs=noteFigsEl(b);if(!figs)return textEl?[textEl]:[];
-  if(!b.box)return [textEl,figs].filter(Boolean);
+  const free=noteFree(b),figs=free?noteFreeEl(b):noteFigsEl(b);if(!figs)return textEl?[textEl]:[];
+  if(free&&textEl)noteTextGap(b,textEl);
+  const base=h('div',{class:'pvn-base'+(free?' free':'')},textEl,figs);
+  if(!b.box)return [base];
   if(textEl)textEl.classList.remove('boxed');
-  return [h('div',{class:'pvn-box'},textEl,figs)];
+  return [h('div',{class:'pvn-box'},base)];
 }
 
 // ---- PDF ----
-function noteFigTexOne(b,f,n){
+/** 一張圖或一個表格；w＝圖寬（占整行的比例），表格照內容寬度，超過整行才縮小。 */
+function noteFigTexOne(f,w){
   if(f.kind==='table')return '\\setbox0=\\hbox{'+tableTex(f)+'}\\ifdim\\wd0>\\linewidth\\resizebox{\\linewidth}{!}{\\box0}\\else\\box0\\fi';
-  return '\\begin{minipage}[b]{'+Math.round(noteFigEach(b,n)*10)/1000+'\\linewidth}\\centering '+figFitTex(f,1)+'\\end{minipage}';
+  return '\\begin{minipage}[b]{'+w+'\\linewidth}\\centering '+figFitTex(f,1)+'\\end{minipage}';
 }
 function noteFigsTex(b){
-  return noteFigRows(b).map(row=>'{\\examtext\\mdseries '+row.map(f=>noteFigTexOne(b,f,row.length)).join('\\hskip'+NOTEFIG_GAP/100+'\\linewidth\\relax ')+'}').join('\\par\\vspace{4pt}\\noindent ');
+  return noteFigRows(b).map(row=>'{\\examtext\\mdseries '+row.map(f=>noteFigTexOne(f,Math.round(noteFigEach(b,row.length)*10)/1000)).join('\\hskip'+NOTEFIG_GAP/100+'\\linewidth\\relax ')+'}').join('\\par\\vspace{4pt}\\noindent ');
 }
 
 /** 有圖的一段：文字（可以沒有）、圖和表格。dec、al、ls 是 noteTex 算好的字級、對齊、各行文字。 */
 function noteFigBlockTex(b,dec,al,ls,figs){
+  if(noteFree(b))return noteFreeTex(b,dec,al,ls);
   const body=(b.t.trim()?ls.join('\\par ')+'\\par\\vspace{4pt}\\noindent ':'')+figs;
   if(!b.box)return `  ${b.t.trim()?'':'\\vspace{4pt}'}\\ExamNotePlain{${dec}}{${al}}{${body}}`;
   return `  \\ExamNoteBoxed{${dec}}{${b.align}}{${al}}{\\ExamNoteMeasure{\\hskip\\linewidth}}{${body}}`;
@@ -93,7 +102,7 @@ function noteFigAdd(k,i,ids){
   if(!ids.length)return;
   const now=S.cfg[k][i].figs||[],room=NOTEFIG_MAX-now.length;
   if(room<ids.length)toast(`一段最多放 ${NOTEFIG_MAX} 張圖或表格；要再放，請按「段落 ＋」新增一段。`);
-  if(room>0)noteFigEdit(k,i,b=>noteFigsSet(b,[...now,...ids.slice(0,room)]),ids[0]);
+  if(room>0){const y=noteBottom(k,i);noteFigEdit(k,i,b=>{noteFigsSet(b,[...now,...ids.slice(0,room)]);noteAtAdd(b,ids.slice(0,room),y);},ids[0]);};
 }
 async function noteFigUpload(k,i,files){
   const imgs=[...files].filter(f=>f.type&&f.type.startsWith('image/')),b=S.cfg[k][i];if(!imgs.length)return;
@@ -120,7 +129,7 @@ function noteFigPaste(el,k,i){
 function noteTableDlg(k,id){
   const f=findFig(id);if(!f)return;
   HIST.commit();
-  const close=()=>{ov.remove();document.removeEventListener('keydown',esc,true);HIST.commit();changed();buildFigLib();redrawNotes(k);};
+  const close=()=>{ov.remove();document.removeEventListener('keydown',esc,true);HIST.commit();changed();buildFigLib();redrawNotes(k);mjQ=mjQ.then(()=>noteTableW(k,id));};
   const esc=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();close();}};
   const ov=h('div',{class:'notetbl-ov',onclick:e=>{if(e.target===ov)close();}},
     h('div',{class:'ocr-box',role:'dialog','aria-modal':'true','aria-label':'表格內容'},
@@ -144,7 +153,8 @@ function noteFigBar(k,i){
     hdfBtn('×','從提醒拿掉（圖庫裡還留著）',()=>noteFigEdit(k,i,x=>noteFigsSet(x,x.figs.filter(v=>String(v)!==String(f.id)))))));
   const pics=noteFigRows(b).filter(r=>r[0].kind!=='table');
   let width=null;
-  if(pics.length){
+  if(noteFree(b))width=noteFreeBar(k,i);
+  else if(pics.length){
     const max=Math.max(...pics.map(r=>noteFigEach({figW:100},r.length))),now=Math.round(Math.min(b.figW||NOTEFIG_W,max));
     const rg=h('input',{type:'range',min:NOTEFIG_MIN,max:Math.floor(max),step:1,value:now,'aria-label':'圖寬'}),v=h('span',{class:'hdf-v'},now+'%');
     rg.addEventListener('input',()=>{v.textContent=rg.value+'%';noteFigShowW(k,i,+rg.value);});
@@ -152,6 +162,7 @@ function noteFigBar(k,i){
     width=hdfG('圖寬（每張，占整行）',rg,v);
   }
   rows.push(h('div',{class:'hdf-r'},...chips,width));
+  if(!noteFree(b))rows.push(h('div',{class:'hdf-r'},h('span',{class:'hdf-n'},'按住圖或表格，可以拖到想要的位置。')));
   return rows;
 }
 
@@ -176,6 +187,7 @@ function noteFigMark(){
 function noteFigPull(e){
   const dot=e.target.closest&&e.target.closest('.pvn-figs .dgh');if(!dot||e.button)return;
   e.preventDefault();e.stopPropagation();
+  if(noteFree(S.cfg[hdSel.list][hdSel.i])){noteFreePull(e,dot);return;}
   const {list:k,i}=hdSel,b=S.cfg[k][i],it=dot.closest('.figit'),row=it.parentElement,x0=e.clientX,w0=noteFigEach(b,row.children.length);
   const dir=figCornerDir(['tl','tr','bl','br'].find(c=>dot.classList.contains(c)))*(b.align==='c'?2:1);   // 置中時兩邊一起動，控點才跟得上滑鼠
   const W=row.getBoundingClientRect().width,n=row.children.length,max=noteFigEach({figW:100},n);let w=w0;
@@ -189,6 +201,7 @@ function noteFigPull(e){
 }
 function initNoteFigs(main){
   main.addEventListener('pointerdown',noteFigPull);
+  initNoteMove(main);
   main.addEventListener('click',e=>{
     const it=outTab==='preview'&&e.target.closest?e.target.closest('.pvn-figs .figit'):null;if(!it||e.target.closest('.dgh'))return;
     const k=it.closest('[data-pn]').dataset.pn,i=+it.closest('.pvn').dataset.ni,a=document.activeElement;

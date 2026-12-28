@@ -7,16 +7,22 @@
 
 function wxNotice(el,st,ctx,opt){
   const out=[];
-  const kids=[...el.querySelectorAll('.pvn-in,.pvn-figs')];
+  const kids=[...el.querySelectorAll('.pvn-in,.pvn-figs')].filter(k=>!k.matches('.free>.pvn-in'));   // 拖動過的段落由圖那一塊連文字一起輸出
   const src=kids.length?kids:[el];
   src.forEach(k=>{
+    if(k.classList.contains('free')){out.push(...wxNoteFree(k.parentElement,st,ctx,opt));return;}
     if(k.classList.contains('pvn-figs')){out.push(...wxNoteFigs(k,st,ctx,opt));return;}
-    const al=wxStyleAttr(k,'text-align')||wxStyleAttr(k.parentElement,'text-align');
-    [...k.children].forEach(d=>{if(d.tagName==='DIV')d.style.textAlign=al;});   // 每一行自成一段，對齊要寫在行上
-    const s2=wxStyleFor(k,st);
-    out.push(...wxFlow(k,s2,ctx,{left:opt.left,width:opt.width},{jc:al==='center'?'center':al==='right'?'right':null,before:40,after:40,line:ctx.line},null));
+    out.push(...wxNoteText(k,st,ctx,opt));
   });
   return out;
+}
+// 一段提醒的文字；right＝右邊留白
+function wxNoteText(k,st,ctx,opt,right){
+  const al=wxStyleAttr(k,'text-align')||wxStyleAttr(k.parentElement,'text-align');
+  [...k.children].forEach(d=>{if(d.tagName==='DIV')d.style.textAlign=al;});   // 每一行自成一段，對齊要寫在行上
+  const pp={jc:al==='center'?'center':al==='right'?'right':null,before:40,after:40,line:ctx.line};
+  if(right)pp.right=right;
+  return wxFlow(k,wxStyleFor(k,st),ctx,{left:opt.left,width:opt.width},pp,null);
 }
 // 提醒裡的圖和表格（header/notefig.js）：一列圖是一段，圖和圖之間空一格；表格自己一列
 function wxNoteFigs(el,st,ctx,opt){
@@ -27,6 +33,34 @@ function wxNoteFigs(el,st,ctx,opt){
     const runs=[...row.querySelectorAll('img')].filter(im=>ctx.imgs.get(im)).map(im=>wxImgRun(im,ctx,false,opt.width)).join(wxRun(' ',st));
     return runs?[wxP(runs,{before:60,after:60,jc:jc==='left'?null:jc,left:opt.left||0},ctx)]:[];
   });
+}
+// 拖動過位置的提醒（header/notemove.js）：圖和表格浮在這一段上面，最後一段的段後距離補到最低的圖底
+function wxNoteFree(base,st,ctx,opt){
+  const W=opt.width,pct=(e,p)=>wxNum(wxStyleAttr(e,p))/100*W||0,tx=base.querySelector('.pvn-in');
+  const l=tx?pct(tx,'margin-left'):0,r=tx?pct(tx,'margin-right'):0;
+  const text=tx?wxNoteText(tx,st,ctx,{left:(opt.left||0)+l,width:W-l-r},r):[];
+  let bottom=0,runs='',tables='';
+  base.querySelectorAll('.figit').forEach(it=>{
+    const x=Math.round((opt.left||0)+pct(it,'margin-left')),y=Math.round(wxNum(wxStyleAttr(it,'margin-top'))*WX_EM),tb=it.querySelector('table'),im=it.querySelector('img');
+    if(tb){
+      const own=wxHtmlTable(tb,st,ctx,{left:0,width:Math.min(W,(parseFloat(it.dataset.tw)||1)*W*1.3)})[0]||'';
+      tables+=own.replace('<w:tblPr>',`<w:tblPr><w:tblpPr w:leftFromText="60" w:rightFromText="60" w:vertAnchor="text" w:horzAnchor="margin" w:tblpX="${Math.max(1,x)}" w:tblpY="${Math.max(1,y)}"/>`).replace(/<w:tblInd [^>]*\/>/,'');
+      bottom=Math.max(bottom,y+(tb.rows.length*2.3+.6)*WX_EM);
+    }else if(im&&ctx.imgs.get(im)){
+      const info=ctx.imgs.get(im),[cx,cy]=wxImgSize(im,info,ctx,pct(it,'width')||W);
+      runs+=wxFloatAt(wxDrawing(info,cx,cy,true,ctx),wxEmu(x),wxEmu(y));bottom=Math.max(bottom,y+cy/635);
+    }
+  });
+  if(!text.length)return [tables+wxP(runs,{before:0,after:bottom,line:20,rule:'exact'},ctx)];
+  const k=wxNum(wxStyleAttr(tx,'font-size'),1)||1,line=Math.max(ctx.line/240*1.1667,k*1.3)*WX_EM;
+  const used=[...tx.children].reduce((a,d)=>a+Math.max(1,Math.ceil(wxEstW(d)*k*WX_EM/(W-l-r)))*line+80,0);
+  text[0]=tables+text[0].replace('</w:pPr>','</w:pPr>'+runs);
+  if(bottom>used){const n=text.length-1,i=text[n].lastIndexOf('w:after="');text[n]=text[n].slice(0,i)+text[n].slice(i).replace(/w:after="\d+"/,`w:after="${Math.round(bottom-used+40)}"`);}
+  return text;
+}
+// 靠右文繞圖的圖改成指定位置、浮在文字上（EMU，從版面左邊和這一段頂端算起）
+function wxFloatAt(run,x,y){
+  return run.replace('<wp:align>right</wp:align>',`<wp:posOffset>${x}</wp:posOffset>`).replace('<wp:positionV relativeFrom="paragraph"><wp:posOffset>0<',`<wp:positionV relativeFrom="paragraph"><wp:posOffset>${y}<`).replace('<wp:wrapSquare wrapText="left"/>','<wp:wrapNone/>').replace('allowOverlap="0"','allowOverlap="1"');
 }
 
 // © math.epi
