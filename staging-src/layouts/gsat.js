@@ -85,16 +85,16 @@ function gsSections(comp){
     if(!s.qs.some(q=>q.inc!==false))return;
     if((s.part||'').trim()){
       let sum=0;for(let j=i;j<S.sections.length;j++){if(j>i&&(S.sections[j].part||'').trim())break;sum+=comp.secs[S.sections[j].id].sum;}
-      o.part=s.part.trim()+(sum?`（占 ${fmt(sum)} 分）`:'');
+      o.part=s.part.trim()+(sum&&!ptsHidden()?`（占 ${fmt(sum)} 分）`:'');
     }
     if(s.type!=='mixed'){
       const nm=(s.name||'').trim();no++;
-      if(nm)o.title=(/^[一二三四五六七八九十]+\s*、/.test(nm)?nm:(CNUM[no-1]||no)+'、'+nm)+(comp.secs[s.id].sum?`（占 ${fmt(comp.secs[s.id].sum)} 分）`:'');
+      if(nm)o.title=(/^[一二三四五六七八九十]+\s*、/.test(nm)?nm:(CNUM[no-1]||no)+'、'+nm)+(comp.secs[s.id].sum&&!ptsHidden()?`（占 ${fmt(comp.secs[s.id].sum)} 分）`:'');
     }
     let d=descFlat(s.desc);if(d===GS_FILL_DESC)d='';
     if(!d&&s.type!=='mixed'&&qs.length){
       const a=comp.info[qs[0].id].label.replace(/\.$/,''),b=comp.info[qs[qs.length-1].id].label.replace(/\.$/,'');
-      d=(a===b?`第 ${a} 題`:`第 ${a} 題至第 ${b} 題`)+(String(s.pts).trim()!==''?`，每題 ${s.pts} 分`:'')+'。';
+      d=(a===b?`第 ${a} 題`:`第 ${a} 題至第 ${b} 題`)+(String(s.pts).trim()!==''&&!ptsHidden()?`，每題 ${s.pts} 分`:'')+'。';
     }
     if(d)o.desc=/^說明/.test(d)?d:'說明：'+d;
   });
