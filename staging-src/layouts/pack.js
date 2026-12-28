@@ -79,8 +79,8 @@ function cleanTpl(d){
     if(isObj(d.fmt.fonts)){f.fonts={};TPL_FONT_KEYS.forEach(k=>{if(typeof d.fmt.fonts[k]==='string')f.fonts[k]=d.fmt.fonts[k].slice(0,200);});}
     o.fmt=f;
   }
-  if(Array.isArray(d.top))o.top=cleanBlocks(d.top);else if('noticeMode' in d)o.top=legacyTop(d,S.cfg.card);
-  if(Array.isArray(d.end))o.end=cleanBlocks(d.end);
+  if(Array.isArray(d.top))o.top=noteBare(d.top);else if('noticeMode' in d)o.top=legacyTop(d,S.cfg.card);
+  if(Array.isArray(d.end))o.end=noteBare(d.end);
   if('endPos' in d)o.endPos=cleanPos(d.endPos);
   if(LAY(o).packClean&&LAY(o).packClean(d,o)===false)return null;
   return o;
@@ -88,7 +88,7 @@ function cleanTpl(d){
 
 function currentTpl(withTitle){
   const C=S.cfg;
-  const d={hdStyle:layoutKeyOf(C),hf:clone(getHF(C)),top:cleanBlocks(C.top),end:cleanBlocks(C.end),endPos:cleanPos(C.endPos)};
+  const d={hdStyle:layoutKeyOf(C),hf:clone(getHF(C)),top:noteBare(C.top),end:noteBare(C.end),endPos:cleanPos(C.endPos)};
   [...TPL_STR,...TPL_BOOL].forEach(k=>{if(k==='titleText'&&!withTitle)return;if(C[k]!=null)d[k]=C[k];});
   {const f={};TPL_FMT_STR.forEach(k=>{if(C[k]!=null)f[k]=String(C[k]);});TPL_FMT_BOOL.forEach(k=>{if(C[k]!=null)f[k]=!!C[k];});f.fonts=Object.assign({},C.fonts||{});d.fmt=f;}
   if(LAY(C).packSave)LAY(C).packSave(C,d);

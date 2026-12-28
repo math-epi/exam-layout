@@ -15,12 +15,13 @@ function chkFigureMissing(rep){
   eachIncludedQuestion(q=>eachFigRef(q,id=>{
     if(!findFig(id))rep.add('有題目指定的附圖（圖 '+id+'）已不在圖庫。',{q:q.id,f:'fig'});
   }));
+  eachNoteFig((id,k)=>{if(!findFig(id))rep.add((k==='top'?'試卷提醒':'卷尾提醒')+'裡的圖（圖 '+id+'）已不在圖庫，不會印出來。',{cfg:'',pane:'head',sel:'#noteTop'});});
 }
 
 // 用到圖片檔：提醒下載 zip 會包含，只複製 main.tex 要自己上傳圖片。
 function chkImageFileNote(rep){
   const files=new Set();
-  eachIncludedQuestion(q=>eachFigRef(q,id=>{const f=findFig(id);if(f&&f.kind==='image')files.add(f.file);}));
+  eachPrintedFig(id=>{const f=findFig(id);if(f&&f.kind==='image')files.add(f.file);});
   if(!files.size)return;
   rep.add('圖片檔 '+[...files].join('、')+'：用「列印 / 存檔」下載 Overleaf zip 會自動包含；若只複製 main.tex，要把圖片上傳到 Overleaf 專案（與 main.tex 同一層），檔名要完全一致。');
 }
