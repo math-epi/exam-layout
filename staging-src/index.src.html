@@ -222,6 +222,14 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 #mvPop .mvp-r:hover:not(:disabled),#mvPop .mvp-r:focus-visible{background:var(--accent);border-color:var(--accent);color:#fff;outline:none}
 #mvPop .mvp-r:disabled{opacity:.5;cursor:default}
 #mvPop .mvp-r.cur{border-style:dashed}
+/* © math.epi：複製／貼上題目 */
+.qc-clip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--soft)}
+.qc-list{margin-top:8px;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.qc-r{display:flex;gap:8px;align-items:baseline;padding:5px 12px;font-size:14px;line-height:1.6;cursor:pointer}
+.qc-r:hover{background:var(--soft)}.qc-r input{flex:none}.qc-r>span{min-width:0;overflow-wrap:anywhere}
+.qc-r.qc-h{font-weight:700;color:var(--tc);background:var(--tt)}.qc-r.qc-sub{padding-left:36px}
+html.dark .qc-r.qc-h{color:var(--tl)}
+.qc-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
 #mvPop .mvp-a{flex:none;font-size:12px;opacity:.85;min-width:7em}
 #mvPop .mvp-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mvPop .mvp-x{align-self:flex-end}
@@ -1089,6 +1097,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
     <div class="card contentbar" id="contentBar" style="padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 6px;align-items:center">
       <div class="cfgtabs" id="cfgTabs"></div>
       <div class="secnav" id="secnav"></div>
+      <button class="btn small" id="btnCopyQ" type="button" aria-haspopup="dialog" title="勾選幾題，複製到另一份考卷；在別的分頁開著的考卷也可以貼上">複製／貼上題目</button>
       <button class="btn small" id="btnCollapse" type="button" title="全部收合／全部展開">全部收合</button>
       <button class="btn small" id="btnFixAll" type="button" hidden title="把全卷所有題目 $…$ 裡的中文與全形字元一次修正">全卷修正數學式</button>
       <button class="btn small" id="btnClearPb" type="button" hidden title="取消所有「此題後換頁」與「大題結束後換頁」">清除自訂分頁</button>
@@ -1286,13 +1295,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.12';
+const APP_VER='2.8.13';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-28 20:45';
+const APP_BUILD='2026-12-28 21:00';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1306,6 +1315,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.13',items:[
+    '可以把題目複製到另一份考卷：題目區上方新增「複製／貼上題目」。勾選幾題按「複製」，切到另一份考卷（別的分頁也可以）再按「貼到這份考卷」，會放進相同題型的大題，沒有就自動新增；選項、解答、詳解、出處、圖、表格和題組小題都一起帶過去，題號自動重排，可以按「上一步」退回。'
+  ]},
   {v:'2.8.12',items:[
     '可以選擇題號要縮排，還是靠左對齊大題數字：「版面與間距」的「方框與文字外框」裡，「大題說明方框的位置」下面多了「題號位置」，預覽和 PDF 一起改。預設照原本縮排，舊考卷不變。'
   ]},
@@ -4757,6 +4769,7 @@ const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include bank/bank.js*/
 /*@include bank/exam.js*/
 /*@include core/switchkind.js*/
+/*@include ui/copyqs.js*/
 
 function swapHead(fn,msg){
   const keys=['hdStyle','custom','customDrafts','gsat','quiz','sheet','card','cardMix','numCont','paper','optStyle','ex2Prev','hf','top','end','endPos',...TPL_STR,...TPL_BOOL,...TPL_FMT_STR,...TPL_FMT_BOOL,'fonts'],before={};
@@ -5494,7 +5507,7 @@ function qCard(s,q){
     mvPair(s.qs,q,'這一題','[data-qid="'+q.id+'"]'),
     mvJumpBtn(s.qs,q,'這一題','[data-qid="'+q.id+'"]',(it,c)=>{const i=c.info[it.id];return [((i&&i.label)||(it.kind==='group'?'題幹敘述':'—')).replace(/\.$/,'')+'　',...stemPeek(it,40),it.inc===false?'（未排進考卷）':''];}),
     h('button',{class:'btn small q-fold '+(q.collapsed?'to-open':'to-close'),type:'button','aria-expanded':q.collapsed?'false':'true',onclick:()=>toggleCollapse(q,'[data-qid="'+q.id+'"]')},q.collapsed?'▼ 展開':'▲ 收合'),
-    h('button',{class:'btn small',type:'button',onclick:()=>{const c=JSON.parse(JSON.stringify(q));c.id=newId();s.qs.splice(s.qs.indexOf(q)+1,0,c);rerender();focusQ(c.id);}},'複製'),
+    h('button',{class:'btn small',type:'button',title:'在這份考卷裡再放一題一樣的。要放到另一份考卷，請按上方「複製／貼上題目」',onclick:()=>{const c=JSON.parse(JSON.stringify(q));c.id=newId();s.qs.splice(s.qs.indexOf(q)+1,0,c);rerender();focusQ(c.id);}},'複製'),
     twoClick(h('button',{class:'btn small danger',type:'button'},'刪除'),()=>{s.qs.splice(s.qs.indexOf(q),1);rerender();}));
   card.append(h('div',{class:'q-h'},badge,grip,incLb,pbLb,chip,sum,tools));
   {const kb=kindBar(s,q);if(kb)card.append(kb);}
@@ -15918,7 +15931,7 @@ const CMDP=(function(){
     // 檔案與其他
     [['#btnPrint','列印／存成 PDF／存檔','列印 存檔 輸出 pdf word tex overleaf 下載'],['#btnFocus','專注出題','大畫面 專心 打題目'],['#btnNew','新考卷','新增考卷 清空 重新開始'],
      ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnBank','掛載題庫','題庫 選題 抽題 光碟 雲端 連結'],['#btnReset','版型','換版型 版頭樣式'],
-     ['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
+     ['#btnCopyQ','複製／貼上題目','複製 貼上 別份考卷 搬題目'],['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
     ].forEach(([id,n,kw])=>add('其他',n,kw,btn(id).run,btn(id).ok));
     return L;
   }
