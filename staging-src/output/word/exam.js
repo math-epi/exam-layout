@@ -7,14 +7,26 @@
 
 function wxNotice(el,st,ctx,opt){
   const out=[];
-  const kids=[...el.querySelectorAll('.pvn-in')];
+  const kids=[...el.querySelectorAll('.pvn-in,.pvn-figs')];
   const src=kids.length?kids:[el];
   src.forEach(k=>{
+    if(k.classList.contains('pvn-figs')){out.push(...wxNoteFigs(k,st,ctx,opt));return;}
     const al=wxStyleAttr(k,'text-align')||wxStyleAttr(k.parentElement,'text-align');
+    [...k.children].forEach(d=>{if(d.tagName==='DIV')d.style.textAlign=al;});   // 每一行自成一段，對齊要寫在行上
     const s2=wxStyleFor(k,st);
     out.push(...wxFlow(k,s2,ctx,{left:opt.left,width:opt.width},{jc:al==='center'?'center':al==='right'?'right':null,before:40,after:40,line:ctx.line},null));
   });
   return out;
+}
+// 提醒裡的圖和表格（header/notefig.js）：一列圖是一段，圖和圖之間空一格；表格自己一列
+function wxNoteFigs(el,st,ctx,opt){
+  const al=wxStyleAttr(el.closest('.pvn'),'text-align'),jc=al==='center'||al==='right'?al:'left';
+  return [...el.children].flatMap(row=>{
+    const tb=row.querySelector('table');
+    if(tb)return wxHtmlTable(tb,st,ctx,{left:0,width:opt.width}).map((x,i)=>i?x:x.replace(/<w:tblInd [^>]*\/>/,'').replace(/(<w:tblW [^>]*\/>)/,`$1<w:jc w:val="${jc}"/>`));
+    const runs=[...row.querySelectorAll('img')].filter(im=>ctx.imgs.get(im)).map(im=>wxImgRun(im,ctx,false,opt.width)).join(wxRun(' ',st));
+    return runs?[wxP(runs,{before:60,after:60,jc:jc==='left'?null:jc,left:opt.left||0},ctx)]:[];
+  });
 }
 
 // © math.epi

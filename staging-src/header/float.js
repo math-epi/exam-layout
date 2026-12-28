@@ -22,6 +22,7 @@ function hdfMark(){
   document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));
   if(hdSel&&hdSel.k==='cell'){const c=document.querySelector(`#outMain .paper .hd.cust .cc[data-ri="${hdSel.ri}"][data-cj="${hdSel.cj}"]`);if(c)c.classList.add('hsel');}
   try{cgripSync();}catch(e){}
+  noteFigMark();
   hdfPlace();
 }
 // 拖整格換位置：選取的格子右上角有一個小把手，按住拖到另一格再放開，兩格內容互換（欄寬留在原位置）
@@ -78,7 +79,7 @@ function hdfPlace(){
   el.style.top=top+'px';el.style.left=left+'px';
   el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
 }
-function hdfHide(){document.querySelectorAll('#outMain .paper .hd.cust .cgrip').forEach(e=>e.remove());if(hdfEl){hdfEl.remove();hdfEl=null;try{hdSugSync();}catch(e){}}hdSel=null;hdfHd=null;hdfBuiltKey=null;document.querySelectorAll('#outMain .paper .pv-sec.hsel').forEach(e=>e.classList.remove('hsel'));document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));}
+function hdfHide(){document.querySelectorAll('#outMain .paper .hd.cust .cgrip').forEach(e=>e.remove());if(hdfEl){hdfEl.remove();hdfEl=null;try{hdSugSync();}catch(e){}}hdSel=null;noteFigMark();hdfHd=null;hdfBuiltKey=null;document.querySelectorAll('#outMain .paper .pv-sec.hsel').forEach(e=>e.classList.remove('hsel'));document.querySelectorAll('#outMain .paper .hd.cust .cc.hsel').forEach(e=>e.classList.remove('hsel'));}
 // 滑過預告：滑鼠停在按鈕上，預覽先顯示「按下去會變成什麼樣子」，移開就還原；沒按下去就不會進「上一步」、不會存檔。
 // peek＝{t:被改的物件, k:會動到的欄位名稱, f:改的動作}；只在滑鼠上有用（觸控沒有滑過）。
 var PEEK={tgt:null,snap:null,r:null,t1:0,t2:0,shown:false};
@@ -240,6 +241,7 @@ function hdfBar(){
       hdfBtn('外框','整段加外框',()=>op(()=>{b.box=!b.box;}),b.box)));
     const fb=(key,html,tip)=>{const x=h('button',{type:'button',class:'hdf-b',title:tip});x.innerHTML=html;x.addEventListener('mousedown',e=>e.preventDefault());x.addEventListener('click',()=>noteFmt(key));return x;};
     rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',fb('b','<b>B</b>','粗體（Ctrl/⌘＋B）'),fb('u','<span class="fu">U</span>','底線（Ctrl/⌘＋U）'),fb('d','<span class="fd">U</span>','雙底線（Ctrl/⌘＋Shift＋U）'),fb('w','<span class="fw">U</span>','波浪線'),fb('e','<span class="fe">點</span>','著重點'),fb('f','<span class="fb">框</span>','加外框（再按一次取消）'),fb('x','清除','清除選取範圍內的格式'))));
+    rows.push(...noteFigBar(k,i));
     const mv=j=>op(()=>{const t=L[i];L[i]=L[j];L[j]=t;hdSel.i=j;});
     rows.push(h('div',{class:'hdf-r'},
       hdfG('段落',hdfBtn('＋','在這一段下面新增一段',()=>{const a=document.activeElement;if(a&&a.blur)a.blur();noteAdd(k,i+1);},false,L.length>=12),
@@ -289,6 +291,7 @@ function hdfPick(sel){
 function initHdFloat(){
   if(initHdFloat.done)return;initHdFloat.done=true;
   const main=document.getElementById('outMain');
+  initNoteFigs(main);
   main.addEventListener('focusin',e=>{
     if(outTab!=='preview')return;
     const f=e.target.closest&&e.target.closest('.hde');
