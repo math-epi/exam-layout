@@ -222,6 +222,14 @@ html[data-fo=off] .fcsample{border-color:var(--l-b3bed1);box-shadow:none}
 #mvPop .mvp-r:hover:not(:disabled),#mvPop .mvp-r:focus-visible{background:var(--accent);border-color:var(--accent);color:#fff;outline:none}
 #mvPop .mvp-r:disabled{opacity:.5;cursor:default}
 #mvPop .mvp-r.cur{border-style:dashed}
+/* © math.epi：複製／貼上題目 */
+.qc-clip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--soft)}
+.qc-list{margin-top:8px;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.qc-r{display:flex;gap:8px;align-items:baseline;padding:5px 12px;font-size:14px;line-height:1.6;cursor:pointer}
+.qc-r:hover{background:var(--soft)}.qc-r input{flex:none}.qc-r>span{min-width:0;overflow-wrap:anywhere}
+.qc-r.qc-h{font-weight:700;color:var(--tc);background:var(--tt)}.qc-r.qc-sub{padding-left:36px}
+html.dark .qc-r.qc-h{color:var(--tl)}
+.qc-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
 #mvPop .mvp-a{flex:none;font-size:12px;opacity:.85;min-width:7em}
 #mvPop .mvp-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mvPop .mvp-x{align-self:flex-end}
@@ -1192,6 +1200,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
     <div class="card contentbar" id="contentBar" style="padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 6px;align-items:center">
       <div class="cfgtabs" id="cfgTabs"></div>
       <div class="secnav" id="secnav"></div>
+      <button class="btn small" id="btnCopyQ" type="button" aria-haspopup="dialog" title="勾選幾題，複製到另一份考卷；在別的分頁開著的考卷也可以貼上">複製／貼上題目</button>
       <button class="btn small" id="btnCollapse" type="button" title="全部收合／全部展開">全部收合</button>
       <button class="btn small" id="btnFixAll" type="button" hidden title="把全卷所有題目 $…$ 裡的中文與全形字元一次修正">全卷修正數學式</button>
       <button class="btn small" id="btnClearPb" type="button" hidden title="取消所有「此題後換頁」與「大題結束後換頁」">清除自訂分頁</button>
@@ -1389,13 +1398,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.12';
+const APP_VER='2.8.13';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-28 20:45';
+const APP_BUILD='2026-12-28 21:09';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1409,6 +1418,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.13',items:[
+    '可以把題目複製到另一份考卷：題目區上方新增「複製／貼上題目」。勾選幾題按「複製」，到另一份考卷按 Ctrl+V（Mac 按 ⌘V）或同一個按鈕貼上，不同分頁、不同 Chrome 使用者、無痕視窗都可以。題目會放進相同題型的大題，沒有就自動新增；選項、解答、詳解、出處、圖、表格和題組小題都一起帶過去，題號自動重排，可以按「上一步」退回。',
+    '同時開好幾個分頁出不同的考卷，自動暫存不會再互相蓋掉：重新整理會回到這個分頁自己的那一份；沒存檔就關掉的考卷，到「更多」的「找回考卷」可以拿回來，清單上會寫考卷名稱。'
+  ]},
   {v:'2.8.12',items:[
     '可以選擇題號要縮排，還是靠左對齊大題數字：「版面與間距」的「方框與文字外框」裡，「大題說明方框的位置」下面多了「題號位置」，預覽和 PDF 一起改。預設照原本縮排，舊考卷不變。'
   ]},
@@ -3808,7 +3821,131 @@ function migrate(st){
 // © math.epi
 const LS_EXP=STAGING?'exam-last-export-staging':'exam-last-export',LS_CHG=STAGING?'exam-last-change-staging':'exam-last-change';
 let lastChange=0,lastExport=0,lastAuto=0,autoOk=true,booted=false;
-if(!DEMO)try{lastExport=+localStorage.getItem(LS_EXP)||0;lastChange=+localStorage.getItem(LS_CHG)||0;}catch(e){}
+/* ============================================================
+ * 核心｜自動暫存：每個分頁各存各的
+ * ------------------------------------------------------------
+ * 同一份內容存三個地方：
+ *   sessionStorage  這個分頁自己的。重新整理、Chrome 恢復分頁時用，別的分頁碰不到。
+ *   localStorage    全部分頁共用一格，放最後修改的那份。新開的分頁用；欄位和舊版相同，退版也讀得到。
+ *   IndexedDB       每個分頁一份（暫存格 slot）。分頁關掉後，在「找回考卷」拿得回來。
+ * 暫存格的編號記在前兩處的 LS_SLOT，寫成「編號|修改時間」；時間和 LS_CHG 不合，表示內容是舊版程式寫的，編號不能用。
+ * 開著的分頁用 navigator.locks 占住自己的編號：複製出來的分頁占不到，就換新編號，不會寫到同一格。
+ * ============================================================ */
+const LS_SLOT=LS_KEY+'-slot',SLOT_DB=STAGING?'exam-slots-staging':'exam-slots',SLOT_KEEP=20,SLOT_WAIT=1500;
+let mySlot='',autoFrom=null,saveT=0;
+
+/** 讀一處暫存；沒有就回傳 null。 */
+function autoRead(area){
+  try{
+    const text=area.getItem(LS_KEY);if(!text)return null;
+    const chg=+area.getItem(LS_CHG)||0,[id,at]=String(area.getItem(LS_SLOT)||'').split('|');
+    return {text,chg,exp:+area.getItem(LS_EXP)||0,slot:at===String(chg)?id:''};
+  }catch(e){return null;}
+}
+function autoStamp(area){area.setItem(LS_CHG,String(lastChange));area.setItem(LS_EXP,String(lastExport));area.setItem(LS_SLOT,mySlot+'|'+lastChange);}
+/** 寫進這個分頁自己的暫存。放不下就清掉，免得重新整理時讀到舊內容。 */
+function autoWriteTab(text){
+  try{sessionStorage.setItem(LS_KEY,text);autoStamp(sessionStorage);return true;}
+  catch(e){try{sessionStorage.removeItem(LS_KEY);}catch(e2){}return false;}
+}
+function autoWriteShared(text){try{localStorage.setItem(LS_KEY,text);autoStamp(localStorage);return true;}catch(e){return false;}}
+/** 存檔狀態變了（下載過）：共用的那格是別份考卷時不能改。 */
+function autoStampOnly(){
+  for(const area of [sessionStorage,localStorage])try{const o=autoRead(area);if(o&&o.slot&&o.slot===mySlot)autoStamp(area);}catch(e){}
+}
+/** 立刻暫存；兩處都寫不進去才算失敗。 */
+function autoSaveNow(){
+  clearTimeout(saveT);saveT=0;
+  peekData();
+  const text=JSON.stringify(S),tab=autoWriteTab(text),shared=autoWriteShared(text);
+  slotSave(text);
+  autoOk=tab||shared;if(autoOk)lastAuto=Date.now();
+  return autoOk;
+}
+
+/** 開網頁時要用的暫存：先用這個分頁自己的，沒有才用最後修改的那份。順便帶回它的存檔狀態。 */
+function autoLoad(ok){
+  for(const area of ['sessionStorage','localStorage']){
+    let o=null;try{o=autoRead(window[area]);}catch(e){}
+    const st=o&&ok(o.text);if(!st)continue;
+    autoFrom={slot:o.slot,own:area==='sessionStorage'};lastChange=o.chg;lastExport=o.exp;
+    return st;
+  }
+  return null;
+}
+
+// ---- 暫存格（IndexedDB） ----
+function slotRun(mode,fn){
+  return new Promise((ok,no)=>{
+    const t=setTimeout(()=>no(new Error('timeout')),4000),fail=e=>{clearTimeout(t);no(e);},rq=indexedDB.open(SLOT_DB,1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore('s',{keyPath:'id'});
+    rq.onerror=()=>fail(rq.error);
+    rq.onsuccess=()=>{
+      const db=rq.result,tx=db.transaction('s',mode),out=fn(tx.objectStore('s'));
+      tx.oncomplete=()=>{clearTimeout(t);db.close();ok(out&&out.result);};
+      tx.onerror=tx.onabort=()=>{db.close();fail(tx.error);};
+    };
+  });
+}
+const slotLockName=id=>SLOT_DB+'-'+id;
+/** 占住編號直到分頁關掉；重新整理時舊頁面可能慢一點才放開，所以等一下。別的分頁占著就回傳 false。 */
+function slotHold(id){
+  if(!navigator.locks)return Promise.resolve(true);
+  return new Promise(res=>{
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),SLOT_WAIT);
+    navigator.locks.request(slotLockName(id),{signal:c.signal},()=>{clearTimeout(t);res(true);return new Promise(()=>{});}).catch(()=>{clearTimeout(t);res(false);});
+  });
+}
+/** 決定這個分頁用哪一格。原本那格比讀到的內容還新（例如當機），就留著給老師找回，另用新的一格。 */
+async function slotClaim(){
+  const id=autoFrom&&autoFrom.slot;
+  if(id&&await slotHold(id)){
+    let r=null;try{r=await slotRun('readonly',st=>st.get(id));}catch(e){}
+    if(!r||r.chg<=(autoFrom.chg0||0))return id;
+    slotStale=id;
+  }
+  const fresh=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  await slotHold(fresh);return fresh;
+}
+let slotStale='',slotReady=null,slotNext=null,slotBusy=false;
+/** 把考卷寫進自己那一格；連續修改時只寫最後一次。空白考卷不寫。 */
+async function slotSave(text){
+  if(!hasContent())return;
+  const first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim());
+  slotNext={chg:lastChange,exp:lastExport,title:examFileBase(),n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data:text};
+  if(slotBusy)return;
+  slotBusy=true;
+  await slotReady;
+  while(slotNext){const r=slotNext;slotNext=null;r.id=mySlot;try{await slotRun('readwrite',st=>st.put(r));}catch(e){}}
+  slotBusy=false;
+}
+/** 其他分頁的暫存，新的在前；open＝那個分頁還開著。 */
+async function slotOthers(){
+  const L=await slotRun('readonly',st=>st.getAll()),held=new Set();
+  if(navigator.locks)(await navigator.locks.query()).held.forEach(x=>held.add(x.name));
+  return L.filter(r=>r.id!==mySlot).map(r=>({...r,open:r.id!==slotStale&&held.has(slotLockName(r.id))})).sort((a,b)=>b.chg-a.chg);
+}
+/** 開網頁後整理：太舊的刪掉；新開的分頁如果有沒存檔就關掉的考卷，提醒一次。 */
+async function slotTidy(){
+  const closed=(await slotOthers()).filter(r=>!r.open),cur=JSON.stringify(S);
+  const lost=closed.slice(0,SLOT_KEEP).filter(r=>r.chg>r.exp&&!r.told&&r.data!==cur);
+  await slotRun('readwrite',st=>{closed.slice(SLOT_KEEP).forEach(r=>st.delete(r.id));lost.forEach(({open,...r})=>st.put({...r,told:true}));});
+  if(lost.length&&(slotStale||!autoFrom||!autoFrom.own))toast('有 '+lost.length+' 份考卷上次還沒存檔就關掉了，可以拿回來。',null,{label:'找回考卷',fn:()=>openBackupDlg()});
+}
+/** 考卷載入後呼叫一次。 */
+function autoStart(){
+  if(DEMO)return;
+  if(autoFrom)autoFrom.chg0=lastChange;
+  slotReady=slotClaim().then(id=>{
+    mySlot=id;
+    // 還沒修改也先記住這一份：別的分頁改了別份考卷之後，重新整理才不會換成那一份
+    autoWriteTab(JSON.stringify(S));
+    const o=autoRead(localStorage);if(o&&!o.slot&&o.chg===lastChange&&o.text===JSON.stringify(S))autoStamp(localStorage);
+  }).catch(()=>{});
+  slotReady.then(slotTidy).catch(()=>{});
+  window.addEventListener('pagehide',()=>{if(saveT)autoSaveNow();});
+}
+
 
 function isDirty(){return lastChange>lastExport;}
 
@@ -3855,11 +3992,10 @@ function updateSaveStatus(){
 
 function markExported(){
   lastExport=Date.now();lastChange=lastExport;
-  if(!DEMO)try{localStorage.setItem(LS_EXP,String(lastExport));localStorage.setItem(LS_CHG,String(lastChange));}catch(e){}
+  if(!DEMO){autoStampOnly();if(!saveT)slotSave(JSON.stringify(S));}
   updateSaveStatus();
 }
 window.addEventListener('beforeunload',e=>{if(isDirty()&&!window.__figHanded&&!window.__updating){e.preventDefault();e.returnValue='';return '';}});
-let saveT=0;
 
 function save(){
   if(booted){lastChange=Date.now();updateSaveStatus();}
@@ -3867,21 +4003,24 @@ function save(){
   if(DEMO){updateSaveStatus();return;}
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
-    try{peekData();localStorage.setItem(LS_KEY,JSON.stringify(S));localStorage.setItem(LS_CHG,String(lastChange));$('#saveWarn').hidden=true;autoOk=true;lastAuto=Date.now();}
-    catch(e){autoOk=false;const w=$('#saveWarn');w.hidden=false;w.textContent='瀏覽器無法儲存（可能被停用或已滿）。請定期按「列印 / 存檔」→「存成考卷檔」另存。';}
+    const w=$('#saveWarn'),ok=autoSaveNow();w.hidden=ok;
+    if(!ok)w.textContent='瀏覽器無法儲存（可能被停用或已滿）。請定期按「列印 / 存檔」→「存成考卷檔」另存。';
     updateSaveStatus();
   },300);
 }
 
 // © math.epi
 function load(){
-  try{const t=localStorage.getItem(LS_KEY);if(t){const st=JSON.parse(t);if(st&&st.v===1&&st.cfg&&Array.isArray(st.sections)){
-
-      const q0=st.sections[0]&&st.sections[0].qs&&st.sections[0].qs[0];
-      const oldSample=st.cfg.scope==='數學3A 第三章 平面向量'&&st.sections.length===2&&q0&&String(q0.stem||'').startsWith('如圖，正六邊形')&&(st.figs||[]).some(f=>f.name==='範例：正六邊形 ABCDEF');
-      if(oldSample)return false;
-      S=applyOpenVer(migrate(st));return true;}}}catch(e){}
-  return false;
+  const st=autoLoad(t=>{
+    try{
+      const x=JSON.parse(t);if(!x||x.v!==1||!x.cfg||!Array.isArray(x.sections))return null;
+      const q0=x.sections[0]&&x.sections[0].qs&&x.sections[0].qs[0];
+      const oldSample=x.cfg.scope==='數學3A 第三章 平面向量'&&x.sections.length===2&&q0&&String(q0.stem||'').startsWith('如圖，正六邊形')&&(x.figs||[]).some(f=>f.name==='範例：正六邊形 ABCDEF');
+      return oldSample?null:applyOpenVer(migrate(x));
+    }catch(e){return null;}
+  });
+  if(!st)return false;
+  S=st;return true;
 }
 
 const SAMPLE_GROUPS=[
@@ -9388,6 +9527,218 @@ function kindBar(s,q){
     }},q.kind===k&&q.tf?'是非題':kn(k))));
 }
 
+/* ============================================================
+ * 介面｜把題目複製到另一份考卷
+ * ------------------------------------------------------------
+ * 複製：勾選的題目連同用到的圖、表格，存進這個瀏覽器的 IndexedDB（所有分頁共用，只留最近一次）。
+ *   同時放進系統剪貼簿（QC_MARK 開頭的文字），不同 Chrome 使用者、無痕視窗、不同瀏覽器用 Ctrl／⌘+V 貼上。
+ * 貼上：放進同題型的最後一個大題，沒有就新增；題目和圖都換成這份考卷的新編號。
+ * 剪貼內容（clip）：{v:1, t:時間, from:考卷名稱, letter:選項是不是用 (A)(B), units:[{type, name, pts, qs:[…]}], figs:[…]}
+ *   units 的一項是一起搬的題目：混合題的題幹敘述和它後面的小題算一項，其他題目一題一項。
+ * ============================================================ */
+
+const QC_DB=STAGING?'exam-clip-staging':'exam-clip';
+let qcMem=null;   // 瀏覽器不讓網頁存資料時，至少同一個分頁還能用
+
+/** 對剪貼資料庫做一件事；fn 收到資料表，回傳要等的請求。 */
+function qcStore(mode,fn){
+  return new Promise((ok,no)=>{
+    const t=setTimeout(()=>no(new Error('timeout')),4000),fail=e=>{clearTimeout(t);no(e);},rq=indexedDB.open(QC_DB,1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore('clip');
+    rq.onerror=()=>fail(rq.error);
+    rq.onsuccess=()=>{
+      const db=rq.result,tx=db.transaction('clip',mode),out=fn(tx.objectStore('clip'));
+      tx.oncomplete=()=>{clearTimeout(t);db.close();ok(out.result);};
+      tx.onerror=tx.onabort=()=>{db.close();fail(tx.error);};
+    };
+  });
+}
+/** 存起來；回傳別的分頁拿不拿得到。 */
+async function qcPut(clip){
+  qcMem=clip;
+  try{await qcStore('readwrite',st=>st.put(clip,'last'));return true;}catch(e){return false;}
+}
+async function qcGet(){
+  let c=null;try{c=await qcStore('readonly',st=>st.get('last'));}catch(e){}
+  if(qcMem&&!(c&&c.t>=qcMem.t))c=qcMem;
+  return c&&c.v===1?c:null;
+}
+
+// ---- 系統剪貼簿 ----
+const QC_MARK='【考卷排版工作台的題目】請到另一份考卷的網頁按 Ctrl+V（Mac 按 ⌘V）貼上。';
+async function qcToSystem(clip){try{await navigator.clipboard.writeText(QC_MARK+'\n'+JSON.stringify(clip));return true;}catch(e){return false;}}
+/** 剪貼簿的文字 → 剪貼內容；不是題目回傳 null，內容不完整回傳 false。 */
+function qcFromText(text){
+  const t=String(text||'').trimStart();if(!t.startsWith(QC_MARK))return null;
+  try{
+    const c=JSON.parse(t.slice(QC_MARK.length)),kinds=Object.keys(KIND_NAME);
+    const ok=c.v===1&&Array.isArray(c.figs)&&Array.isArray(c.units)&&c.units.length>0&&c.units.every(u=>TYPE_INFO[u.type]&&Array.isArray(u.qs)&&u.qs.length>0&&u.qs.every(q=>isObj(q)&&kinds.includes(q.kind)));
+    return ok?c:false;
+  }catch(e){return false;}
+}
+// 不管游標在哪裡：剪貼簿是題目就攔下來，不讓整段資料貼進題目欄。視窗開著就直接貼上，沒開就先打開視窗
+document.addEventListener('paste',e=>{
+  const clip=qcFromText(e.clipboardData&&e.clipboardData.getData('text/plain'));if(clip===null)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!clip){toast('剪貼簿裡的題目不完整，請回到原本的考卷再複製一次。');return;}
+  const dlg=document.getElementById('qcDlg');
+  if(dlg){dlg.dispatchEvent(new CustomEvent('qc-paste',{detail:clip}));return;}
+  if([...document.querySelectorAll('[aria-modal="true"]')].some(x=>x.getClientRects().length))return;
+  openQcDlg(clip);
+},true);
+
+const qcCount=units=>units.reduce((n,u)=>n+u.qs.filter(q=>q.kind!=='group').length,0);
+
+// ---- 複製 ----
+/** 一個大題 → 一起搬的題目，一組一個陣列。混合題從題幹敘述開始，到下一段題幹敘述之前是一組。 */
+function qcGroups(s){
+  const out=[];
+  s.qs.forEach(q=>{const g=out[out.length-1];if(q.kind!=='group'&&g&&g[0].kind==='group')g.push(q);else out.push([q]);});
+  return out;
+}
+/** 這一題用到的所有圖號，包含改題型時記住的舊選項圖。 */
+function qcFigIds(q){
+  const ids=[];eachFigRef(q,id=>ids.push(String(id)));
+  Object.values(q.alts||{}).forEach(a=>(a.optFigs||[]).forEach(id=>{if(id!=null&&id!=='')ids.push(String(id));}));
+  return ids;
+}
+/** 勾選的題目（題目 id 的 Set）→ 剪貼內容。題幹敘述跟著小題走，沒寫東西的不帶。 */
+function qcMake(picked){
+  HIST.commit();
+  const units=[],used=new Set();
+  S.sections.forEach(s=>qcGroups(s).forEach(g=>{
+    const subs=g.filter(q=>picked.has(q.id));if(!subs.length)return;
+    const head=g[0].kind==='group'&&qFilled(g[0])?[g[0]]:[];
+    const qs=[...head,...subs].map(q=>{
+      const c=clone(q),next=s.qs[s.qs.indexOf(q)+1];
+      if(c.withNext&&!(next&&picked.has(next.id)))delete c.withNext;
+      return c;
+    });
+    qs.forEach(q=>qcFigIds(q).forEach(id=>used.add(id)));
+    // 題幹敘述沒帶走時，小題各自獨立
+    (qs[0].kind==='group'?[qs]:qs.map(q=>[q])).forEach(L=>units.push({type:s.type,name:s.name,pts:s.pts,qs:L}));
+  }));
+  return {v:1,t:Date.now(),from:examFileBase(),letter:optStyle()==='letter',units,figs:clone(S.figs.filter(f=>used.has(String(f.id))))};
+}
+
+// ---- 貼上 ----
+/** 把圖加進這份考卷的圖庫；回傳 {原圖號: 新圖號}。 */
+function qcAddFigs(figs){
+  const map={};
+  figs.forEach(f=>{
+    const c=clone(f),id=c.id=S.nextFig++;map[String(f.id)]=id;
+    if(c.kind==='image')c.file='img-'+id+(/\.[^.]+$/.exec(c.file||'')||['.png'])[0];
+    S.figs.push(c);
+  });
+  return map;
+}
+/** 題目裡所有記圖號的地方換成新圖號；圖庫裡已經沒有的圖就拿掉。 */
+function qcRemapFigs(q,map){
+  const one=id=>id==null||id===''?null:map[String(id)]??null,list=L=>L.map(one).filter(id=>id!=null);
+  const keys=o=>Object.fromEntries(Object.entries(o).flatMap(([k,v])=>map[k]!=null?[[map[k],v]]:/^g\d+$/.test(k)?[[k,v]]:[]));   // g1、g2… 是排成一列的圖組，不是圖號
+  const ids=list(figIds(q));
+  q.figId=ids.length?ids[0]:null;if(ids.length>1)q.moreFigs=ids.slice(1);else delete q.moreFigs;
+  q.optFigs=(q.optFigs||[]).map(one);
+  Object.values(q.alts||{}).forEach(a=>{if(a.optFigs)a.optFigs=a.optFigs.map(one);});
+  if(q.solFigs)setSolFigs(q,list(q.solFigs));
+  if(q.figAt)q.figAt=keys(q.figAt);
+  if(q.figFit&&q.figFit.r)q.figFit.r=keys(q.figFit.r);
+  Object.values(q.figGrp||{}).forEach(g=>{g.ids=list(g.ids).map(String);if(g.ws)g.ws=keys(g.ws);});
+}
+/** 找同題型的最後一個大題；沒有就照題型順序新增，名稱和每題配分跟原本的大題一樣。 */
+function qcSection(u,fresh){
+  let s=[...S.sections].reverse().find(x=>x.type===u.type);if(s)return s;
+  s=newSection(u.type);s.pts=u.pts||'';if(u.type!=='fill'&&u.name)s.name=u.name;
+  const rank=TYPE_ORDER.indexOf(u.type),at=S.sections.findIndex(x=>TYPE_ORDER.indexOf(x.type)>rank);
+  S.sections.splice(at<0?S.sections.length:at,0,s);fresh.add(s);
+  return s;
+}
+/** 放在大題的哪裡：通常是最後面。混合題裡沒有題幹敘述的小題，要放在別人的題幹敘述前面，才不會變成那一組的小題。 */
+function qcPlace(s,u){
+  const at=s.type==='mixed'&&u.qs[0].kind!=='group'?s.qs.findIndex(q=>q.kind==='group'&&qFilled(q)):-1;
+  return at<0?s.qs.length:at;
+}
+/** 貼上；回傳 {first: 第一題的 id, n: 題數, made: 新增的大題名稱, check: 詳解的選項編號要不要核對}。 */
+function qcPaste(clip){
+  HIST.commit();
+  const map=qcAddFigs(clip.figs),fresh=new Set();let first=null,check=false;
+  clip.units.forEach(u=>{
+    const s=qcSection(u,fresh),qs=u.qs.map(clone);
+    qs.forEach(q=>{
+      q.id=newId();if(first===null)first=q.id;
+      q.inc=true;q.pbAfter=false;q.collapsed=true;delete q.label;   // 題號和換頁照這份考卷
+      if(!fresh.has(s)&&String(s.pts||'').trim())q.pts='';           // 配分照這份考卷的大題設定
+      if(isChoiceQ(q)){
+        if(clip.letter)q.sol=bankSol(q.sol||'',q.opts.length);
+        else if(optStyle()==='letter'&&/[(（][1-9][)）]/.test(q.sol||''))check=true;
+      }
+      qcRemapFigs(q,map);
+    });
+    s.qs.splice(qcPlace(s,u),0,...qs);s.collapsed=false;
+  });
+  lastFocusQ=first;settingsBuilt=false;rerender();HIST.commit();
+  return {first,n:qcCount(clip.units),made:[...fresh].map(s=>noBox(s.name)),check};
+}
+/** 貼上之後捲到第一題，並告訴老師結果。 */
+function qcPasteAndTell(clip){
+  const r=qcPaste(clip);
+  toast('已貼上 '+r.n+' 題，題號已重新編排。'+(r.made.length?'新增了大題「'+r.made.join('」「')+'」，請核對配分和說明。':'')+(r.check?'這份考卷的選項是 (A)(B)，詳解裡寫的 (1)(2) 請自己核對。':''),()=>HIST.undo());
+  setTimeout(()=>{const el=document.querySelector(`#sections [data-qid="${r.first}"]`);if(el){markProg();el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');}},30);
+}
+
+// ---- 視窗 ----
+const QC_KEY=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘V':'Ctrl+V';
+/** 題目清單：每題一個勾選框；題幹敘述的勾選框管整組。picked 是勾選的題目 id，改變時呼叫 onchange。 */
+function qcList(picked,onchange){
+  const comp=compute(),sync=[],redraw=()=>{sync.forEach(f=>f());onchange();};
+  const row=(cls,ids,...label)=>{
+    const cb=h('input',{type:'checkbox'});
+    cb.addEventListener('change',()=>{ids.forEach(id=>cb.checked?picked.add(id):picked.delete(id));redraw();});
+    sync.push(()=>{const n=ids.filter(id=>picked.has(id)).length;cb.checked=n>0&&n===ids.length;cb.indeterminate=n>0&&n<ids.length;});
+    return h('label',{class:'qc-r '+cls},cb,h('span',{},...label));
+  };
+  const no=q=>((comp.info[q.id]||{}).label||'—').replace(/\.$/,'')+'　';
+  const qRow=(q,cls)=>row(cls,[q.id],h('b',{},no(q)),...stemPeek(q,60),q.inc===false?h('span',{class:'hint'},'（未排進考卷）'):null);
+  const box=h('div',{class:'qc-list'},S.sections.filter(s=>s.qs.some(q=>q.kind!=='group')).map(s=>h('div',{class:'qc-sec',style:tcStyle(s.type)},
+    row('qc-h',s.qs.filter(q=>q.kind!=='group').map(q=>q.id),(comp.secs[s.id].no)+'. '+noBox(s.name)),
+    qcGroups(s).flatMap(g=>{
+      const subs=g.filter(q=>q.kind!=='group');if(!subs.length)return [];
+      if(g[0].kind!=='group'||!qFilled(g[0]))return subs.map(q=>qRow(q,''));
+      return [row('',subs.map(q=>q.id),h('b',{},'題組　'),...stemPeek(g[0],60)),...subs.map(q=>qRow(q,'qc-sub'))];
+    }))));
+  redraw();
+  return box;
+}
+
+/** given＝剛從系統剪貼簿貼進來的題目；沒有就用這個瀏覽器最近一次複製的。 */
+async function openQcDlg(given){
+  if(document.getElementById('qcDlg'))return;
+  const clip=given||await qcGet();if(document.getElementById('qcDlg'))return;
+  const picked=new Set();
+  const box=modalBox('qcDlg','複製／貼上題目',null,close=>{
+    const bCopy=h('button',{type:'button',class:'btn'+(clip?'':' primary'),id:'qcCopy',onclick:async()=>{
+      bCopy.disabled=true;
+      const c=qcMake(picked),[sys,shared]=await Promise.all([qcToSystem(c),qcPut(c)]);close();
+      toast('已複製 '+qcCount(c.units)+' 題。'+(sys?'到另一份考卷按 '+QC_KEY+' 就能貼上。':shared?'到另一份考卷按「複製／貼上題目」就能貼上（要在同一個瀏覽器、同一個使用者）。':'這個瀏覽器不讓網頁共用資料，請在這個分頁「開啟舊檔」換成另一份考卷，再按「複製／貼上題目」。'));
+    }});
+    const show=()=>{bCopy.disabled=!picked.size;bCopy.classList.toggle('primary',!clip||picked.size>0);bCopy.textContent=picked.size?'複製選取的 '+picked.size+' 題':'複製選取的題目';};
+    const some=S.sections.some(s=>s.qs.some(q=>q.kind!=='group'));
+    const list=some?qcList(picked,show):h('div',{class:'hint'},'這份考卷還沒有題目可以複製。');show();
+    const bPaste=clip&&h('button',{type:'button',class:'btn primary',id:'qcPaste',onclick:()=>{close();qcPasteAndTell(clip);}},'貼到這份考卷');
+    setTimeout(()=>(bPaste||bCopy).focus(),0);
+    return [h('div',{style:'font-weight:700;font-size:17px'},'複製／貼上題目'),
+      clip?h('div',{class:'qc-clip'},h('div',{style:'flex:1 1 240px;min-width:0'},h('b',{},'已複製 '+qcCount(clip.units)+' 題'),'，來自「'+clip.from+'」（'+relTime(clip.t)+'）',
+        h('div',{class:'hint'},'會放進相同題型的大題，沒有那個大題就自動新增。原本那份考卷不變。')),bPaste):null,
+      h('div',{class:'hint',style:'margin-top:8px'},'在別份考卷複製過題目？直接按 '+QC_KEY+' 貼到這份考卷，不同 Chrome 使用者、無痕視窗都可以。'),
+      h('div',{style:'font-weight:700;margin:12px 0 4px'},'從這份考卷複製'),
+      h('div',{class:'hint'},'勾選題目後複製，選項、解答、詳解、圖和表格都會一起帶走；題組的小題會連同題幹敘述。'),
+      list,
+      h('div',{class:'qc-foot'},h('button',{type:'button',class:'btn',id:'qcClose',onclick:close},'關閉'),some?bCopy:null)];
+  },680);
+  box.ov.addEventListener('qc-paste',e=>{box.close();qcPasteAndTell(e.detail);});
+}
+$('#btnCopyQ').onclick=()=>openQcDlg();
+
 
 function swapHead(fn,msg){
   const keys=['hdStyle','custom','customDrafts','gsat','quiz','sheet','card','cardMix','numCont','paper','optStyle','ex2Prev','hf','top','end','endPos',...TPL_STR,...TPL_BOOL,...TPL_FMT_STR,...TPL_FMT_BOOL,'fonts'],before={};
@@ -10125,7 +10476,7 @@ function qCard(s,q){
     mvPair(s.qs,q,'這一題','[data-qid="'+q.id+'"]'),
     mvJumpBtn(s.qs,q,'這一題','[data-qid="'+q.id+'"]',(it,c)=>{const i=c.info[it.id];return [((i&&i.label)||(it.kind==='group'?'題幹敘述':'—')).replace(/\.$/,'')+'　',...stemPeek(it,40),it.inc===false?'（未排進考卷）':''];}),
     h('button',{class:'btn small q-fold '+(q.collapsed?'to-open':'to-close'),type:'button','aria-expanded':q.collapsed?'false':'true',onclick:()=>toggleCollapse(q,'[data-qid="'+q.id+'"]')},q.collapsed?'▼ 展開':'▲ 收合'),
-    h('button',{class:'btn small',type:'button',onclick:()=>{const c=JSON.parse(JSON.stringify(q));c.id=newId();s.qs.splice(s.qs.indexOf(q)+1,0,c);rerender();focusQ(c.id);}},'複製'),
+    h('button',{class:'btn small',type:'button',title:'在這份考卷裡再放一題一樣的。要放到另一份考卷，請按上方「複製／貼上題目」',onclick:()=>{const c=JSON.parse(JSON.stringify(q));c.id=newId();s.qs.splice(s.qs.indexOf(q)+1,0,c);rerender();focusQ(c.id);}},'複製'),
     twoClick(h('button',{class:'btn small danger',type:'button'},'刪除'),()=>{s.qs.splice(s.qs.indexOf(q),1);rerender();}));
   card.append(h('div',{class:'q-h'},badge,grip,incLb,pbLb,chip,sum,tools));
   {const kb=kindBar(s,q);if(kb)card.append(kb);}
@@ -21480,7 +21831,7 @@ async function keepBackup(why){
   if(DEMO)return true;
   try{
     const data=projectJson(),first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim());
-    const rec={t:Date.now(),why,n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data};
+    const rec={t:Date.now(),why,title:examFileBase(),n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data};
     const L=await bkList();
     if(L[0]&&L[0].data===data)return true;
     await bkRun('readwrite',st=>st.add(rec));
@@ -21532,25 +21883,29 @@ async function openBackupDlg(){
   const list=h('div',{id:'bkList'},h('div',{class:'hint'},'讀取中…'));
   const box=modalBox('bkDlg','找回考卷',null,close=>[
     h('div',{style:'font-weight:700;font-size:17px'},'找回考卷'),
-    h('div',{class:'hint',style:'margin-bottom:8px'},`考卷被整份取代或清掉之前的樣子，留在這個瀏覽器，最多 ${BK_MAX} 份。清除瀏覽器資料會一起消失，重要的考卷請另外存成考卷檔。`),
+    h('div',{class:'hint',style:'margin-bottom:8px'},'這些考卷留在這個瀏覽器。清除瀏覽器資料會一起消失，重要的考卷請另外存成考卷檔。'),
     list,
     h('div',{style:'text-align:right;margin-top:10px'},h('button',{type:'button',class:'btn small',id:'bkClose',onclick:close},'關閉'))],640);
-  let L;try{L=await bkList();}catch(e){list.replaceChildren(h('div',{},'這個瀏覽器無法讀取留底（可能是無痕視窗或儲存功能被停用）。'));return;}
-  if(!L.length){list.replaceChildren(h('div',{},'目前沒有留底。之後開新考卷、開啟舊檔或匯入取代時，原本的考卷會自動出現在這裡。'));return;}
-  list.replaceChildren(...L.map(x=>{
-    const when=new Date(x.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
-    return h('div',{class:'bkrow',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'},
-      h('div',{style:'flex:1;min-width:220px'},h('b',{},when),' ・ '+x.why+' ・ '+x.n+' 題',x.peek?h('div',{class:'hint',style:'overflow-wrap:anywhere'},x.peek):null),
-      h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>{let st=null;try{st=JSON.parse(x.data);}catch(e){}examSaveFile(x.data,st||{});}},'下載考卷檔'),
-      h('button',{type:'button',class:'btn small primary','data-act':'bkopen',onclick:async e=>{
-        e.target.disabled=true;
-        let next;try{next=migrate(JSON.parse(x.data));}catch(er){flashMsg('這份留底讀不出來。',true);return;}
-        HIST.commit();
-        if(hasContent()&&!await keepBackup('找回舊考卷之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」。');
-        box.close();S=next;lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();
-        toast('已拿回這份考卷。',()=>HIST.undo());
-      }},'拿回這份'));
-  }));
+  let L,T=[];try{L=await bkList();}catch(e){list.replaceChildren(h('div',{},'這個瀏覽器無法讀取留底（可能是無痕視窗或儲存功能被停用）。'));return;}
+  try{T=await slotOthers();}catch(e){}
+  const when=t=>new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+  const take=async(x,btn)=>{
+    btn.disabled=true;
+    let next;try{next=migrate(JSON.parse(x.data));}catch(er){flashMsg('這份留底讀不出來。',true);return;}
+    HIST.commit();
+    if(hasContent()&&!await keepBackup('找回舊考卷之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」。');
+    box.close();S=next;lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();
+    toast('已拿回這份考卷。',()=>HIST.undo());
+  };
+  const row=(x,t,note,open)=>h('div',{class:'bkrow',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'},
+    h('div',{style:'flex:1;min-width:220px;overflow-wrap:anywhere'},x.title?h('div',{},h('b',{},x.title)):null,h('div',{},when(t)+' ・ '+(note?note+' ・ ':'')+x.n+' 題'),x.peek?h('div',{class:'hint'},x.peek):null),
+    h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>{let st=null;try{st=JSON.parse(x.data);}catch(e){}examSaveFile(x.data,st||{});}},'下載考卷檔'),
+    open?null:h('button',{type:'button',class:'btn small primary','data-act':'bkopen',onclick:e=>take(x,e.currentTarget)},'拿回這份'));
+  const part=(title,tip,rows)=>h('div',{style:'margin-top:12px'},h('div',{style:'font-weight:700'},title),h('div',{class:'hint'},tip),...rows);
+  list.replaceChildren(
+    T.length?part('其他分頁的暫存',`每個分頁的考卷會各自暫存，分頁關掉後還留著，最多 ${SLOT_KEEP} 份。`,T.map(x=>row(x,x.chg,x.open?'開在別的分頁':x.chg>x.exp?'已關掉，沒有存檔':'已關掉',x.open))):'',
+    L.length?part('被取代或清掉的考卷',`開新考卷、開啟舊檔或匯入取代之前的樣子，最多 ${BK_MAX} 份。`,L.map(x=>row(x,x.t,x.why))):'',
+    T.length||L.length?'':h('div',{},'目前沒有留底。之後開新考卷、開啟舊檔、匯入取代，或關掉分頁時，原本的考卷會自動出現在這裡。'));
 }
 $('#btnBackups').onclick=()=>openBackupDlg();
 
@@ -21584,7 +21939,7 @@ buildSettings();settingsBuilt=true;buildFigLib();
 initAddBars();initPvClick();initPane();MathEditor.init();initCfgWin();
 setTimeout(()=>MathEditor.preload(),2500);
 renderTabs();renderSections();renderOut();
-HIST.start();
+HIST.start();autoStart();
 if(demoItem)initDemoBar(demoItem);
 
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{if(outTab==='preview')renderOut();}catch(e){}});
@@ -21973,7 +22328,7 @@ const CMDP=(function(){
     // 檔案與其他
     [['#btnPrint','列印／存成 PDF／存檔','列印 存檔 輸出 pdf word tex overleaf 下載'],['#btnFocus','專注出題','大畫面 專心 打題目'],['#btnNew','新考卷','新增考卷 清空 重新開始'],
      ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnBank','掛載題庫','題庫 選題 抽題 光碟 雲端 連結'],['#btnReset','版型','換版型 版頭樣式'],
-     ['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
+     ['#btnCopyQ','複製／貼上題目','複製 貼上 別份考卷 搬題目'],['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
     ].forEach(([id,n,kw])=>add('其他',n,kw,btn(id).run,btn(id).ok));
     return L;
   }
