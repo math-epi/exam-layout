@@ -2,6 +2,7 @@
  * 介面｜把題目複製到另一份考卷
  * ------------------------------------------------------------
  * 複製：勾選的題目連同用到的圖、表格，存進這個瀏覽器的 IndexedDB（所有分頁共用，只留最近一次）。
+ *   同時放進系統剪貼簿（QC_MARK 開頭的文字），不同 Chrome 使用者、無痕視窗、不同瀏覽器用 Ctrl／⌘+V 貼上。
  * 貼上：放進同題型的最後一個大題，沒有就新增；題目和圖都換成這份考卷的新編號。
  * 剪貼內容（clip）：{v:1, t:時間, from:考卷名稱, letter:選項是不是用 (A)(B), units:[{type, name, pts, qs:[…]}], figs:[…]}
  *   units 的一項是一起搬的題目：混合題的題幹敘述和它後面的小題算一項，其他題目一題一項。
@@ -33,6 +34,30 @@ async function qcGet(){
   if(qcMem&&!(c&&c.t>=qcMem.t))c=qcMem;
   return c&&c.v===1?c:null;
 }
+
+// ---- 系統剪貼簿 ----
+const QC_MARK='【考卷排版工作台的題目】請到另一份考卷的網頁按 Ctrl+V（Mac 按 ⌘V）貼上。';
+async function qcToSystem(clip){try{await navigator.clipboard.writeText(QC_MARK+'\n'+JSON.stringify(clip));return true;}catch(e){return false;}}
+/** 剪貼簿的文字 → 剪貼內容；不是題目回傳 null，內容不完整回傳 false。 */
+function qcFromText(text){
+  const t=String(text||'').trimStart();if(!t.startsWith(QC_MARK))return null;
+  try{
+    const c=JSON.parse(t.slice(QC_MARK.length)),kinds=Object.keys(KIND_NAME);
+    const ok=c.v===1&&Array.isArray(c.figs)&&Array.isArray(c.units)&&c.units.length>0&&c.units.every(u=>TYPE_INFO[u.type]&&Array.isArray(u.qs)&&u.qs.length>0&&u.qs.every(q=>isObj(q)&&kinds.includes(q.kind)));
+    return ok?c:false;
+  }catch(e){return false;}
+}
+// 不管游標在哪裡：剪貼簿是題目就攔下來，不讓整段資料貼進題目欄。視窗開著就直接貼上，沒開就先打開視窗
+document.addEventListener('paste',e=>{
+  const clip=qcFromText(e.clipboardData&&e.clipboardData.getData('text/plain'));if(clip===null)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!clip){toast('剪貼簿裡的題目不完整，請回到原本的考卷再複製一次。');return;}
+  const dlg=document.getElementById('qcDlg');
+  if(dlg){dlg.dispatchEvent(new CustomEvent('qc-paste',{detail:clip}));return;}
+  if([...document.querySelectorAll('[aria-modal="true"]')].some(x=>x.getClientRects().length))return;
+  openQcDlg(clip);
+},true);
+
 const qcCount=units=>units.reduce((n,u)=>n+u.qs.filter(q=>q.kind!=='group').length,0);
 
 // ---- 複製 ----
@@ -133,6 +158,7 @@ function qcPasteAndTell(clip){
 }
 
 // ---- 視窗 ----
+const QC_KEY=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘V':'Ctrl+V';
 /** 題目清單：每題一個勾選框；題幹敘述的勾選框管整組。picked 是勾選的題目 id，改變時呼叫 onchange。 */
 function qcList(picked,onchange){
   const comp=compute(),sync=[],redraw=()=>{sync.forEach(f=>f());onchange();};
@@ -155,15 +181,16 @@ function qcList(picked,onchange){
   return box;
 }
 
-async function openQcDlg(){
+/** given＝剛從系統剪貼簿貼進來的題目；沒有就用這個瀏覽器最近一次複製的。 */
+async function openQcDlg(given){
   if(document.getElementById('qcDlg'))return;
-  const clip=await qcGet();if(document.getElementById('qcDlg'))return;
+  const clip=given||await qcGet();if(document.getElementById('qcDlg'))return;
   const picked=new Set();
-  modalBox('qcDlg','複製／貼上題目',null,close=>{
+  const box=modalBox('qcDlg','複製／貼上題目',null,close=>{
     const bCopy=h('button',{type:'button',class:'btn'+(clip?'':' primary'),id:'qcCopy',onclick:async()=>{
       bCopy.disabled=true;
-      const c=qcMake(picked),shared=await qcPut(c);close();
-      toast('已複製 '+qcCount(c.units)+' 題。'+(shared?'到另一份考卷（切換分頁，或在這裡「開啟舊檔」），':'這個瀏覽器不讓分頁共用資料，請在這個分頁「開啟舊檔」換成另一份考卷，')+'再按「複製／貼上題目」就能貼上。');
+      const c=qcMake(picked),[sys,shared]=await Promise.all([qcToSystem(c),qcPut(c)]);close();
+      toast('已複製 '+qcCount(c.units)+' 題。'+(sys?'到另一份考卷按 '+QC_KEY+' 就能貼上。':shared?'到另一份考卷按「複製／貼上題目」就能貼上（要在同一個瀏覽器、同一個使用者）。':'這個瀏覽器不讓網頁共用資料，請在這個分頁「開啟舊檔」換成另一份考卷，再按「複製／貼上題目」。'));
     }});
     const show=()=>{bCopy.disabled=!picked.size;bCopy.classList.toggle('primary',!clip||picked.size>0);bCopy.textContent=picked.size?'複製選取的 '+picked.size+' 題':'複製選取的題目';};
     const some=S.sections.some(s=>s.qs.some(q=>q.kind!=='group'));
@@ -173,10 +200,12 @@ async function openQcDlg(){
     return [h('div',{style:'font-weight:700;font-size:17px'},'複製／貼上題目'),
       clip?h('div',{class:'qc-clip'},h('div',{style:'flex:1 1 240px;min-width:0'},h('b',{},'已複製 '+qcCount(clip.units)+' 題'),'，來自「'+clip.from+'」（'+relTime(clip.t)+'）',
         h('div',{class:'hint'},'會放進相同題型的大題，沒有那個大題就自動新增。原本那份考卷不變。')),bPaste):null,
+      h('div',{class:'hint',style:'margin-top:8px'},'在別份考卷複製過題目？直接按 '+QC_KEY+' 貼到這份考卷，不同 Chrome 使用者、無痕視窗都可以。'),
       h('div',{style:'font-weight:700;margin:12px 0 4px'},'從這份考卷複製'),
       h('div',{class:'hint'},'勾選題目後複製，選項、解答、詳解、圖和表格都會一起帶走；題組的小題會連同題幹敘述。'),
       list,
       h('div',{class:'qc-foot'},h('button',{type:'button',class:'btn',id:'qcClose',onclick:close},'關閉'),some?bCopy:null)];
   },680);
+  box.ov.addEventListener('qc-paste',e=>{box.close();qcPasteAndTell(e.detail);});
 }
 $('#btnCopyQ').onclick=()=>openQcDlg();
