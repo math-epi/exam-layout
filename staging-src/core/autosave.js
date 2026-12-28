@@ -6,6 +6,7 @@
  *   localStorage    全部分頁共用一格，放最後修改的那份。新開的分頁用；欄位和舊版相同，退版也讀得到。
  *   IndexedDB       每個分頁一份（暫存格 slot）。分頁關掉後，在「找回考卷」拿得回來。
  * 暫存格的編號記在前兩處的 LS_SLOT，寫成「編號|修改時間」；時間和 LS_CHG 不合，表示內容是舊版程式寫的，編號不能用。
+ * 更新時可能還有分頁開著舊版（v2.8.12 以前），它們只會寫共用的那一格；新版看到就另外留底（oldKeep），免得互相蓋掉。
  * 開著的分頁用 navigator.locks 占住自己的編號：複製出來的分頁占不到，就換新編號，不會寫到同一格。
  * ============================================================ */
 const LS_SLOT=LS_KEY+'-slot',SLOT_DB=STAGING?'exam-slots-staging':'exam-slots',SLOT_KEEP=20,SLOT_WAIT=1500;
@@ -25,7 +26,7 @@ function autoWriteTab(text){
   try{sessionStorage.setItem(LS_KEY,text);autoStamp(sessionStorage);return true;}
   catch(e){try{sessionStorage.removeItem(LS_KEY);}catch(e2){}return false;}
 }
-function autoWriteShared(text){try{localStorage.setItem(LS_KEY,text);autoStamp(localStorage);return true;}catch(e){return false;}}
+function autoWriteShared(text){oldKeep();try{localStorage.setItem(LS_KEY,text);autoStamp(localStorage);return true;}catch(e){return false;}}
 /** 存檔狀態變了（下載過）：共用的那格是別份考卷時不能改。 */
 function autoStampOnly(){
   for(const area of [sessionStorage,localStorage])try{const o=autoRead(area);if(o&&o.slot&&o.slot===mySlot)autoStamp(area);}catch(e){}
@@ -45,7 +46,7 @@ function autoLoad(ok){
   for(const area of ['sessionStorage','localStorage']){
     let o=null;try{o=autoRead(window[area]);}catch(e){}
     const st=o&&ok(o.text);if(!st)continue;
-    autoFrom={slot:o.slot,own:area==='sessionStorage'};lastChange=o.chg;lastExport=o.exp;
+    autoFrom={slot:o.slot,own:area==='sessionStorage',text:o.text};lastChange=o.chg;lastExport=o.exp;
     return st;
   }
   return null;
@@ -75,8 +76,9 @@ function slotHold(id){
 }
 /** 決定這個分頁用哪一格。原本那格比讀到的內容還新（例如當機），就留著給老師找回，另用新的一格。 */
 async function slotClaim(){
-  const id=autoFrom&&autoFrom.slot;
-  if(id&&await slotHold(id)){
+  const id=autoFrom&&autoFrom.slot,held=id&&await slotHold(id);
+  if(autoFrom)autoFrom.taken=!!id&&!held;
+  if(held){
     let r=null;try{r=await slotRun('readonly',st=>st.get(id));}catch(e){}
     if(!r||r.chg<=(autoFrom.chg0||0))return id;
     slotStale=id;
@@ -102,12 +104,68 @@ async function slotOthers(){
   if(navigator.locks)(await navigator.locks.query()).held.forEach(x=>held.add(x.name));
   return L.filter(r=>r.id!==mySlot).map(r=>({...r,open:r.id!==slotStale&&held.has(slotLockName(r.id))})).sort((a,b)=>b.chg-a.chg);
 }
+
+// ---- 還開著舊版的分頁 ----
+/** 舊版分頁寫進共用那一格的考卷；是新版寫的、或就是這個分頁讀進來的那份，回傳 null。 */
+function oldShared(){
+  const o=autoRead(localStorage);
+  return o&&!o.slot&&!(autoFrom&&autoFrom.text===o.text)?o:null;
+}
+const oldStems=st=>st.sections.flatMap(s=>s.qs).map(q=>String(q.stem||'').trim());
+/** 是不是同一份接著改：標題相同，而且只有一題不同；那一題要是同一段文字接著打，或是新增、刪除、清空。其他都當成不同的考卷，寧可多留一份。 */
+function oldSame(a,b){
+  if(examFileBase(a)!==examFileBase(b))return false;
+  const A=oldStems(a),B=oldStems(b),x=A.filter(t=>t&&!B.includes(t)),y=B.filter(t=>t&&!A.includes(t));
+  if(x.length>1||y.length>1)return false;
+  if(!x.length||!y.length)return x.length+y.length===0||A.some(t=>t&&B.includes(t));
+  const [p,q]=[x[0],y[0]];let i=0;while(i<p.length&&p[i]===q[i])i++;
+  return i*2>=Math.min(p.length,q.length);
+}
+/** 替舊版分頁的考卷留底。要在共用那一格被蓋掉以前呼叫：內容當場讀好，寫入可以慢一點。 */
+function oldKeep(){
+  const o=oldShared();if(!o||o.text===oldLast)return;
+  let st;try{st=migrate(JSON.parse(o.text));}catch(e){return;}
+  const filled=st.sections.flatMap(s=>s.qs).filter(q=>q.kind!=='group'&&qFilled(q));
+  if(!filled.length)return;
+  oldLast=o.text;
+  const first=oldStems(st).find(Boolean),rec={chg:o.chg,exp:o.exp,title:examFileBase(st),n:filled.length,peek:first?noBox(first).replace(/\s+/g,' ').slice(0,60):'',data:o.text};
+  const put=async()=>{
+    const L=await slotRun('readonly',s=>s.getAll());
+    if(L.some(r=>r.data===rec.data))return;
+    const same=L.find(r=>r.id.startsWith('old-')&&oldSame(JSON.parse(r.data),st));
+    if(same&&same.chg>rec.chg)return;
+    rec.id=same?same.id:'old-'+rec.chg.toString(36)+Math.random().toString(36).slice(2,6);
+    await slotRun('readwrite',s=>s.put(rec));
+  };
+  (navigator.locks?navigator.locks.request(SLOT_DB+'-old',put):put()).catch(()=>{oldLast='';});
+}
+let oldLast='',oldT=0;
+/** 開網頁時呼叫：留底已經在格子裡的，之後舊版分頁再寫就再留。舊版一次寫兩個欄位，所以等一下再讀。 */
+function oldWatch(){
+  oldKeep();
+  window.addEventListener('storage',e=>{if(e.key!==LS_KEY&&e.key!==LS_CHG)return;clearTimeout(oldT);oldT=setTimeout(oldKeep,200);});
+}
+/** 讀進來的如果就是留底的那份，它已經有分頁在用，留底就不用了。 */
+async function oldDrop(){
+  if(!autoFrom)return;
+  const L=(await slotRun('readonly',s=>s.getAll())).filter(r=>r.id.startsWith('old-')&&r.data===autoFrom.text);
+  if(L.length)await slotRun('readwrite',s=>{L.forEach(r=>s.delete(r.id));});
+}
+/** 舊版分頁重新整理成新版：舊版沒記下它開的是哪一份，只能打開最後修改的那份，所以提醒一次。 */
+function oldNotice(){
+  const nav=performance.getEntriesByType('navigation')[0];
+  if(!autoFrom||autoFrom.own||!nav||nav.type!=='reload'||(autoFrom.slot&&!autoFrom.taken))return false;
+  toast('已換成新版，打開的是最後修改的那份考卷。這個分頁原本如果是另一份，請按「找回考卷」，或開啟之前下載的考卷檔。',null,{label:'找回考卷',fn:()=>openBackupDlg()});
+  return true;
+}
+
 /** 開網頁後整理：太舊的刪掉；新開的分頁如果有沒存檔就關掉的考卷，提醒一次。 */
 async function slotTidy(){
   const closed=(await slotOthers()).filter(r=>!r.open),cur=JSON.stringify(S);
   const lost=closed.slice(0,SLOT_KEEP).filter(r=>r.chg>r.exp&&!r.told&&r.data!==cur);
-  await slotRun('readwrite',st=>{closed.slice(SLOT_KEEP).forEach(r=>st.delete(r.id));lost.forEach(({open,...r})=>st.put({...r,told:true}));});
-  if(lost.length&&(slotStale||!autoFrom||!autoFrom.own))toast('有 '+lost.length+' 份考卷上次還沒存檔就關掉了，可以拿回來。',null,{label:'找回考卷',fn:()=>openBackupDlg()});
+  const old=oldNotice(),tell=lost.length&&!old&&(slotStale||!autoFrom||!autoFrom.own);
+  await slotRun('readwrite',st=>{closed.slice(SLOT_KEEP).forEach(r=>st.delete(r.id));if(tell||old)lost.forEach(({open,...r})=>st.put({...r,told:true}));});
+  if(tell)toast('有 '+lost.length+' 份考卷上次還沒存檔就關掉了，可以拿回來。',null,{label:'找回考卷',fn:()=>openBackupDlg()});
 }
 /** 考卷載入後呼叫一次。 */
 function autoStart(){
@@ -118,7 +176,8 @@ function autoStart(){
     // 還沒修改也先記住這一份：別的分頁改了別份考卷之後，重新整理才不會換成那一份
     autoWriteTab(JSON.stringify(S));
     const o=autoRead(localStorage);if(o&&!o.slot&&o.chg===lastChange&&o.text===JSON.stringify(S))autoStamp(localStorage);
+    oldWatch();
   }).catch(()=>{});
-  slotReady.then(slotTidy).catch(()=>{});
+  slotReady.then(oldDrop).then(slotTidy).catch(()=>{});
   window.addEventListener('pagehide',()=>{if(saveT)autoSaveNow();});
 }
