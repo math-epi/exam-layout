@@ -49,6 +49,7 @@ const qbarRow=(t,...k)=>h('div',{class:'lyq-row'},h('span',{class:'lyq-t'},t),h(
 function qbarFigRows(q){
   const rows=[];
   if(figIds(q).length)rows.push(qbarRow('位置大小',figPosPicker(q)));
+  if(MATHFIG_URL)rows.push(qbarRow('數學圖形',mfNewBtn((id,cm)=>{addFigId(q,id);mfFitWidth(q,cm);QBAR_OPEN.set(q.id,'fig');}),...figsOf(q).map(mfAgainBtn)));
   rows.push(qbarRow(figIds(q).length?'再加一張':'加一張圖',imgUploader(q)));
   rows.push(h('div',{class:'lyq-row'},h('button',{type:'button',class:'btn small',onclick:e=>openFigSection(e.currentTarget)},'圖庫、表格、手繪圖轉向量圖…')));
   return rows;
