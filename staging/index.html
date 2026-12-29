@@ -1415,13 +1415,13 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.19';
+const APP_VER='2.8.20';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
-const APP_BUILD='2026-12-29 12:19';
+const APP_BUILD='2026-12-29 12:30';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1435,6 +1435,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.20',items:[
+    '掛載題庫：多了一步「選出處」。選好範圍和題庫後，可以只用課本、習作、講義、題本與測驗卷、學校段考、大考等出處的題目，點開還能只選細項，例如「南一 EZ講義」或某一所學校；自動挑題和「換一題」都照選的出處。不勾就是不限。'
+  ]},
   {v:'2.8.19',items:[
     '掛載題庫：以前考卷用過的題目會標「出過：哪份考卷（日期）」，自動挑題預設避開，也可以連原題、改編題一起避開。考卷列印、編譯 PDF、下載 Word 或 Overleaf 檔時才算出過；紀錄只存在這台電腦的瀏覽器，可以存備份，也可以加入以前存的考卷檔。'
   ]},
