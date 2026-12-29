@@ -684,6 +684,7 @@ async function openBankDlg(){
     if(!all.length){sources.replaceChildren();return;}
     if(!scoped()){sources.replaceChildren(step('3','選出處'),h('p',{class:'hint'},'選好範圍以後，可以只選課本、習作、講義或段考的題目。'));return;}
     const S=f.sources,L=all.filter(x=>bankMatch(x,{...f,levels:new Set(),types:new Set(),sources:new Set(),text:''})),lost=L.filter(x=>x.noSrc).length,tree=srcTree(L,S);
+    if(!tree.length){sources.replaceChildren(step('3','選出處'),h('p',{class:'hint'},lost?'線上題庫的網站還沒更新，目前不能依出處選題。':'勾選的題庫在這個範圍沒有題目。'));return;}
     const kept=sources.querySelector('.bktree'),top=kept?kept.scrollTop:0,syncs=[],sum=h('span',{class:'hint',id:'bankSrcSum'});
     const sync=()=>{syncs.forEach(s=>s());sum.textContent=S.size?'只用：'+srcText(S):'不選就是不限';};
     const after=()=>{sync();drawAuto();changedFilter();};
@@ -694,7 +695,7 @@ async function openBankDlg(){
       h('summary',{},box(g.cat,{'aria-label':g.name+'，整類'},()=>S.has(g.cat)||([...S].some(k=>k.startsWith(g.cat+'\u0001'))?null:false)),h('b',{},g.name),h('em',{},g.n.toLocaleString('zh-TW')+' 題')),
       g.pubs.map(([p,items])=>h('div',{class:'bksrcp',role:'group','aria-label':p||g.name},p?h('b',{},p):null,h('div',{},items.map(([k,t,n])=>h('label',{class:n?'':'zero'},box(k,{'data-src-item':k.split('\u0001').join('|')},()=>S.has(k)||S.has(g.cat)),h('span',{},t),h('em',{},n.toLocaleString('zh-TW')))))))));
     const list=h('div',{class:'bktree'},h('label',{class:'bkwhole'},any,h('span',{},'不限出處')),cats);
-    sources.replaceChildren(step('3','選出處',null),sum,list,lost?h('p',{class:'hint'},'有 '+lost.toLocaleString('zh-TW')+' 題線上題庫的題目還查不到出處，選了出處就不會列出來。'):'');
+    sources.replaceChildren(step('3','選出處'),sum,list,lost?h('p',{class:'hint'},'有 '+lost.toLocaleString('zh-TW')+' 題線上題庫的題目還查不到出處，選了出處就不會列出來。'):'');
     sync();list.scrollTop=top;
   }
   const scopeOpen=new Map(); // 範圍清單裡，老師打開或收起過的冊別
