@@ -53,6 +53,13 @@ function bankMixed(x){
   return [bankToQ({...x,...none,stem:r.stem||'請回答下列問題：',figures:x.figures,table:x.table},'mixed','group'),
     ...r.subs.map((s,i)=>bankToQ({...x,...none,stem:s.stem,options:s.options,answer:s.answer,solution:s.solution,solutionFigures:pics[i],...(i?{source:'',level:''}:{})},'mixed',s.kind))];
 }
+/** 考卷裡會印出來的題庫題號。 */
+const seenIds=st=>[...new Set(st.sections.flatMap(s=>s.qs).filter(q=>q.inc!==false&&q.bank&&q.bank.id).map(q=>q.bank.id))];
+/** 考卷印出來或輸出成 PDF、Word、Overleaf 檔時呼叫：記下用過的題。同一份考卷第一次記的時候才提示。 */
+function seenExam(){
+  const name=examFileBase(),ids=seenIds(S),r=DEMO?null:seenNote(name,ids);
+  if(r&&r.isNew)toast('已記下「'+name+'」用了題庫的 '+ids.length+' 題，下次自動挑題會避開。還沒定稿的話，可以按復原。',r.undo);
+}
 const bankUsed=()=>new Set(S.sections.flatMap(s=>s.qs).map(q=>q.bank&&q.bank.id).filter(Boolean));
 
 /** 每題放進考卷裡同題型的最後一個大題；沒有就照題型順序新增一個大題。回傳沒有拆成小題的混合題有幾題。 */
@@ -86,6 +93,12 @@ const BANK_HOST={
   table:rows=>tableEl({rows,header:false}),
   typeset:el=>typeset(el),
   used:()=>bankUsed(),
+  /** 考卷檔的內容 → {name,ids}，給「出過的考卷」用；不是考卷檔回傳 null。 */
+  async examIds(d,file){
+    if(d&&d.type===EXAM_LOCK){const t=await examUnlock(d,file);if(t===null)throw new Error('沒有輸入密碼，沒有加入');d=JSON.parse(t);}
+    if(!d||d.v!==1||!d.cfg||!Array.isArray(d.sections))return null;
+    return {name:examFileBase(migrate(d)),ids:seenIds(d)};
+  },
   add(L){
     const whole=bankAdd(L);
     return {note:whole?'有 '+whole+' 題混合題分不出各小題的題型，先整題放進考卷，請自己調整。':'',undo:()=>HIST.undo()};
