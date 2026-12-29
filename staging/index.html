@@ -1138,7 +1138,8 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
-@media print{.fx-ov{display:none}}
+.fx-leave{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100002;background:#1B2230;color:#fff;border-radius:12px;padding:14px 26px;font-size:17px;font-weight:700;box-shadow:0 10px 40px rgba(0,0,0,.4);cursor:progress}
+@media print{.fx-ov,.fx-leave{display:none}}
 
 .tour{position:fixed;inset:0;z-index:8000;pointer-events:none}
 .tour[hidden]{display:none}
@@ -1442,7 +1443,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.26';
+const APP_VER='2.8.27';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1451,7 +1452,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-29 17:42';
+const APP_BUILD='2026-12-29 21:48';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1465,6 +1466,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.27',items:[
+    '離開「專注出題」時會馬上顯示「正在回到工作台…」。題目多、要等一下的時候多按幾下，不會再誤按到工作台上的「新考卷」等按鈕，也會照常捲到剛才編輯的那一題。',
+    '只設好版頭、還沒出題就按「新考卷」時，原本的版頭和設定會先留底：可以按「復原」，也可以從「更多」裡的「找回考卷」拿回來。'
+  ]},
   {v:'2.8.26',items:[
     '向量圖的預覽更接近 PDF：點線不會再看起來像實線，綠色、紫色、淺灰色改成和印出來一樣的顏色，圓柱這類有橢圓的圖不會多出一大片空白。只改預覽，PDF 不變。'
   ]},
@@ -6472,6 +6477,35 @@ async function addPastedFigs(q,imgs){
   if(!ids.length){toast('這張圖片無法使用，請換一張。');return;}
   setFigIds(q,[...before,...ids]);QBAR_OPEN.set(q.id,'fig');changed();rerender(true);
   toast('已把圖加到這一題。',()=>{setFigIds(q,figIds(q).filter(id=>!ids.includes(id)));S.figs=S.figs.filter(f=>!ids.includes(f.id));changed();rerender(true);});
+}
+
+// © math.epi
+// 換畫面時擋住連按：老師在畫面卡住時多按的幾下，瀏覽器會留到換好才送出，落在新畫面同一位置的按鈕上。
+
+const GUARD_MS=400;
+
+/** 畫面真的畫出來之後才執行；分頁在背景時 requestAnimationFrame 不會跑，所以另外設時限。 */
+function afterPaint(fn){
+  let done=false;const go=()=>{if(!done){done=true;fn();}};
+  requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,300);
+}
+
+/** 開始擋滑鼠、觸控的點按，和連按的 Esc、Enter、空白鍵；傳回「換好了」的函式：呼叫後再擋 GUARD_MS。
+    看的是按下的時間，不是送到的時間，所以卡住時按的都擋得到；之後才按的不受影響。 */
+function clickGuard(){
+  const downs=['pointerdown','mousedown','touchstart'],evs=[...downs,'pointerup','mouseup','touchend','click','dblclick','keydown'];
+  let until=Infinity,eaten=false;
+  const eat=e=>{
+    if(!e.isTrusted)return;
+    if(e.type==='keydown'){if(e.timeStamp<until&&['Escape','Enter',' '].includes(e.key)){e.stopImmediatePropagation();e.preventDefault();}return;}
+    if(downs.includes(e.type))eaten=e.timeStamp<until;
+    const late=e.timeStamp>=until;
+    if(late&&(!eaten||(e.type==='click'&&e.detail===0)))return;  // detail 0：用鍵盤按的，不是剛才那一下
+    if(e.type==='click')eaten=false;
+    e.stopImmediatePropagation();if(e.cancelable&&!e.type.startsWith('touch'))e.preventDefault();
+  };
+  evs.forEach(v=>window.addEventListener(v,eat,{capture:true,passive:false}));
+  return ()=>{until=performance.now()+GUARD_MS;setTimeout(()=>evs.forEach(v=>window.removeEventListener(v,eat,{capture:true})),15000);};
 }
 
 /* ============================================================
@@ -19727,7 +19761,7 @@ async function docxImport(file){
   openTexImport(parsed,[file.name],'匯入 Word');
 }
 
-$('#btnNew').onclick=()=>replaceExam({title:'要開一份新考卷嗎？',why:'開新考卷之前',ok:'清掉題目，開新考卷',go:()=>{
+$('#btnNew').onclick=()=>replaceExam({title:'要開一份新考卷嗎？',why:'開新考卷之前',ok:'清掉題目，開新考卷',keepBare:true,go:()=>{
   blankState();
   const T=readTpls(),d=T.list.find(x=>x.id===T.def),used=d&&putTpl(d.data);
   settingsBuilt=false;rerender();
@@ -23113,7 +23147,7 @@ var FX=(()=>{
     ov=h('div',{class:'fx-ov',id:'fx'},h('div',{class:'fx',role:'dialog','aria-label':'專注出題'},
       h('div',{class:'fx-h'},h('b',{},'專注出題'),h('span',{class:'hint'},'畫面顯示版本：'),...vers,h('span',{class:'hint',style:'margin-left:8px'},'縮放：'),z('－','縮小',-.1),zl,z('＋','放大',.1),h('span',{class:'sp'}),
         h('button',{class:'btn small',type:'button',id:'fxLayout',title:FLOAT?'改成上下兩欄：上面欄是排版預覽、下面欄是出題區':'改成整個畫面出題，預覽用浮動透明視窗',onclick:()=>X.layout()},FLOAT?'版面：浮動預覽':'版面：上下兩欄'),
-        h('button',{class:'btn small hist-undo',type:'button',title:'回到上一步',disabled:!HIST.canUndo(),onclick:()=>HIST.undo()},'↶ 上一步'),h('button',{class:'btn small hist-redo',type:'button',title:'下一步',disabled:!HIST.canRedo(),onclick:()=>HIST.redo()},'↷ 下一步'),h('button',{class:'btn small fx-x',type:'button',id:'fxClose',onclick:()=>X.close()},'回到排版工作台 ✕')),
+        h('button',{class:'btn small hist-undo',type:'button',title:'回到上一步',disabled:!HIST.canUndo(),onclick:()=>HIST.undo()},'↶ 上一步'),h('button',{class:'btn small hist-redo',type:'button',title:'下一步',disabled:!HIST.canRedo(),onclick:()=>HIST.redo()},'↷ 下一步'),h('button',{class:'btn small fx-x',type:'button',id:'fxClose',onclick:()=>X.leave()},'回到排版工作台 ✕')),
       pv,split,low));
     if(FLOAT){ov.classList.add('float');FL=makeFloat();}
     else{let v=innerHeight<700?.26:.3;try{v=parseFloat(localStorage.getItem('exam-fx-h2'))||v;}catch(e){}setH(v);}
@@ -23143,6 +23177,16 @@ var FX=(()=>{
     closeCfg();rerender();if(removed)changed();
     window.scrollTo(0,lastY);
     if(back!=null)reveal(back);else{lastFocusQ=null;updateFloat();}
+  };
+
+  // 老師按「回到排版工作台」或 Esc：題目多時重畫要等，先寫出來，並擋住等待時多按的幾下
+  let leaving=false;
+  X.leave=()=>{
+    if(!X.on||leaving)return;
+    leaving=true;
+    const note=h('div',{class:'fx-leave',role:'status'},'正在回到工作台…'),shown=clickGuard();
+    document.body.append(note);
+    afterPaint(()=>{try{X.close();}finally{note.remove();leaving=false;afterPaint(shown);}});
   };
 
   function reveal(id){
@@ -23181,7 +23225,7 @@ var FX=(()=>{
     if(!X.on||e.key!=='Escape'||cfgOpen||WD.open||(MathEditor.isOpen()))return;
     if(document.activeElement&&document.activeElement!==document.body)return;
     if(document.querySelector('.ocr-modal,#texDlg,#pdfDlg,#saveDlg,#sampleDlg'))return;
-    X.close();
+    X.leave();
   },true);
   return X;
 })();
@@ -23318,12 +23362,18 @@ const qCount=()=>S.sections.reduce((a,s)=>a+s.qs.filter(q=>q.kind!=='group'&&qFi
 
 function hasContent(){return S.sections.some(s=>s.qs.some(qFilled))||S.figs.length>0;}
 
-async function keepBackup(why){
+/** 現在這份考卷的留底資料；還沒出題時，清單上改寫命題範圍，讓老師認得出是哪一份。 */
+function backupRec(why){
+  const first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim()),scope=noBox(S.cfg.scope).trim();
+  const peek=first?noBox(first.stem):scope?'還沒出題，命題範圍：'+scope:'';
+  return {t:Date.now(),why,title:examFileBase(),n:qCount(),peek:peek.replace(/\s+/g,' ').slice(0,60),data:projectJson()};
+}
+
+async function keepBackup(why,rec){
   if(DEMO)return true;
   try{
-    const data=projectJson(),first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim());
-    const rec={t:Date.now(),why,title:examFileBase(),n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data};
-    const L=await bkList();
+    rec=rec||backupRec(why);
+    const data=rec.data,L=await bkList();
     if(L[0]&&L[0].data===data)return true;
     await bkRun('readwrite',st=>st.add(rec));
     const extra=(await bkList()).slice(BK_MAX);
@@ -23342,10 +23392,19 @@ function modalBox(id,label,onClose,kids,width){
   return {ov,close};
 }
 
-function replaceExam({title,why,ok,go}){
+/** 還沒出題就換掉：不問，但版頭、大題或版面設定真的有變才留底，並提示可以復原。空白考卷不留，免得擠掉別份。 */
+async function replaceBare(why,run){
+  const sig=()=>JSON.stringify([S.cfg,S.sections]),rec=backupRec(why),old=sig();
+  run();
+  if(sig()===old)return;
+  const kept=await keepBackup(why,rec);
+  toast(kept?'原本的版頭和設定已留底，可以復原。':'已開新考卷。這個瀏覽器無法自動留底，要拿回原本的版頭和設定，請按「復原」。',()=>HIST.undo());
+}
+
+function replaceExam({title,why,ok,go,keepBare}){
   HIST.commit();
   const run=()=>{go();HIST.commit();};
-  if(!hasContent()){run();return;}
+  if(!hasContent()){if(keepBare)replaceBare(why,run);else run();return;}
   if(document.getElementById('repDlg'))return;
   let noKeep=false;
   modalBox('repDlg',title,null,close=>{
