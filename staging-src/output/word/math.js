@@ -120,27 +120,70 @@ function wxFence(k,ctx){
   const f=k[0],l=k[k.length-1];
   const b=wxNodeText(f).trim(),e=wxNodeText(l).trim();
   const inner=k.slice(1,-1);
-  return `<m:d><m:dPr><m:begChr m:val="${wxEsc(b)}"/><m:endChr m:val="${wxEsc(e)}"/><m:grow m:val="1"/></m:dPr>${wxE(wxSeq(inner,ctx))}</m:d>`;
+  return wxDelim(b,e,wxDelimParts(inner,ctx));
 }
 
+/** 矩陣、分段函數、方程組、對齊的多行算式，都用 Word 的矩陣，每一欄照原本的方向對齊。
+ *  不用方程組（eqArr）：加 maxDist 時 Word 會把算式撐到整行寬，前後的文字被擠到別行；它的對齊記號 & 在 LibreOffice 會印出來。 */
 function wxMtable(n,ctx){
-  const rows=wxKids(n).filter(r=>/^(mtr|mlabeledtr)$/.test(wxName(r)));
-  const al=(n.getAttribute('columnalign')||'').trim();
-  const sidey=/\b(left|right)\b/.test(al);
+  const b=wxMtableBlocks(n,ctx),t=b.length>1?wxDelim('','',b):b[0];
+  return wxLineAttr(n,'frame').length?`<m:borderBox>${wxE(t)}</m:borderBox>`:t;
+}
+/** 矩陣在直線的地方切成幾塊；沒有直線就只有一塊。Word 的矩陣不能畫直線，要用括號的分隔線（wxDelim）接起來。 */
+function wxMtableBlocks(n,ctx){
   const cellsOf=r=>wxKids(r).filter(c=>wxName(c)==='mtd');
-  if(sidey){
-    const alt=/^right/.test(al);
-    return '<m:eqArr><m:eqArrPr><m:maxDist m:val="1"/></m:eqArrPr>'+rows.map(r=>{
-      const cs=cellsOf(r);let s='';
-      cs.forEach((c,i)=>{
-        if(i>0)s+=alt?(i%2?'<m:r><m:rPr><m:aln/></m:rPr><w:rPr/><m:t></m:t></m:r>':''):wxMR(' ',{nor:1},ctx);
-        s+=wxSeq(wxKids(c),ctx);
-      });
-      return wxE(s);
-    }).join('')+'</m:eqArr>';
-  }
-  const nc=Math.max(1,...rows.map(r=>cellsOf(r).length));
-  return `<m:m><m:mPr><m:mcs><m:mc><m:mcPr><m:count m:val="${nc}"/><m:mcJc m:val="center"/></m:mcPr></m:mc></m:mcs></m:mPr>`+rows.map(r=>'<m:mr>'+cellsOf(r).map(c=>wxE(wxSeq(wxKids(c),ctx))).join('')+'</m:mr>').join('')+'</m:m>';
+  const rows=wxKids(n).filter(r=>/^(mtr|mlabeledtr)$/.test(wxName(r))).map(cellsOf);
+  const nc=Math.max(1,...rows.map(r=>r.length)),al=(n.getAttribute('columnalign')||'center').trim().split(/\s+/);
+  const aligns=Array.from({length:nc},(_,i)=>/^(left|right)$/.test(al[Math.min(i,al.length-1)])?al[Math.min(i,al.length-1)]:'center');
+  const cuts=[0,...wxLineAttr(n,'columnlines').map(i=>i+1).filter(i=>i<nc),nc];
+  const gap=wxRowGapLines(n,rows.length);
+  return cuts.slice(1).map((to,k)=>wxMatrixPart(rows,aligns,cuts[k],to,gap,ctx));
+}
+/** 換行寫成 \\[4pt] 時加寬的行距，換算成 Word 要多幾個「半行」（一行約 1.17em）。
+ *  Word 的行距是整個矩陣共用一個值，只能是半行的倍數，所以取各列的平均；縮小行距（負值）Word 做不到，不處理。
+ *  不用「固定行高」：遇到分數那種高的列，上下會疊在一起。
+ *  MathJax 的 rowspacing 每列一個值，最後一列後面那個是沒有加寬的原本行距；整個表格只有一個值就是都沒有加寬。 */
+function wxRowGapLines(n,nr){
+  const g=(n.getAttribute('rowspacing')||'').trim().split(/\s+/).map(v=>parseFloat(v)/(/pt$/.test(v)?10:1));
+  if(nr<2||g.length<nr||!g.every(isFinite))return 0;
+  const extra=g.slice(0,nr-1).reduce((a,v)=>a+v-g[nr-1],0)/(nr-1);
+  return Math.max(0,Math.round(extra/0.585));
+}
+/** 矩陣的行距：1、2 是 1.5 倍和兩倍行距，更寬的用「幾個半行」 */
+function wxRowGapProps(gap){
+  return gap<1?['','']:gap<3?[`<m:rSpRule m:val="${gap}"/>`,'']:['<m:rSpRule m:val="4"/>',`<m:rSp m:val="${gap+2}"/>`];
+}
+/** 矩陣的第 from 到 to-1 欄；gap＝行距要多幾個半行 */
+function wxMatrixPart(rows,aligns,from,to,gap,ctx){
+  const part=aligns.slice(from,to);
+  // 靠右、靠左相鄰的兩欄（例如在等號對齊）要緊接著，欄距設 0，其他欄之間自己補空白
+  const joined=i=>part[i-1]==='right'&&part[i]==='left',tight=part.some((a,i)=>i>0&&joined(i));
+  const lead=(c,i)=>!tight||!i?'':!joined(i)?wxMR('\u2003',{nor:1},ctx):wxStartsWithRel(c)?wxMR('\u2005',{nor:1},ctx):'';
+  const cell=(c,i)=>(c?lead(c,i)+wxSeq(wxKids(c),ctx):'')||wxMR('\u2009',{nor:1},ctx);   // 空的格子 Word 會畫出虛線方框，放一個細空白
+  const row=r=>'<m:mr>'+part.map((_,i)=>wxE(cell(r[from+i],i))).join('')+'</m:mr>';
+  const [rule,size]=wxRowGapProps(gap);
+  return `<m:m><m:mPr>${rule}${tight?'<m:cGpRule m:val="3"/>':''}${size}${tight?'<m:cGp m:val="0"/>':''}<m:mcs>${part.map(a=>`<m:mc><m:mcPr><m:count m:val="1"/><m:mcJc m:val="${a}"/></m:mcPr></m:mc>`).join('')}</m:mcs></m:mPr>${rows.map(row).join('')}</m:m>`;
+}
+/** 括號；裡面有好幾塊時，中間用和括號一樣高的直線隔開 */
+function wxDelim(b,e,parts){
+  return `<m:d><m:dPr><m:begChr m:val="${wxEsc(b)}"/>${parts.length>1?'<m:sepChr m:val="|"/>':''}<m:endChr m:val="${wxEsc(e)}"/><m:grow m:val="1"/></m:dPr>${parts.map(wxE).join('')}</m:d>`;
+}
+/** 括號裡的內容：只有一個矩陣時，照它的直線切開，否則就是一塊 */
+function wxDelimParts(k,ctx){
+  return k.length===1&&wxName(k[0])==='mtable'&&!wxLineAttr(k[0],'frame').length?wxMtableBlocks(k[0],ctx):[wxSeq(k,ctx)];
+}
+/** MathML 的線（columnlines、rowlines、frame）：傳回有畫線的位置 */
+function wxLineAttr(n,name){
+  return (n.getAttribute(name)||'').trim().split(/\s+/).flatMap((v,i)=>v==='solid'||v==='dashed'?[i]:[]);
+}
+/** Word 的數學式排不出來、要整個改放圖片的算式：有橫線的矩陣或表格；有直線又有分數、根號的矩陣（直線兩邊的列高會不同，數字對不齊） */
+function wxNeedsPicture(doc){
+  return [...doc.getElementsByTagName('mtable')].some(t=>wxLineAttr(t,'rowlines').length>0
+    ||wxLineAttr(t,'columnlines').length>0&&['mfrac','msqrt','mroot','mtable','munder','mover','munderover'].some(x=>t.getElementsByTagName(x).length>0));
+}
+function wxStartsWithRel(c){
+  const mo=c.getElementsByTagName('mo')[0];
+  return !!mo&&wxIsRel(mo)&&wxNodeText(c).trim().startsWith(wxNodeText(mo).trim());
 }
 
 // © math.epi
@@ -239,7 +282,9 @@ function wxCvPhantom(n,k,ctx){
 // 框線、刪除線
 function wxCvEnclose(n,k,ctx){
   const nt=(n.getAttribute('notation')||'box').split(/\s+/);
-  const strike=nt.some(x=>/strike/.test(x));
+  const strike=nt.some(x=>/strike/.test(x)),sides=['top','bottom','left','right'];
+  if(nt.every(x=>x==='left'||x==='right'))return wxDelim(nt.includes('left')?'|':'',nt.includes('right')?'|':'',wxDelimParts(k,ctx));   // 左右邊線
+  if(nt.every(x=>sides.includes(x)))return `<m:borderBox><m:borderBoxPr>${[['Top','top'],['Bot','bottom'],['Left','left'],['Right','right']].map(([k,s])=>nt.includes(s)?'':`<m:hide${k} m:val="1"/>`).join('')}</m:borderBoxPr>${wxE(wxSeq(k,ctx))}</m:borderBox>`;   // 只畫其中幾邊
   const pr=strike?`<m:hideTop m:val="1"/><m:hideBot m:val="1"/><m:hideLeft m:val="1"/><m:hideRight m:val="1"/>${nt.includes('updiagonalstrike')?'<m:strikeBLTR m:val="1"/>':''}${nt.includes('downdiagonalstrike')?'<m:strikeTLBR m:val="1"/>':''}${nt.includes('horizontalstrike')?'<m:strikeH m:val="1"/>':''}${nt.includes('verticalstrike')?'<m:strikeV m:val="1"/>':''}`:'';
   return `<m:borderBox><m:borderBoxPr>${pr}</m:borderBoxPr>${wxE(wxSeq(k,ctx))}</m:borderBox>`;
 }

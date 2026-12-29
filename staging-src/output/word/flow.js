@@ -12,7 +12,7 @@ function wxInline(node,st,P,ctx){
   const tag=node.tagName.toLowerCase(),c=node.classList;
   if(tag==='script'||tag==='style'||c.contains('lastm')||c.contains('figres')||c.contains('pv-pb'))return;
   if(c.contains('dgwrap')){wxDragWrap(node,st,P,ctx);return;}
-  if(c.contains('dgfig')){wxFlush(P,ctx);P.out.push(...wxDragFig(node,st,ctx,(P.left||0)+Math.round(Math.max(0,parseFloat(node.style.left)||0)/100*(P.width||ctx.W)),P.width||ctx.W));return;}
+  if(c.contains('dgfig')){wxFlush(P,ctx);P.out.push(...wxDragFig(node,st,ctx,(P.left||0)+Math.round(Math.max(0,parseFloat(node.style.left)||0)/100*(P.width||ctx.W)),P.width||ctx.W));if(!node.parentElement.querySelector('.psol'))wxKeepTogether(P.out);return;}
   if(tag==='br'){P.runs+='<w:r><w:br/></w:r>';return;}
   if(tag==='img'){P.runs+=wxImgRun(node,ctx,false,P.imgW);return;}
   if(c.contains('pgn')){P.runs+=wxPageTotal(node.textContent,st,ctx);return;}
@@ -63,26 +63,65 @@ function wxDragFig(box,st,ctx,left,W,inCell){
   if(!out.length||/<\/w:tbl>$/.test(out[out.length-1]))out.push(wxP('',{before:0,after:0,line:40,rule:'exact'},ctx));
   return out;
 }
+// 拖曳擺放的題目：文字行照一般段落，圖和圖旁的文字用無框表格；整塊同頁（和 PDF 一樣）
 function wxDragWrap(wrap,st,P,ctx){
+  wxDragRows(wrap,st,P,ctx);
+  wxKeepRows(P.out);
+}
+// 每一列都和下一列同頁。最後一列不用設：表格列本來就不可拆開，設了只會在 Word 裡多出格式記號（小黑點）
+function wxKeepRows(out){
+  let last=out.length-1;
+  while(last>0&&!/<w:tbl>|<w:r>|<m:oMath/.test(out[last]))last--;   // 後面固定高度的空段落不算
+  out.splice(0,last,...out.slice(0,last).map(wxKeepNextAll));
+}
+// 第一列就是圖（或圖旁的文字）時，題號放進同一個表格：自成一段會單獨留在前一頁。
+// 傳回題號的內容和縮排；換頁、文繞圖的圖要掛在表格外面的段落
+function wxDragLead(P,ctx){
+  const lead={runs:P.runs,hang:P.ppr.hanging||0};
+  P.runs='';P.first=false;
+  if(ctx.pbNext||ctx.pendingFig)P.out.push(wxP('',{before:0,after:0,line:20,rule:'exact'},ctx));
+  return lead.runs?lead:null;
+}
+// 圖旁的文字欄；lead＝排在第一行前面的題號，後面幾行對齊題號後的文字
+function wxDragCol(col,st,ctx,width,lead){
+  const hang=lead?lead.hang:0,base={before:0,after:0,line:ctx.line,left:hang};
+  return [...col.children].flatMap((l,i)=>{
+    if(!lead)return wxFlow(l,st,ctx,{left:0,width},{before:0,after:0,line:ctx.line},null);
+    const P=wxNewP(i?base:Object.assign({hanging:hang,tabs:`<w:tab w:val="left" w:pos="${hang}"/>`},base),base,hang,width);
+    P.imgW=width;if(!i)P.runs=lead.runs;
+    [...l.childNodes].forEach(n=>wxInline(n,st,P,ctx));
+    wxFlush(P,ctx,!i);return P.out;
+  });
+}
+// 一列的無框表格；有題號時表格往左延伸到題號的位置（儲存格左邊留白 80 也算進去），題號併入第一格或自成一格
+function wxDragTable(cells,lead,inText,W,left,ctx){
+  if(!lead)return wxTable([{cells}],{width:W,left,borders:false});
+  const ext=lead.hang+80,tot=W+ext,f=x=>(ext+x*W)/tot;
+  const cs=cells.map(c=>Object.assign({},c,{x0:f(c.x0),x1:f(c.x1)}));
+  if(inText)cs[0].x0=0;
+  else cs.unshift({x0:0,x1:f(0),vAlign:'top',paras:[wxP(lead.runs,{before:0,after:0,line:ctx.line},ctx)]});
+  return wxTable([{cells:cs}],{width:tot,left:left-ext,borders:false});
+}
+function wxDragRows(wrap,st,P,ctx){
   const W=P.width||ctx.W,left=P.left||0,pct=e=>(parseFloat(e.style.width)||26)/100;
   [...wrap.children].forEach(ch=>{
     if(ch.classList.contains('dgl')){[...ch.childNodes].forEach(n=>wxInline(n,st,P,ctx));wxFlush(P,ctx);return;}
-    wxFlush(P,ctx,P.first);
+    const lead=P.first?wxDragLead(P,ctx):(wxFlush(P,ctx),null);let inText=false;
     const cells=[];let x=0;
     const add=(w,paras)=>{const x1=Math.min(1,x+w);cells.push({x0:x,x1,vAlign:'top',paras:paras.length?paras:[wxP('',{before:0,after:0},ctx)]});x=x1;};
     if(ch.classList.contains('dgblock')){
       const figs=[...ch.children];
-      if(figs.length===1){P.out.push(...wxDragFig(figs[0],st,ctx,left+(parseFloat(figs[0].style.marginLeft)||0)/100*W,W));return;}
+      if(figs.length===1&&!lead){P.out.push(...wxDragFig(figs[0],st,ctx,left+(parseFloat(figs[0].style.marginLeft)||0)/100*W,W));return;}
       figs.forEach(f=>{const gap=Math.max(0,(parseFloat(f.style.marginLeft)||0)/100);if(gap>0.005)add(gap,[]);add(pct(f),wxDragFig(f,st,ctx,0,W,true));});
     }else{
       const kids=[...ch.children],used=kids.filter(k=>k.classList.contains('dgfig')).reduce((a,f)=>a+pct(f)+0.02,0);
       kids.forEach(k=>{
         if(k.classList.contains('dgfig'))add(pct(k)+0.02,wxDragFig(k,st,ctx,0,W,true));
-        else{const w=Math.max(0.1,1-used),paras=[];[...k.children].forEach(l=>paras.push(...wxFlow(l,st,ctx,{left:0,width:w*W-160},{before:0,after:0,line:ctx.line},null)));add(w,paras);}
+        else{const w=Math.max(0.1,1-used);if(!cells.length)inText=true;add(w,wxDragCol(k,st,ctx,w*W-160,inText&&lead));}
       });
     }
     if(x<0.995)add(1-x,[]);
-    P.out.push(wxTable([{cells}],{width:W,left,borders:false}),wxP('',{before:0,after:0,line:60,rule:'exact'},ctx));
+    P.out.push(wxDragTable(cells,lead,inText,W,left,ctx),wxP('',{before:0,after:0,line:60,rule:'exact'},ctx));
   });
 }
 
@@ -91,8 +130,9 @@ function wxNewP(ppr,ppr2,left,width){return {runs:'',out:[],ppr:ppr||{},ppr2:ppr
 function wxFlush(P,ctx,force){
   if(!P.runs&&!P.space&&!force)return;
   const o=Object.assign({},P.first?P.ppr:P.ppr2);
-  if(P.space){o.line=Math.max(P.space,20);o.rule='exact';}
-  P.out.push(wxP(P.runs,o,ctx));P.runs='';P.space=0;P.first=false;
+  if(P.runs||!P.space)P.out.push(wxP(P.runs,o,ctx));
+  if(P.space)P.out.push(wxP('',{before:0,after:0,left:o.left,line:Math.min(31680,Math.max(P.space,20)),rule:'exact'},ctx));   // 作答留白自成一段：行高只管空白，不可套在文字上（留白小時文字會疊在一起）
+  P.runs='';P.space=0;P.first=false;
 }
 
 function wxFlow(el,st,ctx,opt,ppr,ppr2){
@@ -117,7 +157,7 @@ function wxTable(rows,opt){
   const tbb=opt.borders===false?['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="nil"/>`).join(''):['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="${bz}" w:space="0" w:color="${col}"/>`).join('');
   let x=`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblInd w:w="${left}" w:type="dxa"/><w:tblBorders>${tbb}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${opt.padV==null?40:opt.padV}" w:type="dxa"/><w:left w:w="${opt.padH==null?80:opt.padH}" w:type="dxa"/><w:bottom w:w="${opt.padV==null?40:opt.padV}" w:type="dxa"/><w:right w:w="${opt.padH==null?80:opt.padH}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
   rows.forEach(r=>{
-    x+=`<w:tr><w:trPr><w:cantSplit/>${r.h?`<w:trHeight w:val="${Math.round(r.h)}" w:hRule="atLeast"/>`:''}</w:trPr>`;
+    x+=`<w:tr><w:trPr>${opt.split?'':'<w:cantSplit/>'}${r.h?`<w:trHeight w:val="${Math.round(r.h)}" w:hRule="atLeast"/>`:''}</w:trPr>`;
     r.cells.forEach(c=>{
       const a=idx(Math.round(c.x0*1000)/1000),b=idx(Math.round(c.x1*1000)/1000);
       const span=Math.max(1,b-a);let w=0;for(let i=a;i<a+span;i++)w+=grid[i]||0;
@@ -175,15 +215,68 @@ function wxBlock(el,st,ctx,opt){
   return wxFlow(el,s2,ctx,opt,pp,pp);
 }
 
-// 靠右的表格／圖組（預覽中文字繞排在左邊）：與緊接著的那一題併成「左文字、右圖表」的無框表格，Word 內才會跟預覽一樣在旁邊
-function wxPairFloat(fig,q,st,ctx){
-  const W=ctx.W,grp=fig.querySelector('.figgrp');
-  let need=grp?[...grp.children].reduce((a,it)=>a+wxNum(it.dataset.w,26)/100*W,0):wxNum(wxStyleAttr(fig,'width'),50)/100*W;
-  const fw=Math.round(Math.min(Math.max(need+160,W*0.2),W*0.55)),lw=W-fw;
+// 靠右的表格／圖組（預覽中文字繞排在左邊）：與後面排得進圖旁邊的題目併成「左文字、右圖表」的無框表格，Word 內才會跟預覽一樣在旁邊
+function wxPairFloat(fig,qs,st,ctx){
+  const W=ctx.W,lw=wxPairTextW(fig,ctx),fw=W-lw;
   const cell=(x0,x1,paras)=>({x0,x1,vAlign:'top',paras});
-  const left=wxBlock(q,st,ctx,{left:0,width:lw-160});
+  const brk=ctx.pbNext?[wxP('',{before:0,after:0,line:20,rule:'exact'},ctx)]:[];   // 換頁要放在表格外面
+  const left=qs.flatMap(q=>wxBlock(q,st,ctx,{left:0,width:lw-160}));
   const right=wxFig(fig,st,ctx,{left:0,width:fw-160});
-  return [wxTable([{cells:[cell(0,lw/W,left),cell(lw/W,1,right)]}],{width:W,left:0,borders:false}),wxP('',{before:0,after:0,line:120,rule:'exact'},ctx)];
+  return [...brk,wxTable([{cells:[cell(0,lw/W,left),cell(lw/W,1,right)]}],{width:W,left:0,borders:false,split:wxPairMaySplit(qs,lw-160,ctx)}),wxP('',{before:0,after:0,line:120,rule:'exact'},ctx)];
+}
+// 圖旁邊有好幾題時可以跨頁；有選項而且整塊不高（不超過版面的三成五）就不拆，免得題幹和選項分在兩頁
+function wxPairMaySplit(qs,w,ctx){
+  if(qs.length<2)return false;
+  return !qs.some(q=>q.querySelector('.opts'))||qs.reduce((a,q)=>a+wxQuestionHeight(q,w,ctx),0)>ctx.H*0.35;
+}
+// 圖組左邊那一欄的寬度（twip）；直排的圖組只占最寬那張的寬度
+function wxPairTextW(fig,ctx){
+  const W=ctx.W,grp=fig.querySelector('.figgrp');
+  const ws=grp?[...grp.children].map(it=>wxNum(it.dataset.w,26)/100*W):[wxNum(wxStyleAttr(fig,'width'),50)/100*W];
+  const need=grp&&grp.classList.contains('col')?Math.max(...ws):ws.reduce((a,v)=>a+v,0);
+  return W-Math.round(Math.min(Math.max(need+160,W*0.2),W*0.55));
+}
+// 從 q 開始，依序收集排得進圖旁邊的題目：前面的題目估計還沒到圖底，下一題就繼續放在旁邊
+function wxPairQuestions(fig,q,ctx){
+  const figH=wxFigHeight(fig,ctx),w=wxPairTextW(fig,ctx)-160,qs=[q];
+  let used=wxQuestionHeight(q,w,ctx);
+  for(let nx=q.nextElementSibling;nx&&used<figH-0.5*WX_EM&&wxCanPair(nx);nx=nx.nextElementSibling){qs.push(nx);used+=wxQuestionHeight(nx,w,ctx);}
+  return qs;
+}
+// 靠右的單張圖：旁邊的題目如果有多欄選項（Word 用表格排，表格不會繞圖，會掉到圖下面），傳回要和圖併成兩欄的題目；沒有就傳回 null，照原本的文繞圖
+function wxPairForOptions(fig,ctx){
+  const nx=fig.nextElementSibling;
+  if(!nx||!wxCanPair(nx))return null;
+  const qs=wxPairQuestions(fig,nx,ctx);
+  return qs.some(q=>wxHasOptionGrid(q,ctx))?qs:null;
+}
+function wxHasOptionGrid(q,ctx){
+  const op=q.querySelector('.opts'),os=op?[...op.children].filter(x=>x.classList.contains('o')):[];
+  return os.length>0&&wxOptColumns(op,os,ctx.W-560)>1;
+}
+// 自己有圖、有表格，或圖另外擺放的題目，不放進別題的圖旁邊
+function wxCanPair(el){return el.classList.contains('pvq')&&!el.classList.contains('clr')&&!el.querySelector('.figbox,.dgwrap,.dgfig,table');}
+// 圖組的高度（twip）：並排取最高的，直排加總
+function wxFigHeight(fig,ctx){
+  const grp=fig.querySelector('.figgrp');
+  if(!grp)return wxFigItemHeight(fig,ctx,wxNum(wxStyleAttr(fig,'width'),50));
+  const hs=[...grp.children].map(it=>wxFigItemHeight(it,ctx,wxNum(it.dataset.w,26)));
+  return grp.classList.contains('col')?hs.reduce((a,v)=>a+v,0):Math.max(...hs);
+}
+// 一張圖或一個表格的高度（twip），含圖說；pct＝寬度占版面的百分比
+function wxFigItemHeight(it,ctx,pct){
+  const im=it.querySelector('img'),info=im&&ctx.imgs.get(im);
+  const h=info?wxImgSize(im,info,ctx,pct/100*ctx.W)[1]/635+80:it.querySelectorAll('tr').length*(1.3*WX_EM+80);
+  return h+(it.querySelector('.figcap')?1.2*WX_EM*1.5:0);
+}
+// 一題的高度估計（twip）：文字行數、選項列數、作答留白、題後空白
+function wxQuestionHeight(q,w,ctx){
+  const b=q.querySelector(':scope>.b')||q,op=q.querySelector('.opts'),sp=q.querySelector('.sp-pt');
+  const os=op?[...op.children].filter(x=>x.classList.contains('o')):[];
+  const textW=(wxEstW(b)-(op?wxEstW(op):0))*WX_EM,lines=Math.max(1,Math.ceil(textW/Math.max(WX_EM,w-560)));
+  const pf=op&&op.querySelector(':scope>.opfx');
+  const rows=os.length?Math.ceil(os.length/(pf?wxPrefixLayout(op,os,pf,ctx,w-560).k:wxOptColumns(op,os,w-560))):0;
+  return wxRowsHeight(lines+rows,ctx)+(sp?wxNum(wxStyleAttr(sp,'height'))*WX_EM:0)+wxNum(wxStyleAttr(q,'margin-bottom'),0.35)*WX_EM;
 }
 function wxBlocks(el,st,ctx,opt){
   const out=[];let held=null;const skip=new Set();
@@ -195,11 +288,14 @@ function wxBlocks(el,st,ctx,opt){
         const nx=ch.nextElementSibling;
         if(nx&&nx.classList.contains('pvq')&&!nx.querySelector('.figbox')){
           if(held){out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=null;}
-          skip.add(nx);out.push(...wxPairFloat(ch,nx,st,ctx));return;
+          const qs=wxPairQuestions(ch,nx,ctx);
+          qs.forEach(q=>skip.add(q));out.push(...wxPairFloat(ch,qs,st,ctx));return;
         }
       }
       if(ch.classList.contains('figbox')&&ch.classList.contains('figwrap')&&!ch.querySelector('.figgrp')){
         const im=ch.querySelector('img');
+        const qs=im&&ctx.imgs.get(im)&&wxPairForOptions(ch,ctx);
+        if(qs){if(held){out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=null;}qs.forEach(q=>skip.add(q));out.push(...wxPairFloat(ch,qs,st,ctx));return;}
         if(im&&ctx.imgs.get(im)){const bw=wxNum(wxStyleAttr(ch,'width'),26)/100*ctx.W;ctx.pendingFig=wxImgRun(im,ctx,true,bw);return;}
       }
 

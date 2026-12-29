@@ -8,9 +8,9 @@ const seenList=()=>{try{const L=JSON.parse(localStorage.getItem(SEEN_KEY)||'[]')
 /** 存紀錄；瀏覽器不能存的時候回傳 false。 */
 const seenPut=L=>{try{localStorage.setItem(SEEN_KEY,JSON.stringify(L.sort((a,b)=>b.t-a.t)));return true;}catch(e){return false;}};
 const seenDay=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
-/** 把一份考卷加進 L。同名而且至少一半題目相同，就是同一份考卷改過再印，換掉舊的；同名但題目不同，算另一份。 */
+/** 把一份考卷加進 L。同名而且超過一半題目相同（和題數多的那份比），就是同一份考卷改過再印，換掉舊的；否則算另一份，免得沒寫名稱的兩份考卷互相蓋掉。 */
 function seenAdd(L,name,ids,t){
-  const S=new Set(ids),same=r=>r.name===name&&r.ids.filter(i=>S.has(i)).length*2>=Math.min(S.size,r.ids.length),old=L.find(same);
+  const S=new Set(ids),same=r=>r.name===name&&r.ids.filter(i=>S.has(i)).length*2>Math.max(S.size,r.ids.length),old=L.find(same);
   return {isNew:!old,list:[...L.filter(r=>r!==old),{t:old?Math.max(old.t,t):t,name,ids:[...S]}]};
 }
 /** 記下現在這份考卷。回傳 null（沒有題庫的題目或不能存），或 {isNew 第一次記, undo 復原}。 */
@@ -45,8 +45,8 @@ function openSeen(done){
   const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'';};
   const draw=()=>{
     const L=seenList();
-    list.replaceChildren(...(L.length?L.map((r,i)=>h('div',{class:'bkmount'},h('span',{},h('b',{},r.name),h('small',{},seenDay(r.t)+'，題庫的題目 '+r.ids.length+' 題')),
-      h('button',{type:'button',class:'btn small','data-seen':i,title:'不再算出過；考卷檔不受影響',onclick:()=>{const A=seenList();A.splice(i,1);say(seenPut(A)?'已刪除「'+r.name+'」的紀錄。':'刪除失敗，請再試一次。');draw();}},'刪除'))):[h('p',{class:'hint'},'還沒有紀錄。')]));
+    list.replaceChildren(...(L.length?L.map((r,i)=>h('div',{class:'bkmount'},h('span',{},h('b',{},r.name),h('small',{},seenDay(r.t)+'，題庫的題目 '+r.ids.length+' 題'),h('small',{class:'bkseenw'},'按「不算出過」：這份考卷的題目可以再被挑到，題庫不受影響')),
+      h('button',{type:'button',class:'btn small','data-seen':i,onclick:()=>{const A=seenList();A.splice(i,1);say(seenPut(A)?'「'+r.name+'」不算出過了，題目可以再被挑到。':'這個瀏覽器不能儲存，沒有改成。');draw();}},'不算出過'))):[h('p',{class:'hint'},'還沒有紀錄。')]));
     save.disabled=!L.length;
   };
   file.onchange=async()=>{
@@ -67,7 +67,7 @@ function openSeen(done){
   };
   const save=h('button',{type:'button',class:'btn',id:'seenSave',onclick:()=>{const L=seenList();anchorDl('出過的題_'+seenDay(Date.now()).replace(/\//g,'-')+'.json',new Blob([JSON.stringify({type:SEEN_FILE,v:1,exams:L})],{type:'application/json'}));}},'存一份備份');
   modalBox('seenDlg','出過的考卷',done,close=>[h('div',{style:'font-weight:700;font-size:17px'},'出過的考卷'),
-    h('p',{class:'hint',style:'margin:4px 0 10px'},'考卷列印、編譯 PDF、下載 Word 或 Overleaf 檔時，會自動記下用了哪些題；只是抽題或存考卷檔不算。紀錄只存在這台電腦的這個瀏覽器，清除瀏覽資料就會不見。換電腦時，可以讀回備份檔，或直接加入以前存的考卷檔。'),
+    h('p',{class:'hint',style:'margin:4px 0 10px'},'考卷列印、編譯 PDF、下載 Word 或 Overleaf 檔時，會自動記下用了哪些題；只是抽題或存考卷檔不算。紀錄只存在這台電腦的這個瀏覽器，清除瀏覽資料就會不見。換電腦時，可以讀回備份檔，'+(BANK_HOST.examIds?'或直接加入以前存的考卷檔。':'或到考卷工作台加入以前存的考卷檔。')),
     list,file,msg,h('div',{class:'addrow',style:'margin-top:12px'},h('button',{type:'button',class:'btn primary',id:'seenPick',onclick:()=>file.click()},BANK_HOST.examIds?'加入以前的考卷檔或備份…':'讀回備份…'),save,h('button',{type:'button',class:'btn',id:'seenClose',style:'margin-left:auto',onclick:close},'關閉'))],560);
   draw();
 }

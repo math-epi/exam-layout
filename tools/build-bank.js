@@ -16,7 +16,7 @@ const tools=[/^function modalBox\([\s\S]*?^\}$/,/^function toast\([\s\S]*?^\}$/,
 const css0=read('bank/bank.css').replace(/html\.dark/g,'html.bkdark')+pick(/^\.toast\{.*$/)+pick(/^\.addrow\{.*$/);
 const js=tools+['lock','cloud','net','plan','seen','bank'].map(f=>read('bank/'+f+'.js')).join('');
 // 考卷工作台的顏色變數以淺色的色碼命名（--b- 底色、--t- 文字、--l- 線條），這裡照名稱補上；深色時改用講義自己的底色和文字色
-const vars=[...new Set((css0+js).match(/--[btl]-[0-9a-f]{6}\b/g))].sort(),box='#bankDlg,#lockDlg,#cloudDlg';
+const vars=[...new Set((css0+js).match(/--[btl]-[0-9a-f]{6}\b/g))].sort(),box='#bankDlg,#lockDlg,#cloudDlg,#seenDlg';
 const dark={b:'var(--soft)',t:'var(--ink)',l:'var(--line)'};
 const css=`${box}{${vars.map(v=>v+':#'+v.slice(4)).join(';')}}\n${box.split(',').map(x=>'html.bkdark '+x).join(',')}{${vars.map(v=>v+':'+(v==='--b-ffffff'?'var(--panel)':dark[v[2]])).join(';')}}\n`+css0;
 const built=`/*! 掛載題庫（考卷、講義共用） v${ver}　© math.epi

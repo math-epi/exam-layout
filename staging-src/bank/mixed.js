@@ -1,7 +1,7 @@
 // © math.epi
 // 掛載題庫：把題庫的混合題拆成「題幹敘述＋小題」。題庫檔裡的混合題是一整段文字，小題用行首的 (1)(2)… 編號，答案、詳解也用同樣的編號。
 // 只在編號、選項、答案全部對得上時才拆；有一項對不上就不拆（整題放進考卷，提醒老師自己調整），不用猜的。
-// 小題題型：有選項＝單選或多選（看標註和答案有幾個）；標註「填充／選填」或沒有標註而有空格＝填充；其他＝非選擇題。
+// 小題題型：有選項＝單選或多選（看標註和答案有幾個）；標註「填充／選填」或沒有標註而有空格＝填充；其他（證明、作圖、說明理由…不能畫卡的）＝計算證明題。
 
 /** 行首（或整段開頭）的小題編號：(1)、（1）。 */
 const MIX_LINE=/(^|\n)[ \t\u3000]*[(（]\s*(\d)\s*[)）][ \t\u3000]*/g;
@@ -79,7 +79,7 @@ function mixSplit(x){
   for(let i=0;i<A.length;i++){
     const o=mixOptions(T[i+1]),answer=A[i];
     if(!o)return {why:'選項不完整'};
-    const lab=(o.stem.match(MIX_LABEL)||[])[1]||'',sub={kind:'open',stem:mixRefs(o.stem),options:o.options,answer,solution:mixRefs(sols[i])};
+    const lab=(o.stem.match(MIX_LABEL)||[])[1]||'',sub={kind:'calc',stem:mixRefs(o.stem),options:o.options,answer,solution:mixRefs(sols[i])};
     if(!o.stem)return {why:'小題沒有題目'};
     if(o.options.length){
       const L=answer.replace(/[$(（)）、，,。\s]|\\text|[{}]/g,'');

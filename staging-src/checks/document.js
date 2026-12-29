@@ -24,7 +24,7 @@ function chkNoQuestion(rep){
 // 全卷配分合計和設定的滿分不符。
 function chkTotalScore(rep,c){
   const {total,secs}=c,expected=S.cfg.expectedTotal.trim();
-  if(expected===''||num(expected)===total)return;
+  if(expected===''||num(expected)===total||(ptsHidden()&&!total))return;
   const parts=S.sections.filter(s=>s.qs.some(q=>q.inc!==false&&q.kind!=='group'))
     .map(s=>`${secs[s.id].no}.${noBox(s.name)} ${fmt(secs[s.id].sum)} 分`).join('、');
   const diff=Math.abs(total-num(expected));

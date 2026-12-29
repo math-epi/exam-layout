@@ -12,11 +12,14 @@
 /** 一行 ExamSetup 選項：  key = {value}, */
 function texKv(k,v){return `  ${k} = {${v}},`;}
 
-/** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.B 是換頁與計算題的暫存狀態。 */
+/** 這次輸出要用到的判斷與資料：X.L 是輸出的行（陣列），X.marks 是各題從哪一行開始，X.B 是換頁與計算題的暫存狀態。 */
 function texContext(){
   const C=S.cfg,L=[],gs=GS_ST(layoutKeyOf(C)),gnew=LAY(C).gsNew,quiz=LAY(C).quiz,ex2=LAY(C).ex2,line=quiz||ex2,sheet=sheetOn(),nc=noCard(),mix=mixOn(),lf=nc||mix,comp=gs||lf?compute():null,gsec=gs?gsSections(comp):null;
-  return {C,L,gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
+  return {C,L,marks:[],gs,gnew,quiz,ex2,line,sheet,nc,mix,lf,comp,gsec,B:{pend:false,inCalc:false}};
 }
+
+/** 記下接下來輸出的是哪個大題、哪一題或哪一段，編譯出錯時用來指出位置（見 output/texplace.js）。 */
+function texMark(X,kind,s,q){X.marks.push({at:X.L.length,kind,s,q});}
 
 /**
  * 學校、年級、科目等基本欄位、讀卡、版頭樣式（含各版型自己加的選項）。
@@ -43,6 +46,7 @@ function texOptMathAndBoxes(X,st){
     [['D','desc'],['T','text'],['N','note']].forEach(([K,n])=>{const a=C['boxStyle'+K],b=C['boxW'+K];if(LINE_STYLES.some(x=>x[0]===a))st.push(`  ${n}-box-style = ${a},`);if(b&&BOX_PT[b])st.push(`  ${n}-box-width = ${BOX_PT[b]},`);const c=C['boxColor'+K];if(c==='black'||c==='blue')st.push(`  ${n}-box-color = ${c},`);});
     if(C.boxColor==='blue')st.push('  box-color = blue,');
     if(descBoxPos()==='flush')st.push('  desc-box-pos = flush,');}
+  if(!isGsNew()){const qi=qnumIndent();if(qi===0)st.push('  qnum-pos = flush,');else if(qi!==2)st.push(`  qnum-indent = ${qi}em,`);}
 }
 
 /**
@@ -211,7 +215,7 @@ function texSectionHead(X,s){
   const keys=[`name={${plainEsc(s.name)}}`,`pts={${s.pts}}`];
   if(inCalc)keys.push(`cols=${calcColsOf(s)}`);
   const perBk=perBlankSec(s);if(perBk)keys.push('unit={格}');
-  {const dd=secDesc(s);if(dd)keys.push(`desc={${descBoxed(s)?descTex(dd):plainEsc(dd)}}`);else if(line||(s.type==='multi'&&String(s.pts).trim()===''))keys.push('desc={}');if(ptsBoxed(s))keys.push('pts-box');if(dd&&descBoxed(s))keys.push('desc-box');}
+  {const dd=secDesc(s);if(dd)keys.push(`desc={${descBoxed(s)?descTex(dd):plainEsc(dd)}}`);else if(line||(s.type==='multi'&&(String(s.pts).trim()===''||ptsHidden())))keys.push('desc={}');if(ptsHidden())keys.push('no-pts');if(ptsBoxed(s))keys.push('pts-box');if(dd&&descBoxed(s))keys.push('desc-box');}
   if(gs){
     const g=gsec[s.id];
     if(texGsFirst(s))L.push(`\\GsatNeed{${texGsFirst(s)+30}mm}`);
@@ -288,7 +292,7 @@ function texCalcQ(X,s,q,o){
   o.push(`rows=${calcRows(q)}`);
   if(q.pts!=='')o.push(`pts=${q.pts}`);
   {const figs=figsOf(q),k=calcColsOf(s)===1?1:0.5;
-    if(figs.length===1&&!figBelow(q)){const w=Math.max(10,Math.min(60,num(q.figW)||26))/100*k;o.push('figure={'+figOneTex(figs[0])+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
+    if(figs.length===1&&!figBelow(q)){const w=figWOf(q)/100*k;o.push('figure={'+figOneTex(figs[0],figFitR(q,figs[0]))+'}','figwidth='+(Math.round(w*1000)/1000)+'\\textwidth');}
     else if(figs.length>1&&!figBelow(q))o.push('figure={'+figGroupTex(q,figs,k)+'}','figwidth='+(Math.round(figGroupW(q,figs.length).total*k*1000)/1000)+'\\textwidth');}
   if(solOn(q))L.push(`\\examsol{${solMetaTex(q)}${solTex(q.sol||'',q)}${solFigTex(q,calcColsOf(s)===1?1:0.5)}}`);
   L.push(`\\calcq[${o.join(', ')}]`,`  {${stemFigTex(q,plainBlankTex(rawEsc(qpT(q,q.stem).trim()))+ptsNoteTxt(q,s),calcColsOf(s)===1?1:0.5)}}`,'');
@@ -309,7 +313,7 @@ function texQuestion(X,s,q){
   const {L,B}=X;
   if(q.inc===false)return;
   texFlushPb(X);
-  if(!texEmptyGroup(X,q))texFlushCalc(X,q);
+  if(!texEmptyGroup(X,q)){texFlushCalc(X,q);texMark(X,'q',s,q);}
   const qmin=q.kind==='group'?0:gsMinOf(s);
   if(qmin)L.push(`\\GsatQBegin{${qmin}mm}`);
   const o=texQuestionOpts(X,s,q);
@@ -329,6 +333,7 @@ function texBody(X){
   S.sections.forEach(s=>{
     if(gs&&!s.qs.some(q=>q.inc!==false))return;
     texFlushPb(X);
+    texMark(X,'sec',s);
     texSectionHead(X,s);
     s.qs.forEach(q=>texQuestion(X,s,q));
     if(s.pbAfter)B.pend=true;
@@ -340,12 +345,13 @@ function texBody(X){
  */
 function texTail(X){
   const {C,L,gs,quiz,sheet,comp}=X;
-  {const en=noteList('end');if(en.length){const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
+  {const en=noteList('end');if(en.length){texMark(X,'end');const p=cleanPos(C.endPos)/100,f=v=>String(Math.round(v*100)/100);
     L.push(`\\ExamEndNote{${f(p)}}{${f(1-p)}}{%`,...noteTex(en).map(x=>x+'%'),'}','');}}
-  if(gs&&gsHasRef())L.push(...gsRefTex(),'');
+  if(gs&&gsHasRef()){texMark(X,'ref');L.push(...gsRefTex(),'');}
   {const b=L.indexOf('\\begin{document}');
     if(b>=0&&L.slice(b+1).every(x=>!x||x==='\\examheader'))L.push('\\mbox{} % 目前沒有題目：仍印出一張只有版頭的考卷','');}
-  if(sheet&&hasSheetBody(comp))L.push(...sheetTex(C,comp,quiz));
+  if(sheet&&hasSheetBody(comp)){texMark(X,'sheet');L.push(...sheetTex(C,comp,quiz));}
+  texMark(X,'close');
   L.push('\\end{document}','');
 }
 
@@ -367,12 +373,18 @@ function texQuizColumns(X){
   }
 }
 
-/** 把目前的考卷輸出成 LaTeX 文字。 */
-function genTex(){
+/** 把目前的考卷輸出成一行一行的 LaTeX（X.L），以及各題的位置記號（X.marks）。 */
+function texBuild(){
   const X=texContext();
   texPreamble(X,texClassOptions(X));
   texBody(X);
   texTail(X);
+  const n=X.L.length;
   texQuizColumns(X);
-  return X.L.join('\n');
+  X.marks.forEach(m=>{m.at+=X.L.length-n;});   // 雙欄只改第一個大題前面的行，後面的整段往下移
+  X.L=X.L.map(texBraces);
+  return X;
 }
+
+/** 把目前的考卷輸出成 LaTeX 文字。 */
+function genTex(){return texBuild().L.join('\n');}
