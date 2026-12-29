@@ -1318,7 +1318,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.27';
+const APP_VER='2.8.28';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1327,7 +1327,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-29 21:48';
+const APP_BUILD='2026-12-29 21:55';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1341,6 +1341,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.28',items:[
+    '只設好版頭、還沒出題就用「開啟舊檔」換成別份時，原本的版頭和設定也會先留底：可以按「復原」，也可以從「更多」裡的「找回考卷」拿回來。'
+  ]},
   {v:'2.8.27',items:[
     '離開「專注出題」時會馬上顯示「正在回到工作台…」。題目多、要等一下的時候多按幾下，不會再誤按到工作台上的「新考卷」等按鈕，也會照常捲到剛才編輯的那一題。',
     '只設好版頭、還沒出題就按「新考卷」時，原本的版頭和設定會先留底：可以按「復原」，也可以從「更多」裡的「找回考卷」拿回來。'
@@ -10656,8 +10659,10 @@ function openTexRestore(d,name,images){
     bOk.disabled=true;
     let next;try{next=applyOpenVer(migrate(st));}catch(e){close();toast('這份考卷資料讀不出來。');return;}
     HIST.commit();
-    if(hasContent()&&!await keepBackup('開啟「'+name+'」之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
+    const bare=!hasContent()&&bareTouched();
+    if((bare||hasContent())&&!await keepBackup('開啟「'+name+'」之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
     S=next;lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();if(!missing&&!d.changed)markExported();close();flashMsg('已開啟考卷');
+    if(bare&&!document.querySelector('.toast'))toast('原本的版頭和設定已留底，可以復原。',()=>HIST.undo());
   });
   const bAi=d.changed?h('button',{class:'btn',type:'button',id:'restoreAi'},'改用 AI 辨識修改後的內容'):null;
   if(bAi)bAi.addEventListener('click',()=>{close();openPdfImport(name,d.body);});
@@ -12081,11 +12086,13 @@ async function docxImport(file){
   openTexImport(parsed,[file.name],'匯入 Word');
 }
 
-$('#btnNew').onclick=()=>replaceExam({title:'要開一份新考卷嗎？',why:'開新考卷之前',ok:'清掉題目，開新考卷',keepBare:true,go:()=>{
+/** 有設預設版型就套到現在的考卷，傳回那個版型。 */
+function putDefTpl(){const T=readTpls(),d=T.list.find(x=>x.id===T.def);return d&&putTpl(d.data)?d:null;}
+$('#btnNew').onclick=()=>replaceExam({title:'要開一份新考卷嗎？',why:'開新考卷之前',ok:'清掉題目，開新考卷',go:()=>{
   blankState();
-  const T=readTpls(),d=T.list.find(x=>x.id===T.def),used=d&&putTpl(d.data);
-  settingsBuilt=false;rerender();
-  if(used)toast(`新考卷已套用你的預設版型「${d.name}」。`);}});
+  const d=putDefTpl();
+  settingsBuilt=false;rerender();bareBase=bareSig();
+  if(d)toast(`新考卷已套用你的預設版型「${d.name}」。`);}});
 $('#btnReset').onclick=()=>openSampleDlg();
 $('#btnDemo').onclick=()=>openSampleDlg('demo');
 $('#addbarDemo').onclick=()=>openSampleDlg('demo');
@@ -15712,19 +15719,32 @@ function modalBox(id,label,onClose,kids,width){
   return {ov,close};
 }
 
-/** 還沒出題就換掉：不問，但版頭、大題或版面設定真的有變才留底，並提示可以復原。空白考卷不留，免得擠掉別份。 */
+// 還沒出題的考卷，有沒有值得留底的東西：和全新的考卷、或剛按「新考卷」時的樣子比（正在看哪個版本不算）
+let bareBase='';
+function bareSig(){
+  getHF(S.cfg);   // 頁首頁尾第一次畫預覽時才補上，先補好才比得準
+  return JSON.stringify([S.cfg,S.sections],(k,v)=>k==='showAnswers'||k==='showSolutions'?undefined:
+    v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((a,b)=>a[0]<b[0]?-1:1)):v);
+}
+function freshSig(){
+  const keep=S;
+  try{S=null;blankState();putDefTpl();return bareSig();}finally{S=keep;}
+}
+const bareTouched=()=>{const now=bareSig();return now!==bareBase&&now!==freshSig();};
+
+/** 還沒出題就換掉：不問，但版頭、大題或版面設定有改過才留底，並提示可以復原。空白考卷不留，免得擠掉別份。 */
 async function replaceBare(why,run){
-  const sig=()=>JSON.stringify([S.cfg,S.sections]),rec=backupRec(why),old=sig();
+  const touched=bareTouched(),rec=backupRec(why),old=bareSig();
   run();
-  if(sig()===old)return;
+  if(!touched||bareSig()===old)return;
   const kept=await keepBackup(why,rec);
-  toast(kept?'原本的版頭和設定已留底，可以復原。':'已開新考卷。這個瀏覽器無法自動留底，要拿回原本的版頭和設定，請按「復原」。',()=>HIST.undo());
+  toast(kept?'原本的版頭和設定已留底，可以復原。':'考卷已換掉。這個瀏覽器無法自動留底，要拿回原本的版頭和設定，請按「復原」。',()=>HIST.undo());
 }
 
-function replaceExam({title,why,ok,go,keepBare}){
+function replaceExam({title,why,ok,go}){
   HIST.commit();
   const run=()=>{go();HIST.commit();};
-  if(!hasContent()){if(keepBare)replaceBare(why,run);else run();return;}
+  if(!hasContent()){replaceBare(why,run);return;}
   if(document.getElementById('repDlg'))return;
   let noKeep=false;
   modalBox('repDlg',title,null,close=>{
