@@ -43,6 +43,12 @@ function mfNoFont(body){
   return MF_HEAD.test(body)?body.replace(/(inner sep=0pt),\s*font=\\fontsize\{[\d.]+\}\{[\d.]+\}\\selectfont/,'$1'):body;
 }
 
+/** 分段函數的標籤：每一列的高度改成和 PDF 相同（1.2 倍行高，再乘考卷的行距倍率 ls）。預覽畫工具的圖時用。 */
+function mfCases(tex,ls){
+  const row=1.2*14/12*ls,bar=`\\Rule{0em}{${(row*.7).toFixed(3)}em}{${(row*.3).toFixed(3)}em}`;
+  return tex.replace(/(\\begin\{cases\})([\s\S]*?)(\\end\{cases\})/g,(m,a,b,c)=>a+b.split('\\\\').map(r=>bar+r).join('\\\\[-0.2em]')+c);
+}
+
 /** 線段 a—b 落在區域裡的部分（loops 是一圈或多圈頂點，奇偶規則）。預覽畫斜線塗色用。 */
 function mfInside(a,b,loops){
   const dx=b[0]-a[0],dy=b[1]-a[1],t=[];
