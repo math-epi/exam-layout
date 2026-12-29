@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 學數圈 線上題庫（mathedu-bank）
  * Description: 考卷排版工作台的線上題庫：老師登入後，題目由這個網站一頁一頁送出，沒有整冊下載。啟用後預設「不開放」，只有試用帳號能登入。
- * Version: 0.4.2
+ * Version: 0.4.3
  * Requires PHP: 8.0
  * Author: math.epi
  */
@@ -12,7 +12,7 @@
 // 管理端：POST /wp-json/mathedu-bank/v1/admin，只有網站管理員能用（後台「線上題庫」頁）。
 if (!defined('ABSPATH')) exit;
 
-const MBANK_VER = '0.4.2';
+const MBANK_VER = '0.4.3';
 const MBANK_ORIGINS = ['https://math-epi.github.io']; // 可以從瀏覽器讀取的網站；開發時用常數 MBANK_DEV_ORIGIN 加一個
 const MBANK_LIMIT = 5, MBANK_DAYS = 30;  // 一個帳號在 MBANK_DAYS 天內用到超過 MBANK_LIMIT 台裝置就自動暫停；每個帳號可以另設
 const MBANK_ALERT = 1500;                // 一個帳號一天看超過這麼多題就寄信提醒（只提醒，不限制）
@@ -285,7 +285,13 @@ function mbank_books($u) {
 function mbank_index($u, $id) {
     global $wpdb;
     if (!in_array($id, array_map(fn($b) => (int) $b->id, mbank_books($u)), true)) return mbank_err('book');
-    return ['ok' => true, 'rows' => json_decode(mbank_open($wpdb->get_var($wpdb->prepare('SELECT idx FROM ' . mbank_t('books') . ' WHERE id = %d', $id)), "idx/$id"))];
+    $rows = json_decode(mbank_open($wpdb->get_var($wpdb->prepare('SELECT idx FROM ' . mbank_t('books') . ' WHERE id = %d', $id)), "idx/$id"), true);
+    // 0.4.3 以前上傳的題庫，目錄沒有出處：第一次有人打開時，用已經存在網站上的題目重做目錄，不用重新上傳。做不成就照舊送出，下次再試
+    if ($rows && count($rows[0]) < MBANK_COLS) try {
+        $new = mbank_read_book($id)[0];
+        if (count($new) === count($rows) && $wpdb->update(mbank_t('books'), ['idx' => mbank_seal(wp_json_encode($new, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "idx/$id")], ['id' => $id]) !== false) $rows = $new;
+    } catch (Throwable $e) { error_log('mathedu-bank index: ' . $e->getMessage()); }
+    return ['ok' => true, 'rows' => $rows];
 }
 /** 找題目：每個詞都要出現，只回傳符合的題目代號。$only 是老師打開的題庫編號。內容有加密，所以一冊一冊解開來找。 */
 function mbank_search($u, $text, $only) {
@@ -459,15 +465,24 @@ function mbank_sig($x) {
     $t = preg_replace('/\\\\(?:left|right|displaystyle|quad|[,;!: ])(?![a-zA-Z])/', '', $t);
     return md5(preg_replace('/[\s${}，。、；：,.;:？?（）()]/u', '', preg_replace('/\\\\[dt]frac/', '\\frac', $t)));
 }
+/** 目錄一列有幾格；比這個少的是舊版外掛做的目錄。 */
+const MBANK_COLS = 14;
+/** 讀出一冊的所有題目，做成 [目錄, 搜尋文字]。分批讀，避免一次把整冊放進記憶體。 */
+function mbank_read_book($id) {
+    global $wpdb;
+    $rows = []; $words = []; $last = 0;
+    while ($L = $wpdb->get_results($wpdb->prepare('SELECT id, qhash, data FROM ' . mbank_t('items') . ' WHERE book_id = %d AND id > %d ORDER BY id LIMIT 300', $id, $last))) foreach ($L as $r) {
+        $last = $r->id; $x = json_decode(mbank_open($r->data, "$id/$r->qhash"), true); $words[$r->qhash] = mbank_words($x); $s = fn($k) => is_scalar($x[$k] ?? null) ? (string) $x[$k] : '';
+        // 最後兩格：units（大考題對應的課本單元，只有大考題才有）、source 出處
+        $rows[] = [$r->qhash, $s('id'), $s('course'), $s('chapter'), $s('section'), is_array($x['unit'] ?? null) && count($x['unit']) === 3 ? $x['unit'] : null, $s('level'), $s('type'), (int) $s('variant'), $s('publisher'), $s('duplicateOf') ?: ($s('origin') ?: $s('id')), mbank_sig($x), is_array($x['units'] ?? null) && $x['units'] ? $x['units'] : null, $s('source')];
+    }
+    return [$rows, $words];
+}
 function mbank_finish_book($id) {
     global $wpdb;
-    $B = mbank_t('books'); $I = mbank_t('items'); $rows = []; $words = []; $last = 0;
+    $B = mbank_t('books');
     $b = $wpdb->get_row($wpdb->prepare("SELECT name, ready FROM $B WHERE id = %d", $id)); if (!$b || $b->ready) return mbank_err('error');
-    // 分批讀，避免一次把整冊放進記憶體
-    while ($L = $wpdb->get_results($wpdb->prepare("SELECT id, qhash, data FROM $I WHERE book_id = %d AND id > %d ORDER BY id LIMIT 300", $id, $last))) foreach ($L as $r) {
-        $last = $r->id; $x = json_decode(mbank_open($r->data, "$id/$r->qhash"), true); $words[$r->qhash] = mbank_words($x); $s = fn($k) => is_scalar($x[$k] ?? null) ? (string) $x[$k] : '';
-        $rows[] = [$r->qhash, $s('id'), $s('course'), $s('chapter'), $s('section'), is_array($x['unit'] ?? null) && count($x['unit']) === 3 ? $x['unit'] : null, $s('level'), $s('type'), (int) $s('variant'), $s('publisher'), $s('duplicateOf') ?: ($s('origin') ?: $s('id')), mbank_sig($x), ...(is_array($x['units'] ?? null) && $x['units'] ? [$x['units']] : [])]; // 最後一格 units（大考題對應的課本單元）只有大考題才有
-    }
+    [$rows, $words] = mbank_read_book($id);
     if (!$rows) { mbank_drop_book($id); return mbank_err('題庫檔裡沒有可以用的題目'); }
     $old = $wpdb->get_results($wpdb->prepare("SELECT id, off FROM $B WHERE name = %s AND ready = 1", $b->name));
     if ($wpdb->update($B, ['idx' => mbank_seal(wp_json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "idx/$id"), 'words' => mbank_seal(wp_json_encode($words, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "words/$id"), 'count' => count($rows), 'off' => $old ? (int) $old[0]->off : 0, 'ready' => 1], ['id' => $id]) === false) return mbank_err('error');
