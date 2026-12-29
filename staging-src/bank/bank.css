@@ -1,7 +1,7 @@
 /* 掛載題庫的視窗。深色標題列與底部列固定用自己的顏色；中間跟著工作台的淺色／深色。 */
-#bankDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;
+#bankDlg,#mkDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;
   --bk-easy:#0B7F73;--bk-mid:#2160C4;--bk-hard:#B4400F;--bk-none:#667085}
-html.dark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}
+html.dark #bankDlg,html.dark #mkDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}
 #bankDlg>div{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;height:100%;border-radius:14px!important;background:var(--bk-card)!important;color:var(--ink)!important;line-height:1.6!important;font-variant-numeric:tabular-nums}
 #bankDlg :focus-visible{outline:2px solid var(--bk-sel);outline-offset:2px}
 #bankDlg .bkhead :focus-visible,#bankDlg .bkfoot :focus-visible{outline-color:var(--bk-glow)}
@@ -95,7 +95,7 @@ html.dark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-car
 .bklv{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--c)}.bklv i{display:inline-flex;gap:2px}.bklv i b{width:5px;height:12px;border-radius:1px;background:currentColor;opacity:.22}.bklv i b.f{opacity:1}
 .bkstat{border:1px solid var(--line);border-radius:4px;padding:0 6px}.bkstat b{display:inline-block;font-weight:600;color:var(--ink)}
 .bkin{color:var(--ok);font-weight:600}.bktwin{border:1px solid var(--line);border-radius:4px;padding:0 6px}
-.bkbody{overflow-wrap:anywhere;overflow-x:auto;font-size:15.5px;line-height:1.75}
+.bkbody{overflow-wrap:anywhere;overflow-x:auto;padding-bottom:7px;font-size:15.5px;line-height:1.75}
 .bkfig{text-align:center;margin:8px 0}html.dark .bkfig{background:#fff;color:#111;border-radius:8px;padding:8px}.bkfig .pvtbl mjx-container svg{max-width:none!important}
 .bkopts{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:6px}.bkopt{display:flex;gap:6px;align-items:baseline}.bkopt>span:first-child{color:var(--muted)}
 .bksol{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--bk-pane);font-size:14.5px}.bkans{display:inline-flex;gap:8px;font-weight:700;color:var(--danger)}
@@ -107,3 +107,11 @@ html.dark #bankDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-car
 .bkfoot .btn{padding:9px 18px}
 @media(max-width:900px){.bkpanes,.bkpanes.empty{display:block;overflow:auto}.bkpane{overflow:visible}.bkside{border-right:0;border-bottom:1px solid var(--line)}#bankFilters{position:static}.bkstats{order:3;width:100%}.bkhead h2{flex:1}}
 @media(prefers-reduced-motion:reduce){.bkcard,.bksw input,.bksw input::after,.bkbars i{transition:none}}
+/* 出補考卷（makeup.js，只有考卷工作台） */
+#mkDlg>div{display:flex;flex-direction:column;overflow:hidden!important;height:100%;padding:0!important}#mkDlg p{margin:0}
+.mkhd,.mkft{flex:none;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 20px}.mkhd b{font-size:18px}.mkhd label,.mkft .hint{margin-right:auto}.mkhd label{margin:0 0 0 auto;font-size:14px;cursor:pointer}.mkft{border-top:1px solid var(--line)}
+#mkSum{padding:8px 20px 10px;font-size:13.5px;font-weight:600}.mkl{flex:1;overflow:auto;padding:12px 20px;background:var(--bk-pane);border-top:1px solid var(--line)}
+.mkr{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--bk-card);overflow:hidden}.mkr>div{min-width:0;padding:10px 14px}.mkr>div+div{border-left:1px solid var(--line)}.mkr[data-how=keep]>div+div{background:var(--bk-pane)}
+.mkr .bkmeta{align-items:center}.mklv{flex:none;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:0 20px;min-height:36px;font-size:14px}.mklv input{width:56px;padding:4px 6px;text-align:right}.mklv .bkseg button{white-space:nowrap}.mkact select{width:auto;padding:3px 6px;font-size:13px}.mkact{margin-left:auto;display:flex;gap:6px}
+.mkhow{border-radius:5px;padding:1px 8px;font-weight:600;background:var(--bk-tint);color:var(--bk-sel)}.mkhow.kin{color:var(--bk-easy)}.mkhow.near{color:var(--bk-hard)}.mkhow.keep{color:var(--bk-none)}
+@media(max-width:760px){.mkr{grid-template-columns:1fr}.mkr>div+div{border-left:0;border-top:1px solid var(--line)}}
