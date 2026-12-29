@@ -320,9 +320,8 @@ function bankUnitsText(x){
   const f=bankFilter,i=bankAlts(x).findIndex(a=>a.every(u=>f.sections.has(u)));
   return x.units[Math.max(0,i)].map(([c,,s])=>bankCourse(c)+' '+s).join('＋');
 }
-function bankCard(x,used,onPick,onSwap){
-  const inExam=used.has(x.id);
-  const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
+/** 題目的內容：題幹、圖、表、選項；開了「顯示答案與詳解」也放答案。 */
+function bankBody(x){
   const rich=t=>{const e=h('div',{style:'white-space:pre-line'});e.innerHTML=BANK_HOST.html(t);return e;};
   const drawing=b=>{
     const box=h('div',{class:'bkfig'});
@@ -341,11 +340,25 @@ function bankCard(x,used,onPick,onSwap){
     body.append(h('div',{class:'bksol'},h('div',{class:'bkans'},'答案',rich(x.answer||'（題庫沒有附答案）')),x.solution?rich(x.solution):null,
       x.solutionFigures.map(drawing)));
   }
+  return body;
+}
+function bankCard(x,used,onPick,onSwap){
+  const inExam=used.has(x.id);
+  const cb=h('input',{type:'checkbox',class:'bkpick',checked:bankPicked.has(x.key),disabled:inExam,'aria-label':'選這一題','data-bank':x.id,onchange:()=>{if(cb.checked)bankPicked.set(x.key,x);else bankPicked.delete(x.key);onPick();}});
+  const body=bankBody(x);
   const meta=h('div',{class:'bkmeta'},h('span',{class:'bktype',style:bankTypeStyle(x.type)},x.type||'未標示題型'),bankLevelEl(x.level),
     [bankFilter.manyPubs?x.publisher:'',x.section,x.units?'單元：'+bankUnitsText(x):'',x.source,x.variant?x.variantName||'改編':''].filter(Boolean).map(t=>h('span',{},t)),bankStatEls(x.stats||[],false),bankStatEls(x.originStats||[],true),x.twins&&x.twins.length?h('span',{class:'bktwin',title:'自動抽題時，這幾家的同一題只會抽一題'},x.twins.join('、')+'也有這一題'):null,seenTag(bankSeen.get(x.key)),inExam?h('span',{class:'bkin'},'已在'+BANK_HOST.doc+'裡'):null,
     onSwap?h('button',{type:'button',class:'btn small','data-act':'swap',title:'換成同單元、同題型、同難度的另一題',onclick:()=>onSwap(x)},'換一題'):null);
   // 點卡片任何地方都能勾選；正在選取文字、或點到按鈕時不算
   return h('div',{class:'bkcard'+(inExam?' used':''),onclick:e=>{if(inExam||e.target.closest('button,input,a')||String(getSelection()))return;cb.click();}},cb,h('div',{style:'min-width:0'},meta,body));
+}
+
+/** 所有掛載的題目（電腦裡的題庫，加上打開的線上題庫）；broken 是讀不出來的題庫名稱，沒解鎖的題庫標 m.shut。 */
+async function bankAll(metas){
+  const all=[],broken=[];
+  for(const m of metas){try{const L=await bankItems(m.key);m.shut=!L;for(const x of L||[])all.push(x);}catch(e){broken.push(m.name);}}
+  if(netMe)for(const b of netMe.books)if(b.on)for(const x of b.items)all.push(x);
+  return {all,broken};
 }
 
 async function openBankDlg(){
@@ -397,10 +410,8 @@ async function openBankDlg(){
   const reload=async()=>{
     try{metas=await bankMetas();stored=true;}catch(e){stored=false;}
     if(!stored)metas=[...bankCache].map(([key,items])=>({key,name:(metas.find(m=>m.key===key)||{}).name||'題庫',count:items.length}));
-    all.length=0;const broken=[];
-    for(const m of metas){try{const L=await bankItems(m.key);m.shut=!L;for(const x of L||[])all.push(x);}catch(e){broken.push(m.name);}}
+    const {all:got,broken}=await bankAll(metas);all.length=0;for(const x of got)all.push(x);
     if(netMe&&f.text&&netHits.text!==f.text)try{await netSearch(f.text);}catch(e){} // 換了題庫，重新找一次
-    if(netMe)for(const b of netMe.books)if(b.on)for(const x of b.items)all.push(x);
     if(broken.length)say('這些題庫讀不出來，請卸載後重新選檔：'+broken.join('、'),true);
     // 換了題庫以後，已經不存在的條件要清掉，否則會一題都篩不到
     scopeFix();[...f.off].forEach(k=>{if(!all.some(x=>bankOf(x)===k))f.off.delete(k);});

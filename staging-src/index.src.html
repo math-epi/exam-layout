@@ -1109,6 +1109,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
       <div class="cfgtabs" id="cfgTabs"></div>
       <div class="secnav" id="secnav"></div>
       <button class="btn small" id="btnCopyQ" type="button" aria-haspopup="dialog" title="勾選幾題，複製到另一份考卷；在別的分頁開著的考卷也可以貼上">複製／貼上題目</button>
+      <button class="btn small" id="btnMakeup" type="button" aria-haspopup="dialog" title="照這份考卷出一份補考卷：每題換成改編題，或同單元、同難度的題目">出補考卷</button>
       <button class="btn small" id="btnCollapse" type="button" title="全部收合／全部展開">全部收合</button>
       <button class="btn small" id="btnFixAll" type="button" hidden title="把全卷所有題目 $…$ 裡的中文與全形字元一次修正">全卷修正數學式</button>
       <button class="btn small" id="btnClearPb" type="button" hidden title="取消所有「此題後換頁」與「大題結束後換頁」">清除自訂分頁</button>
@@ -4854,6 +4855,7 @@ const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include bank/seen.js*/
 /*@include bank/bank.js*/
 /*@include bank/exam.js*/
+/*@include bank/makeup.js*/
 /*@include core/switchkind.js*/
 /*@include ui/copyqs.js*/
 
@@ -16028,7 +16030,7 @@ const CMDP=(function(){
     // 檔案與其他
     [['#btnPrint','列印／存成 PDF／存檔','列印 存檔 輸出 pdf word tex overleaf 下載'],['#btnFocus','專注出題','大畫面 專心 打題目'],['#btnNew','新考卷','新增考卷 清空 重新開始'],
      ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnBank','掛載題庫','題庫 選題 抽題 光碟 雲端 連結'],['#btnReset','版型','換版型 版頭樣式'],
-     ['#btnCopyQ','複製／貼上題目','複製 貼上 別份考卷 搬題目'],['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
+     ['#btnCopyQ','複製／貼上題目','複製 貼上 別份考卷 搬題目'],['#btnMakeup','出補考卷','補考 換題 改編 B卷 重考'],['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
     ].forEach(([id,n,kw])=>add('其他',n,kw,btn(id).run,btn(id).ok));
     return L;
   }
