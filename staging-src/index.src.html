@@ -1119,6 +1119,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
       <div class="secnav" id="secnav"></div>
       <button class="btn small" id="btnCopyQ" type="button" aria-haspopup="dialog" title="勾選幾題，複製到另一份考卷；在別的分頁開著的考卷也可以貼上">複製／貼上題目</button>
       <button class="btn small" id="btnMakeup" type="button" aria-haspopup="dialog" title="照這份考卷出一份補考卷：每題換成改編題，或同單元、同難度的題目">出補考卷</button>
+      <button class="btn small" id="btnAnalysis" type="button" aria-haspopup="dialog" title="這份考卷各單元、各難度幾題、幾分；可以列印或貼到 Word">命題分析表</button>
       <button class="btn small" id="btnCollapse" type="button" title="全部收合／全部展開">全部收合</button>
       <button class="btn small" id="btnFixAll" type="button" hidden title="把全卷所有題目 $…$ 裡的中文與全形字元一次修正">全卷修正數學式</button>
       <button class="btn small" id="btnClearPb" type="button" hidden title="取消所有「此題後換頁」與「大題結束後換頁」">清除自訂分頁</button>
@@ -1316,7 +1317,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.23';
+const APP_VER='2.8.25';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1325,7 +1326,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-29 13:34';
+const APP_BUILD='2026-12-29 16:15';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1339,6 +1340,13 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  ...(MATHFIG_URL?[{v:'2.8.25',items:[
+    '可以在考卷裡直接畫數學圖形：按題目下面的「圖」→「畫數學圖形…」，選圖形、填條件，再按「放進考卷」，圖就進圖庫並放到這一題。有函數（含塗色、分段）、向量、三角形、圓、圓錐曲線、立體圖形和截面、統計圖等。圖庫和詳解附圖也有同樣的按鈕。',
+    '畫好的圖之後可以按「再改這張圖…」，從上次填的條件接著改。設成「只印在教師版」的部分，學生版不會印，簡答版和詳解版才會印。原本的圖和舊考卷不受影響。'
+  ]}]:[]),
+  {v:'2.8.24',items:[
+    '新增「命題分析表」（題目區上方的按鈕）：列出這份考卷每個單元、每種難度各幾題、幾分，也可以改看各題型；可以列印，或複製到 Word、Excel。自己打的題目，可以在表的下面補上單元和難度，會存在考卷裡。'
+  ]},
   {v:'2.8.23',items:[
     '掛載題庫新增「常用設定」：把範圍、題庫、出處和題數存成一組，自己取名字，下次點一下就全部帶回來，可以直接抽題。每組旁邊會列出實際範圍；同一冊可以存好幾組。設定只存在這個瀏覽器，考卷和講義共用。'
   ]},
@@ -4885,6 +4893,7 @@ const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 /*@include bank/bank.js*/
 /*@include bank/exam.js*/
 /*@include bank/makeup.js*/
+/*@include bank/analysis.js*/
 /*@include core/switchkind.js*/
 /*@include ui/copyqs.js*/
 
@@ -16126,7 +16135,7 @@ const CMDP=(function(){
     // 檔案與其他
     [['#btnPrint','列印／存成 PDF／存檔','列印 存檔 輸出 pdf word tex overleaf 下載'],['#btnFocus','專注出題','大畫面 專心 打題目'],['#btnNew','新考卷','新增考卷 清空 重新開始'],
      ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnBank','掛載題庫','題庫 選題 抽題 光碟 雲端 連結'],['#btnReset','版型','換版型 版頭樣式'],
-     ['#btnCopyQ','複製／貼上題目','複製 貼上 別份考卷 搬題目'],['#btnMakeup','出補考卷','補考 換題 改編 B卷 重考'],['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
+     ['#btnCopyQ','複製／貼上題目','複製 貼上 別份考卷 搬題目'],['#btnMakeup','出補考卷','補考 換題 改編 B卷 重考'],['#btnAnalysis','命題分析表','雙向細目表 審題 單元 難度 配分 統計'],['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
     ].forEach(([id,n,kw])=>add('其他',n,kw,btn(id).run,btn(id).ok));
     return L;
   }
