@@ -686,6 +686,9 @@ html.dark #bankDlg,html.dark #mkDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane
 .bkunit label{display:flex;align-items:center;gap:9px;padding:6px 12px;cursor:pointer}.bkunit label:hover{background:var(--bk-tint)}
 .bkunit input,.bkcard .bkpick{accent-color:var(--bk-sel)}.bkunit input{width:16px;height:16px;flex:none;margin:0}
 .bkunits label{position:relative;padding-left:36px;font-size:14px}.bkunits span{flex:1;min-width:0}.bkunits em{font-style:normal;font-size:12.5px;color:var(--muted)}
+#bankPresets:not(:empty){margin:0 0 20px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bk-card)}#bankPresets .bkh{margin:0 0 8px}#bankPresets .hint{font-weight:400}
+.bkpre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.bkpre button{max-width:100%;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:16px;background:var(--bk-card);padding:5px 13px;font-size:14px;color:var(--ink)}.bkpre button:hover{border-color:var(--bk-sel)}.bkpre button[aria-pressed=true]{border-color:var(--bk-sel);background:var(--bk-sel);color:var(--bk-card);font-weight:600}
+#bankPreGo{display:flex;width:100%;justify-content:center;margin-top:10px;padding:8px}.bkpref{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.bkpref input{flex:1 1 100%;min-width:0;padding:6px 9px;font-size:14px}
 #bankScope .bkstep{margin-top:0}.bkstep .hint{font-weight:400}.bkstep>span:first-child{display:inline-flex;align-items:center;gap:8px;font-size:16px}.bkstep i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--bk-sel);color:var(--bk-card);font-style:normal;font-size:13.5px}
 #bankMode2{margin-bottom:8px}.bkwhole{display:flex;align-items:center;gap:9px;padding:7px 12px;font-size:14px;cursor:pointer}.bkwhole input{width:16px;height:16px;margin:0;accent-color:var(--bk-sel)}
 .bkbook{border-top:1px solid var(--line)}.bkbook>summary{padding:8px 12px;cursor:pointer;font-size:15px}.bkbook>summary:hover{background:var(--bk-tint)}.bkbook>summary em{float:right;font-style:normal;font-size:12.5px;font-weight:600;color:var(--bk-sel)}.bkbook[open]>summary{background:var(--bk-pane)}
@@ -9347,6 +9350,69 @@ function srcSet(S,k,on,keys){
 }
 
 // © math.epi
+// 常用設定：把範圍、勾選的題庫、出處、自動挑題的題數存成一組，取名字，下次點一下就帶回來。
+// 只存在這個瀏覽器（localStorage），考卷、講義工作台共用。只記設定和題庫名稱，不記題目。
+// 一組：{name, mode 範圍的方式, whole 不限單元, units 單元, banks 勾選的題庫, skip 沒勾選的題庫, sources 出處, variant 原題或改編,
+//        grid 直接填題數 [[planCell, 題數]], plan {on 依比例分配, types, ratio, units 各單元怎麼分, own 單元比重}}
+const PRESET_KEY='exam-bank-presets';
+const presetList=()=>{try{const L=JSON.parse(localStorage.getItem(PRESET_KEY)||'[]');return Array.isArray(L)?L.filter(p=>p&&p.name&&Array.isArray(p.units)&&Array.isArray(p.banks)&&p.plan):[];}catch(e){return [];}};
+const presetPut=L=>{try{localStorage.setItem(PRESET_KEY,JSON.stringify(L));return true;}catch(e){return false;}};
+/** 現在的設定。use＝{on 勾選而且範圍內有題目的題庫名稱, off 沒勾選的}。陣列都排序，才能比對有沒有改過。 */
+function presetNow(use){
+  const f=bankFilter,P=bankPlan,s=S=>[...S].sort();
+  return {mode:f.mode,whole:f.whole,units:s(f.sections),banks:s(use.on),skip:s(use.off),sources:s(f.sources),variant:f.variant,
+    grid:s(bankWant),plan:{on:P.on,types:s(P.types),ratio:P.ratio.slice(),units:P.units,own:s(P.own)}};
+}
+/** 帶入題數的設定（範圍、題庫、出處要看現在有哪些題庫，在 bank.js 的 presetApply）。 */
+function presetPlan(p){
+  const P=bankPlan,put=(m,L)=>{m.clear();(L||[]).forEach(([k,v])=>m.set(k,v));};
+  put(bankWant,p.grid);put(P.types,p.plan.types);put(P.own,p.plan.own);P.on=!!p.plan.on;P.units=p.plan.units||'even';P.goal=null;
+  if(Array.isArray(p.plan.ratio)&&p.plan.ratio.length===3)P.ratio=p.plan.ratio.slice();
+}
+/** 「常用設定」那一塊。now() 現在的設定，null＝還沒選範圍；apply(p) 帶入並回傳少了什麼 {units,banks,sources}，不能帶入時回傳 null；hint() 建議的名稱；quick() 可以直接抽題時的 {n,run}；say 顯示訊息。 */
+function presetBox(el,{now,apply,hint,quick,say}){
+  let cur='',base='',lost=null,form=null; // cur 帶入的那一組；base 帶入後的設定，用來看有沒有改過；lost 帶入時少了的項目，更新時要留著；form 正在取名字（'new' 或 'name'）
+  const FAIL='這個瀏覽器不能儲存，沒有存成。';
+  const settle=name=>{cur=name;base=JSON.stringify(now());form=null;};
+  const keep=p=>{const add=(k,L)=>{p[k]=[...new Set([...p[k],...L])].sort();};if(lost){add('units',lost.units);add('banks',lost.banks);add('sources',lost.sources);}return p;};
+  const draw=()=>{
+    const L=presetList(),n=now(),p=L.find(x=>x.name===cur);if(!p)cur='';
+    if(!L.length&&!n){el.replaceChildren();return;}
+    const btn=(id,t,fn,cls)=>h('button',{type:'button',class:'btn small'+(cls||''),id,onclick:fn},t);
+    const chips=h('div',{class:'bkpre',role:'group','aria-label':'常用設定'},L.map(x=>h('button',{type:'button','data-preset-name':x.name,'aria-pressed':String(x.name===cur),onclick:async()=>{
+      const r=await apply(x);if(!r)return;lost=r;settle(x.name);draw();
+    }},x.name)));
+    let foot,qk=null;
+    if(form){
+      const ren=form==='name',i=h('input',{type:'text',id:'bankPreName',maxlength:40,value:ren?cur:hint(),'aria-label':'常用設定的名稱'}),go=btn('bankPreOk','',()=>save(),' primary');
+      const dup=()=>L.some(x=>x.name===i.value.trim()&&!(ren&&x.name===cur)),paint=()=>{go.textContent=dup()?(ren?'名稱重複':'換掉原本的「'+i.value.trim()+'」'):'儲存';go.disabled=!i.value.trim()||(ren&&dup());};
+      const save=()=>{
+        const name=i.value.trim();if(go.disabled)return;
+        if(ren){if(!presetPut(L.map(x=>x===p?{...x,name}:x))){say(FAIL,true);return;}cur=name;form=null;}
+        else{const d={name,...n};if(!presetPut(dup()?L.map(x=>x.name===name?d:x):[...L,d])){say(FAIL,true);return;}lost=null;settle(name);say('已存成常用設定「'+name+'」，下次點一下就能帶回來。');}
+        draw();
+      };
+      i.oninput=paint;i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save();}else if(e.key==='Escape'){e.stopPropagation();form=null;draw();}};
+      foot=[i,go,btn('bankPreNo','取消',()=>{form=null;draw();})];paint();
+    }else{
+      const dirty=p&&n&&JSON.stringify(n)!==base,q=p&&quick();
+      qk=q;foot=[p?h('span',{class:'hint'},dirty?'設定改過了':'已帶入'):null,
+        dirty?btn('bankPreUp','更新「'+cur+'」',()=>{if(!presetPut(L.map(x=>x===p?keep({name:cur,...n}):x))){say(FAIL,true);return;}settle(cur);say('已更新「'+cur+'」。');draw();}):null,
+        n&&(!p||dirty)?btn('bankPreNew',L.length?'另存一組…':'把現在的設定存起來…',()=>{form='new';draw();}):null,
+        p?btn('bankPreRen','改名',()=>{form='name';draw();}):null,
+        p?btn('bankPreDel','刪除',()=>{
+          if(!presetPut(L.filter(x=>x!==p))){say(FAIL,true);return;}
+          say('已刪除常用設定「'+p.name+'」，題庫和考卷不受影響。',false,()=>{presetPut([...presetList().filter(x=>x.name!==p.name),p]);say('');draw();});cur='';draw();
+        }):null];
+    }
+    el.replaceChildren(h('div',{class:'bkh'},'常用設定',h('span',{class:'hint'},L.length?'點一下就帶回來':'範圍、題庫、出處、題數一起記')),L.length?chips:'',h('div',{class:'bkpref'},foot),qk?btn('bankPreGo','抽 '+qk.n+' 題來看',qk.run,' primary'):'');
+    const i=form&&el.querySelector('#bankPreName');if(i&&document.activeElement!==i){i.focus();i.select();}
+  };
+  // 設定變動時會一直呼叫；正在打名稱時不重畫
+  return ()=>{if(!(form&&el.querySelector('#bankPreName')))draw();};
+}
+
+// © math.epi
 // 這個檔案和 lock.js、cloud.js、net.js、bank.css 由考卷、講義兩個工作台共用（講義用 tools/build-bank.js 打包成一個檔）。
 // 和工作台有關的事都交給 BANK_HOST（考卷的在 exam.js）：
 //   doc 文件的名稱　html(文字) 排版成 HTML　figure(TikZ, 容器) 畫圖，畫不出來回傳 false　table(二維陣列) 表格元素　typeset(元素) 排數學式
@@ -9712,9 +9778,9 @@ async function bankAll(metas){
 async function openBankDlg(){
   if(document.getElementById('bankDlg'))return;
   const f=bankFilter,all=[];let metas=[],stored=true;
-  const mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),sources=h('div',{id:'bankSrc'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{id:'bankMsg',role:'status'}),mix=h('div',{id:'bankMix'});
+  const presets=h('div',{id:'bankPresets'}),mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),sources=h('div',{id:'bankSrc'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{id:'bankMsg',role:'status'}),mix=h('div',{id:'bankMix'});
   const stat=(id,label)=>h('div',{id},h('dt',{},label),h('dd',{},'0')),stats=h('dl',{class:'bkstats'},stat('bankStAll','題庫'),stat('bankStHit','符合'),stat('bankStPick','已選')),setStat=(i,n)=>{stats.children[i].lastChild.textContent=n.toLocaleString('zh-TW');};
-  const panes=h('div',{class:'bkpanes'},h('div',{class:'bkpane bkside'},scope,mounts,sources,auto),h('div',{class:'bkpane bkmain'},filters,list));
+  const panes=h('div',{class:'bkpanes'},h('div',{class:'bkpane bkside'},presets,scope,mounts,sources,auto),h('div',{class:'bkpane bkmain'},filters,list));
   const file=h('input',{type:'file',accept:'.json,.exambank,application/json',multiple:true,hidden:true,id:'bankFile'});
   const add=h('button',{type:'button',class:'btn bkgo',id:'bankAdd'}),clear=h('button',{type:'button',class:'btn bkghost',id:'bankClear',onclick:()=>{bankPicked.clear();bankPlan.goal=null;f.picked=false;draw();}},'取消全部選取');
   let put=()=>{};
@@ -9734,7 +9800,7 @@ async function openBankDlg(){
       h('span',{class:'addrow'},NET_ON?h('button',{type:'button',class:'btn bkghost',id:'bankNet',onclick:()=>netOpen()},'線上題庫…'):null,h('button',{type:'button',class:'btn bkghost',id:'bankPick',onclick:()=>file.click()},'選題庫檔…'),h('button',{type:'button',class:'btn bkghost',id:'bankCloud',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'),h('button',{type:'button',class:'btn bkghost',id:'bankClose',onclick:close},'關閉'))),
       file,msg,panes,h('div',{class:'bkfoot'},mix,BANK_HOST.options?BANK_HOST.options():null,clear,add)];
   },1500);
-  const say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('bad',!!bad);};
+  const say=(t,bad,undo)=>{msg.replaceChildren(t,undo?h('button',{type:'button',class:'btn small',style:'margin-left:10px',onclick:undo},'復原'):'');msg.classList.toggle('bad',!!bad);};
 
   /* 線上題庫 */
   let picking=false; // 正在選冊：中間只顯示選冊表
@@ -9858,7 +9924,40 @@ async function openBankDlg(){
     const open=h('button',{type:'button',class:'btn small',id:'bankSeenOpen',onclick:()=>openSeen(()=>{bankSeen=seenMap(all);drawAuto();drawList();})},n?'出過的考卷（'+n+' 份）…':BANK_HOST.examIds?'加入以前的考卷…':'讀回備份…');
     return h('div',{class:'bkavoid'},n?[box('bankAvoid','on','避開出過的題',same),box('bankAvoidKin','kin','原題或改編題出過的，也避開',kin,!A.on)]:h('p',{class:'hint'},'考卷印出來以後會記下用過的題，下次自動挑題可以避開。'),open);
   }
-  function drawAuto(){
+  /* 常用設定（preset.js） */
+  const bankName=k=>{const m=metas.find(m=>m.key===k)||(netMe?netMe.books.find(b=>b.key===k):null);return m?m.name||m.title:'';};
+  let inUse={on:[],off:[]}; // 範圍裡有題目的題庫，勾選的和沒勾選的；drawMounts 更新
+  /** 帶入一組常用設定，回傳現在少了哪些單元、題庫、出處；不能帶入時回傳 null。 */
+  async function presetApply(p){
+    const closed=netMe?netMe.books.filter(b=>!b.on&&p.banks.includes(b.title)):[];
+    if(closed.length){await netChoose([...netMe.books.filter(b=>b.on),...closed]);if(!ov.isConnected)return null;}
+    const has=new Set(scopeUnits(p.mode)),units=p.units.filter(u=>has.has(u)),keys=[...new Set(all.map(bankOf))],here=new Set(keys.map(bankName)),gone=p.banks.filter(n=>!here.has(n));
+    if(!p.whole&&!units.length){say('沒有帶入「'+p.name+'」：現在的題庫沒有這些單元。'+(gone.length?'請先掛載：'+gone.join('、'):''),true);return null;}
+    setMode(p.mode);f.whole=!!p.whole;f.sections.clear();if(!f.whole)units.forEach(u=>f.sections.add(u));
+    f.variant=all.some(x=>x.variant)?p.variant||'':'';f.sources.clear();
+    const src=new Set(all.flatMap(srcKeys));[...src].forEach(k=>src.add(srcCat(k)));const sources=p.sources||[];sources.forEach(k=>{if(src.has(k))f.sources.add(k);});
+    // 存的時候沒有的題庫先不勾；存的題庫一份都不在時，就用現在有的
+    f.off.clear();const fresh=[];
+    if(gone.length<p.banks.length){const hit=new Set(all.filter(x=>bankMatch(x,{...f,levels:new Set(),types:new Set(),sources:new Set(),text:''})).map(bankOf));keys.forEach(k=>{const n=bankName(k);if(p.banks.includes(n))return;f.off.add(k);if(hit.has(k)&&!(p.skip||[]).includes(n))fresh.push(n);});}
+    presetPlan(p);ratioSave();f.page=0;f.picked=false;draw();
+    const lost={units:p.whole?[]:p.units.filter(u=>!has.has(u)),banks:gone,sources:sources.filter(k=>!src.has(k))},note=[];
+    if(gone.length)note.push('這些題庫現在沒有掛載：'+gone.join('、')+(gone.length===p.banks.length?'，先用現在有的題庫':''));
+    if(lost.units.length)note.push('有 '+lost.units.length+' 個單元在現在的題庫裡找不到');
+    if(lost.sources.length)note.push(f.sources.size?'有 '+lost.sources.length+' 項出處在現在的題庫裡找不到':'存的出處在現在的題庫裡都找不到，所以變成不限出處');
+    if(fresh.length)note.push('存這組以後才有的題庫沒有勾選，要用請自己勾：'+fresh.join('、'));
+    say('已帶入「'+p.name+'」。'+(note.length?note.join('；')+'。':''),gone.length+lost.units.length+lost.sources.length>0);
+    return lost;
+  }
+  /** 建議的名稱：只選一冊時是「三A 平面向量」這種，否則留空。 */
+  const presetHint=()=>{
+    if(f.whole||!f.sections.size||f.mode==='year')return '';
+    const L=[...f.sections].map(u=>u.split('\u0001')),one=i=>new Set(L.map(a=>a[i])).size===1;
+    return one(0)?bankCourse(L[0][0])+(one(1)?' '+L[0][1].replace(/^[\d\s.、]+/,''):''):'';
+  };
+  const drawPresets=presetBox(presets,{now:()=>scoped()&&all.length?presetNow(inUse):null,apply:presetApply,hint:presetHint,quick:()=>quick,say});
+  let quick=null; // 現在的設定可以直接抽題時：{n 題數, run 抽題}
+  function drawAuto(){quick=null;drawAutoBody();drawPresets();}
+  function drawAutoBody(){
     if(!all.length){auto.replaceChildren();return;}
     if(!scoped()){auto.replaceChildren(step('4','自動挑題'),h('p',{class:'hint'},'選好範圍以後，就可以在這裡設定題數。'));return;}
     const pool=bankPool(all,f,BANK_HOST.used()),P=bankPlan;
@@ -9866,7 +9965,7 @@ async function openBankDlg(){
     if(!pool.length){auto.replaceChildren(step('4','自動挑題'),avoid,h('p',{class:'hint'},'勾選的題庫在這個範圍沒有'+(bankAvoid.on&&bankSeen.size?'還沒出過的':'')+(f.sources.size?'這些出處的':'')+'題目。'));return;}
     const go=h('button',{type:'button',class:'btn primary',id:'bankDraw',title:'抽出來先列在畫面上，看過再加入'}),direct=h('button',{type:'button',class:'btn',id:'bankDirect',title:'抽題後不看題目，直接放進'+BANK_HOST.doc},'不看題目，直接帶入'+BANK_HOST.doc);
     const {body,total,draw}=(P.on?autoPlan:autoGrid)(pool,()=>paint());
-    const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;};
+    const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;quick=n?{n,run:()=>go.click()}:null;drawPresets();};
     go.onclick=()=>{
       const {got,note,goal}=draw();
       bankPicked.clear();got.forEach(x=>bankPicked.set(x.key,x));P.goal=goal||null;
@@ -10027,6 +10126,7 @@ async function openBankDlg(){
     };
     const rows=[...metas.map(m=>[m.key,m.name,m.locked?m.shut?'已上鎖，共 '+m.count.toLocaleString('zh-TW')+' 題':'，加密題庫':'',tools(m)]),
       ...(netMe?netMe.books.filter(b=>b.on).map(b=>[b.key,b.title,'，線上題庫',null]):[])];
+    inUse={on:rows.filter(([k])=>hit.get(k)&&!f.off.has(k)).map(r=>r[1]),off:rows.filter(([k])=>f.off.has(k)).map(r=>r[1])};
     const live=rows.filter(([k])=>!scoped()||hit.get(k)||!total.get(k)),out=rows.filter(r=>!live.includes(r)),pickable=live.filter(([k])=>hit.get(k)).map(([k])=>k),every=pickable.every(k=>!f.off.has(k));
     const flip=scoped()&&pickable.length>1?h('button',{type:'button',class:'btn small',id:'bankUseAll',onclick:()=>{pickable.forEach(k=>every?f.off.add(k):f.off.delete(k));drawMounts();drawAuto();changedFilter();}},every?'全部不選':'全選'):null;
     const vr=h('div',{class:'bkseg',id:'bankVariant',role:'group','aria-label':'原題或改編題'},[['','原題和改編'],['orig','只用原題'],['var','只用改編']].map(([v,n])=>h('button',{type:'button','data-variant':v,'aria-pressed':String(f.variant===v),onclick:()=>{f.variant=v;drawMounts();drawAuto();changedFilter();}},n)));
@@ -10036,7 +10136,7 @@ async function openBankDlg(){
       out.length?h('details',{class:'bkout',open:mounts.outOpen,ontoggle:e=>{mounts.outOpen=e.target.open;}},h('summary',{},'另外 '+out.length+' 份題庫在這個範圍沒有題目'),out.map(r=>row(...r))):'',
       all.some(x=>x.variant)?vr:'',...drawNet()]));
     const bare=!all.length||(picking&&!!netMe); // 還沒有題目，或正在選冊
-    filters.parentElement.hidden=stats.hidden=scope.hidden=sources.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);drawSources();
+    filters.parentElement.hidden=stats.hidden=presets.hidden=scope.hidden=sources.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);drawSources();
   }
   /** ③ 選出處：課本、習作、講義、段考…，點開再選各家的細項。題數是範圍內、勾選的題庫合計；不選就是不限。 */
   function drawSources(){
