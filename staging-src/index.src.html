@@ -1318,7 +1318,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.28';
+const APP_VER='2.8.29';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1327,7 +1327,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-29 21:55';
+const APP_BUILD='2026-12-29 23:05';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1341,6 +1341,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  ...(MATHFIG_URL?[{v:'2.8.29',items:[
+    '使用手冊加上「在圖上輸入數學式」：畫數學圖形時，格子右邊的「∑」可以開啟數學式編輯器。',
+    '畫數學圖形時，滑鼠停在畫面上不會再跳出「數學繪圖工具」的小提示擋住圖形選單。'
+  ]}]:[]),
   {v:'2.8.28',items:[
     '只設好版頭、還沒出題就用「開啟舊檔」換成別份時，原本的版頭和設定也會先留底：可以按「復原」，也可以從「更多」裡的「找回考卷」拿回來。'
   ]},
