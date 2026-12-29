@@ -24,7 +24,7 @@ function mfFromSave(m){
 function mfOpen(data,onSave){
   if(!MATHFIG_URL||document.getElementById('mfDlg'))return;
   const url=new URL(MATHFIG_URL),back=document.activeElement;let ready=false;
-  const frame=h('iframe',{src:url.href,title:'數學繪圖工具',allow:'clipboard-write'});
+  const frame=h('iframe',{src:url.href,'aria-label':'數學繪圖工具',allow:'clipboard-write'});
   const note=h('div',{class:'mf-note',role:'status'},'正在打開畫圖工具…');
   const close=()=>{clearTimeout(timer);window.removeEventListener('message',onMsg);document.removeEventListener('keydown',onKey,true);ov.remove();try{if(back&&back.isConnected)back.focus({preventScroll:true});}catch(e){}};
   const bClose=h('button',{class:'btn small',type:'button',id:'mfClose'},'關閉');
