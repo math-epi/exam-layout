@@ -1,7 +1,7 @@
 /* 掛載題庫的視窗。深色標題列與底部列固定用自己的顏色；中間跟著工作台的淺色／深色。 */
-#bankDlg,#mkDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;
+#bankDlg,#mkDlg,#anDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;
   --bk-easy:#0B7F73;--bk-mid:#2160C4;--bk-hard:#B4400F;--bk-none:#667085}
-html.dark #bankDlg,html.dark #mkDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}
+html.dark #bankDlg,html.dark #mkDlg,html.dark #anDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}
 #bankDlg>div{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;height:100%;border-radius:14px!important;background:var(--bk-card)!important;color:var(--ink)!important;line-height:1.6!important;font-variant-numeric:tabular-nums}
 #bankDlg :focus-visible{outline:2px solid var(--bk-sel);outline-offset:2px}
 #bankDlg .bkhead :focus-visible,#bankDlg .bkfoot :focus-visible{outline-color:var(--bk-glow)}
@@ -111,10 +111,15 @@ html.dark #bankDlg,html.dark #mkDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane
 @media(max-width:900px){.bkpanes,.bkpanes.empty{display:block;overflow:auto}.bkpane{overflow:visible}.bkside{border-right:0;border-bottom:1px solid var(--line)}#bankFilters{position:static}.bkstats{order:3;width:100%}.bkhead h2{flex:1}}
 @media(prefers-reduced-motion:reduce){.bkcard,.bksw input,.bksw input::after,.bkbars i{transition:none}}
 /* 出補考卷（makeup.js，只有考卷工作台） */
-#mkDlg>div{display:flex;flex-direction:column;overflow:hidden!important;height:100%;padding:0!important}#mkDlg p{margin:0}
+#mkDlg>div,#anDlg>div{display:flex;flex-direction:column;overflow:hidden!important;height:100%;padding:0!important}#mkDlg p,#anDlg p{margin:0}
 .mkhd,.mkft{flex:none;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 20px}.mkhd b{font-size:18px}.mkhd label,.mkft .hint{margin-right:auto}.mkhd label{margin:0 0 0 auto;font-size:14px;cursor:pointer}.mkft{border-top:1px solid var(--line)}
-#mkSum{padding:8px 20px 10px;font-size:13.5px;font-weight:600}.mkl{flex:1;overflow:auto;padding:12px 20px;background:var(--bk-pane);border-top:1px solid var(--line)}
+#mkSum,#anSum{padding:8px 20px 10px;font-size:13.5px;font-weight:600}.mkl{flex:1;overflow:auto;padding:12px 20px;background:var(--bk-pane);border-top:1px solid var(--line)}
 .mkr{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--bk-card);overflow:hidden}.mkr>div{min-width:0;padding:10px 14px}.mkr>div+div{border-left:1px solid var(--line)}.mkr[data-how=keep]>div+div{background:var(--bk-pane)}
 .mkr .bkmeta{align-items:center}.mklv{flex:none;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:0 20px;min-height:36px;font-size:14px}.mklv input{width:56px;padding:4px 6px;text-align:right}.mklv .bkseg button{white-space:nowrap}.mkact select{width:auto;padding:3px 6px;font-size:13px}.mkact{margin-left:auto;display:flex;gap:6px}
 .mkhow{border-radius:5px;padding:1px 8px;font-weight:600;background:var(--bk-tint);color:var(--bk-sel)}.mkhow.kin{color:var(--bk-easy)}.mkhow.near{color:var(--bk-hard)}.mkhow.keep{color:var(--bk-none)}
 @media(max-width:760px){.mkr{grid-template-columns:1fr}.mkr>div+div{border-left:0;border-top:1px solid var(--line)}}
+/* 命題分析表（analysis.js，只有考卷工作台） */
+#anDlg .bkseg button{white-space:nowrap}.antab{width:100%;border-collapse:collapse;background:var(--bk-card);font-size:15px}.antab th,.antab td{border:1px solid var(--line);padding:7px 12px;text-align:center}.antab tbody th{text-align:left;font-weight:500}.antab thead th{background:var(--bk-tint);white-space:nowrap}
+.antab td b{display:block;font-weight:600}.antab small{color:var(--muted);font-size:12.5px}.antab .lv0{color:var(--bk-easy)}.antab .lv1{color:var(--bk-mid)}.antab .lv2{color:var(--bk-hard)}.antab .sum>*{border-top:2px solid var(--ink)}.antab .sum th,.antab .pct th{font-weight:700}.antab .none th{color:var(--bk-hard)}
+.anq{display:grid;grid-template-columns:130px minmax(0,1fr) 250px 92px 68px;gap:4px 12px;align-items:center;margin-bottom:6px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);font-size:14px}.anq.none{border-color:var(--bk-hard)}.anstem{max-height:2.1em;line-height:2.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.anq input,.anq select{width:100%;min-width:0;padding:5px 7px;font-size:13.5px}.anq>span{text-align:right;color:var(--muted)}
+@media(max-width:760px){.anq{grid-template-columns:1fr 1fr}.anstem{grid-column:1/-1}}
