@@ -644,9 +644,9 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .figbox .pvtbl td,.figbox .pvtbl th,.figit .pvtbl td,.figit .pvtbl th{white-space:nowrap}
 .figbox .pvtbl mjx-container svg,.figit .pvtbl mjx-container svg{max-width:none!important}
 /* 掛載題庫的視窗。深色標題列與底部列固定用自己的顏色；中間跟著工作台的淺色／深色。 */
-#bankDlg,#mkDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;
+#bankDlg,#mkDlg,#anDlg{--bk-deep:#0D1A33;--bk-deep2:#14284D;--bk-glow:#5CC8F2;--bk-on:#EAF2FF;--bk-dim:#9FB4D6;--bk-sel:#1F6FEB;--bk-tint:#EEF5FF;--bk-pane:#F3F6FB;--bk-card:#fff;
   --bk-easy:#0B7F73;--bk-mid:#2160C4;--bk-hard:#B4400F;--bk-none:#667085}
-html.dark #bankDlg,html.dark #mkDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}
+html.dark #bankDlg,html.dark #mkDlg,html.dark #anDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane:#111927;--bk-card:#182234;--bk-easy:#4FD1BF;--bk-mid:#86B4FF;--bk-hard:#FFA06B;--bk-none:#A3AEC2}
 #bankDlg>div{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;height:100%;border-radius:14px!important;background:var(--bk-card)!important;color:var(--ink)!important;line-height:1.6!important;font-variant-numeric:tabular-nums}
 #bankDlg :focus-visible{outline:2px solid var(--bk-sel);outline-offset:2px}
 #bankDlg .bkhead :focus-visible,#bankDlg .bkfoot :focus-visible{outline-color:var(--bk-glow)}
@@ -753,13 +753,18 @@ html.dark #bankDlg,html.dark #mkDlg{--bk-sel:#6AA8FF;--bk-tint:#17294A;--bk-pane
 @media(max-width:900px){.bkpanes,.bkpanes.empty{display:block;overflow:auto}.bkpane{overflow:visible}.bkside{border-right:0;border-bottom:1px solid var(--line)}#bankFilters{position:static}.bkstats{order:3;width:100%}.bkhead h2{flex:1}}
 @media(prefers-reduced-motion:reduce){.bkcard,.bksw input,.bksw input::after,.bkbars i{transition:none}}
 /* 出補考卷（makeup.js，只有考卷工作台） */
-#mkDlg>div{display:flex;flex-direction:column;overflow:hidden!important;height:100%;padding:0!important}#mkDlg p{margin:0}
+#mkDlg>div,#anDlg>div{display:flex;flex-direction:column;overflow:hidden!important;height:100%;padding:0!important}#mkDlg p,#anDlg p{margin:0}
 .mkhd,.mkft{flex:none;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 20px}.mkhd b{font-size:18px}.mkhd label,.mkft .hint{margin-right:auto}.mkhd label{margin:0 0 0 auto;font-size:14px;cursor:pointer}.mkft{border-top:1px solid var(--line)}
-#mkSum{padding:8px 20px 10px;font-size:13.5px;font-weight:600}.mkl{flex:1;overflow:auto;padding:12px 20px;background:var(--bk-pane);border-top:1px solid var(--line)}
+#mkSum,#anSum{padding:8px 20px 10px;font-size:13.5px;font-weight:600}.mkl{flex:1;overflow:auto;padding:12px 20px;background:var(--bk-pane);border-top:1px solid var(--line)}
 .mkr{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--bk-card);overflow:hidden}.mkr>div{min-width:0;padding:10px 14px}.mkr>div+div{border-left:1px solid var(--line)}.mkr[data-how=keep]>div+div{background:var(--bk-pane)}
 .mkr .bkmeta{align-items:center}.mklv{flex:none;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:0 20px;min-height:36px;font-size:14px}.mklv input{width:56px;padding:4px 6px;text-align:right}.mklv .bkseg button{white-space:nowrap}.mkact select{width:auto;padding:3px 6px;font-size:13px}.mkact{margin-left:auto;display:flex;gap:6px}
 .mkhow{border-radius:5px;padding:1px 8px;font-weight:600;background:var(--bk-tint);color:var(--bk-sel)}.mkhow.kin{color:var(--bk-easy)}.mkhow.near{color:var(--bk-hard)}.mkhow.keep{color:var(--bk-none)}
 @media(max-width:760px){.mkr{grid-template-columns:1fr}.mkr>div+div{border-left:0;border-top:1px solid var(--line)}}
+/* 命題分析表（analysis.js，只有考卷工作台） */
+#anDlg .bkseg button{white-space:nowrap}.antab{width:100%;border-collapse:collapse;background:var(--bk-card);font-size:15px}.antab th,.antab td{border:1px solid var(--line);padding:7px 12px;text-align:center}.antab tbody th{text-align:left;font-weight:500}.antab thead th{background:var(--bk-tint);white-space:nowrap}
+.antab td b{display:block;font-weight:600}.antab small{color:var(--muted);font-size:12.5px}.antab .lv0{color:var(--bk-easy)}.antab .lv1{color:var(--bk-mid)}.antab .lv2{color:var(--bk-hard)}.antab .sum>*{border-top:2px solid var(--ink)}.antab .sum th,.antab .pct th{font-weight:700}.antab .none th{color:var(--bk-hard)}
+.anq{display:grid;grid-template-columns:130px minmax(0,1fr) 250px 92px 68px;gap:4px 12px;align-items:center;margin-bottom:6px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);font-size:14px}.anq.none{border-color:var(--bk-hard)}.anstem{max-height:2.1em;line-height:2.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.anq input,.anq select{width:100%;min-width:0;padding:5px 7px;font-size:13.5px}.anq>span{text-align:right;color:var(--muted)}
+@media(max-width:760px){.anq{grid-template-columns:1fr 1fr}.anstem{grid-column:1/-1}}
 
 .tbl-ed{display:flex;flex-direction:column;gap:6px;margin:4px 0}
 .tbl-ed input[type=text]{width:100%;min-width:0;box-sizing:border-box}
@@ -1227,6 +1232,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
       <div class="secnav" id="secnav"></div>
       <button class="btn small" id="btnCopyQ" type="button" aria-haspopup="dialog" title="勾選幾題，複製到另一份考卷；在別的分頁開著的考卷也可以貼上">複製／貼上題目</button>
       <button class="btn small" id="btnMakeup" type="button" aria-haspopup="dialog" title="照這份考卷出一份補考卷：每題換成改編題，或同單元、同難度的題目">出補考卷</button>
+      <button class="btn small" id="btnAnalysis" type="button" aria-haspopup="dialog" title="這份考卷各單元、各難度幾題、幾分；可以列印或貼到 Word">命題分析表</button>
       <button class="btn small" id="btnCollapse" type="button" title="全部收合／全部展開">全部收合</button>
       <button class="btn small" id="btnFixAll" type="button" hidden title="把全卷所有題目 $…$ 裡的中文與全形字元一次修正">全卷修正數學式</button>
       <button class="btn small" id="btnClearPb" type="button" hidden title="取消所有「此題後換頁」與「大題結束後換頁」">清除自訂分頁</button>
@@ -10117,7 +10123,7 @@ function bankSol(sol,n){
 /** 題庫的一題 → 考卷的一題（附圖、附表一起放進圖庫）。 */
 function bankToQ(x,type,sub){
   const kind=sub||(type==='mixed'?(x.options.length?'single':'open'):TYPE_INFO[type].kinds[0]),q=newQ(kind),nm='題庫 '+x.id;
-  q.stem=x.stem;q.nl=x.stem.includes('\n');q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section,...(x.locked?{locked:true}:{})};
+  q.stem=x.stem;q.nl=x.stem.includes('\n');q.sol=x.solution;q.collapsed=true;q.src=x.source;q.diff=BANK_DIFFS.includes(x.level)?x.level:'';q.bank={id:x.id,section:x.section,unit:x.units?bankAlts(x)[0][0]:bankUnit(x),...(x.locked?{locked:true}:{})};
   if(kind==='single'||kind==='multi'){
     if(type==='tf')q.tf=true;
     q.sol=bankSol(x.solution,Math.max(x.options.length,x.optionFigures.length));
@@ -10332,6 +10338,107 @@ async function openMakeup(){
   }catch(e){fail(e);}
 }
 $('#btnMakeup').onclick=openMakeup;
+
+// © math.epi
+// 命題分析表：現在這份考卷，各單元、各難度（或題型）幾題、幾分。只有考卷工作台有。
+// 單元：老師在表裡改過的 q.unit 優先，其次是題庫裡的這一題，題庫沒有掛載時看 q.bank.unit、q.bank.section。跨單元的大考題算在主要單元。
+// 難度：q.diff（題目卡的「難易度」）；混合題的小題沒有標時跟著同一題的第一小題。在表裡改的單元、難度會存進考卷檔。
+const AN_NONE='未標示',AN_VIEWS={level:['依難度',['易','中','難']],kind:['依題型',null]};
+/** 考卷裡會印出來的題目，一列一題：{q, no 題號, pts 配分, kind 題型, level 難度, unit 單元的鍵（或老師打的文字）}。 */
+function anRows(all){
+  const by=new Map();all.forEach(x=>{if(!by.has(x.id))by.set(x.id,x);});
+  const comp=compute(),rows=[],xs=[...new Set(S.sections.flatMap(s=>s.qs).map(q=>q.bank&&by.get(q.bank.id)).filter(Boolean))].map(x0=>({x0})),R=mkScope(xs);
+  S.sections.forEach(s=>{let first=null;s.qs.forEach(q=>{
+    if(q.bank&&q.bank.id&&(!first||first.id!==q.bank.id))first={id:q.bank.id,diff:''};
+    if(q.bank&&first&&q.diff)first.diff=first.diff||q.diff;
+    if(q.inc===false||q.kind==='group')return;
+    const x=q.bank&&by.get(q.bank.id),b=q.bank||{};
+    rows.push({q,x,no:(comp.secs[s.id]||{}).no+'. '+noBox(s.name)+'　'+String((comp.info[q.id]||{}).label||'').replace(/\.$/,''),pts:num(ptsOf(q,s))||0,
+      kind:s.type==='mixed'?'mixed':q.tf?'tf':q.kind==='open'?'calc':q.kind,level:q.diff||(x&&x.level)||(b.id&&first.diff)||'',
+      unit:q.unit||(x?R.mine(x)[0][0]:b.unit||b.section||'')});
+  });});
+  return rows;
+}
+/** 單元的名稱：題庫有掛載就用選題時看到的名稱；沒有的話用鍵裡的冊別、章和節號。老師自己打的文字照用。 */
+function anNamer(all,rows){
+  const m=bankUnitShort(all,()=>true),sec=new Map();
+  rows.forEach(r=>{const b=r.q.bank;if(b&&b.unit&&b.section&&/^\d+-\d+/.test(b.section))sec.set(b.unit,b.section);});
+  return u=>{
+    if(!u)return AN_NONE;if(!u.includes('\u0001'))return u;
+    const o=m.get(u),[c,p,no]=u.split('\u0001');return o&&o.text!=='未標示單元'?(o.book?o.book+'　':'')+o.text:bankCourse(c)+'　'+(sec.get(u)||(/^\d+-\d+$/.test(no)?no+'（'+p.replace(/^\d+\s*/,'')+'）':no));
+  };
+}
+/** 表格內容。view：level 或 kind。回傳 {cols, rows:[{name,cells:[{n,p}],n,p}], sum}。 */
+function anTable(rows,view,name){
+  const tier=r=>{const t=planLevel(r);return t<0?AN_NONE:PLAN_LEVELS[t];},of=view==='kind'?r=>PLAN_KINDS[r.kind]||r.kind:tier;
+  const have=new Set(rows.map(of)),cols=(view==='kind'?Object.values(PLAN_KINDS).filter(k=>have.has(k)):PLAN_LEVELS.slice()).concat(view==='level'&&have.has(AN_NONE)?[AN_NONE]:[]);
+  const by=new Map(),mk=n=>({name:n,cells:cols.map(()=>({n:0,p:0})),n:0,p:0}),sum=mk('合計'),r2=v=>Math.round(v*100)/100;
+  const L=rows.map(r=>[name(r.unit),r]),rank=new Map();L.forEach(([k,r])=>{if(!rank.has(k)){const u=r.unit.split('\u0001');rank.set(k,[!r.unit?2:u.length>1?0:1,netRank(u[0]),u.slice(1).join(' ')||k]);}});
+  L.forEach(([k,r])=>{if(!by.has(k))by.set(k,mk(k));[by.get(k),sum].forEach(t=>{const c=t.cells[cols.indexOf(of(r))];[c,t].forEach(o=>{o.n++;o.p=r2(o.p+r.pts);});});});
+  const cmp=(a,b)=>{const x=rank.get(a.name),y=rank.get(b.name);return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2],'zh-Hant',{numeric:true});};
+  return {cols,rows:[...by.values()].sort(cmp),sum};
+}
+/** 占比：有配分就看配分，沒有就看題數；合計剛好 100 分時占比和分數一樣，仍列出來。 */
+const anPct=(c,sum)=>{const v=sum.p?c.p/sum.p:sum.n?c.n/sum.n:0;return v?Math.round(v*1000)/10+'%':'';};
+/** 表格 → HTML 字串（列印和貼到 Word、Excel 用，格線寫在每一格）。 */
+function anHtml(t,title){
+  const css='border:1px solid #444;padding:4px 10px;',td=v=>'<td style="'+css+'text-align:center;white-space:nowrap">'+esc(v).replace('／','<br>')+'</td>',th=v=>'<th style="'+css+'background:#e8edf5">'+esc(v)+'</th>',cell=c=>c.n?c.n+' 題／'+fmt(c.p)+' 分':'';
+  const row=(r,k)=>'<tr>'+(k?th(r.name):'<td style="'+css+'">'+esc(r.name)+'</td>')+r.cells.map(c=>td(cell(c))).join('')+td(cell(r))+td(anPct(r,t.sum))+'</tr>';
+  return '<p style="font-size:15pt;font-weight:bold">'+esc(title)+'</p><table style="border-collapse:collapse;font-size:11pt"><thead><tr>'+['單元',...t.cols,'合計','占比'].map(th).join('')+'</tr></thead><tbody>'+t.rows.map(r=>row(r)).join('')+row(t.sum,true)
+    +'<tr>'+th('占比')+t.sum.cells.map(c=>td(anPct(c,t.sum))).join('')+td('100%')+td('')+'</tr></tbody></table>';
+}
+const anText=t=>[['單元',...t.cols,'合計','占比'],...[...t.rows,t.sum].map(r=>[r.name,...r.cells,r].map((c,i)=>i?c.n?c.n+' 題／'+fmt(c.p)+' 分':'':c).concat(anPct(r,t.sum)))].map(a=>a.join('\t')).join('\n');
+
+function openAnalysis(){
+  if(document.getElementById('anDlg'))return;
+  HIST.commit();
+  let all=[],rows=[],name=u=>u,view='level',changed=false,options=[];
+  const sum=h('p',{id:'anSum',role:'status'},'讀取題庫中…'),table=h('div',{id:'anTab'}),list=h('div',{id:'anList'}),pick=h('div',{class:'bkseg',role:'group','aria-label':'表格的欄位'});
+  const title=()=>examFileBase()+'　命題分析表';
+  const copy=h('button',{type:'button',class:'btn',id:'anCopy',disabled:true,onclick:async()=>{
+    const t=anTable(rows,view,name);let ok=true;
+    try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([anHtml(t,title())],{type:'text/html'}),'text/plain':new Blob([title()+'\n'+anText(t)],{type:'text/plain'})})]);}catch(e){ok=false;}
+    toast(ok?'已複製表格，可以貼到 Word 或 Excel。':'這個瀏覽器不能複製，請改用列印。');
+  }},'複製表格');
+  const print=h('button',{type:'button',class:'btn primary',id:'anPrint',disabled:true,onclick:()=>{
+    const old=document.getElementById('anFrame');if(old)old.remove();
+    const f=h('iframe',{id:'anFrame','aria-hidden':'true',style:'position:fixed;left:-9999px;top:0;width:210mm;height:297mm;border:0'});document.body.append(f);
+    const d=f.contentDocument;d.open();d.write('<!doctype html><meta charset="utf-8"><title>'+esc(title())+'</title><style>@page{size:A4;margin:16mm}body{font-family:"Noto Serif TC","PMingLiU","Songti TC",serif;margin:0}table{width:100%}tr{break-inside:avoid}</style>'+anHtml(anTable(rows,view,name),title()));d.close();
+    f.contentWindow.focus();f.contentWindow.print();
+  }},'列印');
+  const {ov}=modalBox('anDlg','命題分析表',()=>{if(changed){rerender();HIST.commit();}},close=>[h('div',{class:'mkhd'},h('b',{},'命題分析表'),h('span',{class:'hint'},'各單元幾題、幾分。配分照考卷上設定的算。'),pick),sum,
+    h('div',{class:'mkl'},table,h('div',{class:'bkh'},'每一題的單元和難度',h('span',{class:'hint'},'可以直接改，會存在考卷裡；表格會跟著變')),list),
+    h('div',{class:'mkft'},h('span',{class:'hint'},''),copy,print,h('button',{type:'button',class:'btn',id:'anClose',onclick:close},'關閉'))],1000);
+  const drawTable=()=>{
+    const t=anTable(rows,view,name),cell=(c,cls)=>h('td',{class:cls||''},c.n?[h('b',{},c.n+' 題'),h('small',{},fmt(c.p)+' 分')]:'–');
+    const row=(r,k)=>h('tr',{class:k||(r.name===AN_NONE?'none':'')},h('th',{},r.name),r.cells.map(c=>cell(c)),cell(r,'all'),h('td',{},anPct(r,t.sum)));
+    table.replaceChildren(h('table',{class:'antab'},h('thead',{},h('tr',{},h('th',{},'單元'),t.cols.map(c=>h('th',{class:view==='level'?'lv'+PLAN_LEVELS.indexOf(c):''},c)),h('th',{},'合計'),h('th',{},'占比'))),
+      h('tbody',{},t.rows.map(r=>row(r)),row(t.sum,'sum'),h('tr',{class:'pct'},h('th',{},'占比'),t.sum.cells.map(c=>h('td',{},anPct(c,t.sum))),h('td',{},'100%'),h('td',{})))));
+    const no=rows.filter(r=>!r.unit).length,lv=rows.filter(r=>planLevel(r)<0).length,zero=rows.filter(r=>!r.pts).length;
+    sum.textContent='共 '+rows.length+' 題、'+fmt(t.sum.p)+' 分。'+(no?'有 '+no+' 題還沒有單元，請在下面填。':'')+(lv?'有 '+lv+' 題還沒有難度。':'')+(zero?'有 '+zero+' 題沒有配分，'+(t.sum.p?'只算題數。':'占比改用題數算。'):'');
+  };
+  const drawPick=()=>pick.replaceChildren(...Object.entries(AN_VIEWS).map(([k,[n]])=>h('button',{type:'button','data-an':k,'aria-pressed':String(view===k),onclick:()=>{view=k;drawPick();drawTable();}},n)));
+  const drawList=()=>{
+    const key=new Map(options.map(u=>[name(u),u]));
+    list.replaceChildren(h('datalist',{id:'anUnits'},[...key.keys()].map(n=>h('option',{value:n}))),...rows.map((r,i)=>{
+      const u=h('input',{type:'text',list:'anUnits',value:r.unit?name(r.unit):'',placeholder:'點這裡選單元，或自己打','data-an-unit':i,'aria-label':r.no+' 的單元',onchange:()=>{const v=u.value.trim();r.unit=key.get(v)||v;if(r.unit)r.q.unit=r.unit;else delete r.q.unit;changed=true;row.classList.toggle('none',!r.unit);drawTable();}});
+      const lv=h('select',{'data-an-level':i,'aria-label':r.no+' 的難度',onchange:()=>{r.level=r.q.diff=lv.value;changed=true;drawTable();}},['',...BANK_LEVELS].map(v=>h('option',{value:v,selected:v===r.level},v||AN_NONE)));
+      const stem=h('div',{class:'anstem'});stem.innerHTML=BANK_HOST.html(r.q.stem);
+      const row=h('div',{class:'anq'+(r.unit?'':' none')},h('b',{},r.no),stem,u,lv,h('span',{},r.pts?fmt(r.pts)+' 分':'沒有配分'));return row;
+    }));
+    BANK_HOST.typeset(list);
+  };
+  (async()=>{
+    try{if(netTok&&(!netMe||netWait))await netResume().catch(()=>{});all=(await bankAll(await bankMetas().catch(()=>[]))).all;}catch(e){}
+    if(!ov.isConnected)return;
+    rows=anRows(all);if(!rows.length){sum.textContent='考卷裡還沒有題目。';return;}
+    name=anNamer(all,rows);
+    const books=new Set(rows.filter(r=>r.unit.includes('\u0001')).map(r=>r.unit.split('\u0001')[0])),U=new Set(all.filter(x=>!bankIsExam(x)).map(bankUnit).filter(u=>!books.size||books.has(u.split('\u0001')[0])));
+    rows.forEach(r=>{if(r.unit)U.add(r.unit);});options=[...U].sort((a,b)=>netRank(a.split('\u0001')[0])-netRank(b.split('\u0001')[0])||a.localeCompare(b,'zh-Hant',{numeric:true}));
+    copy.disabled=print.disabled=false;drawPick();drawTable();drawList();
+  })();
+}
+$('#btnAnalysis').onclick=openAnalysis;
 
 // © math.epi
 // 混合題的小題：一鍵改題型（單選、多選、選填、非選擇）。
@@ -23304,7 +23411,7 @@ const CMDP=(function(){
     // 檔案與其他
     [['#btnPrint','列印／存成 PDF／存檔','列印 存檔 輸出 pdf word tex overleaf 下載'],['#btnFocus','專注出題','大畫面 專心 打題目'],['#btnNew','新考卷','新增考卷 清空 重新開始'],
      ['#btnImport','開啟舊檔','開啟 考卷檔 載入'],['#btnImportTex','匯入 Word／PDF／LaTeX','匯入 docx pdf tex 題庫'],['#btnBank','掛載題庫','題庫 選題 抽題 光碟 雲端 連結'],['#btnReset','版型','換版型 版頭樣式'],
-     ['#btnCopyQ','複製／貼上題目','複製 貼上 別份考卷 搬題目'],['#btnMakeup','出補考卷','補考 換題 改編 B卷 重考'],['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
+     ['#btnCopyQ','複製／貼上題目','複製 貼上 別份考卷 搬題目'],['#btnMakeup','出補考卷','補考 換題 改編 B卷 重考'],['#btnAnalysis','命題分析表','雙向細目表 審題 單元 難度 配分 統計'],['#btnBackups','找回考卷','備份 還原 找回'],['#btnDemo','看示範試卷','示範 範例'],['#btnTour','操作導覽','導覽 教學 新手'],['#btnHelp','用法說明','說明 幫助 help'],['#btnSys','系統設定','外觀 安裝 打字畫面 設定']
     ].forEach(([id,n,kw])=>add('其他',n,kw,btn(id).run,btn(id).ok));
     return L;
   }
