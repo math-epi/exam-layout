@@ -24,8 +24,8 @@ const BANK_DB='exam_bank',BANK_PAGE=20;
 const BANK_TYPES={'單選題':'single','多選題':'multi','多重選擇題':'multi','是非題':'tf','填充題':'fill','選填題':'fill','混合題':'mixed','非選題':'calc','非選擇題':'calc','計算題':'calc','計算證明題':'calc','證明題':'calc','作圖題':'calc'};
 const BANK_LEVELS=['易','中偏易','中','中偏難','難'],BANK_DIFFS=BANK_LEVELS; // 跟題目卡「難易度」選單的選項一致
 const bankCache=new Map(); // 題庫 key → 題目陣列（關掉頁面就沒有了，下次再從 IndexedDB 讀）
-// mode：範圍依課本單元（unit）或考試年份（year）；sections 是這個 mode 勾選的單元，other 是另一個 mode 的；whole：不限單元。off：沒有勾選的題庫（預設全部都用）
-const bankFilter={mode:'unit',whole:false,sections:new Set(),other:new Set(),off:new Set(),levels:new Set(),types:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
+// mode：範圍依課本單元（unit）或考試年份（year）；sections 是這個 mode 勾選的單元，other 是另一個 mode 的；whole：不限單元。sources：選定的出處（source.js），空的＝不限。off：沒有勾選的題庫（預設全部都用）
+const bankFilter={mode:'unit',whole:false,sections:new Set(),other:new Set(),off:new Set(),levels:new Set(),types:new Set(),sources:new Set(),variant:'',text:'',page:0,sol:false,picked:false};
 const bankPicked=new Map(); // 題目鍵 → 題目
 const bankWant=new Map(); // 自動挑題「直接填題數」：planCell（題型＋難度）→ 題數
 // 自動挑題（plan.js）的設定：on 用「依比例分配」，types 題型 → 題數，ratio 易中難比重，units 各單元怎麼分（even 平均／size 依題庫多寡／own 自己設），own 單元 → 比重
@@ -268,7 +268,7 @@ function bankUnitShort(L,use){
 function bankMatch(x,f){
   return !f.off.has(bankOf(x))&&bankInScope(x,f)
     &&(!f.levels.size||f.levels.has(x.level))&&(!f.types.size||f.types.has(x.type))
-    &&(!f.variant||(f.variant==='orig')===(x.variant===0))
+    &&(!f.variant||(f.variant==='orig')===(x.variant===0))&&srcHit(x,f.sources)
     &&(!f.text||(x.net?netHit(x,f.text):f.text.toLowerCase().split(/\s+/).filter(Boolean).every(t=>(x.stem+' '+x.options.join(' ')+' '+x.source+' '+x.id).replaceAll(BANK_PAR,'//').replace(/\\npar(?![a-zA-Z]) ?/g,'∦').toLowerCase().includes(t))));
 }
 
@@ -346,9 +346,9 @@ function bankCard(x,used,onPick,onSwap){
 async function openBankDlg(){
   if(document.getElementById('bankDlg'))return;
   const f=bankFilter,all=[];let metas=[],stored=true;
-  const mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{id:'bankMsg',role:'status'}),mix=h('div',{id:'bankMix'});
+  const mounts=h('div',{id:'bankMounts'}),scope=h('div',{id:'bankScope'}),sources=h('div',{id:'bankSrc'}),auto=h('div',{id:'bankAuto'}),filters=h('div',{id:'bankFilters'}),list=h('div',{id:'bankList'}),msg=h('div',{id:'bankMsg',role:'status'}),mix=h('div',{id:'bankMix'});
   const stat=(id,label)=>h('div',{id},h('dt',{},label),h('dd',{},'0')),stats=h('dl',{class:'bkstats'},stat('bankStAll','題庫'),stat('bankStHit','符合'),stat('bankStPick','已選')),setStat=(i,n)=>{stats.children[i].lastChild.textContent=n.toLocaleString('zh-TW');};
-  const panes=h('div',{class:'bkpanes'},h('div',{class:'bkpane bkside'},scope,mounts,auto),h('div',{class:'bkpane bkmain'},filters,list));
+  const panes=h('div',{class:'bkpanes'},h('div',{class:'bkpane bkside'},scope,mounts,sources,auto),h('div',{class:'bkpane bkmain'},filters,list));
   const file=h('input',{type:'file',accept:'.json,.exambank,application/json',multiple:true,hidden:true,id:'bankFile'});
   const add=h('button',{type:'button',class:'btn bkgo',id:'bankAdd'}),clear=h('button',{type:'button',class:'btn bkghost',id:'bankClear',onclick:()=>{bankPicked.clear();bankPlan.goal=null;f.picked=false;draw();}},'取消全部選取');
   let put=()=>{};
@@ -402,6 +402,7 @@ async function openBankDlg(){
     bankLink(all);f.manyPubs=uniq('publisher').length>1;
     [['levels','level'],['types','type']].forEach(([k,p])=>[...f[k]].forEach(v=>{if(!all.some(x=>x[p]===v))f[k].delete(v);}));
     if(!all.some(x=>x.variant))f.variant='';
+    if(f.sources.size){const has=new Set(all.flatMap(srcKeys));[...has].forEach(k=>has.add(srcCat(k)));f.sources.forEach(k=>{if(!has.has(k))f.sources.delete(k);});}
     draw();
   };
   // shared＝來自分享連結：檔案沒加密就提醒
@@ -486,9 +487,9 @@ async function openBankDlg(){
   const byScope=L=>{const at=new Map(scopeUnits(f.mode).map((u,i)=>[u,i]));return [...new Set(L)].sort((a,b)=>(at.has(a)?at.get(a):1e9)-(at.has(b)?at.get(b):1e9));};
   function drawAuto(){
     if(!all.length){auto.replaceChildren();return;}
-    if(!scoped()){auto.replaceChildren(step('3','自動挑題'),h('p',{class:'hint'},'選好範圍以後，就可以在這裡設定題數。'));return;}
+    if(!scoped()){auto.replaceChildren(step('4','自動挑題'),h('p',{class:'hint'},'選好範圍以後，就可以在這裡設定題數。'));return;}
     const pool=bankPool(all,f,BANK_HOST.used()),P=bankPlan;
-    if(!pool.length){auto.replaceChildren(step('3','自動挑題'),h('p',{class:'hint'},'勾選的題庫在這個範圍沒有題目。'));return;}
+    if(!pool.length){auto.replaceChildren(step('4','自動挑題'),h('p',{class:'hint'},'勾選的題庫在這個範圍沒有'+(f.sources.size?'這些出處的':'')+'題目。'));return;}
     const go=h('button',{type:'button',class:'btn primary',id:'bankDraw',title:'抽出來先列在畫面上，看過再加入'}),direct=h('button',{type:'button',class:'btn',id:'bankDirect',title:'抽題後不看題目，直接放進'+BANK_HOST.doc},'不看題目，直接帶入'+BANK_HOST.doc);
     const {body,total,draw}=(P.on?autoPlan:autoGrid)(pool,()=>paint());
     const paint=()=>{const n=total();go.textContent=n?'抽 '+n+' 題來看':'抽題來看';go.disabled=direct.disabled=!n;};
@@ -501,7 +502,7 @@ async function openBankDlg(){
     };
     direct.onclick=()=>{const {got,note}=draw();put(got,note);};
     const mode=h('div',{class:'bkseg bkfull',id:'bankMode',role:'group','aria-label':'自動挑題的方式'},[[false,'直接填題數'],[true,'依比例分配']].map(([v,n])=>h('button',{type:'button','data-mode':v?'plan':'grid','aria-pressed':String(P.on===v),onclick:()=>{P.on=v;drawAuto();}},n)));
-    auto.replaceChildren(step('3','自動挑題'),mode,...body,h('div',{class:'bkacts'},go,direct));
+    auto.replaceChildren(step('4','自動挑題'),mode,...body,h('div',{class:'bkacts'},go,direct));
     paint();
   }
   /** 自動挑題兩種填法共用的「各單元的題數」：nodes 畫面、weight 單元比重、show(plan) 更新題數。 */
@@ -639,7 +640,7 @@ async function openBankDlg(){
   function drawMounts(){
     const none=!metas.length&&!netMe,drop=h('div',{class:'bkdrop'},h('b',{},'把題庫檔拖進來'),h('p',{},'也可以從電腦選檔，或貼上雲端的分享連結（.json 或加密的 .exambank）'),NET_ON?h('p',{},h('button',{type:'button',class:'btn primary',id:'bankNetGo',disabled:!!netWait,onclick:()=>netOpen()},netWait?'正在連線上題庫…':netTok?'開線上題庫…':'用密碼開線上題庫…')):null,h('button',{type:'button',class:'btn primary',onclick:()=>file.click()},'選題庫檔…'),' ',h('button',{type:'button',class:'btn',onclick:()=>openBankCloud(mountFiles)},'從雲端載入…'));
     // 每個題庫在範圍裡有幾題
-    const hit=new Map(),total=new Map(),inc=(m,k)=>m.set(k,(m.get(k)||0)+1),want={...f,off:new Set(),levels:new Set(),types:new Set(),text:''};
+    const hit=new Map(),total=new Map(),inc=(m,k)=>m.set(k,(m.get(k)||0)+1),want={...f,off:new Set(),levels:new Set(),types:new Set(),sources:new Set(),text:''};
     all.forEach(x=>{const k=bankOf(x);inc(total,k);if(bankMatch(x,want))inc(hit,k);});
     const tools=m=>[m.shut?h('button',{type:'button',class:'btn small primary','data-act':'unlock',onclick:async()=>{if(await bankUnlock(m)){await reload();say('已打開「'+m.name+'」。');}}},'輸入密碼'):null,
       BANK_MAKER&&stored&&!m.locked?h('button',{type:'button',class:'btn small','data-act':'lock',title:'用密碼加密，另存成 .exambank 檔',onclick:async()=>{if(await bankEncrypt(m))say('已下載「'+m.name+'」的加密檔。');}},'加密另存'):null,
@@ -661,9 +662,28 @@ async function openBankDlg(){
       out.length?h('details',{class:'bkout',open:mounts.outOpen,ontoggle:e=>{mounts.outOpen=e.target.open;}},h('summary',{},'另外 '+out.length+' 份題庫在這個範圍沒有題目'),out.map(r=>row(...r))):'',
       all.some(x=>x.variant)?vr:'',...drawNet()]));
     const bare=!all.length||(picking&&!!netMe); // 還沒有題目，或正在選冊
-    filters.parentElement.hidden=stats.hidden=scope.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);
+    filters.parentElement.hidden=stats.hidden=scope.hidden=sources.hidden=auto.hidden=bare;panes.classList.toggle('empty',bare);setStat(0,all.length);drawSources();
+  }
+  /** ③ 選出處：課本、習作、講義、段考…，點開再選各家的細項。題數是範圍內、勾選的題庫合計；不選就是不限。 */
+  function drawSources(){
+    if(!all.length){sources.replaceChildren();return;}
+    if(!scoped()){sources.replaceChildren(step('3','選出處'),h('p',{class:'hint'},'選好範圍以後，可以只選課本、習作、講義或段考的題目。'));return;}
+    const S=f.sources,L=all.filter(x=>bankMatch(x,{...f,levels:new Set(),types:new Set(),sources:new Set(),text:''})),lost=L.filter(x=>x.noSrc).length,tree=srcTree(L,S);
+    const kept=sources.querySelector('.bktree'),top=kept?kept.scrollTop:0,syncs=[],sum=h('span',{class:'hint',id:'bankSrcSum'});
+    const sync=()=>{syncs.forEach(s=>s());sum.textContent=S.size?'只用：'+srcText(S):'不選就是不限';};
+    const after=()=>{sync();drawAuto();changedFilter();};
+    const keysOf=c=>[...new Set(all.flatMap(srcKeys))].filter(k=>srcCat(k)===c);
+    const box=(k,attrs,state)=>{const b=h('input',{type:'checkbox',...attrs,onchange:()=>{srcSet(S,k,b.checked,keysOf(srcCat(k+'\u0001')));after();}});syncs.push(()=>{const v=state();b.checked=v===true;b.indeterminate=v===null;});return b;};
+    const any=h('input',{type:'checkbox',id:'bankSrcAny',onchange:()=>{S.clear();after();}});syncs.push(()=>{any.checked=!S.size;});
+    const cats=tree.map(g=>h('details',{class:'bkbook bksrc',open:srcOpen.has(g.cat),'data-src':g.cat,ontoggle:e=>{if(e.target.open)srcOpen.add(g.cat);else srcOpen.delete(g.cat);}},
+      h('summary',{},box(g.cat,{'aria-label':g.name+'，整類'},()=>S.has(g.cat)||([...S].some(k=>k.startsWith(g.cat+'\u0001'))?null:false)),h('b',{},g.name),h('em',{},g.n.toLocaleString('zh-TW')+' 題')),
+      g.pubs.map(([p,items])=>h('div',{class:'bksrcp',role:'group','aria-label':p||g.name},p?h('b',{},p):null,h('div',{},items.map(([k,t,n])=>h('label',{class:n?'':'zero'},box(k,{'data-src-item':k.split('\u0001').join('|')},()=>S.has(k)||S.has(g.cat)),h('span',{},t),h('em',{},n.toLocaleString('zh-TW')))))))));
+    const list=h('div',{class:'bktree'},h('label',{class:'bkwhole'},any,h('span',{},'不限出處')),cats);
+    sources.replaceChildren(step('3','選出處',null),sum,list,lost?h('p',{class:'hint'},'有 '+lost.toLocaleString('zh-TW')+' 題線上題庫的題目還查不到出處，選了出處就不會列出來。'):'');
+    sync();list.scrollTop=top;
   }
   const scopeOpen=new Map(); // 範圍清單裡，老師打開或收起過的冊別
+  const srcOpen=new Set(); // 出處清單裡打開的大類
   let drawNo=0;
   function drawList(){
     const no=++drawNo;
