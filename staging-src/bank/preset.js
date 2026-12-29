@@ -18,6 +18,20 @@ function presetPlan(p){
   put(bankWant,p.grid);put(P.types,p.plan.types);put(P.own,p.plan.own);P.on=!!p.plan.on;P.units=p.plan.units||'even';P.goal=null;
   if(Array.isArray(p.plan.ratio)&&p.plan.ratio.length===3)P.ratio=p.plan.ratio.slice();
 }
+/** 一組設定的實際範圍，例如「三A 1-3～2-2、3-1」。同一次段考各校範圍不同，所以名稱旁邊都要列出來。units 已排序。 */
+function presetScope(p){
+  if(p.whole)return p.mode==='year'?'全部年份':'全部範圍';
+  if(p.mode==='year')return p.units.length>2?p.units.length+' 個年份':p.units.map(u=>u.split('\u0001').filter(Boolean).join(' ')).join('、');
+  const by=new Map();p.units.map(u=>u.split('\u0001')).sort((a,b)=>netRank(a[0])-netRank(b[0])).forEach(a=>{if(!by.has(a[0]))by.set(a[0],[]);by.get(a[0]).push(a[2]||a[1]);});
+  return [...by].map(([c,L])=>{
+    const run=[];let rest=0; // [章, 起, 迄]：同一章連續的節合成一段
+    L.map(s=>/^(\d+)-(\d+)/.exec(s)).map(m=>m?[+m[1],+m[2]]:null).sort((a,b)=>!a-!b||(a&&a[0]-b[0]||a&&a[1]-b[1]||0)).forEach(m=>{
+      if(!m){rest++;return;}const r=run[run.length-1];if(r&&r[0]===m[0]&&m[1]<=r[2]+1)r[2]=m[1];else run.push([m[0],m[1],m[1]]);
+    });
+    const T=run.map(([a,b,e])=>a+'-'+b+(e>b?'～'+a+'-'+e:''));if(rest)T.push((T.length?'另 ':'')+rest+' 個單元');
+    return bankCourse(c)+' '+T.join('、');
+  }).join('；');
+}
 /** 「常用設定」那一塊。now() 現在的設定，null＝還沒選範圍；apply(p) 帶入並回傳少了什麼 {units,banks,sources}，不能帶入時回傳 null；hint() 建議的名稱；quick() 可以直接抽題時的 {n,run}；say 顯示訊息。 */
 function presetBox(el,{now,apply,hint,quick,say}){
   let cur='',base='',lost=null,form=null; // cur 帶入的那一組；base 帶入後的設定，用來看有沒有改過；lost 帶入時少了的項目，更新時要留著；form 正在取名字（'new' 或 'name'）
@@ -30,7 +44,7 @@ function presetBox(el,{now,apply,hint,quick,say}){
     const btn=(id,t,fn,cls)=>h('button',{type:'button',class:'btn small'+(cls||''),id,onclick:fn},t);
     const chips=h('div',{class:'bkpre',role:'group','aria-label':'常用設定'},L.map(x=>h('button',{type:'button','data-preset-name':x.name,'aria-pressed':String(x.name===cur),onclick:async()=>{
       const r=await apply(x);if(!r)return;lost=r;settle(x.name);draw();
-    }},x.name)));
+    }},h('b',{},x.name),presetScope(x)===x.name?null:h('small',{},presetScope(x)))));
     let foot,qk=null;
     if(form){
       const ren=form==='name',i=h('input',{type:'text',id:'bankPreName',maxlength:40,value:ren?cur:hint(),'aria-label':'常用設定的名稱'}),go=btn('bankPreOk','',()=>save(),' primary');

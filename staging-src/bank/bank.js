@@ -534,12 +534,8 @@ async function openBankDlg(){
     say('已帶入「'+p.name+'」。'+(note.length?note.join('；')+'。':''),gone.length+lost.units.length+lost.sources.length>0);
     return lost;
   }
-  /** 建議的名稱：只選一冊時是「三A 平面向量」這種，否則留空。 */
-  const presetHint=()=>{
-    if(f.whole||!f.sections.size||f.mode==='year')return '';
-    const L=[...f.sections].map(u=>u.split('\u0001')),one=i=>new Set(L.map(a=>a[i])).size===1;
-    return one(0)?bankCourse(L[0][0])+(one(1)?' '+L[0][1].replace(/^[\d\s.、]+/,''):''):'';
-  };
+  /** 建議的名稱就是實際範圍，不替老師猜是哪一次考試。 */
+  const presetHint=()=>presetScope(presetNow(inUse)).slice(0,40);
   const drawPresets=presetBox(presets,{now:()=>scoped()&&all.length?presetNow(inUse):null,apply:presetApply,hint:presetHint,quick:()=>quick,say});
   let quick=null; // 現在的設定可以直接抽題時：{n 題數, run 抽題}
   function drawAuto(){quick=null;drawAutoBody();drawPresets();}
