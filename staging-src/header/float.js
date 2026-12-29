@@ -267,8 +267,12 @@ function hdfBar(){
       rows.push(h('div',{class:'hdf-r'},hdfBtn('自由調整版頭…','轉成自訂版頭，用格線自己排（可按「復原」）',()=>{const a=document.activeElement;if(a&&a.blur)a.blur();hdfHide();tuneAsCustom();})));
   }
   if(rows.length){
-    const hb=(cls,label,tip,fn,dis)=>{const b=hdfBtn(label,tip,()=>{const a=document.activeElement;if(a&&a.classList&&a.classList.contains('hde'))a.blur();fn();});b.classList.add(cls);b.disabled=dis;return b;};
-    rows[0].append(hdfG('',hb('hist-undo','↶ 上一步','回到上一步（Ctrl+Z／⌘Z）',()=>HIST.undo(),!HIST.canUndo()),hb('hist-redo','↷ 下一步','重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）',()=>HIST.redo(),!HIST.canRedo())));
+    const hb=(cls,label,tip,fn,dis)=>{
+      const b=hdfBtn(label,tip,()=>{},false,dis);b.classList.add(cls);
+      b.addEventListener('click',e=>{const a=document.activeElement;if(a&&a.classList&&a.classList.contains('hde'))a.blur();fn(e);});
+      return b;
+    };
+    rows[0].append(hdfG('',hb('hist-undo','↶ 上一步','回到上一步（Ctrl+Z／⌘Z）',e=>HIST.undo(e),!HIST.canUndo()),hb('hist-redo','↷ 下一步','重做剛剛退回的動作（Ctrl+Shift+Z／⌘⇧Z）',e=>HIST.redo(e),!HIST.canRedo())));
   }
   return rows;
 }

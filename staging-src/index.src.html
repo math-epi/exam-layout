@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <script>try{localStorage.removeItem('MathJax-Menu-Settings');}catch(e){}
-window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'},svg:{fontCache:'none'},options:{enableMenu:false,skipHtmlTags:['script','noscript','style','textarea','pre','input']},startup:{typeset:false}};</script>
+window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'},svg:{fontCache:'none'},options:{enableMenu:false,renderActions:{attachSpeech:[]},skipHtmlTags:['script','noscript','style','textarea','pre','input']},startup:{typeset:false}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg-nofont.js" onload="window.__mjReady&&window.__mjReady()"></script>
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
@@ -1014,7 +1014,10 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
 .fx-float.tech .fx-pv>.fx-empty{color:#2B6A8C}
 .fx-float.tech .fx-pv .psol{background:rgba(255,120,120,.1)}
 .fx-leave{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100002;background:#1B2230;color:#fff;border-radius:12px;padding:14px 26px;font-size:17px;font-weight:700;box-shadow:0 10px 40px rgba(0,0,0,.4);cursor:progress}
-@media print{.fx-ov,.fx-leave{display:none}}
+.hist-note{position:fixed;left:50%;transform:translateX(-50%);z-index:100002;background:#1B2230;color:#fff;border-radius:999px;padding:8px 20px;font-size:15px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+.hist-note[hidden]{display:none}
+.hist-note.doing{background:#B45309}
+@media print{.fx-ov,.fx-leave,.hist-note{display:none}}
 
 .tour{position:fixed;inset:0;z-index:8000;pointer-events:none}
 .tour[hidden]{display:none}
@@ -1318,7 +1321,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.29';
+const APP_VER='2.8.30';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1327,7 +1330,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-29 23:05';
+const APP_BUILD='2026-12-29 23:40';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1341,6 +1344,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.30',items:[
+    '「上一步」「下一步」變快了，題目多、圖多的考卷差別最明顯。按下去會馬上顯示「正在回到上一步…」，換好後顯示「已回到上一步」。',
+    '還沒換好之前多按的幾下不算，不會再一次退好幾步。',
+    '修正：退回版頭的修改後，再改原本的題目，有時沒有存進考卷。'
+  ]},
   ...(MATHFIG_URL?[{v:'2.8.29',items:[
     '使用手冊加上「在圖上輸入數學式」：畫數學圖形時，格子右邊的「∑」可以開啟數學式編輯器。',
     '畫數學圖形時，滑鼠停在畫面上不會再跳出「數學繪圖工具」的小提示擋住圖形選單。'
@@ -2035,8 +2043,10 @@ function projectFile(indent){const st=JSON.parse(projectJson());delete st['注�
 const CAN_COMPILE=true;
 const AI_FIG_URL='https://claude.ai/artifact/56eVkXvhqNSSEhcP3tvxmn#fig-convert'+(/\/staging(\/|$)/.test(location.pathname)?'-test':'');
 
+/** 算式裡換行點用的字型（內嵌在 MathJax 的樣式裡）。沒載入好就量寬度，算式會少幾個像素，選項可能排成不同的欄數 */
+const breakFont=()=>document.fonts&&document.fonts.load?document.fonts.load('1em MJX-ZERO').catch(()=>{}):null;
 function typeset(el){
-  mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>{try{const lb=MathJax.startup.document.outputJax.options.linebreaks;if(lb)lb.inline=mbOf()!=='none';}catch(e){}return MathJax.typesetPromise([el]);}).then(()=>braceFix(el));}).catch(()=>{}).then(()=>{try{flexLines(el);}catch(e){}try{fixOpts(el);}catch(e){}try{fitTables(el);}catch(e){}try{fitQuizTitle(el);fitLineBlanks(el);}catch(e){}try{placeFigs(el);}catch(e){}});
+  mjQ=mjQ.then(()=>{if(window.MathJax&&MathJax.startup&&MathJax.typesetPromise)return MathJax.startup.promise.then(()=>{try{const lb=MathJax.startup.document.outputJax.options.linebreaks;if(lb)lb.inline=mbOf()!=='none';}catch(e){}return MathJax.typesetPromise([el]);}).then(()=>{braceFix(el);speechLater();return breakFont();});}).catch(()=>{}).then(()=>{try{flexLines(el);}catch(e){}try{fixOpts(el);}catch(e){}try{fitTables(el);}catch(e){}try{fitQuizTitle(el);fitLineBlanks(el);}catch(e){}try{placeFigs(el);}catch(e){}});
 }
 
 // © math.epi
@@ -3172,6 +3182,8 @@ function tfNorm(s){const o=tfOpts();s.qs.forEach(q=>{if(q.kind!=='single'||!isTf
 /*@include core/figsize.js*/
 /*@include core/mathfig.js*/
 /*@include core/peek.js*/
+/*@include core/speech.js*/
+/*@include core/adopt.js*/
 /*@include core/brace.js*/
 
 // © math.epi
@@ -3523,6 +3535,7 @@ function colsPicker(count,get,set){
 }
 /*@include ui/qbar.js*/
 /*@include ui/clickguard.js*/
+/*@include ui/keepcards.js*/
 /*@include ui/figresize.js*/
 /*@include ui/mathfig.js*/
 /*@include ui/pvpick.js*/
@@ -5936,7 +5949,7 @@ function qCard(s,q){
     if((q.sol&&q.sol.trim())||solFigsOf(q).length||(q.src&&q.src.trim())||q.diff)det.open=true;
     if(solAfter&&solAfter.parentNode===b){solAfter.after(figEl);figEl.after(det);}else b.append(figEl,det);
   }else b.append(figEl);
-  card.append(b);return card;
+  card.append(b);return cardMark(card,s.qs,q,s);
 }
 
 // © math.epi
@@ -5964,10 +5977,10 @@ function secCard(s,si){
   if(TYPE_INFO[s.type].kinds.includes('fill'))b.append(h('div',{class:'hint blanktip',style:'margin:0 0 8px'},typeLabel('fill')+'：學生要作答的地方，請按題目欄位上的「＋空格 \\blank」插入，不要自己打底線或畫格子。'));
   const list=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
   s.qs.forEach(q=>list.append(qCard(s,q)));
-  b.append(list);
+  b.append(list);card._list=list;
   const kinds=TYPE_INFO[s.type].kinds;
   b.append(h('div',{class:'addrow'},h('span',{class:'hint'},'新增題目：'),...kinds.map(k=>h('button',{class:'btn small primary',type:'button',onclick:()=>{const q=newQ(k);q.nl=true;s.qs.push(q);s.collapsed=false;rerender();focusQ(q.id);}},'＋ '+knS(s,k)))));
-  card.append(b);return card;
+  card.append(b);return cardMark(card,S.sections,s,s);
 }
 
 function focusQ(id){
@@ -5975,12 +5988,12 @@ function focusQ(id){
   setTimeout(()=>{const el=document.querySelector(`[data-qid="${id}"]`);if(!el)return;markProg();const t=el.querySelector('textarea'),tg=t?(t.closest('.f')||t):el;const nh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navh'))||0;const gap=Math.max(TOPH()+nh+16,innerHeight*0.22);window.scrollTo({top:Math.max(0,tg.getBoundingClientRect().top+window.scrollY-gap),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>{if(t){t.focus({preventScroll:true});try{t.setSelectionRange(0,0);}catch(e){}t.scrollTop=0;if(t._rtv&&t._rtv.classList.contains('rte'))t._rtv.scrollTop=0;}},350);},30);
 }
 
-function renderSections(){
+function renderSections(keepCards){
   const box=$('#sections');
 
   if(FX.on){box.replaceChildren();renderTypePicker();renderNav();$('#addbar').hidden=true;$('#floatAdd').hidden=true;FX.render();return;}
   const keep=window.scrollY;
-  box.replaceChildren(...S.sections.map((s,i)=>secCard(s,i)));
+  if(keepCards===true)keepSecCards(box);else box.replaceChildren(...S.sections.map((s,i)=>secCard(s,i)));
   window.scrollTo(0,keep);
   renderTypePicker();renderNav();
   $('#addbar').hidden=S.sections.length>0;
@@ -15478,7 +15491,7 @@ var FX=(()=>{
     ov=h('div',{class:'fx-ov',id:'fx'},h('div',{class:'fx',role:'dialog','aria-label':'專注出題'},
       h('div',{class:'fx-h'},h('b',{},'專注出題'),h('span',{class:'hint'},'畫面顯示版本：'),...vers,h('span',{class:'hint',style:'margin-left:8px'},'縮放：'),z('－','縮小',-.1),zl,z('＋','放大',.1),h('span',{class:'sp'}),
         h('button',{class:'btn small',type:'button',id:'fxLayout',title:FLOAT?'改成上下兩欄：上面欄是排版預覽、下面欄是出題區':'改成整個畫面出題，預覽用浮動透明視窗',onclick:()=>X.layout()},FLOAT?'版面：浮動預覽':'版面：上下兩欄'),
-        h('button',{class:'btn small hist-undo',type:'button',title:'回到上一步',disabled:!HIST.canUndo(),onclick:()=>HIST.undo()},'↶ 上一步'),h('button',{class:'btn small hist-redo',type:'button',title:'下一步',disabled:!HIST.canRedo(),onclick:()=>HIST.redo()},'↷ 下一步'),h('button',{class:'btn small fx-x',type:'button',id:'fxClose',onclick:()=>X.leave()},'回到排版工作台 ✕')),
+        h('button',{class:'btn small hist-undo',type:'button',title:'回到上一步',disabled:!HIST.canUndo(),onclick:e=>HIST.undo(e)},'↶ 上一步'),h('button',{class:'btn small hist-redo',type:'button',title:'下一步',disabled:!HIST.canRedo(),onclick:e=>HIST.redo(e)},'↷ 下一步'),h('button',{class:'btn small fx-x',type:'button',id:'fxClose',onclick:()=>X.leave()},'回到排版工作台 ✕')),
       pv,split,low));
     if(FLOAT){ov.classList.add('float');FL=makeFloat();}
     else{let v=innerHeight<700?.26:.3;try{v=parseFloat(localStorage.getItem('exam-fx-h2'))||v;}catch(e){}setH(v);}
@@ -15577,6 +15590,15 @@ function headerOnly(a,b){
     return true;
   }catch(e){return false;}
 }
+/** 畫面上方的小提示。done：已經完成，過一下自己消失 */
+let histNoteT=0;
+function histNote(text,done){
+  let el=document.querySelector('.hist-note');
+  if(!el){el=h('div',{class:'hist-note',role:'status'});document.body.append(el);}
+  clearTimeout(histNoteT);
+  el.style.top=TOPH()+10+'px';el.classList.toggle('doing',!done);el.textContent=text;el.hidden=false;
+  if(done)histNoteT=setTimeout(()=>{el.hidden=true;},1600);
+}
 var HIST=(function(){
   const MAX=100,MAX_CHARS=30e6,blobs=[],ids=new Map();
   let past=[],future=[],cur=null,timer=0,busy=false;
@@ -15612,44 +15634,68 @@ var HIST=(function(){
     if(core(snap())!==core(cur))draw();else{clearTimeout(timer);timer=0;commit();}
   }
 
+  /** 換成 t 這份內容，並重畫有變的部分 */
   function apply(t){
     const fold=new Map();
     S.sections.forEach(s=>{fold.set('s'+s.id,s.collapsed);s.qs.forEach(q=>fold.set(q.id,q.collapsed));});
-    const pv=pvVerOf(),prevS=S;
+    const pv=pvVerOf(),next=parse(t);
+    next.sections.forEach(s=>{if(fold.has('s'+s.id))s.collapsed=fold.get('s'+s.id);s.qs.forEach(q=>{if(fold.has(q.id))q.collapsed=fold.get(q.id);});});
     busy=true;
     const win=cfgOpen;
     try{
       if(win)closeCfg();
       if(MathEditor.isOpen())MathEditor.close();
       closeOcr();document.querySelectorAll('.toast').forEach(n=>n.remove());
-      S=parse(t);hdfBuiltKey=null;
-      S.sections.forEach(s=>{if(fold.has('s'+s.id))s.collapsed=fold.get('s'+s.id);s.qs.forEach(q=>{if(fold.has(q.id))q.collapsed=fold.get(q.id);});});
-      pvVerFor=S;pvVer=pv;lastFocusQ=null;settingsBuilt=false;
-      if(headerOnly(prevS,S)){buildSettingsIfNeeded();renderOut();save();if(window.syncBulkBtns)syncBulkBtns();}else rerender();
+      const paint=headerOnly(S,next)?(adoptHeader(next),drawHeader):onlySections(S,next)?(adoptSections(next),drawSections):(S=next,rerender);
+      hdfBuiltKey=null;pvVerFor=S;pvVer=pv;lastFocusQ=null;settingsBuilt=false;
+      paint();
       drawHdEdit();
       if(win)openCfg(win);
     }finally{busy=false;}
     cur=snap();draw();
   }
+  function drawHeader(){buildSettingsIfNeeded();renderOut();save();if(window.syncBulkBtns)syncBulkBtns();}
+  /** 只換有變的題目卡，預覽也只重排有變的那幾塊（和打字時一樣） */
+  function drawSections(){
+    buildSettingsIfNeeded();buildFigLib();renderSections(true);
+    pvDiff=true;try{renderOut();}finally{pvDiff=false;}
+    try{updateTotalPill();}catch(e){}
+    save();if(window.syncBulkBtns)syncBulkBtns();
+  }
 
   // © math.epi
-  function move(from,to,msg,none){
+  // 按下去先寫「正在…」，畫面換好才算完成一步。這中間多按的不算，才不會還沒看到結果就退過頭。
+  const WAIT_MAX=15000;   // 數學式排不完時，最多等這麼久就讓老師可以再按（毫秒）
+  let working=false,doneAt=0;
+  function move(w,e){
+    if(working||(e&&e.timeStamp<doneAt))return;
     const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();
     commit();
-    if(!from().length){flashMsg(none);return;}
-    to().push(cur);apply(from().pop());flashMsg(msg);
+    if(!w.from().length){histNote(w.none,true);flashMsg(w.none);return;}
+    working=true;histNote(w.doing);
+    const end=msg=>afterPaint(()=>{working=false;doneAt=performance.now();histNote(msg,true);flashMsg(msg);});
+    afterPaint(()=>{
+      let msg=w.none,shown=null;
+      try{
+        commit();
+        if(w.from().length){w.to().push(cur);apply(w.from().pop());msg=w.done;shown=mjQ;}
+      }finally{Promise.race([shown,new Promise(r=>setTimeout(r,WAIT_MAX))]).then(()=>end(msg));}
+    });
   }
+  const UNDO={from:()=>past,to:()=>future,doing:'正在回到上一步…',done:'已回到上一步。',none:'沒有上一步了。'};
+  const REDO={from:()=>future,to:()=>past,doing:'正在重做下一步…',done:'已重做下一步。',none:'沒有下一步了。'};
   return {
     start(){cur=snap();draw();},
     note,commit,
-    undo(){move(()=>past,()=>future,'已回到上一步。','沒有上一步了。');},
-    redo(){move(()=>future,()=>past,'已重做下一步。','沒有下一步了。');},
+    // e：老師按的那一下；看按下的時間，畫面還沒換好時按的不算
+    undo(e){move(UNDO,e);},
+    redo(e){move(REDO,e);},
     canUndo:()=>past.length>0||timer!==0,
     canRedo:()=>future.length>0&&timer===0
   };
 })();
-$('#btnUndo').onclick=()=>HIST.undo();
-$('#btnRedo').onclick=()=>HIST.redo();
+$('#btnUndo').onclick=e=>HIST.undo(e);
+$('#btnRedo').onclick=e=>HIST.redo(e);
 
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button')&&!e.target.closest('.hist-undo,.hist-redo'))HIST.commit();},true);
 
@@ -15662,7 +15708,7 @@ document.addEventListener('keydown',e=>{
   if(t&&t.closest&&t.closest('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]),[contenteditable]:not([contenteditable="false"]),math-field'))return;
   if(document.querySelector('#sampleDlg,.ocr-modal,#texDlg,#pdfDlg,#saveDlg,#restoreDlg,#repDlg,#bkDlg,[aria-modal="true"]')||prState)return;
   e.preventDefault();
-  if(k==='y'||e.shiftKey)HIST.redo();else HIST.undo();
+  if(k==='y'||e.shiftKey)HIST.redo(e);else HIST.undo(e);
 });
 
 // © math.epi
