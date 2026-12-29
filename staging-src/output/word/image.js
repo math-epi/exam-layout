@@ -42,7 +42,7 @@ async function wxImageBytes(img,ctx){
 async function wxImgSvgText(img,ctx){
   let svgText=null;
   const id=img.getAttribute('data-figsvg');
-  if(id){const f=findFig(id);const sv=f?figSvg(f):'';if(sv){
+  if(id){const f=mfPick(findFig(id),img.dataset.figt);const sv=f?figSvg(f):'';if(sv){
     let frac=1,dg=false;for(let n=img;n;n=n.parentElement)if(n.classList.contains('dgm')||n.classList.contains('dgfig')){frac*=(parseFloat(n.style.width)||100)/100;dg=true;}
     const cell=!dg&&img.closest('.figit');
     const fit=wxFitW(img,ctx);
