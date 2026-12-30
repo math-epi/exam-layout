@@ -34,6 +34,7 @@
 - `staging-src/core/speech.js`：算式的螢幕報讀說明。MathJax 預設會等每個算式的說明做好才算排完，題目多時要好幾秒，所以改成預覽先換好，停下來再補。
 - `staging-src/ui/mathclick.js`：輸入欄位裡點算式的操作：點一下放游標、點兩下或按「∑ 編輯」開編輯器、算式上下插入一行文字。操作方式和講義排版工作台一致，要改時兩邊一起改。
 - `staging-src/core/mathfig.js`、`staging-src/ui/mathfig.js`：[數學繪圖工具](https://github.com/math-epi/math-figure)的圖怎麼存、怎麼輸出，以及打開工具的視窗。**正式站預設關閉**：工具網址 `MATHFIG_URL` 在測試站用工具的 `test/`，在正式站由 `FEATURES.mathFig` 決定（目前 `false`，所有按鈕、更新紀錄和手冊那一節都不出現），所以發布別的修正時不用另外拿掉。要在正式站開放時：先確認工具的 `stable/` 已上線、小恆同意，再把 `mathFig` 改成 `true`，並拿掉 `manual.html` 裡 `mathfig-sec` 的 `hidden`。
+- `staging/manual.html`（使用手冊）：正式站關閉的功能，手冊裡用 `hidden` 藏起來，發布時照常整份複製，不用另外拿掉。「指令面板」（`FEATURES.cmdp`，目前 `false`）那一條是 `id="cmdp-li"`，開放功能時拿掉它的 `hidden`；「畫數學圖形」見上一條。
 - `node tools/build-bank.js`：把掛載題庫的共用程式打包成 `shared/bank-picker.js`，給[講義排版工作台](https://github.com/math-epi/handout)用；加 `--check` 只檢查。和考卷有關的部分在 `staging-src/bank/exam.js`，不會打包進去。
 - `node tools/build.js`：產生 `staging/index.html`；`node tools/build.js --check`：確認產物與原始檔一致。
 
