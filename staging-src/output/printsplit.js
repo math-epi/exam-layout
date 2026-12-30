@@ -30,6 +30,17 @@ function splitSolids(box,top,full){
   walk(box);return out;
 }
 
+/** 詳解至少要印到哪裡才算有印到內容：「詳解：」和出處那幾行，再加一行內容。沒有詳解回傳 0。 */
+function splitSolMin(sol,top,full){
+  if(!sol)return 0;
+  const lb=sol.querySelector('.pslb'),meta=sol.querySelector('.psmeta'),next=lb.nextSibling;
+  const bottom=(meta||lb).getBoundingClientRect().bottom-top;
+  // 內容接在「詳解：」同一行：印到這一行就好；有出處，或一開頭就是條列時，內容從下面一行開始
+  if(!meta&&!(next&&next.nodeType===1&&next.classList.contains('sli')))return bottom;
+  const below=splitSolids(sol,top,full).filter(([a,b])=>(a+b)/2>bottom).map(x=>x[1]);
+  return below.length?Math.min(...below):bottom;
+}
+
 /** 一塊題目 → 各格的資料。計算證明題一列有一或兩格；其他題型整題算一格。 */
 function splitCells(k,full){
   const calc=k.classList.contains('pv-calc');
@@ -40,7 +51,9 @@ function splitCells(k,full){
     const kids=[...box.children].filter(x=>!x.classList.contains('qgrip')),sol=box.querySelector('.psol');
     const bottom=calc&&kids.length?Math.max(...kids.map(x=>x.getBoundingClientRect().bottom)):r.bottom;
     const line=parseFloat(getComputedStyle(sol||box).lineHeight)||24;
-    return {box,calc,kids,chrome,line,h:bottom-top,off:0,solTop:sol?sol.getBoundingClientRect().top-top:0,solids:splitSolids(box,top,full)};
+    const solids=splitSolids(box,top,full),solMin=splitSolMin(sol,top,full);
+    if(solMin)solids.push([sol.querySelector('.pslb').getBoundingClientRect().top-top,solMin]);   // 「詳解：」、出處和第一行內容不分開
+    return {box,calc,kids,chrome,line,h:bottom-top,off:0,solMin,solids};
   });
 }
 
@@ -83,8 +96,8 @@ function splitPlace(k,page){
   for(let guard=0;guard<200&&cells.some(c=>c.off<c.h);guard++){
     const col=page.col(),empty=!col.childNodes.length,r=room()-2;
     const cut=cells.map(c=>c.off<c.h?splitCutAt(c,Math.max(20,r-c.chrome-(cont&&calc?c.line:0))):c.off);
-    // 這一頁剩太少，或印不到詳解的第一行：先換頁；大題標題跟著走
-    if(!empty&&!cont&&(r<SPLIT_MIN_ROOM||cells.some((c,i)=>c.solTop&&cut[i]<c.h&&cut[i]<c.solTop+c.line))){
+    // 這一頁剩太少，或印不到詳解的第一行內容：先換頁；大題標題跟著走
+    if(!empty&&!cont&&(r<SPLIT_MIN_ROOM||cells.some((c,i)=>c.solMin&&cut[i]<c.h&&cut[i]<c.solMin-1))){
       const last=col.lastElementChild,carry=last&&last.classList.contains('pv-sec')&&col.childNodes.length>1?last:null;
       if(carry||!last.classList.contains('pv-sec')){
         if(carry)carry.remove();
