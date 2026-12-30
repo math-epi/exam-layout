@@ -157,7 +157,7 @@ function wxTable(rows,opt){
   const tbb=opt.borders===false?['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="nil"/>`).join(''):['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="${bz}" w:space="0" w:color="${col}"/>`).join('');
   let x=`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblInd w:w="${left}" w:type="dxa"/><w:tblBorders>${tbb}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${opt.padV==null?40:opt.padV}" w:type="dxa"/><w:left w:w="${opt.padH==null?80:opt.padH}" w:type="dxa"/><w:bottom w:w="${opt.padV==null?40:opt.padV}" w:type="dxa"/><w:right w:w="${opt.padH==null?80:opt.padH}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
   rows.forEach(r=>{
-    x+=`<w:tr><w:trPr>${opt.split?'':'<w:cantSplit/>'}${r.h?`<w:trHeight w:val="${Math.round(r.h)}" w:hRule="atLeast"/>`:''}</w:trPr>`;
+    x+=`<w:tr><w:trPr>${opt.split||r.split?'':'<w:cantSplit/>'}${r.h?`<w:trHeight w:val="${Math.round(r.h)}" w:hRule="atLeast"/>`:''}</w:trPr>`;
     r.cells.forEach(c=>{
       const a=idx(Math.round(c.x0*1000)/1000),b=idx(Math.round(c.x1*1000)/1000);
       const span=Math.max(1,b-a);let w=0;for(let i=a;i<a+span;i++)w+=grid[i]||0;

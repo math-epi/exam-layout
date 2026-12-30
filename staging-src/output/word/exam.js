@@ -438,9 +438,15 @@ function wxCalc(el,st,ctx,opt){
   for(let i=0;i<boxes.length;i+=cc){
     const cells=[];
     for(let j=0;j<cc;j++)cells.push({x0:j/cc,x1:(j+1)/cc,borders:wxCalcBorders(boxes,i+j,i),paras:wxCalcCell(boxes[i+j],st,ctx,W,cc)});
-    rows.push({cells});
+    rows.push({cells,split:boxes.slice(i,i+cc).some(b=>wxSolHeight(b,ctx)>ctx.H*0.75)});
   }
   return [wxTable(rows,{width:W,left:opt.left||0,sz:8,color:'000000',padV:60,padH:100}),wxP('',{before:0,after:80,line:100,rule:'exact'},ctx)];
+}
+// 估計一格裡的詳解多高（twip）：Word 的「不可跨頁」表格列比一頁還高時，超出的部分會看不到，所以快到一頁高的就允許跨頁
+function wxSolHeight(b,ctx){
+  const d=b.querySelector(':scope>.psol');if(!d)return 0;
+  const lines=d.querySelectorAll('br,div').length+1+(d.textContent.match(/\\\\/g)||[]).length,fr=(d.innerHTML.split(/<br>|<div|\\\\/).filter(x=>/\\[dc]?frac/.test(x))).length;
+  return wxRowsHeight(lines+fr*.6,ctx);
 }
 // 最後一列只有一題時，右邊那格不畫框（和預覽、PDF 一致），免得看起來像少了一題；k＝第幾格，row0＝這一列的第一格
 function wxCalcBorders(boxes,k,row0){

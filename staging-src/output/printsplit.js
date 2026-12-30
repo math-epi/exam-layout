@@ -1,0 +1,104 @@
+/* ============================================================
+ * 輸出｜瀏覽器列印：比一頁還長的詳解，拆成幾段接到下一頁
+ * ------------------------------------------------------------
+ * 分頁時一題（計算證明題是一列方格）是一整塊，比一頁還高的部分會被紙張蓋掉。
+ * 這裡把這種題目切成幾段：每一段是同一份內容，只露出其中一截（外層固定高度、內層往上移），
+ * 所以內容不會少。切的位置選在行與行之間，不切到字、算式和圖。
+ *   splitCells(k)       量出每一格的內容、總高和不能切的範圍
+ *   splitCutAt(c,avail) 這一格下一刀切在哪裡
+ *   splitPiece(...)     做出一段
+ * 只處理有詳解的題目；一頁放得下的照舊。
+ * ============================================================ */
+
+const SPLIT_MIN_ROOM=180;   // 這一頁剩不到這麼高（px）就先換頁
+const hasLongSol=k=>!!(k.querySelector&&k.querySelector('.psol'));
+
+/** 不能切過去的範圍（相對於內容頂端）：每一行文字、每個算式、圖和表格。比一頁還高的多行算式改用它的每一列。 */
+function splitSolids(box,top,full){
+  const out=[],add=r=>{if(r.height>1&&r.width>0)out.push([r.top-top,r.bottom-top]);};
+  const math=e=>{
+    const r=e.getBoundingClientRect(),rows=r.height>full?[...e.querySelectorAll('[data-mml-node="mtr"]')]:[];
+    if(rows.length)rows.forEach(x=>add(x.getBoundingClientRect()));else add(r);
+  };
+  const walk=n=>{
+    if(n.nodeType===3){if(n.textContent.trim()){const g=document.createRange();g.selectNodeContents(n);[...g.getClientRects()].forEach(add);}return;}
+    if(n.nodeType!==1)return;
+    if(n.matches('mjx-container'))return [n,...n.querySelectorAll('svg')].forEach(math);   // 會換行的算式分成好幾個 svg，外框量不到分數的高度
+    if(n.matches('img,svg,table,canvas'))return add(n.getBoundingClientRect());
+    n.childNodes.forEach(walk);
+  };
+  walk(box);return out;
+}
+
+/** 一塊題目 → 各格的資料。計算證明題一列有一或兩格；其他題型整題算一格。 */
+function splitCells(k,full){
+  const calc=k.classList.contains('pv-calc');
+  return (calc?[...k.children]:[k]).map(box=>{
+    const cs=getComputedStyle(box),r=box.getBoundingClientRect(),px=p=>parseFloat(cs[p])||0;
+    const top=calc?r.top+px('borderTopWidth')+px('paddingTop'):r.top;
+    const chrome=calc?px('borderTopWidth')+px('paddingTop')+px('borderBottomWidth')+px('paddingBottom'):0;
+    const kids=[...box.children].filter(x=>!x.classList.contains('qgrip')),sol=box.querySelector('.psol');
+    const bottom=calc&&kids.length?Math.max(...kids.map(x=>x.getBoundingClientRect().bottom)):r.bottom;
+    const line=parseFloat(getComputedStyle(sol||box).lineHeight)||24;
+    return {box,calc,kids,chrome,line,h:bottom-top,off:0,solTop:sol?sol.getBoundingClientRect().top-top:0,solids:splitSolids(box,top,full)};
+  });
+}
+
+/** 從 c.off 開始，最多 avail 高：切在最下面、沒有碰到任何一行的位置。找不到就直接切在 avail（內容接在下一頁，不會少）。 */
+function splitCutAt(c,avail){
+  const max=c.off+avail;
+  if(c.h<=max+.5)return c.h;
+  let y=max;
+  for(;;){
+    const hit=c.solids.filter(([a,b])=>a<y-.5&&b>y+.5);
+    if(!hit.length)break;
+    y=Math.min(...hit.map(x=>x[0]));
+  }
+  return y>c.off+1?y:max;
+}
+
+/** 一格的一段；這一格已經印完就留空白。 */
+function splitCellPiece(c,to,cont){
+  if(c.off>=c.h)return h('div',{});
+  const win=h('div',{style:`flex:none;overflow:hidden;height:${to-c.off}px`});
+  if(!c.calc){
+    const q=c.box.cloneNode(true);q.style.marginTop=-c.off+'px';q.style.marginBottom='0';
+    win.style.display='flow-root';win.append(q);return win;
+  }
+  win.append(h('div',{style:`display:flex;flex-direction:column;margin-top:${-c.off}px`},...c.kids.map(x=>x.cloneNode(true))));
+  const box=c.box.cloneNode(false),n=c.box.querySelector('.ct>.n');
+  if(cont)box.append(h('div',{class:'ct',style:`flex:none;height:${c.line}px`},h('span',{class:'n'},n?n.textContent:''),'（續）'));
+  box.append(win);return box;
+}
+
+/**
+ * 把太長的一塊 k 從目前的位置開始印，一頁一頁接下去。
+ * page：{col() 目前的欄、advance() 換到下一欄或下一頁}
+ */
+function splitPlace(k,page){
+  const cells=splitCells(k,page.col().clientHeight);k.remove();
+  const calc=k.classList.contains('pv-calc'),mb=getComputedStyle(cells[0].box).marginBottom;
+  const room=()=>{const p=h('div',{});page.col().append(p);const v=page.col().getBoundingClientRect().bottom-p.getBoundingClientRect().top;p.remove();return v;};
+  let cont=false;
+  for(let guard=0;guard<200&&cells.some(c=>c.off<c.h);guard++){
+    const col=page.col(),empty=!col.childNodes.length,r=room()-2;
+    const cut=cells.map(c=>c.off<c.h?splitCutAt(c,Math.max(20,r-c.chrome-(cont&&calc?c.line:0))):c.off);
+    // 這一頁剩太少，或印不到詳解的第一行：先換頁；大題標題跟著走
+    if(!empty&&!cont&&(r<SPLIT_MIN_ROOM||cells.some((c,i)=>c.solTop&&cut[i]<c.h&&cut[i]<c.solTop+c.line))){
+      const last=col.lastElementChild,carry=last&&last.classList.contains('pv-sec')&&col.childNodes.length>1?last:null;
+      if(carry||!last.classList.contains('pv-sec')){
+        if(carry)carry.remove();
+        page.advance();if(carry)page.col().append(carry);
+        if(!carry)continue;
+        cont=null;continue;   // 標題後面不再換一次頁
+      }
+    }
+    const pieces=cells.map((c,i)=>splitCellPiece(c,cut[i],!!cont));
+    const row=calc?h('div',{class:k.className},...pieces):pieces[0];
+    col.append(row);
+    cells.forEach((c,i)=>{c.off=c.solids.some(x=>x[1]>cut[i]+1)?cut[i]:c.h;});   // 剩下的只有作答留白時，不再接到下一頁
+    cont=true;
+    if(cells.some(c=>c.off<c.h))page.advance();
+    else if(!calc)row.style.marginBottom=mb;
+  }
+}

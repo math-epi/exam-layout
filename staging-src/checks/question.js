@@ -17,6 +17,13 @@ function chkTikzInSolution(rep,c){
   rep.add(`「${head}…」這題的詳解裡放了 TikZ 圖。詳解只能放文字和數學式，圖會讓編譯失敗；請把圖移到題目的「附圖」，或從詳解刪掉。`,{q:q.id,f:'stem'});
 }
 
+// 詳解裡有切不開的多行算式（大括號、矩陣…），可能比一頁還長。aligned 這類會自動接到下一頁，不提醒。
+function chkTallSolution(rep,c){
+  const {q}=c,rows=tallMathOf(q);
+  if(!rows.length)return;
+  rep.add(`${cjkQuestionName(c)}的詳解裡有一段算式太長（${rows.join('、')} 行），可能一頁印不下。這段算式是連在一起的，沒辦法從中間換到下一頁，編 PDF 時會縮小。建議分成兩、三段：每段各自用 $…$ 包起來，段與段之間換行。`,{q:q.id,f:'sol'});
+}
+
 // 單選／多選題：解答沒填、超出選項範圍、單選卻填了多個。
 function chkChoiceAnswer(rep,c){
   const {q,qi,at}=c;
