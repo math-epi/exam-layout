@@ -9,7 +9,7 @@ TAG="$1"
 [ -n "$TAG" ] || { echo "請給備份標記，例如：sh tools/rollback.sh release-v2.6.34"; exit 1; }
 git rev-parse -q --verify "$TAG^{commit}" >/dev/null || { echo "找不到 $TAG（可給標記名稱或提交編號，例如 ab29876）"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "目前有未提交的修改，請先提交或收起來"; exit 1; }
-FILES="index.html manual.html privacy.html third-party.html sw.js manifest.webmanifest icon-192.png icon-512.png googlea592162a3d9e07c4.html wasm thumbs licenses"
+FILES="index.html manual.html privacy.html third-party.html sw.js manifest.webmanifest icon-192.png icon-512.png favicon.ico googlea592162a3d9e07c4.html wasm thumbs licenses"
 for f in $FILES; do git checkout "$TAG" -- "$f" 2>/dev/null || echo "（標記裡沒有 $f，略過）"; done
 if git diff --cached --quiet; then echo "正式站檔案已經跟 $TAG 相同，不需要退回。"; exit 0; fi
 git -c user.name='math.epi 恆' -c user.email=mathepi@mathedu.tw commit -qm "退回正式版：還原成 $TAG"
