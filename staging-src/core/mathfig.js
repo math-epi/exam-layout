@@ -43,10 +43,14 @@ function mfNoFont(body){
   return MF_HEAD.test(body)?body.replace(/(inner sep=0pt),\s*font=\\fontsize\{[\d.]+\}\{[\d.]+\}\\selectfont/,'$1'):body;
 }
 
-/** 分段函數的標籤：每一列的高度改成和 PDF 相同（1.2 倍行高，再乘考卷的行距倍率 ls）。預覽畫工具的圖時用。 */
-function mfCases(tex,ls){
-  const row=1.2*14/12*ls,bar=`\\Rule{0em}{${(row*.7).toFixed(3)}em}{${(row*.3).toFixed(3)}em}`;
-  return tex.replace(/(\\begin\{cases\})([\s\S]*?)(\\end\{cases\})/g,(m,a,b,c)=>a+b.split('\\\\').map(r=>bar+r).join('\\\\[-0.2em]')+c);
+/** 工具的圖不跟著考卷的行距倍率：標籤裡兩行的式子（分段函數、參數式）才不會被撐高、壓到旁邊的線。印 PDF 時加在 tikzpicture 的選項裡。 */
+function mfTight(body){return MF_HEAD.test(body)?',execute at begin picture={\\linespread{1}\\selectfont}':'';}
+
+/** 兩行以上的標籤：每一列的高度改成和 PDF 相同（分段函數是 1.2 倍行高，array 是 1 倍）。預覽畫工具的圖時用。 */
+function mfRows(tex){
+  const rows=(k,b,gap)=>{const r=k*14/12,bar=`\\Rule{0em}{${(r*.7).toFixed(3)}em}{${(r*.3).toFixed(3)}em}`;return b.split('\\\\').map(x=>bar+x).join('\\\\'+gap);};
+  return tex.replace(/(\\begin\{cases\})([\s\S]*?)(\\end\{cases\})/g,(m,a,b,c)=>a+rows(1.2,b,'[-0.2em]')+c)
+    .replace(/(\\begin\{array\}\{[^{}]*\})([\s\S]*?)(\\end\{array\})/g,(m,a,b,c)=>a+rows(1,b,'[-0.4em]')+c);
 }
 
 /** 線段 a—b 落在區域裡的部分（loops 是一圈或多圈頂點，奇偶規則）。預覽畫斜線塗色用。 */
