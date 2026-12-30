@@ -7,19 +7,56 @@
  *   'shrink' 縮小到放得下
  *   'self'   老師自己改寫：照原來的大小印，改短以前仍會提醒
  * 編 PDF 之前的寬度是在畫面外排一次量出來的（估計值）；編譯時類別檔再實際量，編譯頁會列出放不下的題目。
- *   wideTex(t)         給類別檔量寬度的 LaTeX
+ *   wideTex(line,one)  給類別檔量寬度的 LaTeX
  *   wideMathOf(s,q)    量到的結果 {sol,stem}：放得下的比例，1＝放得下；還沒量好就排進去量，先當成放得下
+ *   wideInPdf(s,q)     編譯時實際量到太寬
  *   fitMath(root)      預覽和瀏覽器列印：選了「縮小」的題目，把太寬的算式縮小
  * ============================================================ */
 
 const MATH_FIT_OPTS=[['','先提醒我'],['shrink','縮小到放得下'],['self','我自己調整']];
 const mathFitOf=q=>pickOf(MATH_FIT_OPTS,q.mathFit,'');
-const PDF_WIDER=1.08;      // 同一個算式，PDF 的字型比預覽寬這麼多（實際編譯量到 1.07～1.14 倍）
-const FIT_SMALL=.6;         // 縮到不到原來的六成，字太小，再提醒一次
+const PDF_WIDER=1.13;       // 同一個算式，PDF 比預覽寬這麼多（35 種算式實際編譯：多半 1.06～1.13 倍）；寧可多提醒，不要漏掉
+const CASES_EXTRA=1.6;      // cases 在 PDF 的欄距更寬，再加這麼多字
+const FIT_SMALL=.8;         // 縮到不到原來的八成，次方和下標太小，建議改用別的做法
 const WIDE_MIN_CHARS=14;    // 比這短的算式不可能超出半欄，不必量
 
-const wideCandidate=sg=>sg.m&&!/^(?:\$\$|\\\[)/.test(sg.t)&&sg.t.replace(/\\(?:begin|end)\{[^}]*\}|\\opbrk(?:in)?(?![A-Za-z])|\s/g,'').length>=WIDE_MIN_CHARS;
-const wideTex=sg=>wideCandidate(sg)?`\\ExamWideMath{${sg.t}}`:sg.t;
+const MATH_LEN=t=>t.replace(/\\(?:begin|end)\{[^}]*\}|\\opbrk(?:in)?(?![A-Za-z])|\s/g,'').length;
+const DISPLAY_MATH=/^(?:\$\$([\s\S]*)\$\$|\\\[([\s\S]*)\\\])$/;
+// 緊貼著算式、中間不能換行的字：後面的標點和英數字、前面的左括號和英數字（指令的名字不算）
+const GLUE_AFTER=/^[，。、；：！？）」』】》〉…—,.;:!?)A-Za-z0-9]+/, GLUE_BEFORE=/(?:^|[^\\A-Za-z0-9{（「『【《〈(])([（「『【《〈(A-Za-z0-9]+)$/;
+/**
+ * 把一行文字切成一段一段，連在一起、中間不能換行的算式和標點合成一段：$S=$$\begin{aligned}…$。
+ * 回傳 [{t,parts}]：parts＝這一段裡的 [{t,m}]，一般文字沒有 parts；display＝自己占一行的 $$…$$。
+ */
+function wideRuns(line){
+  const out=[];let run=null;
+  const text=t=>{if(t)out.push({t});},end=()=>{if(run){run.t=run.parts.map(x=>x.t).join('');out.push(run);run=null;}};
+  splitMath(line).forEach(sg=>{
+    if(sg.m&&DISPLAY_MATH.test(sg.t)){end();out.push({t:sg.t,parts:[sg],display:true});return;}
+    if(sg.m){
+      if(!run){
+        run={parts:[]};
+        const last=out[out.length-1],g=last&&!last.parts&&GLUE_BEFORE.exec(last.t);
+        if(g){last.t=last.t.slice(0,-g[1].length);run.parts.push({t:g[1],m:false});if(!last.t)out.pop();}
+      }
+      run.parts.push(sg);return;
+    }
+    const g=run&&GLUE_AFTER.exec(sg.t),n=g?g[0].length:0;
+    if(n)run.parts.push({t:g[0],m:false});
+    if(n<sg.t.length||!run){end();text(sg.t.slice(n));}
+  });
+  end();return out;
+}
+const wideCandidate=r=>!!r.parts&&r.parts.reduce((a,x)=>a+(x.m?MATH_LEN(x.t):x.t.length),0)>=WIDE_MIN_CHARS;
+/** 一行詳解的 LaTeX：可能太寬的算式交給類別檔量；one(sg) 處理每一個算式（太長的檢查）。 */
+const wideTex=(line,one)=>wideRuns(line).map(r=>{
+  if(!r.parts)return r.t;
+  const t=r.parts.map(x=>x.m?one(x):x.t).join('');
+  if(!wideCandidate(r))return t;
+  if(!r.display)return `\\ExamWideMath{${t}}`;
+  const d=DISPLAY_MATH.exec(r.t);return `\\ExamWideDisplay{${t}}{$\\displaystyle ${d[1]||d[2]}$}`;
+}).join('');
+
 /** 放在詳解最前面：老師選了縮小。 */
 const fitSwitchTex=q=>mathFitOf(q)==='shrink'?'\\ExamFitShrink ':'';
 
@@ -30,36 +67,55 @@ function calcCellPx(s){
 }
 
 const WIDE={done:new Map(),want:new Map(),pdf:new Map(),pdfTall:new Map(),timer:0};
-const wideKey=(s,q)=>JSON.stringify([q.sol,q.stem,q.mathBreak,S.cfg.mathBreak,S.cfg.parenSz,Math.round(calcCellPx(s)),bodyPt()]);
+const wideKey=(s,q)=>JSON.stringify([q.sol,q.stem,mbOf(q),S.cfg.parenSz,Math.round(calcCellPx(s)),bodyPt()]);
 const NO_WIDE={sol:1,stem:1};
+/** 詳解、題目的每一行：{t,indent}（條列往內縮幾個字）。 */
+const wideLines=(q,f)=>f==='sol'?solBlocks(q.sol||'',q).flatMap(b=>b.lines.map(t=>({t,indent:b.item?b.item.x+b.item.w:0}))):qp(q,q.stem||'').split('\n').map(t=>({t,indent:0}));
 
 function wideMathOf(s,q){
-  if(q.kind!=='calc'||![q.sol,q.stem].some(t=>splitMath(t||'').some(wideCandidate)))return NO_WIDE;
-  const key=wideKey(s,q),pdf=WIDE.pdf.get(q.id),hit=WIDE.done.get(q.id);
+  if(q.kind!=='calc'||![q.sol,q.stem].some(t=>wideRuns(t||'').some(wideCandidate)))return NO_WIDE;
+  const key=wideKey(s,q),hit=WIDE.done.get(q.id);
   if(!hit||hit.key!==key){
     WIDE.want.set(q.id,{q,key,w:calcCellPx(s)});
     if(!WIDE.timer)WIDE.timer=setTimeout(measureWide,350);
     return hit||NO_WIDE;   // 還在打字：先用上一次的結果，提醒才不會一閃一閃
   }
-  // 編譯時實際量到太寬，而題目後來沒改過：以編譯的結果為準
-  return pdf===key&&hit.sol>=1?{...hit,sol:.99}:hit;
+  return hit;
+}
+/** 編譯時實際量到太寬，而題目和老師的選擇後來都沒改過。 */
+const wideInPdf=(s,q)=>{const p=WIDE.pdf.get(q.id);return !!p&&p.key===wideKey(s,q)&&p.fit===mathFitOf(q);};
+
+/** 一段連在一起的算式，在 PDF 可以換行的地方切開；每一截是一串 {t,m}，截與截之間才能換行。 */
+function wideChunks(r,q){
+  const out=[[]],put=(t,m)=>out[out.length-1].push({t,m});
+  r.parts.forEach(x=>{
+    if(!x.m)return put(x.t,false);
+    const d=DISPLAY_MATH.exec(x.t),body=d?d[1]||d[2]:x.t.replace(/^(?:\$|\\\()|(?:\$|\\\))$/g,'');
+    if(d)return put('\\displaystyle '+body,true);
+    const big=/^\s*\\displaystyle(?![A-Za-z])/.test(body)?'\\displaystyle ':'';
+    (mbOf(q)==='none'?[body]:mathOpBreaks(body).split(/\\opbrk(?:in)?(?![A-Za-z])/)).forEach((p,i)=>{if(i)out.push([]);put((i?big+'{}':'')+p,true);});
+  });
+  return out;
 }
 
 /** 在畫面外把等著量的題目排一次，結果有變就更新提醒。 */
 async function measureWide(){
   const jobs=[...WIDE.want];WIDE.want.clear();
-  const host=h('div',{class:'paper',style:`position:fixed;left:0;top:0;z-index:-1;visibility:hidden;padding:0;margin:0;box-shadow:none;font-size:${16*bodyK()}px;--bs:${bodyK()}`});
-  const boxes=jobs.map(([,{q}])=>['sol','stem'].map(f=>{
-    const d=h('div',{class:f==='sol'?'psol':'',style:'width:1px;padding:0;margin:0;border:0;font-size:inherit'});
-    d.innerHTML=f==='sol'?solHtml(q.sol||'',q):richHtml(qp(q,q.stem),plainBlank);host.append(d);return d;
-  }));
+  const host=h('div',{class:'paper',style:`position:fixed;left:0;top:0;z-index:-1;visibility:hidden;width:20000px;padding:0;margin:0;box-shadow:none;font-size:${16*bodyK()}px;--bs:${bodyK()}`});
+  const rows=[];   // {id,f,room,el,extra}
+  jobs.forEach(([id,{q,w}])=>['sol','stem'].forEach(f=>wideLines(q,f).forEach(({t,indent})=>wideRuns(t).filter(wideCandidate).forEach(r=>wideChunks(r,q).forEach(c=>{
+    const el=h('span',{style:'white-space:nowrap'},c.map(x=>x.m?'\\('+x.t.replace(/\\blank(?![A-Za-z])/g,'\\underline{\\phantom{000000}}')+'\\)':x.t).join(''));
+    host.append(h('div',{},el));
+    rows.push({id,f,el,room:w-indent*16*bodyK(),extra:c.some(x=>/\\begin\{cases\}/.test(x.t))?CASES_EXTRA*16*bodyK():0});
+  })))));
   document.body.append(host);
   try{typeset(host);await mjQ;}finally{WIDE.timer=0;}
   let changed=false;
-  jobs.forEach(([id,{key,w}],i)=>{
-    const [sol,stem]=boxes[i].map(b=>mathRoom(b,w)),old=WIDE.done.get(id)||NO_WIDE;
+  if(host.querySelector('mjx-container'))jobs.forEach(([id,{key}])=>{
+    const fit=f=>Math.min(1,...rows.filter(r=>r.id===id&&r.f===f).map(r=>{const x=r.el.getBoundingClientRect().width*PDF_WIDER+r.extra;return x>r.room+1?+(r.room/x).toFixed(3):1;}));
+    const sol=fit('sol'),stem=fit('stem'),old=WIDE.done.get(id)||NO_WIDE;
     if(old.sol!==sol||old.stem!==stem)changed=true;
-    if(host.querySelector('mjx-container'))WIDE.done.set(id,{key,sol,stem});
+    WIDE.done.set(id,{key,sol,stem});
   });
   host.remove();
   if(changed)wdUpdate(compute());
@@ -72,19 +128,12 @@ function mathSpace(m){
   const b=m.closest('.sli,.psol,.b')||m.parentElement,cs=getComputedStyle(b);
   return b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
 }
-/** 一塊內容裡，算式在 PDF 要縮到幾成才放得下（room＝一行的寬度）；都放得下是 1。box 排得極窄，能換行的地方都換了，剩下的最寬一截就是切不開的。 */
-function mathRoom(box,room){
-  return Math.min(1,...[...box.querySelectorAll('mjx-container')].map(m=>{
-    const it=m.closest('.sli'),r=room-(it?parseFloat(getComputedStyle(it).paddingLeft):0),w=mathWidth(m)*PDF_WIDER;
-    return w>r+1?+(r/w).toFixed(3):1;
-  }));
-}
 
 function fitMath(root){
   root.querySelectorAll('.pvcalc>.psol.fitw mjx-container').forEach(m=>{
     m.style.removeProperty('font-size');
-    const k=mathSpace(m)/mathWidth(m);
-    if(k<.999)m.style.setProperty('font-size',(93.5*k*.99).toFixed(1)+'%','important');
+    const w=mathWidth(m),r=mathSpace(m);
+    if(w>r+1)m.style.setProperty('font-size',(93.5*(r-parseFloat(getComputedStyle(m.parentElement).fontSize))/w).toFixed(1)+'%','important');   // 留一個字給後面的標點
   });
 }
 
@@ -94,7 +143,7 @@ const tallInPdf=q=>WIDE.pdfTall.has(q.id)&&WIDE.pdfTall.get(q.id)===q.sol;
 /** 編譯頁說哪些題目放不下：記下來，讓檢查提醒列出這幾題，並打開提醒讓老師選。 */
 function noteMisfits({wide,tall}){
   S.sections.forEach(s=>s.qs.forEach(q=>{
-    if(wide.includes(q.id))WIDE.pdf.set(q.id,wideKey(s,q));
+    if(wide.includes(q.id))WIDE.pdf.set(q.id,{key:wideKey(s,q),fit:mathFitOf(q)});
     if(tall.includes(q.id))WIDE.pdfTall.set(q.id,q.sol);
   }));
   wdUpdate(compute());

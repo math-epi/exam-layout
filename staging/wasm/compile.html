@@ -190,13 +190,17 @@ function gotoWork(target,fit){
   bc.postMessage({type:'goto',to:from,go:{...target},...(fit?{fit}:{})});
 }
 /* 詳解裡放不下、老師也還沒選縮小的算式：類別檔照原來的大小印，並在記錄檔寫「ExamWide: l.行號」（太寬）或「ExamTall: l.行號」（太長）。
+   計算證明題的詳解（ExamSol 到 ExamSolEnd 之間）只要有一行超出方格，不管原因也不管選了什麼，都算太寬。
    回傳是哪幾題（{t,x,go}，不重複） */
+const FRAME_PAD=4;   // 方格的內距（pt）：超出不到這麼多還在框線裡
 function misfits(kind,src){
-  const P=places[cur]||[],out=[];
-  for(const m of lastLog.matchAll(/^Exam(Wide|Tall): l\.(\d+)/gm)){
-    if(m[1]!==kind)continue;
-    const n=origLine(+m[2],src),p=P.findLast(x=>x.at<=n);
-    if(p&&!out.includes(p))out.push(p);
+  const P=places[cur]||[],out=[];let at=0;
+  const add=line=>{const n=origLine(line,src),p=P.findLast(x=>x.at<=n);if(p&&!out.includes(p))out.push(p);};
+  for(const m of lastLog.matchAll(/^(?:Exam(Wide|Tall|Sol): l\.(\d+)|(ExamSolEnd)|Overfull \\hbox \(([\d.]+)pt too wide\))/gm)){
+    if(m[1]==='Sol')at=+m[2];
+    else if(m[3])at=0;
+    else if(m[1]){if(m[1]===kind)add(+m[2]);}
+    else if(kind==='Wide'&&at&&+m[4]>FRAME_PAD)add(at);
   }
   return out;
 }
@@ -206,7 +210,7 @@ function showMisfits(src){
   const rows=[];
   if(W.length)rows.push(['where',names(W)+'有一段算式太寬，超出方格右邊，可能印不完整。']);
   if(T.length)rows.push(['where',names(T)+'有一段算式比一頁還長，超出的部分沒有印出來。']);
-  rows.push(['why','請先不要拿去印。回工作台後，在「檢查提醒」選「縮小」或「自行調整」，再重新編譯。']);
+  rows.push(['why','請先不要拿去印。回工作台後，在「檢查提醒」選「縮小」或「自行調整」；已經選了縮小的，請改用自行調整。再重新編譯。']);
   $('err').replaceChildren(...rows.map(([c,t])=>{const d=document.createElement('div');d.className=c;d.textContent=t;return d;}));
   $('err').hidden=false;
   const ids=X=>X.map(p=>p.go&&p.go.q).filter(q=>q!=null);

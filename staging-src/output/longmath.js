@@ -25,11 +25,12 @@ const isTallCandidate=sg=>sg.m&&mathRowCount(sg.t)>=LONG_MATH_ROWS;
 
 /** 詳解同一段的幾行（已轉成 LaTeX）接起來；wide＝計算證明題，長一點的算式交給類別檔量寬度。沒有很長的算式時，結果和直接用 \\ 接起來一樣。 */
 function solJoinTex(lines,wide){
-  const mk=t=>splitMath(t).map(sg=>{const x=wide?wideTex(sg):sg.t;return isTallCandidate(sg)?`\\ExamTallMath{${x}}`:x;}).join('');
+  const one=sg=>isTallCandidate(sg)?`\\ExamTallMath{${sg.t}}`:sg.t;
+  const mk=t=>wide?wideTex(t,one):splitMath(t).map(sg=>sg.m?one(sg):sg.t).join('');
   let o='',afterLong=false;
   lines.forEach((x,i)=>{
     const nl=!i?'':afterLong?'\\ExamLongNl ':' \\\\ ',p=longMathParts(x);
-    if(p)o+=`\\ExamLongMath{${nl}${wide?splitMath(x).map(wideTex).join(''):x}}{${p.pre?nl+p.pre:''}}{${p.env}}{${p.body}}{${p.punct}}{${p.rest}}`;
+    if(p)o+=`\\ExamLongMath{${nl}${wide?wideTex(x,sg=>sg.t):x}}{${p.pre?nl+p.pre:''}}{${p.env}}{${p.body}}{${p.punct}}{${p.rest}}`;
     else o+=nl+mk(x);
     afterLong=!!p;
   });

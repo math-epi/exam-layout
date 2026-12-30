@@ -30,9 +30,12 @@ const FIT_ASK=(q,how)=>mathFitOf(q)==='self'?`你選了自行調整：請${how}�
 function chkWideMath(rep,c){
   const {s,q}=c,k=wideMathOf(s,q),name=cjkQuestionName(c),how='把算式分成幾行，或把這個大題改成每列一題';
   if(k.stem<1)rep.add(`${name}的題目裡有一段算式太寬，可能超出方格右邊。請${how}。`,{q:q.id,f:'stem'});
-  if(k.sol>=1)return;
-  if(mathFitOf(q)!=='shrink')rep.add(`${name}的詳解裡有一段算式太寬，可能超出方格右邊。${FIT_ASK(q,how)}`,{q:q.id,f:'sol',fit:true});
-  else if(k.sol<FIT_SMALL)rep.add(`${name}的詳解裡有一段算式太寬，縮小後大約只剩原來的 ${Math.round(k.sol*100)}%，字會很小。建議${how}。`,{q:q.id,f:'sol',fit:true});
+  const pdf=wideInPdf(s,q),go={q:q.id,f:'sol',fit:true};
+  if(k.sol>=1&&!pdf)return;
+  const tiny=k.sol<FIT_SMALL?`縮小後大約只剩原來的 ${Math.round(k.sol*100)}%，次方和下標會很小，建議自行調整。`:'';
+  if(mathFitOf(q)!=='shrink')rep.add(`${name}的詳解裡有一段算式太寬，${pdf?'超出':'可能超出'}方格右邊。${FIT_ASK(q,how)}${mathFitOf(q)?'':tiny}`,go);
+  else if(pdf)rep.add(`${name}的詳解縮小後還是超出方格右邊。建議改用自行調整：${how}。`,go);
+  else if(tiny)rep.add(`${name}的詳解裡有一段算式太寬，${tiny}做法：${how}。`,go);
 }
 
 // 單選／多選題：解答沒填、超出選項範圍、單選卻填了多個。
