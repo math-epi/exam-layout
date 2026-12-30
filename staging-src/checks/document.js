@@ -36,8 +36,8 @@ function chkSchoolName(rep,c){
   const {env}=c,cfg=S.cfg,free=cfg.titleMode==='free';
   if(env.gs||cfg.schoolHide||cval(cfg.school))return;
   if(free&&!String(cfg.titleText).includes('【學校】'))return;
-  if(free)rep.add('大標題用了【學校】標記，但還沒有填學校名稱，目前會印「○○高級中學」（到「版頭」把大標題輸入方式改成「填空式」，填學校名稱）。',{cfg:'cfg_titleText'});
-  else rep.add('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
+  if(free)rep.add('大標題用了【學校】標記，但還沒有填學校名稱，目前會印「○○高級中學」（到「版頭與提醒」把大標題輸入方式改成「填空式」，填學校名稱）。',{cfg:'cfg_titleText'});
+  else rep.add('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭與提醒」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
 }
 
 // 大標題是空的（自訂版頭沒有標題格時不算）。

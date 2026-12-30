@@ -1273,7 +1273,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   </div>
 </div>
 <div id="cfgHold" hidden>
-  <div class="cfgpane" data-pane="type"><div class="card-b"><section class="sg" data-bc="blue"><h4>勾選題型</h4><div class="hint" style="margin:0 0 6px">勾選這份考卷要出的題型；勾選後題目區會出現該題型。名稱、配分、說明請到「作答與配分」設定。<button class="btn small" type="button" style="margin-left:6px" onclick="openCfg('opt')">開啟題型與配分</button></div><div class="typepick" id="typePick"></div></section></div></div>
+  <div class="cfgpane" data-pane="type"><div class="card-b"><section class="sg" data-bc="blue"><h4>勾選題型</h4><div class="hint" style="margin:0 0 6px">勾選這份考卷要出的題型；勾選後題目區會出現該題型。名稱、配分、說明請到「作答與配分」設定。<button class="btn small" type="button" style="margin-left:6px" onclick="openCfg('opt')">開啟作答與配分</button></div><div class="typepick" id="typePick"></div></section></div></div>
   <div class="cfgpane" data-pane="head"><div class="card-b" id="setHead"></div><div class="card-b" id="setNote"></div></div>
   <div class="cfgpane" data-pane="page"><div class="card-b" id="setPage"></div></div>
   <div class="cfgpane" data-pane="opt"><div class="card-b" id="setAns"></div><div class="card-b" id="setOpt"></div><div class="card-b" id="typeDetail"></div><div class="card-b" id="setOpt2"></div></div>
@@ -1294,7 +1294,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <section id="sysFloat"><h4>預覽上的浮動標籤</h4>
   <div class="hint">這兩個設定存在這台電腦的瀏覽器，不會跟著考卷存檔。</div>
   <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="ftTot" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>全卷配分合計標籤</b>（預設開）：預覽區左下角顯示「合計／滿分」，相符是綠色，不符變黃色並寫出差幾分，點一下跳到「全卷滿分」設定。「全卷滿分」清空就不檢查也不顯示。</span></label>
-  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="ftLs" class="sw"><span class="swstate" aria-hidden="true"></span><span><b>這題行距小標籤</b>（預設關）：滑鼠移到預覽上的某一題，題目右上角浮出「− ＋ ↺」調整這一題的行距。關閉時，仍可在左邊題目欄「這題行距」調整。</span></label>
+  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="ftLs" class="sw"><span class="swstate" aria-hidden="true"></span><span><b>這題行距小標籤</b>（預設關）：滑鼠移到預覽上的某一題，題目右上角浮出「− ＋ ↺」調整這一題的行距。關閉時，仍可在左邊題目卡的「行距」調整。</span></label>
   </section>
   <section id="sysOpen"><h4>開啟與存檔</h4>
   <div class="hint">這兩個設定存在這台電腦的瀏覽器，不會跟著考卷存檔。</div>
@@ -1453,7 +1453,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.46';
+const APP_VER='2.8.47';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1462,7 +1462,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 23:17';
+const APP_BUILD='2026-12-30 23:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1476,6 +1476,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.47',items:[
+    '圖庫沒有圖時，不再多出「null」；幾處說明裡的按鈕名稱改成和按鈕上寫的一樣。'
+  ]},
   {v:'2.8.46',items:[
     '使用手冊照現在的畫面核對、更新：重拍截圖，改正掛載題庫、新考卷、安裝到電腦等步驟；新增出補考卷、命題分析表、避開出過的題、常用設定，以及詳解太長、算式太寬時的處理方式。'
   ]},
@@ -3006,7 +3009,7 @@ const pickOf=(list,v,d)=>list.some(x=>x[0]===v)?v:d;
 const CARD_TOKEN='【讀卡方式】';
 const CARD_OPTS=[['math','數學卡'],['general','一般卡'],['none','不讀卡']];
 const CARD_TIP='塗黑哪一個，請到考卷設定「作答與配分」的「作答方式」選擇';
-const REC_TIP='勾哪一個，請到考卷設定「版頭」的「是否回收題目卷」選擇';
+const REC_TIP='勾哪一個，請到考卷設定「版頭與提醒」的「是否回收題目卷」選擇';
 const recycleText=()=>'是否回收題目卷：'+(S.cfg.recycle?'■是 □否':'□是 ■否');
 
 function textCells(U){
@@ -5507,8 +5510,8 @@ function chkSchoolName(rep,c){
   const {env}=c,cfg=S.cfg,free=cfg.titleMode==='free';
   if(env.gs||cfg.schoolHide||cval(cfg.school))return;
   if(free&&!String(cfg.titleText).includes('【學校】'))return;
-  if(free)rep.add('大標題用了【學校】標記，但還沒有填學校名稱，目前會印「○○高級中學」（到「版頭」把大標題輸入方式改成「填空式」，填學校名稱）。',{cfg:'cfg_titleText'});
-  else rep.add('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
+  if(free)rep.add('大標題用了【學校】標記，但還沒有填學校名稱，目前會印「○○高級中學」（到「版頭與提醒」把大標題輸入方式改成「填空式」，填學校名稱）。',{cfg:'cfg_titleText'});
+  else rep.add('還沒有填學校名稱，目前會印「○○高級中學」（考卷設定「版頭與提醒」；不想印校名可勾「不顯示校名」）。',{cfg:'cfg_school'});
 }
 
 // 大標題是空的（自訂版頭沒有標題格時不算）。
@@ -15866,7 +15869,7 @@ function buildFigLib(){
   });
   box.replaceChildren(sgroup('加入圖形',MATHFIG_URL?h('div',{class:'addrow',style:'margin-bottom:6px'},mfNewBtn(id=>toast('已加入圖 '+id+'，到每題的「附圖」選用。')),h('span',{class:'hint'},'函數、向量、三角形、立體圖形、統計圖…選好圖形、填條件就畫好。')):null,figAiPanel(id=>{rerender();say('已加入圖 '+id+'，到每題的「附圖」選用。');}),h('span',{class:'hint'},'也可以把別處產生的圖形資料貼在下方，或選 .json／PNG／JPG 檔。加入後到每題的「附圖」選用。'),ta,
     h('div',{class:'addrow'},add,h('button',{class:'btn small',type:'button',onclick:()=>fin.click()},'選擇檔案…'),fin,S.figs.length?h('button',{class:'btn small',type:'button',title:'把圖庫裡所有的圖、圖片和表格存成一個檔，之後在別的考卷用「選擇檔案…」加回來',onclick:()=>say('已另存：'+figSaveAll()+'（在瀏覽器的下載資料夾）')},'另存全部圖庫'):null,h('button',{class:'btn small',type:'button',onclick:()=>{newTable();rerender();say('已加入一個表格，可直接在下面編輯。');}},'＋ 新增表格'),msg)),
-    figTextUI(),S.figs.length?h('span',{class:'hint'},'圖庫裡的圖會跟著考卷檔一起存；想在別的考卷用，按每張圖的「另存圖檔」（向量圖與表格存成 .json，圖片存回原圖檔），或按上方「另存全部圖庫」，到別的考卷用「選擇檔案…」加回來。'):null,S.figs.length?list:h('span',{class:'hint'},'圖庫目前是空的。'));
+    figTextUI(),...(S.figs.length?[h('span',{class:'hint'},'圖庫裡的圖會跟著考卷檔一起存；想在別的考卷用，按每張圖的「另存圖檔」（向量圖與表格存成 .json，圖片存回原圖檔），或按上方「另存全部圖庫」，到別的考卷用「選擇檔案…」加回來。'),list]:[h('span',{class:'hint'},'圖庫目前是空的。')]));
   hydrateFigs(box);
 }
 
