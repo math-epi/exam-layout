@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * 一段多行算式在 LaTeX 裡是切不開的一整塊，比一頁還高時會印到紙外。
  *   aligned、gathered（自己占一行）→ \ExamLongMath：太高時一行一行排，可以在行與行之間換頁。
- *   其他（大括號、矩陣…）           → \ExamTallMath：太高時縮小到一頁放得下，並請老師分段。
+ *   其他（大括號、矩陣…）           → \ExamTallMath：太高時提醒老師；老師選了「縮小」才縮小到一頁放得下（見 mathfit.js）。
  * 高不高由類別檔實際量；行數不到 LONG_MATH_ROWS 的算式不可能超過一頁，照原來的寫法輸出。
  * chkTallSolution（checks/question.js）用 tallMathOf() 在編 PDF 之前先提醒。
  * ============================================================ */
@@ -23,13 +23,14 @@ function longMathParts(line){
 }
 const isTallCandidate=sg=>sg.m&&mathRowCount(sg.t)>=LONG_MATH_ROWS;
 
-/** 詳解同一段的幾行（已轉成 LaTeX）接起來。沒有很長的算式時，結果和直接用 \\ 接起來一樣。 */
-function solJoinTex(lines){
+/** 詳解同一段的幾行（已轉成 LaTeX）接起來；wide＝計算證明題，長一點的算式交給類別檔量寬度。沒有很長的算式時，結果和直接用 \\ 接起來一樣。 */
+function solJoinTex(lines,wide){
+  const mk=t=>splitMath(t).map(sg=>{const x=wide?wideTex(sg):sg.t;return isTallCandidate(sg)?`\\ExamTallMath{${x}}`:x;}).join('');
   let o='',afterLong=false;
   lines.forEach((x,i)=>{
     const nl=!i?'':afterLong?'\\ExamLongNl ':' \\\\ ',p=longMathParts(x);
-    if(p)o+=`\\ExamLongMath{${nl}${x}}{${p.pre?nl+p.pre:''}}{${p.env}}{${p.body}}{${p.punct}}{${p.rest}}`;
-    else o+=nl+splitMath(x).map(sg=>isTallCandidate(sg)?`\\ExamTallMath{${sg.t}}`:sg.t).join('');
+    if(p)o+=`\\ExamLongMath{${nl}${wide?splitMath(x).map(wideTex).join(''):x}}{${p.pre?nl+p.pre:''}}{${p.env}}{${p.body}}{${p.punct}}{${p.rest}}`;
+    else o+=nl+mk(x);
     afterLong=!!p;
   });
   return o;
