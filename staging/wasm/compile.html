@@ -189,6 +189,22 @@ function gotoWork(target){
   bc.addEventListener('message',done);
   bc.postMessage({type:'goto',to:from,go:{...target}});
 }
+/* 詳解裡比一頁還高、又切不開的算式：類別檔會縮小它，並在記錄檔寫「ExamTall: l.行號」。回傳是哪幾題（{t,x,go}，不重複） */
+function tallPlaces(src){
+  const P=places[cur]||[],out=[];
+  for(const m of lastLog.matchAll(/^ExamTall: l\.(\d+)/gm)){
+    const n=origLine(+m[1],src),p=P.findLast(x=>x.at<=n);
+    if(p&&!out.includes(p))out.push(p);
+  }
+  return out;
+}
+function showTall(src){
+  const T=tallPlaces(src);if(!T.length)return;
+  const rows=[['where',T.map(p=>p.t).join('、')+'的詳解：有一段算式比一頁還長，已經縮小印出。'],['why','這段算式是連在一起的，沒辦法從中間換到下一頁。建議回工作台把它分成兩、三段：每段各自用 $…$ 包起來，段與段之間換行。']];
+  $('err').replaceChildren(...rows.map(([c,t])=>{const d=document.createElement('div');d.className=c;d.textContent=t;return d;}));
+  $('err').hidden=false;
+  showGoto({go:{...T[0].go,f:'sol'}});
+}
 const RESTORE='你改過 main.tex。請先展開「進階：main.tex」，按「還原成工作台版本」，再重新編譯一次；若還原後就成功，問題出在你改的內容。';
 function setPdf(bytes){
   if(pdfUrl)URL.revokeObjectURL(pdfUrl);
@@ -230,7 +246,7 @@ async function go(){
     const err=texError(lastLog);
     if(!(r.success&&r.pdf))showFail(err,src);
     else if(err)showPartial(r.pdf,err,src);
-    else showDone(r.pdf,ver,sec);
+    else{showDone(r.pdf,ver,sec);showTall(src);}
     $('btnLog').style.display='';$('log').textContent=lastLog.slice(-20000);
   }catch(e){
     bar(0);stat('出錯了');sub(String(e&&e.message||e));console.error(e);
