@@ -1328,7 +1328,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.44';
+const APP_VER='2.8.45';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1337,7 +1337,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 23:01';
+const APP_BUILD='2026-12-30 23:12';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1351,6 +1351,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.45',items:[
+    '數學式編輯器（v1.7.0）的標題列加上「使用教學」，按一下在新分頁打開編輯器的使用手冊，正在打的式子會留著。'
+  ]},
   {v:'2.8.44',items:[
     '上方工具列加上「使用教學」，按一下在新分頁打開使用手冊；原本收在「更多」裡的「使用手冊」移到這裡。'
   ]},
@@ -12400,7 +12403,7 @@ window.MathEditorConfig={
 
 const IS_MAC=/Mac|iPhone|iPad/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
 
-/*! 數學式編輯器 math-editor v1.6.2
+/*! 數學式編輯器 math-editor v1.7.0
  * mathedu.tw @math.epi 提供　© 2026 math.epi　版權所有
  * 使用規則：可內嵌到任何網頁程式使用，但必須標示來源「mathedu.tw @math.epi 提供」（編輯器頁尾會固定顯示，請勿移除）；
  * 不得營利或商業使用，不得複製後當作自己的作品。程式碼裡標有「© math.epi」的註解請保留。
@@ -12429,7 +12432,7 @@ function h(tag,attrs,...kids){
 
 // © math.epi
 
-const MM_VER='1.6.2';
+const MM_VER='1.7.0';
 const MEC=Object.assign({
   fieldClass:'mm-target',
   store:'exam-mm-',
@@ -12445,6 +12448,7 @@ const MEC=Object.assign({
   computeEngineUrl:window.__CE_URL||'https://cdn.jsdelivr.net/npm/@cortex-js/compute-engine@0.210.1/dist/esm-min/compute-engine.js',
   versionUrl:'https://cdn.jsdelivr.net/gh/math-epi/math-editor@main/version.json',
   onUpdate:null,
+  manualUrl:'https://math-epi.github.io/math-editor/manual.html',
   calc:false,
   footerText:'mathedu.tw @math.epi 提供',
   onFooterClick:null,
@@ -14327,7 +14331,7 @@ function mmHome(){mmPosSave(null);mmPlace();mmFocus();}
 // © math.epi
 function mmDrag(e){
   const rs=e.target.dataset&&e.target.dataset.rs;
-  if(e.button||(!rs&&(!e.target.closest('.mm-h')||e.target.closest('button'))))return;
+  if(e.button||(!rs&&(!e.target.closest('.mm-h')||e.target.closest('button,a'))))return;
   e.preventDefault();mmMenuClose();
   const r=mmBox.getBoundingClientRect(),x0=e.clientX,y0=e.clientY;let q=null;
   const mv=ev=>{
@@ -14398,6 +14402,7 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
 
 .mm-h{display:flex;align-items:center;gap:2px;height:36px;padding:0 6px 0 12px;background:var(--soft);cursor:move;user-select:none;touch-action:none}
 .mm-h b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mm .mm-h .mm-close{font-size:19px}
+.mm-h a{flex:none;padding:0 7px;border-radius:6px;font-size:13px;line-height:28px;white-space:nowrap;color:inherit;text-decoration:none}.mm-h a:hover{background:var(--hov)}.mm-h a:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
 
 .mm-nav{display:flex;flex-direction:column;background:var(--soft);border-bottom:1px solid var(--accent)}
 .mm-c{display:flex;align-items:center;gap:4px;padding:2px 8px 4px}.mm-quick{display:flex;gap:2px}.mm-quick i{font-style:normal;color:var(--star)}.mm-quick button[aria-selected="true"] i{color:inherit}
@@ -14450,7 +14455,7 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
 .mm.is-wide .mm-act select{width:150px;margin-right:auto}.mm.is-wide .mm-act .mm-go{flex:none;padding:0 22px}.mm.is-wide .mm-act .mm-key{display:inline}
 .mm.is-short .mm-pal{height:46px}.mm.is-short .mm-pal:not(.open) .mm-grid{height:45px}.mm.is-short .mm-more{top:9px}
 .mm-launch{position:fixed;right:16px;bottom:calc(var(--stagebar,0px) + 16px);z-index:39;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-@media (max-width:400px){.mm-vc,.mm-tool{gap:0}.mm-tool button{padding:0 4px}.mm .mm-cats button{font-size:11px}}
+@media (max-width:400px){.mm-h{gap:0;padding:0 2px 0 8px}.mm .mm-h button,.mm-h a{padding:0 5px}.mm-vc,.mm-tool{gap:0}.mm-tool button{padding:0 4px}.mm .mm-cats button{font-size:11px}}
 .mm-menu{position:fixed;z-index:100001;min-width:196px;padding:4px;border-radius:9px;border:1px solid #175CA8;background:#fff;color:#17263C;box-shadow:0 10px 28px rgba(12,32,60,.3);font-size:12.5px}
 .mm-menu .mm-menu-h{padding:3px 10px 5px;margin-bottom:3px;font-size:11px;color:#50647F;border-bottom:1px solid #C4D8EC;max-width:240px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .mm-menu button{display:flex;align-items:center;gap:8px;width:100%;font:inherit;text-align:left;color:inherit;background:none;border:0;border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
@@ -14481,7 +14486,9 @@ position:fixed;right:12px;bottom:calc(var(--stagebar,0px) + 8px);z-index:40;widt
   themeChk.addEventListener('change',()=>setTheme(themeChk.checked,true));
   const hb=(attrs,...kids)=>h('button',{type:'button',onmousedown:e=>e.preventDefault(),...attrs},...kids);
   const setBtn=hb({id:'mmSetBtn',title:'數學鍵盤、數字次方自動跳出、深色外觀','aria-expanded':'false',onclick:()=>setShow(set.hidden)},'設定');
-  const hd=h('div',{class:'mm-h',title:'按住這一列可以拖曳移動；按兩下回到自動位置',ondblclick:e=>{if(!e.target.closest('button'))mmHome();}},h('b',{},'Σ 數學式編輯器'),
+  const hd=h('div',{class:'mm-h',title:'按住這一列可以拖曳移動；按兩下回到自動位置',ondblclick:e=>{if(!e.target.closest('button,a'))mmHome();}},h('b',{},'Σ 數學式編輯器'),
+
+    MEC.manualUrl?h('a',{id:'mmHelp',href:MEC.manualUrl,target:'_blank',rel:'noopener',draggable:'false',title:'在新分頁打開使用手冊（式子會留著）'},'使用教學'):null,
     hb({id:'mmKeysBtn',title:'替常用符號設定快速鍵',onclick:()=>openKeyDlg()},'快速鍵'),setBtn,
     hb({id:'mmBig',title:'放大成寬視窗（式子會留著）',onclick:()=>{mmSetBig(!mmBig);mmPlace();mmFocus();}},'放大'),close);
   const search=h('input',{type:'text',id:'mmSearch',placeholder:'搜尋：分數、根號、alpha','aria-label':'搜尋符號'});
