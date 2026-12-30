@@ -1325,7 +1325,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.40';
+const APP_VER='2.8.42';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1334,7 +1334,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 21:40';
+const APP_BUILD='2026-12-30 22:02';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1348,6 +1348,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.42',items:[
+    '修正：在算式旁邊用注音打字時，第一個注音會先單獨落在欄位裡，沒有和後面的注音拼在一起（Mac）。'
+  ]},
   {v:'2.8.40',items:[
     '修正：點一下算式、在旁邊用注音打字時，只出現第一個注音，後面打不出來。在空行（包括點藍色虛線插入的那一行）打注音也一起修正。',
     '用注音打字時，預覽等整個字選好才更新，不會跟著每個注音跳動。'
@@ -14819,6 +14822,32 @@ function richOff(rv,node,off){
   return r.at<0?r.out.length:r.at;
 }
 
+/** 文字節點裡第 k 個字之後的游標位置。那裡若有零寬空白，游標放在它靠裡面的一側，不貼著算式的邊界，輸入法才不會把第一個注音當成打完 */
+function zwSpot(d,k){
+  let i=0;while(i<d.length&&k>0){if(d[i]!==ZW)k--;i++;}
+  let j=i;while(d[j]===ZW)j++;
+  return i>0?i:j===d.length?Math.ceil(j/2):j;
+}
+const isChip=n=>!!(n&&n.classList&&n.classList.contains('rtm'));
+/** 算式兩側的文字各墊一個零寬空白；中間沒有字時放兩個，游標停在兩個之間 */
+function zwPad(t,left,right){return t.replace(/\u200b/g,'')?(left?ZW:'')+t.replace(/\u200b/g,'')+(right?ZW:''):left||right?ZW+ZW:t;}
+/** 零寬空白的位置還對不對：刪字、刪算式、換行之後可能多出來或不夠 */
+function zwOk(rv){
+  const chips=[...rv.querySelectorAll('.rtm')];
+  if(chips.some(c=>!c.previousSibling||!c.nextSibling||isChip(c.nextSibling)||c.nextSibling.nodeName==='BR'||c.previousSibling.nodeName==='BR'))return false;
+  const w=document.createTreeWalker(rv,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.rtm')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  for(let n=w.nextNode();n;n=w.nextNode())if(n.data!==zwPad(n.data,isChip(n.previousSibling),isChip(n.nextSibling)))return false;
+  return true;
+}
+/** 方向鍵、滑鼠把游標帶到算式邊界上時，移到零寬空白靠裡面的一側（看起來是同一個位置） */
+function caretSettle(ta){
+  const rv=ta._rtv,s=getSelection();if(!s||!s.isCollapsed||!rv.contains(s.anchorNode))return;
+  const n=s.anchorNode,o=s.anchorOffset;
+  if(n.nodeType===3&&n.data[o]!==ZW&&n.data[o-1]!==ZW)return;
+  const p=richPos(rv,richOff(rv,n,o));
+  if(p[0]!==n||p[1]!==o)s.collapse(p[0],p[1]);
+}
+
 function richPos(rv,o){
   let acc=0,res=null;
   const walk=n=>{
@@ -14826,11 +14855,10 @@ function richPos(rv,o){
       if(res)return;
       if(c.nodeType===3){
         const L=c.data.replace(/​/g,'').length;
-        if(o<=acc+L){let k=o-acc,i=0;while(i<c.data.length&&k>0){if(c.data[i]!==ZW)k--;i++;}
-          if(k===0&&o===acc+L)i=c.data.length;res=[c,i];return;}
+        if(o<=acc+L){res=[c,zwSpot(c.data,o-acc)];return;}
         acc+=L;
       }else if(c.nodeName==='BR'){
-        const pv=c.previousSibling,ph=c===rv.lastChild&&pv&&(pv.nodeName==='BR'||(pv.data===ZW&&pv.previousSibling&&pv.previousSibling.nodeName==='BR'));
+        const pv=c.previousSibling,ph=c===rv.lastChild&&pv&&(pv.nodeName==='BR'||(/^\u200b+$/.test(pv.data||'')&&pv.previousSibling&&pv.previousSibling.nodeName==='BR'));
         if(ph)continue;
         if(o<=acc){res=[n,[...n.childNodes].indexOf(c)];return;}
         acc+=1;
@@ -14931,6 +14959,7 @@ function richBuild(ta){
       else if(isBR(n)&&(!nx||isBR(nx)))res.push(document.createTextNode(ZW));   // 空行：沒有文字節點時，Chrome 組注音會斷在第一個
     });
     if(isC(ns[ns.length-1]))res.push(document.createTextNode(ZW));
+    res.forEach((n,i)=>{if(n.nodeType===3)n.data=zwPad(n.data,isC(res[i-1]),isC(res[i+1]));});
     return res;
   };
   const out=build(richParse(v,0,v.length));
@@ -15006,6 +15035,7 @@ function richInit(ta){
     const v=richSer(rv);
     R.self=true;
     try{ta.value=v;richSyncSel(ta);rv.classList.toggle('empty',!v);ta.dispatchEvent(new Event('input',{bubbles:true}));}finally{R.self=false;}
+    if(!R.comp&&!zwOk(rv))richBuild(ta);
   };
   // 組字中什麼都不改、也不通知別處重畫，等組好字再一次存回；只收掉空欄位的提示文字
   rv.addEventListener('input',()=>{if(R.hold||R.batch)return;if(R.comp){if(rv.classList.contains('empty'))rv.classList.remove('empty');return;}push();});
@@ -15043,8 +15073,9 @@ function richInit(ta){
   const skipZw=dir=>{
     const s=getSelection();if(!s||!s.isCollapsed||!s.anchorNode||s.anchorNode.nodeType!==3)return;
     const n=s.anchorNode,o=s.anchorOffset;
-    if(dir<0&&o>0&&n.data[o-1]===ZW)s.collapse(n,o-1);
-    else if(dir>0&&n.data[o]===ZW)s.collapse(n,o+1);
+    let i=o;
+    if(dir<0)while(i>0&&n.data[i-1]===ZW)i--;else while(n.data[i]===ZW)i++;
+    if(i!==o)s.collapse(n,i);
   };
   rv.addEventListener('keydown',e=>{
     if(e.isComposing||R.comp)return;
@@ -15067,7 +15098,7 @@ function richInit(ta){
 }
 document.addEventListener('selectionchange',()=>{
   const a=document.activeElement;
-  if(a&&a._rteTa&&a._rteTa._rich&&!a._rteTa._rich.hold&&!a._rteTa._rich.redir&&!a._rteTa._rich.comp)richSyncSel(a._rteTa);
+  if(a&&a._rteTa&&a._rteTa._rich&&!a._rteTa._rich.hold&&!a._rteTa._rich.redir&&!a._rteTa._rich.comp){richSyncSel(a._rteTa);caretSettle(a._rteTa);}
 });
 
 function edSet(m){
