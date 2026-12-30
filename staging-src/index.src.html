@@ -331,6 +331,9 @@ html.dark .qc-r.qc-h{color:var(--tl)}
 .rte.empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}
 .rte .rtm{background:var(--b-eef3fb);padding:0 3px;-webkit-user-select:all;user-select:all}
 .rte .rtm.rtd{display:block;text-align:center}
+.rte .rtm{cursor:text}.rte .rtm.mc-on{background:var(--b-e6f0ff);outline:1px solid var(--l-8fb3ee)}.rte.mc-ins,.rte.mc-ins .rtm{cursor:pointer}
+.mc-edit{position:fixed;z-index:10000;height:26px;min-height:0;padding:0 9px;border:0;border-radius:7px;background:#175CA8;color:#fff;font:600 13px/26px system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px rgba(12,32,60,.28)}.mc-edit:hover{background:#0F4A8C}.mc-edit[hidden],.mc-gap[hidden]{display:none}
+.mc-gap{position:fixed;z-index:10000;height:0;border-top:2px dashed #2F7DE1;pointer-events:none}.mc-gap span{position:absolute;right:0;top:-11px;padding:0 8px;border-radius:9px;background:#2F7DE1;color:#fff;font:600 12px/20px system-ui,sans-serif}
 .rte .rtf.tb{font-weight:800}.rte .rtf.ti{font-style:italic}
 .rte .rtf.fb{display:inline;border:var(--bx-t,1px solid currentColor);padding:0 .18em;margin:0 .05em;line-height:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 textarea.mm-target{min-height:104px;overflow-y:hidden}
@@ -1171,7 +1174,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="savePick" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>存檔時讓我選位置與檔名</b>（預設開）：存 Word、PDF、考卷檔時跳出「另存新檔」視窗。只有 Chrome、Edge 支援；Safari、Firefox 會照瀏覽器自己的下載設定。</span></label>
   </section>
   <section><h4>打字畫面</h4>
-  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="rtToggle" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示排版後的數學式</b>：左邊欄位沒在編輯時，以排版後的樣子顯示（點公式可用數學式編輯器修改，點文字回到輸入）；關閉則顯示原始文字。</span></label>
+  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="rtToggle" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示排版後的數學式</b>：左邊欄位沒在編輯時，以排版後的樣子顯示（點一下回到輸入，在公式上點兩下可用數學式編輯器修改）；關閉則顯示原始文字。</span></label>
   <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>編輯方式</b>：打題目、選項、詳解和考卷提醒時，數學式和文字格式怎麼顯示。</span><select id="edMode" style="width:auto;flex:none"><option value="rich">直接顯示排版後的數學式與文字格式（建議）</option><option value="tok">收成〔數學式1〕，下方即時預覽</option><option value="raw">顯示 LaTeX 原始碼</option></select></div>
   </section>
   <section id="sysKeys"><h4>快速鍵</h4>
@@ -1322,7 +1325,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.38';
+const APP_VER='2.8.39';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1331,7 +1334,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 16:54';
+const APP_BUILD='2026-12-30 17:30';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1345,6 +1348,12 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.39',items:[
+    '題目、選項、詳解裡的算式，點一下改成放游標：點左半邊游標在算式前面，點右半邊在後面，可以直接打字。要修改算式，請在算式上點兩下，或按旁邊的「∑ 編輯」。解答欄也一樣。',
+    '算式自成一行時，滑鼠移到它的上面或下面會出現藍色虛線，點一下就插入一行文字；沒打字就離開，空行會自動收回。',
+    '可以從算式開始按住拖曳，選取一段文字和算式。',
+    '修正：編輯方式選「收成〔數學式1〕」時，用編輯器修改算式，或在有算式的選項裡打字，內容可能變成亂碼。'
+  ]},
   {v:'2.8.38',items:[
     'PDF 的撇號（A′、A″、f′(x)）變清楚了：大小、高低和間距都和預覽一樣，題目和圖上的字都有改。原本印出來又小又高，兩撇會黏在一起。',
     ...(MATHFIG_URL?['「畫數學圖形」的參數式、分段函數這類兩行的式子，印成 PDF 時不會再被撐高、壓到旁邊的線。']:[])
@@ -5773,7 +5782,7 @@ function qCard(s,q){
         h('div',{class:'optcols'},h('span',{class:'lb hint'},'選項排列'),colsPicker(q.opts.length,()=>colsOf(q),c=>{q.cols=c;changed();})),
         ...q.opts.map((o,i)=>{
           const ip=h('input',{type:'text',class:'mm-target mono',spellcheck:false,placeholder:'選項內容'});ip.value=o;fmtKeys(ip);
-          ip.addEventListener('input',()=>{q.opts[i]=ip.value;changed();});
+          ip.addEventListener('input',()=>{if(ip._tok)ip._tok.sync();q.opts[i]=ip._tok?ip._tok.get():ip.value;changed();});
           const fs=h('select',{class:'optfig',title:S.figs.some(f=>f.kind!=='table')?'這個選項要附的圖（來自圖庫）':'圖庫還沒有圖：先到左側考卷設定「圖庫」加入圖片或向量圖'},
             h('option',{value:''},'🖼 無圖'),...S.figs.filter(f=>f.kind!=='table').map(f=>h('option',{value:String(f.id)},'圖 '+f.id+'｜'+(f.name||''))));
           fs.value=optFigsGet(q,i);
@@ -14619,7 +14628,7 @@ function rtRender(ta){
   const hh=ta.classList.contains('rt-hid')?(ta._rth||0):ta.offsetHeight;if(hh)ta._rth=hh;
   rv.replaceChildren(...segs.map(g=>g.t==='text'
     ?h('span',{class:'rts','data-s':g.s},v.slice(g.s,g.e))
-    :h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),'data-s':g.s,'data-e':g.e,title:nd?'點一下，用數學式編輯器修改這一段答案':'點一下，用數學式編輯器修改這個公式'},nd?'\\(\\displaystyle '+ansParenView(ta,g.body).replace(/\\snplus ?/g,'').replace(/\\sn\{/g,'{').replace(/\\ansep/g,';')+'\\)':(g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)'))));
+    :h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),'data-s':g.s,'data-e':g.e,title:nd?'點一下放游標；點兩下用數學式編輯器修改這一段答案':'點一下放游標；點兩下用數學式編輯器修改'},nd?'\\(\\displaystyle '+ansParenView(ta,g.body).replace(/\\snplus ?/g,'').replace(/\\sn\{/g,'{').replace(/\\ansep/g,';')+'\\)':(g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)'))));
   rv.style.minHeight=(ta.tagName==='TEXTAREA'?Math.min(Math.max(ta._rth||0,104),300):0)+'px';
   rv._typ=0;rv.hidden=false;ta.classList.add('rt-hid');
   if(rtIO)rtIO.observe(rv);else{rv._typ=1;typeset(rv);}
@@ -14699,15 +14708,14 @@ function tokAttach(ta){
     pt=setTimeout(()=>{
       if(document.activeElement!==ta||!T.on)return;
       const real=T.get(),segs=rtSegs(real);
-      const box=h('div',{class:'tokprev'},h('span',{class:'tkl'},'排版預覽（點藍色的數學式，用數學式編輯器修改）'),
-        ...segs.map(g=>g.t==='text'?h('span',{},real.slice(g.s,g.e)):h(g.w===2?'div':'span',{class:'rtm','data-s':g.s,'data-e':g.e,title:'點一下，用數學式編輯器修改這個數學式'},g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)')));
+      const box=h('div',{class:'tokprev'},h('span',{class:'tkl'},'排版預覽（在藍色的數學式點兩下，用數學式編輯器修改）'),
+        ...segs.map(g=>g.t==='text'?h('span',{},real.slice(g.s,g.e)):h(g.w===2?'div':'span',{class:'rtm','data-s':g.s,'data-e':g.e,title:'點一下放游標；點兩下用數學式編輯器修改'},g.w===2?'\\['+g.body+'\\]':'\\('+g.body+'\\)')));
       box.addEventListener('mousedown',ev=>{
         const m=ev.target.closest&&ev.target.closest('.rtm');if(!m)return;
-        ev.preventDefault();
-        const st=+m.dataset.s;T.commit();
-        const w=ta.value[st+1]==='$'?2:1;ta.setSelectionRange(st+w,st+w);
-        MathEditor.openFresh(ta);
-      });
+        ev.preventDefault();ev.stopPropagation();
+        viewDown(ta,m,ev,pos=>{T.commit();ta.setSelectionRange(pos,pos);T.load();});
+      },true);
+      mathMute(box);
       box.hidden=true;
       (prev?prev:ta._rtv||ta).after(box);
       typeset(box);
@@ -14733,7 +14741,8 @@ function tokAttach(ta){
     const v=ta.value,c=ta.selectionStart;let m;TOK_RE.lastIndex=0;
     while((m=TOK_RE.exec(v))){const a=m.index,b=a+m[0].length;if(c>a&&c<b){const np=(c-a<b-c)?a:b;ta.setSelectionRange(np,np);return;}}
   };
-  ta.addEventListener('focus',()=>T.load());
+  // 編輯器存回時會先把焦點放回欄位、再照原始文字的位置取代；等它換完才收成代號，不然會換錯地方
+  ta.addEventListener('focus',()=>{if(MathEditor.isOpen())queueMicrotask(()=>{if(document.activeElement===ta)T.load();});else T.load();});
   ta.addEventListener('blur',()=>T.commit());
   ta.addEventListener('input',()=>{if(!T.comp)T.sync();});
   ta.addEventListener('compositionstart',()=>{T.comp=true;});
@@ -14893,7 +14902,7 @@ function richBuild(ta){
     const raw=v.slice(g.s,g.e);
     const i=old.findIndex(c=>!used.has(c)&&c.dataset.raw===raw&&c.dataset.ok==='1'&&(c.dataset.fm||'')===fm);
     if(i>=0){used.add(old[i]);return old[i];}
-    return h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),contenteditable:'false','data-raw':raw,'data-fm':fm,title:'點一下，用數學式編輯器修改這個數學式'},
+    return h(g.w===2?'div':'span',{class:'rtm'+(g.w===2?' rtd':''),contenteditable:'false','data-raw':raw,'data-fm':fm,title:'點一下放游標；點兩下用數學式編輯器修改'},
       MathEditor.isReady()?(()=>{const b=fm?fracInMath(g.body,fm):g.body;return g.w===2?'\\['+b+'\\]':'\\('+b+'\\)';})():raw);
   };
   const isC=n=>!!(n&&n.classList&&n.classList.contains('rtm'));
@@ -15039,14 +15048,7 @@ function richInit(ta){
     else if(e.key==='Delete'||e.key==='ArrowRight')skipZw(1);
   });
 
-  rv.addEventListener('mousedown',e=>{
-    const m=e.target.closest&&e.target.closest('.rtm');if(!m||!rv.contains(m))return;
-    e.preventDefault();
-    const st=richOff(rv,m.parentNode,[...m.parentNode.childNodes].indexOf(m));
-    const w=ta.value[st+1]==='$'?2:1;
-    ta.setSelectionRange(st+w,st+w);
-    MathEditor.openFresh(ta);
-  });
+  mathClickInit(ta);
 
   ta.addEventListener('focus',()=>{
     if(!richOn(ta)||R.redir)return;
@@ -15068,6 +15070,7 @@ function edSet(m){
 }
 setTimeout(()=>{const c=document.getElementById('edMode');if(c){c.value=edMode;c.addEventListener('change',()=>edSet(c.value));}},0);
 
+/*@include ui/mathclick.js*/
 function rtAttach(ta){
   if(ta.dataset.rt)return;
   if(!richPlain(ta))tokAttach(ta);
@@ -15081,22 +15084,12 @@ function rtAttach(ta){
     if(richOn(ta))return;
     e.preventDefault();
     const m=e.target.closest&&e.target.closest('.rtm');
-    if(m){
-      const st=+m.dataset.s;
-      if(ta.dataset.nodollar){
-        const en=+m.dataset.e;
-        MathEditor.editRange(ta,st,en,'正在修改這一段答案，按「插入並關閉」或「連續插入」會取代原本的；按「清除」則改成新增。');
-        return;
-      }
-      const w=ta.value[st+1]==='$'?2:1;
-      ta.setSelectionRange(st+w,st+w);
-      MathEditor.openFresh(ta);
-      return;
-    }
-    const pos=rtCaret(e,ta);
-    if(ta._tok)ta._tok.skip=true;
-    ta.focus();ta.setSelectionRange(pos,pos);
-    if(ta._tok){ta._tok.skip=false;ta._tok.load();}
+    const go=pos=>{
+      if(ta._tok)ta._tok.skip=true;
+      ta.focus();ta.setSelectionRange(pos,pos);
+      if(ta._tok){ta._tok.skip=false;ta._tok.load();}
+    };
+    if(m)viewDown(ta,m,e,go);else go(rtCaret(e,ta));
   });
   if(ta.dataset.fmt){
 
