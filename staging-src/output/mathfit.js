@@ -10,6 +10,7 @@
  *   wideTex(line,one)  給類別檔量寬度的 LaTeX
  *   wideMathOf(s,q)    量到的結果 {sol,stem}：放得下的比例，1＝放得下；還沒量好就排進去量，先當成放得下
  *   wideInPdf(s,q)     編譯時實際量到太寬
+ *   wideHints(paper)   預覽上，直接放在太寬的算式下面的提醒
  *   fitMath(root)      預覽和瀏覽器列印：選了「縮小」的題目，把太寬的算式縮小
  * ============================================================ */
 
@@ -131,7 +132,7 @@ async function measureWide(){
     WIDE.done.set(id,{key,sol,stem});
   });
   host.remove();
-  if(changed)wdUpdate(compute());
+  if(changed){wdUpdate(compute());hdSugSync();}
 }
 
 /** 一個算式最寬的一行（會換行的算式分成好幾個 svg）。 */
@@ -159,13 +160,41 @@ function noteMisfits({wide,tall}){
     if(wide.includes(q.id))WIDE.pdf.set(q.id,{key:wideKey(s,q),fit:mathFitOf(q)});
     if(tall.includes(q.id))WIDE.pdfTall.set(q.id,q.sol);
   }));
-  wdUpdate(compute());
+  wdUpdate(compute());hdSugSync();
+}
+
+function setMathFit(q,v){HIST.commit();q.mathFit=v;rerender();}
+
+/** 一塊裡最放不下的那個算式（要對著它提醒）。 */
+function widestMath(box){
+  let best=null,top=0;
+  box.querySelectorAll('mjx-container').forEach(m=>{
+    const r=mathWidth(m)/Math.max(1,mathSpace(m));
+    if(r>top){top=r;best=[...m.querySelectorAll(':scope>svg')].reduce((a,b)=>b.getBoundingClientRect().width>a.getBoundingClientRect().width?b:a);}
+  });
+  return best;
+}
+/** 預覽上的提醒（畫法見 hintSync）：貼在太寬的算式下面，在原地選。已經選了縮小的不再提醒。 */
+function wideHints(paper){
+  const out=[];
+  S.sections.forEach(s=>s.qs.forEach(q=>{
+    if(q.kind!=='calc'||q.inc===false||!(WIDE.done.has(q.id)||WIDE.pdf.has(q.id)))return;
+    const k=wideMathOf(s,q),off='wide'+q.id,fit=mathFitOf(q),sol=k.sol<1||wideInPdf(s,q);
+    if(!sol&&k.stem>=1){hintOff.delete(off+'sol');hintOff.delete(off+'stem');return;}   // 改好了；以後又太寬時要再提醒
+    const cell=paper.querySelector(`.pvcalc[data-pq="${q.id}"]`);if(!cell)return;
+    const add=(f,box,text,btns)=>{const a=box&&widestMath(box);if(a)out.push({key:[off,f,fit,k[f]].join('|'),off:off+f,a,under:true,text,btns});};
+    const edit=f=>h('button',{type:'button',title:'不縮小，跳到這一題自己改寫',onclick:()=>{if(f==='sol'&&fit!=='self')setMathFit(q,'self');goWarn({q:q.id,f});}},'自行調整');
+    if(sol&&fit!=='shrink')add('sol',cell.querySelector(':scope>.psol'),'▲ 算式太寬',()=>[
+      h('button',{type:'button',class:'sug-go',title:'由工作台縮小到放得下'+(k.sol<FIT_SMALL?'。字會很小，建議自行調整':''),onclick:()=>setMathFit(q,'shrink')},k.sol<1?`縮小（剩 ${Math.round(k.sol*100)}%）`:'縮小'),edit('sol')]);
+    if(k.stem<1)add('stem',cell.querySelector('.ct .b'),'▲ 算式太寬',()=>[edit('stem')]);
+  }));
+  return out;
 }
 
 /** 提醒後面的兩個按鈕。選了就記在題目裡；「自行調整」順便跳到詳解。 */
 function mathFitButtons(id,before){
   const q=S.sections.flatMap(s=>s.qs).find(x=>x.id===id);if(!q)return [];
-  const pick=(v,then)=>e=>{e.stopPropagation();q.mathFit=v;rerender();if(then)then();};
+  const pick=(v,then)=>e=>{e.stopPropagation();setMathFit(q,v);if(then)then();};
   const btn=(v,t,title,then)=>h('button',{type:'button',class:'btn small fitpick','data-fit':v,title,'aria-pressed':mathFitOf(q)===v?'true':'false',onclick:pick(v,then)},t);
   return [btn('shrink','縮小','由工作台把這一題放不下的算式縮小到放得下'),
     btn('self','自行調整','不縮小，跳到這一題的詳解自己改寫',()=>{if(before)before();goWarn({q:id,f:'sol'});})];

@@ -25,11 +25,16 @@ async function speechFill(run){
   }
 }
 
-/** MathJax 只替還沒走到「加說明」這一步的算式做；排版時跳過了這一步，所以先退回去，做完再放回原來的進度。 */
-function speechAttach(m,doc){
-  const at=m.state();
-  m.state(MathJax._.core.MathItem.STATE.ATTACHSPEECH-1);
-  m.attachSpeech(doc);
-  m.state(at);
-  return m.outputData.speechPromise;
+/**
+ * 替一個算式加上說明。MathJax 內建的做法會連「探索模式」一起裝上：點到算式就出現 ⓘ 圖示和整頁英文說明，
+ * 所以排版時關掉它（index.src.html 的 explorable、attachSpeech），這裡只跟它要說明文字，自己放上去。
+ */
+async function speechAttach(m,doc){
+  const el=m.typesetRoot;
+  doc.getWebworker();m.generatorPool.init(doc.options,doc.adaptor,doc.webworker);
+  const [text]=await m.speechFor(MathJax.startup.toMML(m.root));
+  if(!text||el!==m.typesetRoot)return;
+  const svgs=el.querySelectorAll(':scope>svg');
+  el.setAttribute('role','img');el.setAttribute('aria-label',text);el.setAttribute('has-speech','');
+  svgs.forEach(v=>v.setAttribute('aria-hidden','true'));
 }
