@@ -17,11 +17,22 @@ function chkTikzInSolution(rep,c){
   rep.add(`「${head}…」這題的詳解裡放了 TikZ 圖。詳解只能放文字和數學式，圖會讓編譯失敗；請把圖移到題目的「附圖」，或從詳解刪掉。`,{q:q.id,f:'stem'});
 }
 
-// 詳解裡有切不開的多行算式（大括號、矩陣…），可能比一頁還長。aligned 這類會自動接到下一頁，不提醒。
+// 詳解裡有切不開的多行算式（大括號、矩陣…），可能比一頁還長。aligned 這類會自動接到下一頁，不提醒。老師選了縮小就不再提醒。
 function chkTallSolution(rep,c){
   const {q}=c,rows=tallMathOf(q);
-  if(!rows.length)return;
-  rep.add(`${cjkQuestionName(c)}的詳解裡有一段算式太長（${rows.join('、')} 行），可能一頁印不下。這段算式是連在一起的，沒辦法從中間換到下一頁，編 PDF 時會縮小。建議分成兩、三段：每段各自用 $…$ 包起來，段與段之間換行。`,{q:q.id,f:'sol'});
+  if(!(rows.length||tallInPdf(q))||mathFitOf(q)==='shrink')return;
+  rep.add(`${cjkQuestionName(c)}的詳解裡有一段算式太長${rows.length?`（${rows.join('、')} 行）`:''}，可能一頁印不下，超出的部分會被裁掉。這段算式沒辦法從中間換頁，${FIT_ASK(q,'分成兩、三段，每段各自用 $…$ 包起來，段與段之間換行')}`,{q:q.id,f:'sol',fit:true});
+}
+// 提醒的後半句：還沒選，或已經選了自行調整。
+const FIT_ASK=(q,how)=>mathFitOf(q)==='self'?`你選了自行調整：請${how}。改好後這則提醒會消失。`:`要由工作台縮小，還是自行調整（${how}）？`;
+
+// 計算證明題的方格裡，算式沒有可以換行的地方，比方格還寬。
+function chkWideMath(rep,c){
+  const {s,q}=c,k=wideMathOf(s,q),name=cjkQuestionName(c),how='把算式分成幾行，或把這個大題改成每列一題';
+  if(k.stem<1)rep.add(`${name}的題目裡有一段算式太寬，可能超出方格右邊。請${how}。`,{q:q.id,f:'stem'});
+  if(k.sol>=1)return;
+  if(mathFitOf(q)!=='shrink')rep.add(`${name}的詳解裡有一段算式太寬，可能超出方格右邊。${FIT_ASK(q,how)}`,{q:q.id,f:'sol',fit:true});
+  else if(k.sol<FIT_SMALL)rep.add(`${name}的詳解裡有一段算式太寬，縮小後大約只剩原來的 ${Math.round(k.sol*100)}%，字會很小。建議${how}。`,{q:q.id,f:'sol',fit:true});
 }
 
 // 單選／多選題：解答沒填、超出選項範圍、單選卻填了多個。

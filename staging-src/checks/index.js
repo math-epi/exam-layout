@@ -23,7 +23,7 @@
  * ============================================================ */
 
 // 單題檢查，依序執行。
-const QUESTION_CHECKS=[chkTikzInSolution,chkTallSolution,chkChoiceAnswer,chkFillAnswer,chkMathCjk];
+const QUESTION_CHECKS=[chkTikzInSolution,chkTallSolution,chkWideMath,chkChoiceAnswer,chkFillAnswer,chkMathCjk];
 // 大題檢查，依序執行。
 const SECTION_CHECKS=[chkSectionPoints,chkSectionEmpty];
 // 全卷檢查，依序執行（順序就是提醒出現的順序）。
