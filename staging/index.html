@@ -1447,7 +1447,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.36';
+const APP_VER='2.8.37';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1456,7 +1456,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 14:21';
+const APP_BUILD='2026-12-30 14:29';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1470,6 +1470,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.37',items:[
+    '修正：瀏覽器列印比一頁長的詳解時，上下兩行分數緊貼著的地方換頁，頁尾仍可能露出下一行的一點邊。'
+  ]},
   {v:'2.8.36',items:[
     '修正：瀏覽器列印和列印網頁檔裡，用數學式排的表格、矩陣中間的直線和橫線沒有印出來。',
     '修正：計算證明題每列兩題時，題目右邊的圖可能超出方格，預覽和瀏覽器列印都會被裁掉。圖形縮到底還是太寬時，現在和 PDF 一樣整張縮小。',
@@ -16140,16 +16143,17 @@ const hasLongSol=k=>!!(k.querySelector&&k.querySelector('.psol'));
 
 /** 不能切過去的範圍（相對於內容頂端）：每一行文字、每個算式、圖和表格。比一頁還高的多行算式改用它的每一列。 */
 function splitSolids(box,top,full){
-  const out=[],add=r=>{if(r.height>1&&r.width>0)out.push([r.top-top,r.bottom-top]);};
+  // 第三項是算式、圖和表格的元素，文字沒有
+  const out=[],add=(r,e)=>{if(r.height>1&&r.width>0)out.push([r.top-top,r.bottom-top,e]);};
   const math=e=>{
     const r=e.getBoundingClientRect(),rows=r.height>full?[...e.querySelectorAll('[data-mml-node="mtr"]')]:[];
-    if(rows.length)rows.forEach(x=>add(x.getBoundingClientRect()));else add(r);
+    if(rows.length)rows.forEach(x=>add(x.getBoundingClientRect(),x));else add(r,e.matches('mjx-container')?null:e);
   };
   const walk=n=>{
-    if(n.nodeType===3){if(n.textContent.trim()){const g=document.createRange();g.selectNodeContents(n);[...g.getClientRects()].forEach(add);}return;}
+    if(n.nodeType===3){if(n.textContent.trim()){const g=document.createRange();g.selectNodeContents(n);[...g.getClientRects()].forEach(x=>add(x));}return;}
     if(n.nodeType!==1)return;
     if(n.matches('mjx-container'))return [n,...n.querySelectorAll('svg')].forEach(math);   // 會換行的算式分成好幾個 svg，外框量不到分數的高度
-    if(n.matches('img,svg,table,canvas'))return add(n.getBoundingClientRect());
+    if(n.matches('img,svg,table,canvas'))return add(n.getBoundingClientRect(),n);
     n.childNodes.forEach(walk);
   };
   walk(box);return out;
@@ -16197,9 +16201,19 @@ function splitCutAt(c,avail){
   return Math.min(y,Math.max(y-SPLIT_GAP,...c.solids.map(x=>x[1]).filter(b=>b<=y+.5)));
 }
 
+/** 上下兩行的分數會緊貼著，照高度切還是會露出一點邊：做這一段時，先把不屬於這一段的算式和圖藏起來。 */
+function splitHideRest(c,to,make){
+  const rest=c.solids.filter(([a,b,e])=>e&&(a>=to-1&&a+b>=2*to||b<=c.off+1&&a+b<2*c.off)).map(x=>[x[2],x[2].style.visibility]);
+  rest.forEach(([e])=>{e.style.visibility='hidden';});
+  try{return make();}finally{rest.forEach(([e,v])=>{e.style.visibility=v;});}
+}
+
 /** 一格的一段；這一格已經印完就留空白。 */
 function splitCellPiece(c,to,cont){
   if(c.off>=c.h)return h('div',{});
+  return splitHideRest(c,to,()=>splitWindow(c,to,cont));
+}
+function splitWindow(c,to,cont){
   const win=h('div',{style:`flex:none;overflow:hidden;height:${to-c.off}px`});
   if(!c.calc){
     const q=c.box.cloneNode(true);q.style.marginTop=-c.off+'px';q.style.marginBottom='0';

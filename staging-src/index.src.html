@@ -1322,7 +1322,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.36';
+const APP_VER='2.8.37';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1331,7 +1331,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 14:21';
+const APP_BUILD='2026-12-30 14:29';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1345,6 +1345,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.37',items:[
+    '修正：瀏覽器列印比一頁長的詳解時，上下兩行分數緊貼著的地方換頁，頁尾仍可能露出下一行的一點邊。'
+  ]},
   {v:'2.8.36',items:[
     '修正：瀏覽器列印和列印網頁檔裡，用數學式排的表格、矩陣中間的直線和橫線沒有印出來。',
     '修正：計算證明題每列兩題時，題目右邊的圖可能超出方格，預覽和瀏覽器列印都會被裁掉。圖形縮到底還是太寬時，現在和 PDF 一樣整張縮小。',
