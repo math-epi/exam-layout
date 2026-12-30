@@ -7,7 +7,7 @@
 const CARD_TOKEN='【讀卡方式】';
 const CARD_OPTS=[['math','數學卡'],['general','一般卡'],['none','不讀卡']];
 const CARD_TIP='塗黑哪一個，請到考卷設定「作答與配分」的「作答方式」選擇';
-const REC_TIP='勾哪一個，請到考卷設定「版頭」的「是否回收題目卷」選擇';
+const REC_TIP='勾哪一個，請到考卷設定「版頭與提醒」的「是否回收題目卷」選擇';
 const recycleText=()=>'是否回收題目卷：'+(S.cfg.recycle?'■是 □否':'□是 ■否');
 
 function textCells(U){
