@@ -1337,7 +1337,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 23:07';
+const APP_BUILD='2026-12-30 23:12';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1352,7 +1352,7 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.8.45',items:[
-    '數學式編輯器更新到 v1.7.0：標題列準備好「使用教學」連結，等編輯器的使用手冊有網址後才會出現，現在畫面和操作都不變。'
+    '數學式編輯器（v1.7.0）的標題列加上「使用教學」，按一下在新分頁打開編輯器的使用手冊，正在打的式子會留著。'
   ]},
   {v:'2.8.44',items:[
     '上方工具列加上「使用教學」，按一下在新分頁打開使用手冊；原本收在「更多」裡的「使用手冊」移到這裡。'
@@ -12448,7 +12448,7 @@ const MEC=Object.assign({
   computeEngineUrl:window.__CE_URL||'https://cdn.jsdelivr.net/npm/@cortex-js/compute-engine@0.210.1/dist/esm-min/compute-engine.js',
   versionUrl:'https://cdn.jsdelivr.net/gh/math-epi/math-editor@main/version.json',
   onUpdate:null,
-  manualUrl:'',
+  manualUrl:'https://math-epi.github.io/math-editor/manual.html',
   calc:false,
   footerText:'mathedu.tw @math.epi 提供',
   onFooterClick:null,
