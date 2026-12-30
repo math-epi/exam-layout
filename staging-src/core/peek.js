@@ -96,7 +96,7 @@ class PeekScan{
       if(this.i===at)this.i++;                       // 保險：一定要往前走
       for(const x of n){if(typeof x==='string')this.left-=x.length;out.push(x);}
     }
-    return math?peekJoin(out):out;
+    return peekJoin(out);                            // 忘了打 $ 時，分數會出現在文字裡，也要處理
   }
   group(math){
     if(this.deep>=PEEK_DEEP){this.left=0;return [];}
@@ -107,7 +107,7 @@ class PeekScan{
     this.eat(/\s+/y);
     if(this.eat(/\{/y))return this.group(math);
     if(this.done)return [];
-    return math?peekJoin(this.deep<PEEK_DEEP?this.nested(()=>this.mathAtom()):[this.s[this.i++]]):this.textAtom();
+    return math?peekJoin(this.deep<PEEK_DEEP?this.nested(()=>this.mathAtom()):[this.s[this.i++]]):peekJoin(this.textAtom());
   }
   nested(f){this.deep++;const r=f();this.deep--;return r;}
   skipArgs(n){for(this.eat(/\s*\[[^\]]*\]/y);n>0;n--)if(!this.eat(/\s*\{/y))break;else this.skipGroup();}

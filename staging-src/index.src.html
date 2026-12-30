@@ -1328,7 +1328,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.47';
+const APP_VER='2.8.48';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1337,7 +1337,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 23:20';
+const APP_BUILD='2026-12-30 23:32';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1351,6 +1351,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.48',items:[
+    '點一下算式後，可以直接複製（Cmd+C 或 Ctrl+C）、剪下（Cmd+X 或 Ctrl+X）那個算式，貼回欄位仍是算式；以前要先用拖曳選取，不然按了沒有反應。',
+    '修正：題目裡有分數、但少打一個 $ 時，題目卡會停住，重新整理後左邊的題目卡全部不見。題目內容沒有遺失，換成這一版就會回來。'
+  ]},
   {v:'2.8.47',items:[
     '圖庫沒有圖時，不再多出「null」；幾處說明裡的按鈕名稱改成和按鈕上寫的一樣。'
   ]},

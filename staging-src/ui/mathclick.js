@@ -57,6 +57,32 @@ document.addEventListener('focusout',()=>setTimeout(()=>{const k=mcHit,a=documen
 window.addEventListener('scroll',()=>{mcPlace();gapHide();},{capture:true,passive:true});
 window.addEventListener('resize',()=>{mcPlace();gapHide();});
 
+/* ---- 點一下算式後複製、剪下：作用在有外框的那個算式 ---- */
+/** 剛點過的算式現在在欄位文字的哪一段 {a,b}；欄位已經有選取、游標移走或內容改過就傳回 null。「收成代號」時算的是代號的位置 */
+function mcSpan(k){
+  const ta=k.ta,v=ta.value,T=ta._tok,on=T&&T.on;let r=null;
+  if(!on)r=v.slice(k.s,k.e)===k.raw?{a:k.s,b:k.e}:null;
+  else for(const m of v.matchAll(TOK_RE))
+    if(T.map[m[1]]===k.raw&&tokExpand(v.slice(0,m.index),T.map).length===k.s)r={a:m.index,b:m.index+m[0].length};
+  const c=ta.selectionStart;
+  return r&&c===ta.selectionEnd&&(c===r.a||c===r.b)?r:null;
+}
+/** 沒有另外選取文字時，複製、剪下整個算式的原始寫法；用瀏覽器的刪除，Cmd+Z 和「上一步」都能復原 */
+function mcCopy(e){
+  const k=mcHit,el=document.activeElement;
+  if(!k||!e.clipboardData||(el!==k.ta&&!(el&&el._rteTa===k.ta))||(k.ta._rich&&k.ta._rich.comp))return;
+  if(el!==k.ta){if(!getSelection().isCollapsed)return;richSyncSel(k.ta);}
+  const r=mcSpan(k);if(!r)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  e.clipboardData.setData('text/plain',k.raw);
+  if(e.type!=='cut')return;
+  mcClear();HIST.commit();
+  k.ta.setSelectionRange(r.a,r.b);
+  document.execCommand('delete');
+}
+document.addEventListener('copy',mcCopy,true);
+document.addEventListener('cut',mcCopy,true);
+
 /* ---- 點一下：游標放在算式前面或後面 ---- */
 /** 點的位置算在算式的後半還是前半；長算式折成兩三行時，照讀的順序算一半在哪裡 */
 function mcAfter(el,x,y){
