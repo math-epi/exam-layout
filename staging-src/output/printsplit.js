@@ -16,16 +16,17 @@ const hasLongSol=k=>!!(k.querySelector&&k.querySelector('.psol'));
 
 /** 不能切過去的範圍（相對於內容頂端）：每一行文字、每個算式、圖和表格。比一頁還高的多行算式改用它的每一列。 */
 function splitSolids(box,top,full){
-  const out=[],add=r=>{if(r.height>1&&r.width>0)out.push([r.top-top,r.bottom-top]);};
+  // 第三項是算式、圖和表格的元素，文字沒有
+  const out=[],add=(r,e)=>{if(r.height>1&&r.width>0)out.push([r.top-top,r.bottom-top,e]);};
   const math=e=>{
     const r=e.getBoundingClientRect(),rows=r.height>full?[...e.querySelectorAll('[data-mml-node="mtr"]')]:[];
-    if(rows.length)rows.forEach(x=>add(x.getBoundingClientRect()));else add(r);
+    if(rows.length)rows.forEach(x=>add(x.getBoundingClientRect(),x));else add(r,e.matches('mjx-container')?null:e);
   };
   const walk=n=>{
-    if(n.nodeType===3){if(n.textContent.trim()){const g=document.createRange();g.selectNodeContents(n);[...g.getClientRects()].forEach(add);}return;}
+    if(n.nodeType===3){if(n.textContent.trim()){const g=document.createRange();g.selectNodeContents(n);[...g.getClientRects()].forEach(x=>add(x));}return;}
     if(n.nodeType!==1)return;
     if(n.matches('mjx-container'))return [n,...n.querySelectorAll('svg')].forEach(math);   // 會換行的算式分成好幾個 svg，外框量不到分數的高度
-    if(n.matches('img,svg,table,canvas'))return add(n.getBoundingClientRect());
+    if(n.matches('img,svg,table,canvas'))return add(n.getBoundingClientRect(),n);
     n.childNodes.forEach(walk);
   };
   walk(box);return out;
@@ -73,9 +74,19 @@ function splitCutAt(c,avail){
   return Math.min(y,Math.max(y-SPLIT_GAP,...c.solids.map(x=>x[1]).filter(b=>b<=y+.5)));
 }
 
+/** 上下兩行的分數會緊貼著，照高度切還是會露出一點邊：做這一段時，先把不屬於這一段的算式和圖藏起來。 */
+function splitHideRest(c,to,make){
+  const rest=c.solids.filter(([a,b,e])=>e&&(a>=to-1&&a+b>=2*to||b<=c.off+1&&a+b<2*c.off)).map(x=>[x[2],x[2].style.visibility]);
+  rest.forEach(([e])=>{e.style.visibility='hidden';});
+  try{return make();}finally{rest.forEach(([e,v])=>{e.style.visibility=v;});}
+}
+
 /** 一格的一段；這一格已經印完就留空白。 */
 function splitCellPiece(c,to,cont){
   if(c.off>=c.h)return h('div',{});
+  return splitHideRest(c,to,()=>splitWindow(c,to,cont));
+}
+function splitWindow(c,to,cont){
   const win=h('div',{style:`flex:none;overflow:hidden;height:${to-c.off}px`});
   if(!c.calc){
     const q=c.box.cloneNode(true);q.style.marginTop=-c.off+'px';q.style.marginBottom='0';
