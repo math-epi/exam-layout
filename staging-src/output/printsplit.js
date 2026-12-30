@@ -11,6 +11,7 @@
  * ============================================================ */
 
 const SPLIT_MIN_ROOM=180;   // 這一頁剩不到這麼高（px）就先換頁
+const SPLIT_GAP=2;         // 切的位置離下一行至少這麼遠（px），除非兩行緊貼著
 const hasLongSol=k=>!!(k.querySelector&&k.querySelector('.psol'));
 
 /** 不能切過去的範圍（相對於內容頂端）：每一行文字、每個算式、圖和表格。比一頁還高的多行算式改用它的每一列。 */
@@ -63,11 +64,13 @@ function splitCutAt(c,avail){
   if(c.h<=max+.5)return c.h;
   let y=max;
   for(;;){
-    const hit=c.solids.filter(([a,b])=>a<y-.5&&b>y+.5);
+    const hit=c.solids.filter(([a,b])=>a<y-.05&&b>y+.5);
     if(!hit.length)break;
     y=Math.min(...hit.map(x=>x[0]));
   }
-  return y>c.off+1?y:max;
+  if(y<=c.off+SPLIT_GAP+1)return max;   // 上一刀讓出來的那一點不算有進度
+  // 不貼著下一行切：往上讓一點，下一行的上緣才不會印在這一頁
+  return Math.min(y,Math.max(y-SPLIT_GAP,...c.solids.map(x=>x[1]).filter(b=>b<=y+.5)));
 }
 
 /** 一格的一段；這一格已經印完就留空白。 */

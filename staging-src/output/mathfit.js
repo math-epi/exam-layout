@@ -16,6 +16,7 @@
 const MATH_FIT_OPTS=[['','先提醒我'],['shrink','縮小到放得下'],['self','我自己調整']];
 const mathFitOf=q=>pickOf(MATH_FIT_OPTS,q.mathFit,'');
 const PDF_WIDER=1.13;       // 同一個算式，PDF 比預覽寬這麼多（35 種算式實際編譯：多半 1.06～1.13 倍）；寧可多提醒，不要漏掉
+const PDF_WIDER_IN={frac:1.07,dfrac:1.10,text:1.08};   // 分數（小、大）和算式裡的中文寬得比較少（20 種實測：最多 1.06、1.09、1.07 倍）
 const CASES_EXTRA=1.6;      // cases 在 PDF 的欄距更寬，再加這麼多字
 const FIT_SMALL=.8;         // 縮到不到原來的八成，次方和下標太小，建議改用別的做法
 const WIDE_MIN_CHARS=14;    // 比這短的算式不可能超出半欄，不必量
@@ -98,6 +99,18 @@ function wideChunks(r,q){
   return out;
 }
 
+/** 預覽排出來的一截算式，在 PDF 大約多寬（px）。 */
+function pdfWidth(el){
+  const w=e=>e.getBoundingClientRect().width;
+  let less=0;
+  el.querySelectorAll('[data-mml-node="mfrac"],[data-mml-node="mtext"]').forEach(e=>{
+    if(e.parentElement.closest('[data-mml-node="mfrac"]')||e.querySelector('[data-mml-node="mtable"]'))return;
+    const kind=e.dataset.mmlNode==='mtext'?'text':e.querySelector(':scope>g[transform*="scale"]')?'frac':'dfrac';
+    less+=w(e)*(PDF_WIDER-PDF_WIDER_IN[kind]);
+  });
+  return w(el)*PDF_WIDER-less;
+}
+
 /** 在畫面外把等著量的題目排一次，結果有變就更新提醒。 */
 async function measureWide(){
   const jobs=[...WIDE.want];WIDE.want.clear();
@@ -112,7 +125,7 @@ async function measureWide(){
   try{typeset(host);await mjQ;}finally{WIDE.timer=0;}
   let changed=false;
   if(host.querySelector('mjx-container'))jobs.forEach(([id,{key}])=>{
-    const fit=f=>Math.min(1,...rows.filter(r=>r.id===id&&r.f===f).map(r=>{const x=r.el.getBoundingClientRect().width*PDF_WIDER+r.extra;return x>r.room+1?+(r.room/x).toFixed(3):1;}));
+    const fit=f=>Math.min(1,...rows.filter(r=>r.id===id&&r.f===f).map(r=>{const x=pdfWidth(r.el)+r.extra;return x>r.room+1?+(r.room/x).toFixed(3):1;}));
     const sol=fit('sol'),stem=fit('stem'),old=WIDE.done.get(id)||NO_WIDE;
     if(old.sol!==sol||old.stem!==stem)changed=true;
     WIDE.done.set(id,{key,sol,stem});

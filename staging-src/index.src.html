@@ -1322,7 +1322,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.35';
+const APP_VER='2.8.36';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1331,7 +1331,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 14:04';
+const APP_BUILD='2026-12-30 14:21';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1345,6 +1345,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.36',items:[
+    '修正：瀏覽器列印和列印網頁檔裡，用數學式排的表格、矩陣中間的直線和橫線沒有印出來。',
+    '修正：計算證明題每列兩題時，題目右邊的圖可能超出方格，預覽和瀏覽器列印都會被裁掉。圖形縮到底還是太寬時，現在和 PDF 一樣整張縮小。',
+    '瀏覽器列印：比一頁長的詳解換頁時，頁尾不再露出下一行字的上緣。分數多的算式，太寬的提醒估得更準。'
+  ]},
   {v:'2.8.35',items:[
     '修正：計算證明題的詳解裡，一段式子後面接多行算式時，選了「縮小」仍可能超出方格，也沒有提醒。現在會在兩段之間換行，並縮到放得下；連在一起的式子、前後的標點也一起算進寬度。',
     '編 PDF 之前的提醒更準；算式縮小後不到原來的八成時，會建議改用自行調整或每列一題。',
@@ -8070,6 +8075,8 @@ async function figDraw(f,target,maxEm){
       r=b||r;
     }
     if(r)r.el.remove();
+    // 字的大小固定，圖形縮到底還是太寬：和 PDF 一樣整張縮小
+    if(r&&target&&r.wem>target*1.02)r.wem=target;
     return r;
   }finally{hold.remove();}
 }
@@ -9693,8 +9700,11 @@ function printCss(mm){
 @media print{body{background:#fff}.pbar{display:none}.pg{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}.pg:last-of-type{break-after:auto;page-break-after:auto}}`;
 }
 
+// 數學式的字不描邊，印出來才不會變粗；方框、刪除線和表格的線要留著
+const PRINT_MATH_CSS='mjx-container svg,mjx-container svg *{stroke:none!important}\nmjx-container svg [data-mml-node="menclose"]>:not(g),mjx-container svg line[data-line],mjx-container svg rect[data-frame]{stroke:currentColor!important}\n';
+
 function mjStyleText(){
-  let t='mjx-assistive-mml{display:none!important}\nmjx-container svg,mjx-container svg *{stroke:none!important}\nmjx-container svg [data-mml-node="menclose"]>:not(g){stroke:currentColor!important}\n';
+  let t='mjx-assistive-mml{display:none!important}\n'+PRINT_MATH_CSS;
   document.querySelectorAll('style').forEach(st=>{if(/^MJX/i.test(st.id||''))t+=st.textContent+'\n';});
   return t;
 }
@@ -9709,9 +9719,7 @@ function nativePrint(res,after,name){
   const st=document.createElement('style');
   st.textContent=`@page{size:${res.mm[0]}mm ${res.mm[1]}mm;margin:0}
 @media print{html,body{height:auto!important;background:#fff!important;overflow:visible!important}
-mjx-container svg,mjx-container svg *{stroke:none!important}
-mjx-container svg [data-mml-node="menclose"]>:not(g){stroke:currentColor!important}
-body.prn>*:not(.prn-host){display:none!important}
+${PRINT_MATH_CSS}body.prn>*:not(.prn-host){display:none!important}
 .prn-host{position:static!important;width:auto!important;z-index:auto!important;left:auto!important;top:auto!important}
 .prn-host .pg{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
 .prn-host .pg:last-child{break-after:auto;page-break-after:auto}}`;
