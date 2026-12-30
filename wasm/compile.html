@@ -172,22 +172,49 @@ function showErr(e,p){
   $('err').hidden=!e;
 }
 /* 「前往」：請工作台跳到出錯的地方，再切回工作台的分頁 */
-function showGoto(p){
+function showGoto(p,fit){
   const b=$('btnGoto');b.hidden=!(p&&p.go&&from&&bc);
-  b.onclick=()=>gotoWork(p.go);
+  b.onclick=()=>gotoWork(p.go,fit);
 }
-function gotoWork(target){
+function gotoWork(target,fit){
   const say=t=>{$('gotoMsg').textContent=t;};
   const t=setTimeout(()=>{bc.removeEventListener('message',done);say('找不到原本的工作台分頁，請自己回到工作台修改。');},600);
   const done=ev=>{
     const m=ev.data||{};if(m.type!=='gotoDone'||m.from!==from)return;
     clearTimeout(t);bc.removeEventListener('message',done);
     if(!m.ok)return say('這一題已經不在工作台的考卷裡。');
-    say('工作台已經跳到出錯的地方；畫面沒有切過去時，請自己點回工作台的分頁。');
+    say('工作台已經跳到這一題；畫面沒有切過去時，請自己點回工作台的分頁。');
     try{if(window.opener&&!window.opener.closed&&window.opener.name===from)window.open('',from);}catch(x){}
   };
   bc.addEventListener('message',done);
-  bc.postMessage({type:'goto',to:from,go:{...target}});
+  bc.postMessage({type:'goto',to:from,go:{...target},...(fit?{fit}:{})});
+}
+/* 詳解裡放不下、老師也還沒選縮小的算式：類別檔照原來的大小印，並在記錄檔寫「ExamWide: l.行號」（太寬）或「ExamTall: l.行號」（太長）。
+   計算證明題的詳解（ExamSol 到 ExamSolEnd 之間）只要有一行超出方格，不管原因也不管選了什麼，都算太寬。
+   回傳是哪幾題（{t,x,go}，不重複） */
+const FRAME_PAD=4;   // 方格的內距（pt）：超出不到這麼多還在框線裡
+function misfits(kind,src){
+  const P=places[cur]||[],out=[];let at=0;
+  const add=line=>{const n=origLine(line,src),p=P.findLast(x=>x.at<=n);if(p&&!out.includes(p))out.push(p);};
+  for(const m of lastLog.matchAll(/^(?:Exam(Wide|Tall|Sol): l\.(\d+)|(ExamSolEnd)|Overfull \\hbox \(([\d.]+)pt too wide\))/gm)){
+    if(m[1]==='Sol')at=+m[2];
+    else if(m[3])at=0;
+    else if(m[1]){if(m[1]===kind)add(+m[2]);}
+    else if(kind==='Wide'&&at&&+m[4]>FRAME_PAD)add(at);
+  }
+  return out;
+}
+function showMisfits(src){
+  const W=misfits('Wide',src),T=misfits('Tall',src),names=X=>X.map(p=>p.t).join('、')+'的詳解：';
+  if(!W.length&&!T.length)return;
+  const rows=[];
+  if(W.length)rows.push(['where',names(W)+'有一段算式太寬，超出方格右邊，可能印不完整。']);
+  if(T.length)rows.push(['where',names(T)+'有一段算式比一頁還長，超出的部分沒有印出來。']);
+  rows.push(['why','請先不要拿去印。回工作台後，在「檢查提醒」選「縮小」或「自行調整」；已經選了縮小的，請改用自行調整。再重新編譯。']);
+  $('err').replaceChildren(...rows.map(([c,t])=>{const d=document.createElement('div');d.className=c;d.textContent=t;return d;}));
+  $('err').hidden=false;
+  const ids=X=>X.map(p=>p.go&&p.go.q).filter(q=>q!=null);
+  showGoto({go:{...(W[0]||T[0]).go,f:'sol'}},{wide:ids(W),tall:ids(T)});
 }
 const RESTORE='你改過 main.tex。請先展開「進階：main.tex」，按「還原成工作台版本」，再重新編譯一次；若還原後就成功，問題出在你改的內容。';
 function setPdf(bytes){
@@ -230,7 +257,7 @@ async function go(){
     const err=texError(lastLog);
     if(!(r.success&&r.pdf))showFail(err,src);
     else if(err)showPartial(r.pdf,err,src);
-    else showDone(r.pdf,ver,sec);
+    else{showDone(r.pdf,ver,sec);showMisfits(src);}
     $('btnLog').style.display='';$('log').textContent=lastLog.slice(-20000);
   }catch(e){
     bar(0);stat('出錯了');sub(String(e&&e.message||e));console.error(e);
