@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <script>try{localStorage.removeItem('MathJax-Menu-Settings');}catch(e){}
-window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'},svg:{fontCache:'none'},options:{enableMenu:false,renderActions:{attachSpeech:[]},skipHtmlTags:['script','noscript','style','textarea','pre','input']},startup:{typeset:false}};</script>
+window.MathJax={loader:{load:['[tex]/enclose','[tex]/mathtools'],paths:{'mathjax-stix2':'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'}},tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],processEnvironments:true,packages:{'[+]':['enclose','mathtools']},macros:{vv:['\\overset{\\mmlToken{mo}[stretchy="true"]{⇀}}{#1}',1],npar:'\\mathrel{\\mkern.5mu/\\mkern-7.68mu\\raise.052em{\\mmlToken{mi}[mathvariant="normal" mathsize="80%"]{⟍}}\\mkern-7.68mu/\\mkern.5mu}'}},output:{font:'mathjax-stix2',fontPath:'https://cdn.jsdelivr.net/npm/@mathjax/mathjax-stix2-font@4.1.3'},svg:{fontCache:'none'},options:{enableMenu:false,enableExplorerHelp:false,renderActions:{attachSpeech:[],explorable:[]},skipHtmlTags:['script','noscript','style','textarea','pre','input']},startup:{typeset:false}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg-nofont.js" onload="window.__mjReady&&window.__mjReady()"></script>
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
@@ -460,7 +460,7 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 #hdSug .sug-go,.pvhint .sug-go,.pvbub .sug-go{background:#E8890C;border-color:#E8890C;color:#fff}
 #hdSug .sug-x,.pvhint .sug-x{border-color:transparent;background:transparent;padding:0 6px;font-size:15px}
 /* 預覽版頭的頁數是估計值，直接用瀏覽器的 Ctrl+P 印這個畫面時留空白；「列印 / 存檔」裡的列印是另外分頁，印的是實際頁數 */
-@media print{#outMain .pgn{visibility:hidden}}
+@media print{#outMain .pgn{visibility:hidden}#hdSug,.pvhint,.pvbub{display:none!important}}
 /* 開著設定視窗或專注出題時，預覽上的提示先收起來，不蓋住要填的欄位；關掉後回到原位 */
 body.cfg-open :is(#hdSug,.pvhint,.pvbub),body.fx-open :is(#hdSug,.pvhint,.pvbub){visibility:hidden!important}
 .pvbub{background:#EEF4FF;border-color:#9DB8E8;color:#1F3F7A;max-width:340px;padding:6px 6px 6px 10px}
@@ -1450,7 +1450,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.41';
+const APP_VER='2.8.42';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1459,7 +1459,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 22:02';
+const APP_BUILD='2026-12-30 22:04';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1473,8 +1473,12 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
-  {v:'2.8.41',items:[
+  {v:'2.8.42',items:[
     '修正：在算式旁邊用注音打字時，第一個注音會先單獨落在欄位裡，沒有和後面的注音拼在一起（Mac）。'
+  ]},
+  {v:'2.8.41',items:[
+    '計算證明題的算式比方格寬時，預覽會直接在那個算式下面提醒，當場可以選「縮小」或「自行調整」。提醒只在畫面上，不會印出來；上方的「⚠ 提醒」照舊。',
+    '點預覽或欄位裡的算式，不再出現數學式套件的 ⓘ 圖示和整頁英文說明。'
   ]},
   {v:'2.8.40',items:[
     '修正：點一下算式、在旁邊用注音打字時，只出現第一個注音，後面打不出來。在空行（包括點藍色虛線插入的那一行）打注音也一起修正。',
@@ -4962,11 +4966,12 @@ function hintSync(){
       });
     }
   }
+  if(main&&outTab==='preview'&&!PEEK.shown){const papr=main.querySelector('.paper');if(papr)want.push(...wideHints(papr));}
   const cur=new Map([...document.querySelectorAll('.pvhint')].map(e=>[e.dataset.k,e]));
   const sel=(typeof hdfAnchor==='function'&&hdfEl)?hdfAnchor():null;
-  const keep=new Set();
+  const keep=new Set(),put=[];   // put＝已經放好的提示，後面的往下讓，不互相蓋住
   want.forEach(w=>{
-    if(hintOff.has(w.key)||(!w.below&&sel&&(sel===w.a||sel.contains(w.a)||w.a.contains(sel))))return;
+    if(hintOff.has(w.off||w.key)||(!w.below&&sel&&(sel===w.a||sel.contains(w.a)||w.a.contains(sel))))return;
     keep.add(w.key);
     let el=cur.get(w.key);
     if(!el){
@@ -4974,19 +4979,24 @@ function hintSync(){
       let inp=null;
       if(w.input){inp=h('input',{type:'text',inputmode:'decimal','aria-label':'每題配分'});el.append(inp,h('span',{},w.unit));}
       const ok=h('button',{type:'button',class:'sug-go'},w.input?'填入':'');
-      if(w.act){el.append(w.act());}else el.append(ok);
+      if(w.btns)el.append(...w.btns());else if(w.act){el.append(w.act());}else el.append(ok);
       const x=h('button',{type:'button',class:'sug-x','aria-label':'先不用',title:'先不用'},'×');el.append(x);
-      const doit=()=>{w.go(inp?inp.value:null);};
+      const doit=()=>{if(w.go)w.go(inp?inp.value:null);};
       el.querySelectorAll('.sug-go').forEach(b=>b.addEventListener('click',doit));
       if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doit();}e.stopPropagation();});
-      x.addEventListener('click',()=>{hintOff.add(w.key);el.remove();});
+      x.addEventListener('click',()=>{hintOff.add(w.off||w.key);el.remove();});
       el.addEventListener('mousedown',e=>{if(e.target.tagName!=='INPUT')e.preventDefault();});
       document.body.append(el);
     }
     const r=w.a.getBoundingClientRect(),m=main.getBoundingClientRect(),pw=el.offsetWidth,ph=el.offsetHeight;
     if(w.side==='r'){el.style.left=Math.max(m.left+4,Math.min(r.right-pw,m.right-pw-4))+'px';el.style.top=Math.max(m.top+2,r.top+(r.height-ph)/2)+'px';}
-    else{el.style.left=Math.max(m.left+4,Math.min(r.left,m.right-pw-4))+'px';el.style.top=Math.max(m.top+2,(w.below&&sel?r.bottom+4:r.top-ph-4))+'px';}
-    el.style.visibility=(r.bottom<m.top||r.top>m.bottom)?'hidden':'visible';
+    else{el.style.left=Math.max(m.left+4,Math.min(r.left,m.right-pw-4))+'px';el.style.top=Math.max(m.top+2,(w.under||(w.below&&sel)?r.bottom+4:r.top-ph-4))+'px';}
+    const off=r.bottom<m.top||r.top>m.bottom;el.style.visibility=off?'hidden':'visible';
+    if(w.under&&!off){
+      let b=el.getBoundingClientRect();
+      for(const o of put)if(b.left<o.right&&b.right>o.left&&b.top<o.bottom&&b.bottom>o.top){el.style.top=o.bottom+3+'px';b=el.getBoundingClientRect();}
+      put.push(b);
+    }
   });
   cur.forEach((e,k)=>{if(!keep.has(k))e.remove();});
 }
@@ -6057,13 +6067,18 @@ async function speechFill(run){
   }
 }
 
-/** MathJax 只替還沒走到「加說明」這一步的算式做；排版時跳過了這一步，所以先退回去，做完再放回原來的進度。 */
-function speechAttach(m,doc){
-  const at=m.state();
-  m.state(MathJax._.core.MathItem.STATE.ATTACHSPEECH-1);
-  m.attachSpeech(doc);
-  m.state(at);
-  return m.outputData.speechPromise;
+/**
+ * 替一個算式加上說明。MathJax 內建的做法會連「探索模式」一起裝上：點到算式就出現 ⓘ 圖示和整頁英文說明，
+ * 所以排版時關掉它（index.src.html 的 explorable、attachSpeech），這裡只跟它要說明文字，自己放上去。
+ */
+async function speechAttach(m,doc){
+  const el=m.typesetRoot;
+  doc.getWebworker();m.generatorPool.init(doc.options,doc.adaptor,doc.webworker);
+  const [text]=await m.speechFor(MathJax.startup.toMML(m.root));
+  if(!text||el!==m.typesetRoot)return;
+  const svgs=el.querySelectorAll(':scope>svg');
+  el.setAttribute('role','img');el.setAttribute('aria-label',text);el.setAttribute('has-speech','');
+  svgs.forEach(v=>v.setAttribute('aria-hidden','true'));
 }
 
 // © math.epi
@@ -8123,6 +8138,7 @@ function tallMathOf(q){
  *   wideTex(line,one)  給類別檔量寬度的 LaTeX
  *   wideMathOf(s,q)    量到的結果 {sol,stem}：放得下的比例，1＝放得下；還沒量好就排進去量，先當成放得下
  *   wideInPdf(s,q)     編譯時實際量到太寬
+ *   wideHints(paper)   預覽上，直接放在太寬的算式下面的提醒
  *   fitMath(root)      預覽和瀏覽器列印：選了「縮小」的題目，把太寬的算式縮小
  * ============================================================ */
 
@@ -8244,7 +8260,7 @@ async function measureWide(){
     WIDE.done.set(id,{key,sol,stem});
   });
   host.remove();
-  if(changed)wdUpdate(compute());
+  if(changed){wdUpdate(compute());hdSugSync();}
 }
 
 /** 一個算式最寬的一行（會換行的算式分成好幾個 svg）。 */
@@ -8272,13 +8288,41 @@ function noteMisfits({wide,tall}){
     if(wide.includes(q.id))WIDE.pdf.set(q.id,{key:wideKey(s,q),fit:mathFitOf(q)});
     if(tall.includes(q.id))WIDE.pdfTall.set(q.id,q.sol);
   }));
-  wdUpdate(compute());
+  wdUpdate(compute());hdSugSync();
+}
+
+function setMathFit(q,v){HIST.commit();q.mathFit=v;rerender();}
+
+/** 一塊裡最放不下的那個算式（要對著它提醒）。 */
+function widestMath(box){
+  let best=null,top=0;
+  box.querySelectorAll('mjx-container').forEach(m=>{
+    const r=mathWidth(m)/Math.max(1,mathSpace(m));
+    if(r>top){top=r;best=[...m.querySelectorAll(':scope>svg')].reduce((a,b)=>b.getBoundingClientRect().width>a.getBoundingClientRect().width?b:a);}
+  });
+  return best;
+}
+/** 預覽上的提醒（畫法見 hintSync）：貼在太寬的算式下面，在原地選。已經選了縮小的不再提醒。 */
+function wideHints(paper){
+  const out=[];
+  S.sections.forEach(s=>s.qs.forEach(q=>{
+    if(q.kind!=='calc'||q.inc===false||!(WIDE.done.has(q.id)||WIDE.pdf.has(q.id)))return;
+    const k=wideMathOf(s,q),off='wide'+q.id,fit=mathFitOf(q),sol=k.sol<1||wideInPdf(s,q);
+    if(!sol&&k.stem>=1){hintOff.delete(off+'sol');hintOff.delete(off+'stem');return;}   // 改好了；以後又太寬時要再提醒
+    const cell=paper.querySelector(`.pvcalc[data-pq="${q.id}"]`);if(!cell)return;
+    const add=(f,box,text,btns)=>{const a=box&&widestMath(box);if(a)out.push({key:[off,f,fit,k[f]].join('|'),off:off+f,a,under:true,text,btns});};
+    const edit=f=>h('button',{type:'button',title:'不縮小，跳到這一題自己改寫',onclick:()=>{if(f==='sol'&&fit!=='self')setMathFit(q,'self');goWarn({q:q.id,f});}},'自行調整');
+    if(sol&&fit!=='shrink')add('sol',cell.querySelector(':scope>.psol'),'▲ 算式太寬',()=>[
+      h('button',{type:'button',class:'sug-go',title:'由工作台縮小到放得下'+(k.sol<FIT_SMALL?'。字會很小，建議自行調整':''),onclick:()=>setMathFit(q,'shrink')},k.sol<1?`縮小（剩 ${Math.round(k.sol*100)}%）`:'縮小'),edit('sol')]);
+    if(k.stem<1)add('stem',cell.querySelector('.ct .b'),'▲ 算式太寬',()=>[edit('stem')]);
+  }));
+  return out;
 }
 
 /** 提醒後面的兩個按鈕。選了就記在題目裡；「自行調整」順便跳到詳解。 */
 function mathFitButtons(id,before){
   const q=S.sections.flatMap(s=>s.qs).find(x=>x.id===id);if(!q)return [];
-  const pick=(v,then)=>e=>{e.stopPropagation();q.mathFit=v;rerender();if(then)then();};
+  const pick=(v,then)=>e=>{e.stopPropagation();setMathFit(q,v);if(then)then();};
   const btn=(v,t,title,then)=>h('button',{type:'button',class:'btn small fitpick','data-fit':v,title,'aria-pressed':mathFitOf(q)===v?'true':'false',onclick:pick(v,then)},t);
   return [btn('shrink','縮小','由工作台把這一題放不下的算式縮小到放得下'),
     btn('self','自行調整','不縮小，跳到這一題的詳解自己改寫',()=>{if(before)before();goWarn({q:id,f:'sol'});})];
