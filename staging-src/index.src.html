@@ -6,7 +6,7 @@
 <meta name="description" content="考卷排版工作台：老師在瀏覽器裡打題目、預覽版面，輸出 XeLaTeX 數學考卷（PDF、Word），考卷檔可存到自己的電腦或 Google 雲端硬碟。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>考卷排版工作台</title>
-<meta name="theme-color" content="#1E407C"><link rel="apple-touch-icon" href="icon-192.png?v=2">
+<meta name="theme-color" content="#1E407C"><link rel="icon" href="favicon.ico"><link rel="apple-touch-icon" href="icon-192.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <script>try{localStorage.removeItem('MathJax-Menu-Settings');}catch(e){}
@@ -1321,7 +1321,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.30';
+const APP_VER='2.8.31';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1330,7 +1330,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-29 23:40';
+const APP_BUILD='2026-12-30 09:37';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1344,6 +1344,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.31',items:[
+    '瀏覽器分頁左邊加上小圖示（深藍底的 Σ），分頁開很多時比較好找；使用手冊和隱私權說明的分頁也有。'
+  ]},
   {v:'2.8.30',items:[
     '「上一步」「下一步」變快了，題目多、圖多的考卷差別最明顯。按下去會馬上顯示「正在回到上一步…」，換好後顯示「已回到上一步」。',
     '還沒換好之前多按的幾下不算，不會再一次退好幾步。',
