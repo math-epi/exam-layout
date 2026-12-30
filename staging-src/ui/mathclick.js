@@ -1,6 +1,8 @@
 // © math.epi
 // 輸入欄位裡的算式：點一下放游標，點兩下或按「∑ 編輯」才開數學式編輯器；算式那一行的上下可以點一下插入一行文字。
 // 操作方式和講義排版工作台一致，要改時兩邊一起改。
+// 注音等輸入法正在組字時（_rich.comp），不可以動欄位裡的元素、class、游標和選取範圍，否則組字會斷在第一個注音。
+// 所以「∑ 編輯」和外框都畫在欄位外面，不在算式上加標示；算式也不放 title，因為說明泡泡會改它的屬性。
 
 /** 剛點過的算式：{ta,s,e,raw,el,x,y,t,open}；el 是「∑ 編輯」要貼著的元素 */
 let mcHit=null;
@@ -8,15 +10,14 @@ let mcHit=null;
 /* ---- ∑ 編輯 ---- */
 const mcBtn=h('button',{type:'button',class:'mc-edit',hidden:true,title:'用數學式編輯器修改這個算式（也可以在算式上點兩下）',onmousedown:e=>e.preventDefault(),onclick:()=>mcOpen()},'∑ 編輯');
 
+const mcRing=h('div',{class:'mc-ring',hidden:true,'aria-hidden':'true'});
+
 function mcOpen(){
   const k=mcHit;mcClear();
   if(k&&k.ta._tok)k.ta._tok.commit();          // 「收成代號」時先換回原始文字，位置才對得上
   if(k&&k.ta.isConnected&&k.ta.value.slice(k.s,k.e)===k.raw)k.open();
 }
-function mcClear(){
-  if(mcHit&&mcHit.el)mcHit.el.classList.remove('mc-on');
-  mcHit=null;mcBtn.hidden=true;
-}
+function mcClear(){mcHit=null;mcBtn.hidden=mcRing.hidden=true;}
 /** 算式右邊沒有別的內容、又放得下時，按鈕在右邊；不然在上方，不蓋住算式 */
 function mcPlace(){
   const k=mcHit;if(!k)return;
@@ -24,17 +25,20 @@ function mcPlace(){
   const all=[k.el,...(k.el===k.ta?[]:k.el.querySelectorAll('svg'))].map(g=>g.getBoundingClientRect()).filter(r=>r.width);
   if(k.el.classList.contains('rtd')&&all.length>1)all.shift();      // 自成一行的算式外框和欄位一樣寬，只看算式本身
   const top=Math.min(...all.map(r=>r.top)),bottom=Math.max(...all.map(r=>r.bottom)),right=Math.max(...all.map(r=>r.right));
-  if(!k.el.isConnected||!all.length||bottom<box.top||top>box.bottom){mcBtn.hidden=true;return;}
+  if(!k.el.isConnected||!all.length||bottom<box.top||top>box.bottom){mcBtn.hidden=mcRing.hidden=true;return;}
   mcBtn.hidden=false;
   const w=mcBtn.offsetWidth,ht=mcBtn.offsetHeight,c=k.ta.value[k.e];
   let x=right+8,y=(top+bottom-ht)/2;
   if(k.el===k.ta||(c!==undefined&&c!=='\n'&&!k.el.classList.contains('rtd'))||x+w>box.right-4){x=Math.min(right,box.right)-w;y=top-ht-4;if(y<4)y=bottom+4;}
+  if(k.el!==k.ta){
+    const left=Math.min(...all.map(r=>r.left));mcRing.hidden=false;
+    mcRing.style.left=left-3+'px';mcRing.style.top=top-2+'px';mcRing.style.width=right-left+6+'px';mcRing.style.height=bottom-top+4+'px';
+  }
   mcBtn.style.left=Math.max(4,Math.min(innerWidth-w-4,x))+'px';mcBtn.style.top=y+'px';
 }
 /** 點了一下算式：記住是哪一個，準備接第二下 */
 function mcTouch(k,e){
   mcClear();mcHit={...k,x:e.clientX,y:e.clientY,t:e.timeStamp};
-  if(k.el.classList.contains('rtm'))k.el.classList.add('mc-on');
   mcPlace();requestAnimationFrame(mcPlace);setTimeout(mcPlace,250);
 }
 // 第二下：點第一下時欄位可能換成原始文字、版面也可能移動，所以看的是「同一個位置連點」，不看點到什麼
@@ -174,6 +178,7 @@ function gapFind(ta,x,y){
   return null;
 }
 function gapShow(ta,e){
+  if(ta._rich.comp)return;
   const g=!e.buttons&&!(mcHit&&mcHit.ta===ta&&e.timeStamp-mcHit.t<500)?gapFind(ta,e.clientX,e.clientY):null;
   gapHide();if(!g||g.y<g.box.top-2||g.y>g.box.bottom+2)return;
   gapAt=g;ta._rtv.classList.add('mc-ins');
@@ -215,6 +220,7 @@ function mathClickInit(ta){
   rv.addEventListener('mouseleave',()=>{cancelAnimationFrame(raf);raf=0;gapHide();});
   rv.addEventListener('mousedown',e=>{
     if(!richOn(ta))return;
+    if(ta._rich.comp){if(e.target.closest&&e.target.closest('.rtm'))e.stopPropagation();return;}   // 還在組字：先讓瀏覽器結束組字
     const g=e.button===0&&!e.shiftKey&&e.detail<2?gapFind(ta,e.clientX,e.clientY):null;
     gapHide();
     if(g){e.preventDefault();e.stopPropagation();mcClear();gapInsert(ta,g);return;}
@@ -223,4 +229,4 @@ function mathClickInit(ta){
   },true);
   rv.addEventListener('blur',()=>{if(ta._gapIns&&document.hasFocus()&&!MathEditor.isOpen())gapUndo(ta);});
 }
-setTimeout(()=>document.body.append(gapEl,mcBtn),0);
+setTimeout(()=>document.body.append(gapEl,mcRing,mcBtn),0);

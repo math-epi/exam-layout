@@ -20,6 +20,7 @@ async function speechFill(run){
   for(const m of wait){
     await speechIdle();
     if(run!==speechRun)return;
+    if(document.activeElement.contains(m.typesetRoot)&&document.activeElement.isContentEditable)continue;   // 正在這個欄位打字：改了會打斷注音，下次再補
     if(m.typesetRoot.isConnected)await speechAttach(m,doc);
   }
 }
