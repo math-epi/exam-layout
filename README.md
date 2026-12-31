@@ -22,6 +22,7 @@
 - `staging-src/layouts/pack.js`：版型包 v2 格式、匯入過濾、版型存取與套用。
 - `staging-src/output/tex.js`：LaTeX 產生（`genTex` 與它呼叫的 `texContext`、`texClassOptions`、`texPreamble`、`texBody`、`texTail`、`texQuizColumns` 等，一個函式管一件事）。
 - `staging-src/output/mathbreak.js`：行內數學式的換行位置（在 =、＋、− 前面放 `\opbrk`，讓 PDF 的換行和預覽一致）。
+- `staging-src/output/printkey.js`：⌘P／Ctrl+P 打開工作台的列印視窗；從瀏覽器選單列印時，改印預覽的複本，不印操作用的標籤。
 - `staging-src/output/word/`：Word 匯出，依功能分六檔（`math.js` 數學式、`text.js` 文字段落、`image.js` 圖片、`flow.js` 版面流程、`exam.js` 考卷結構、`package.js` 封裝成 .docx）。
 - `staging-src/output/examlock.js`：考卷檔的密碼保護（格式寫在檔頭），密碼視窗與金鑰共用 `bank/lock.js`。
 - `staging-src/layouts/preset.js`：版型「進入設定」的通用套用與還原（`presetApply`／`presetRestore`）；目前段考版型使用。
