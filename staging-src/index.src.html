@@ -459,8 +459,7 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 #hdSug button,.pvhint button,.pvbub button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #D9A441;background:#fff;color:#7A4B00;padding:1px 8px;height:24px}
 #hdSug .sug-go,.pvhint .sug-go,.pvbub .sug-go{background:#E8890C;border-color:#E8890C;color:#fff}
 #hdSug .sug-x,.pvhint .sug-x{border-color:transparent;background:transparent;padding:0 6px;font-size:15px}
-/* 預覽版頭的頁數是估計值，直接用瀏覽器的 Ctrl+P 印這個畫面時留空白；「列印 / 存檔」裡的列印是另外分頁，印的是實際頁數 */
-@media print{#outMain .pgn{visibility:hidden}#hdSug,.pvhint,.pvbub{display:none!important}}
+@media print{#hdSug,.pvhint,.pvbub{display:none!important}}
 /* 開著設定視窗或專注出題時，預覽上的提示先收起來，不蓋住要填的欄位；關掉後回到原位 */
 body.cfg-open :is(#hdSug,.pvhint,.pvbub),body.fx-open :is(#hdSug,.pvhint,.pvbub){visibility:hidden!important}
 .pvbub{background:#EEF4FF;border-color:#9DB8E8;color:#1F3F7A;max-width:340px;padding:6px 6px 6px 10px}
@@ -555,6 +554,7 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .pvq[data-pq],.pvcalc[data-pq],.pv-sec[data-ps]
 .pvq[data-pq]{border-radius:4px}.pvq[data-pq]:hover,.pvcalc[data-pq]:hover{background:rgba(0,0,0,.04)}
 .gapz{position:absolute;left:-1.2em;right:0;top:100%;min-height:.7em;margin-top:.05em;cursor:ns-resize;z-index:3;opacity:0;display:flex;align-items:flex-end;justify-content:center;border-bottom:2px solid #2a6df4;border-radius:0 0 3px 3px;touch-action:none}
+.pg .gapz{visibility:hidden}   /* 列印的頁面不印把手；不拿掉，分頁位置才不會變 */
 .gapz.on{opacity:1;background:repeating-linear-gradient(135deg,rgba(42,109,244,.10) 0 5px,transparent 5px 10px);border-left:1px dashed rgba(42,109,244,.45);border-right:1px dashed rgba(42,109,244,.45)}
 .pvq:hover>.gapz,.pvq.pcur>.gapz,.gapz:hover,.gapdrag>.gapz{opacity:1}
 .gapz-l{font:11px/1.2 'Noto Sans TC',sans-serif;color:#2a6df4;background:#fff;padding:0 .4em;border-radius:3px;margin-bottom:-.55em;white-space:nowrap;pointer-events:none}
@@ -1328,7 +1328,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.50';
+const APP_VER='2.8.51';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1337,7 +1337,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-31 09:20';
+const APP_BUILD='2026-12-31 18:18';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1351,6 +1351,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.51',items:[
+    '按 ⌘P（Windows 是 Ctrl+P）會打開工作台的列印視窗，排好後再按一次就列印；以前會把整個工作台畫面印出來。從瀏覽器選單列印時，只印右邊的考卷預覽，不再印出按鈕和操作標籤，數學式也不會變粗。',
+    '修正：用「列印 / 另存 PDF（備用）」時，題後空白的藍色斜線會印出來；列印選項沒勾「背景圖形」時，版頭勾選的 ■ 會印成 □。「編譯成 PDF」不變。'
+  ]},
   {v:'2.8.50',items:[
     '可以在考卷裡直接「畫數學圖形」：選圖形、填條件，圖就畫好並放進題目。除了函數、三角形、立體圖形、統計圖，也有不等式的交集和區域、空間中的平面、三平面的關係、兩面角、正多面體、展開圖、積木與三視圖、球面的經緯線、常態曲線、樹狀圖、文氏圖等。按題目下面的「圖」→「畫數學圖形…」就能用，也可以選「自由畫圖」自己畫。',
     '圖上可以自己加文字：畫圖時按「＋ 加文字」，打字或按「∑」放進數學式，再拖到要的位置；也可以設成「只印在教師版」。使用手冊的「畫數學圖形」一節有說明。'
@@ -9787,18 +9791,25 @@ function buildPrintHtml(r){
   return '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>考卷（列印檔）</title><style>'+printCss(r.mm)+'</style><style>'+mjStyleText()+'</style></head><body><div class="pbar"><button onclick="window.print()">列印</button><span>列印時：紙張選 '+S.cfg.paper.toUpperCase()+'、縮放選「實際大小 / 100%」、邊界選「無」。要存成 PDF 就在印表機選「另存為 PDF」。</span></div>'+r.pages.map(p=>p.outerHTML).join('').replace(/<mjx-assistive-mml[\s\S]*?<\/mjx-assistive-mml>/g,'')+'</body></html>';
 }
 
-function nativePrint(res,after,name){
-
-  const oldTitle=document.title;
+// 列印時只印 host，其他畫面都藏起來。回傳復原的函式
+function printStage(host,mm,css){
   const st=document.createElement('style');
-  st.textContent=`@page{size:${res.mm[0]}mm ${res.mm[1]}mm;margin:0}
+  st.textContent=`@page{size:${mm[0]}mm ${mm[1]}mm;margin:0}
 @media print{html,body{height:auto!important;background:#fff!important;overflow:visible!important}
 ${PRINT_MATH_CSS}body.prn>*:not(.prn-host){display:none!important}
+.prn-host,.prn-host *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 .prn-host{position:static!important;width:auto!important;z-index:auto!important;left:auto!important;top:auto!important}
 .prn-host .pg{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
-.prn-host .pg:last-child{break-after:auto;page-break-after:auto}}`;
-  document.head.append(st);res.host.classList.add('prn-host');document.body.classList.add('prn');if(name)document.title=name;
-  const undo=()=>{if(name)document.title=oldTitle;document.body.classList.remove('prn');res.host.classList.remove('prn-host');st.remove();window.removeEventListener('afterprint',done);};
+.prn-host .pg:last-child{break-after:auto;page-break-after:auto}${css||''}}`;
+  document.head.append(st);host.classList.add('prn-host');document.body.classList.add('prn');
+  return ()=>{document.body.classList.remove('prn');host.classList.remove('prn-host');st.remove();};
+}
+
+function nativePrint(res,after,name){
+
+  const oldTitle=document.title,unstage=printStage(res.host,res.mm);
+  if(name)document.title=name;
+  const undo=()=>{if(name)document.title=oldTitle;unstage();window.removeEventListener('afterprint',done);};
 
   const done=()=>{undo();seenExam();if(after)setTimeout(after,0);};
   window.addEventListener('afterprint',done);
@@ -9820,9 +9831,11 @@ function openPrint(){
   const body=h('div',{style:'overflow:auto;padding:14px 18px;background:var(--b-e9ecf2);flex:1;display:flex;flex-wrap:wrap;gap:14px;align-content:flex-start;justify-content:center;min-height:200px'});
   const help=h('div',{class:'hint',style:'padding:8px 18px;border-top:1px solid var(--line)'},'用法：按「下載 PDF」，用 PDF 閱讀器或瀏覽器開啟後列印。由瀏覽器排版輸出，不是用 LaTeX 編譯，用的是你電腦上的字型，結果可能和 LaTeX 編譯的有差異；排好後請先看過每一頁再印。');
   if(OFFLINE){bHtml.hidden=true;help.textContent='用法：按「列印 / 另存 PDF」，在列印視窗選印表機，或選「另存為 PDF」。紙張大小與邊界已設定好（邊界請選「無」或預設）。列印視窗結束後會自動回到工作台。由瀏覽器排版輸出，不是用 LaTeX 編譯，用的是你電腦上的字型，結果可能和 LaTeX 編譯的有差異；排好後請先看過每一頁再印。';}
-  card.append(title,bar,body,help);ov.append(card);document.body.append(ov);prState={ov};
-  const close=()=>{if(res&&res.host)res.host.remove();ov.remove();prState=null;document.removeEventListener('keydown',onKey);};
-  const onKey=e=>{if(e.key==='Escape'&&!busy)close();};document.addEventListener('keydown',onKey);
+  card.append(title,bar,body,help);ov.append(card);document.body.append(ov);
+  prState={ov,ready:()=>busy?null:res,print:()=>{if(res&&!busy)bPdf.click();}};
+  ov.tabIndex=-1;ov.style.outline='none';ov.focus({preventScroll:true});   // 游標離開後面的欄位，打字才不會改到題目
+  const close=()=>{if(res&&res.host)res.host.remove();ov.remove();prState=null;document.removeEventListener('keydown',onKey,true);};
+  const onKey=e=>{if(e.key!=='Escape')return;e.preventDefault();e.stopPropagation();if(!busy)close();};document.addEventListener('keydown',onKey,true);   // 只關這個視窗，後面的專注出題、設定視窗留著
   bClose.addEventListener('click',()=>{if(!busy)close();});
   const setBusy=b=>{busy=b;[bPdf,bHtml,...bV].forEach(x=>x.disabled=b);};
 
@@ -9839,6 +9852,7 @@ function openPrint(){
       status.textContent=`共 ${res.pages.length} 頁（${S.cfg.paper.toUpperCase()}）`+(res.endMoved?'。卷尾提醒放不下原本的最後一頁，已移到下一頁':'');
     }catch(e){status.textContent='排版失敗：'+(e&&e.message||e);status.style.color='var(--danger)';}
     setBusy(false);
+    if(document.activeElement===ov||document.activeElement===document.body)bPdf.focus({preventScroll:true});   // 排好後按 Enter 就能列印
   }
   const done=r=>{
     if(r.ok){status.style.color='var(--ok)';status.textContent='已送出下載。';seenExam();}
@@ -9884,6 +9898,7 @@ function openPrint(){
   build();
 }
 
+/*@include output/printkey.js*/
 // © math.epi
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 
@@ -15809,14 +15824,14 @@ function headerOnly(a,b){
     return true;
   }catch(e){return false;}
 }
-/** 畫面上方的小提示。done：已經完成，過一下自己消失 */
+/** 畫面上方的小提示。done：已經完成，過一下自己消失；也可以給毫秒數 */
 let histNoteT=0;
 function histNote(text,done){
   let el=document.querySelector('.hist-note');
   if(!el){el=h('div',{class:'hist-note',role:'status'});document.body.append(el);}
   clearTimeout(histNoteT);
   el.style.top=TOPH()+10+'px';el.classList.toggle('doing',!done);el.textContent=text;el.hidden=false;
-  if(done)histNoteT=setTimeout(()=>{el.hidden=true;},1600);
+  if(done)histNoteT=setTimeout(()=>{el.hidden=true;},done===true?1600:done);
 }
 var HIST=(function(){
   const MAX=100,MAX_CHARS=30e6,blobs=[],ids=new Map();
