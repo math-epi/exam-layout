@@ -60,7 +60,7 @@ textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,Menlo,monospace;box-
 </main>
 <dialog id="saveNote" aria-labelledby="saveNoteT" style="border:0;border-radius:12px;max-width:440px;padding:18px 22px;line-height:1.7;color:#1F2937;box-shadow:0 10px 40px rgba(0,0,0,.35)"><form method="dialog">
   <div id="saveNoteT" style="font-weight:700;font-size:16px;margin-bottom:6px">存檔前的說明</div>
-  <p style="margin:0 0 14px;font-size:14px">接下來 Chrome 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。</p>
+  <p style="margin:0 0 14px;font-size:14px">接下來 <span id="saveNoteB">Chrome</span> 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" value="">取消</button><button class="btn primary" value="go" autofocus>知道了，選擇存檔位置</button></div>
 </form></dialog>
 <script type="module">
@@ -320,6 +320,7 @@ if(bc)bc.onmessage=e=>{
 };
 
 // 第一次存檔前，先說明「另存新檔」視窗上那句 Chrome 的警告；和工作台用同一個記號，看過一次就不再出現
+$('saveNoteB').textContent=(u=>/Edg\//.test(u)?'Edge':/OPR\/|Vivaldi/.test(u)?'瀏覽器':'Chrome')(navigator.userAgent);
 let saveNoteSeen=false;
 function saveNoteDone(){try{return saveNoteSeen||localStorage.getItem('exam-save-note')==='seen';}catch(e){return saveNoteSeen;}}
 function saveNoteDlg(){
