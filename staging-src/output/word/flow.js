@@ -278,12 +278,24 @@ function wxQuestionHeight(q,w,ctx){
   const rows=os.length?Math.ceil(os.length/(pf?wxPrefixLayout(op,os,pf,ctx,w-560).k:wxOptColumns(op,os,w-560))):0;
   return wxRowsHeight(lines+rows,ctx)+(sp?wxNum(wxStyleAttr(sp,'height'))*WX_EM:0)+wxNum(wxStyleAttr(q,'margin-bottom'),0.35)*WX_EM;
 }
+// 靠右文繞圖的圖比旁邊的文字高時，補一段空白到圖底，讓後面的題目從圖下面開始（文字的高度是估計的，多留一點）。
+// 圖旁只有一題時，題目和這段空白同頁：頁尾放不下就整題換頁，圖才不會被擠到別的地方
+function wxClearFig(out,ctx){
+  const f=ctx.openFig;ctx.openFig=null;
+  const need=f?Math.round(f.h+240):0;
+  if(!f||need<-720)return;   // 文字明顯比圖長，不用補；差不多高時只放一行 1pt 的分隔，下一張圖才不會被往左擠
+  if(f.n===1&&need>60&&need<ctx.H*0.5)out.push(...out.splice(f.at).map(wxKeepNextAll));
+  out.push(wxP('',{before:0,after:0,line:Math.min(31680,Math.max(20,need)),rule:'exact'},ctx));
+}
 function wxBlocks(el,st,ctx,opt){
   const out=[];let held=null;const skip=new Set();
   [...el.childNodes].forEach(ch=>{
     if(skip.has(ch))return;
     if(ch.nodeType===1){
       if(ch.classList.contains('as-start'))wxMarkQuestionEnd(out);
+      if(ch.matches('.figclr,.pvq.clr,.pv-sec,.pv-calc'))wxClearFig(out,ctx);
+      if(ch.classList.contains('figclr'))return;
+      if(ctx.openFig&&ch.classList.contains('pvq')){ctx.openFig.n++;ctx.openFig.h-=wxQuestionHeight(ch,ctx.openFig.w,ctx);}
       if(ch.classList.contains('figbox')&&ch.classList.contains('figwrap')&&(ch.querySelector('.figgrp')||ch.querySelector('table'))){
         const nx=ch.nextElementSibling;
         if(nx&&nx.classList.contains('pvq')&&!nx.querySelector('.figbox')){
@@ -296,7 +308,7 @@ function wxBlocks(el,st,ctx,opt){
         const im=ch.querySelector('img');
         const qs=im&&ctx.imgs.get(im)&&wxPairForOptions(ch,ctx);
         if(qs){if(held){out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=null;}qs.forEach(q=>skip.add(q));out.push(...wxPairFloat(ch,qs,st,ctx));return;}
-        if(im&&ctx.imgs.get(im)){const bw=wxNum(wxStyleAttr(ch,'width'),26)/100*ctx.W;ctx.pendingFig=wxImgRun(im,ctx,true,bw);return;}
+        if(im&&ctx.imgs.get(im)){const bw=wxNum(wxStyleAttr(ch,'width'),26)/100*ctx.W;ctx.pendingFig=wxImgRun(im,ctx,true,bw);ctx.openFig={h:wxFigHeight(ch,ctx),w:ctx.W-bw,n:0,at:out.length};return;}
       }
 
       if(ch.classList.contains('figwrap')&&ch.querySelector('.figgrp')){if(held)out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=ch;return;}

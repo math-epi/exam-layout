@@ -634,7 +634,7 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .qz-pic{display:flex;flex-direction:column;gap:3px;width:34px;height:48px;padding:4px;background:#fff;border:1px solid #888}.qz-pic.l{width:60px;height:42px}.qz-pic.a4{width:28px;height:40px}
 .qz-pic>i{height:4px;background:#555;flex:none}.qz-pic.hl>i{width:calc(50% - 2px)}.qz-pic>span{display:flex;gap:4px;flex:1}.qz-pic b{flex:1;background:repeating-linear-gradient(#bbb 0 2px,transparent 2px 6px)}
 .qz-pick{display:inline-flex;gap:5px;align-items:center}.qz-pick select{width:auto}.qz-pick .qz-cm{width:5em}
-.pvq.clr,.pv-sec,.pv-pb,.pv-calc{clear:both}
+.pvq.clr,.pv-sec,.pv-pb,.pv-calc,.figclr{clear:both}
 .paper.gsat{font-family:'Times New Roman','Noto Serif TC','Songti TC','PMingLiU',serif}
 .gs-cover{text-align:center;line-height:1.5}.gs-cover .t1{font-size:1.5em;margin-top:.6em}.gs-cover .t2{font-size:1.9em}
 .gs-cover .sg1{font-size:1.2em;font-weight:700;margin:.3em 0}.gs-cover .sg1 span,.gs-head .mid span{background:#ddd;padding:0 .2em}
@@ -1453,7 +1453,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.48';
+const APP_VER='2.8.49';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
@@ -1462,7 +1462,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-30 23:32';
+const APP_BUILD='2026-12-31 09:03';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1476,6 +1476,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.49',items:[
+    '連續幾題文字短、圖又高的題目，考卷預覽、瀏覽器列印和 Word 的圖會對齊自己的題目，不會越排越往下，也不會擠到別題；和 PDF 一樣。PDF 不變。',
+    '修正：用瀏覽器列印時，右邊有圖的題目都會換到新的一頁，前一頁留下大片空白。現在放得下就接著排。'
+  ]},
   {v:'2.8.48',items:[
     '點一下算式後，可以直接複製（Cmd+C 或 Ctrl+C）、剪下（Cmd+X 或 Ctrl+X）那個算式，貼回欄位仍是算式；以前要先用拖曳選取，不然按了沒有反應。',
     '修正：題目裡有分數、但少打一個 $ 時，題目卡會停住，重新整理後左邊的題目卡全部不見。題目內容沒有遺失，換成這一版就會回來。'
@@ -7258,6 +7262,8 @@ function figXof(q){const v=parseFloat(q.figX);return isFinite(v)?Math.max(0,Math
 
 function wrapOn(q){return q.figWrap!==false;}
 
+/** 放一張靠右文繞圖的圖。前面已有這種圖時先隔開：上一張圖結束後才開始這一題，和 PDF 的 \exam_wrap_flush: 一樣，圖和題目才會對齊。 */
+function addWrapFig(root,fb){if(root.querySelector(':scope>.figwrap'))root.append(h('div',{class:'figclr'}));root.append(fb);}
 function wrapFigStyle(fb){fb.classList.add('figwrap');fb.style.flex='none';fb.style.float='right';fb.style.margin='0 0 .3em 1em';fb.style.clear='right';fb.style.alignSelf='';}
 
 function pvFigAttach(row,b,q,pos){
@@ -7392,7 +7398,7 @@ function buildPreview(){
       if(q.kind==='group'){
         const row=h('div',{class:'pvq g',style:gnew?'margin-left:0':''});tagPv(row,q,s);
         const gh=gnew?gsGroupHead(s,q,comp):'';if(gnew)row.style.marginLeft='0';
-        const b=h('div',{class:'b'+alC(q)});b.innerHTML=(gnew?(gh?richHtml(gh,()=>'')+'<br>':''):'')+richHtml(qp(q,q.stem),plainBlank);row.append(b);if(putFigAtMark(q,b)){}else if(figBelow(q))b.append(qFigEl(q));else if(figsOf(q).length){if(wrapOn(q)){const fb=qFigEl(q);wrapFigStyle(fb);tagPv(fb,q,s);root.append(fb);}else pvFigAttach(row,b,q,q.figPos);}root.append(row);if(q.pbAfter){pend=true;pendWho={q:q.id};}return;
+        const b=h('div',{class:'b'+alC(q)});b.innerHTML=(gnew?(gh?richHtml(gh,()=>'')+'<br>':''):'')+richHtml(qp(q,q.stem),plainBlank);row.append(b);if(putFigAtMark(q,b)){}else if(figBelow(q))b.append(qFigEl(q));else if(figsOf(q).length){if(wrapOn(q)){const fb=qFigEl(q);wrapFigStyle(fb);tagPv(fb,q,s);addWrapFig(root,fb);}else pvFigAttach(row,b,q,q.figPos);}root.append(row);if(q.pbAfter){pend=true;pendWho={q:q.id};}return;
       }
       const row=h('div',{class:'pvq'+(q.kind==='fill'?' fillq':'')+((q.kind==='single'||q.kind==='multi')&&q.figId!=null&&!wrapOn(q)?' clr':'')+(edged&&qi<1.5?' narrow':''),style:`margin-bottom:${q.kind==='fill'?skF:skC}em`});tagPv(row,q,s);
       const b=h('div',{class:'b'+alC(q)});
@@ -7437,7 +7443,7 @@ function buildPreview(){
         let pos=q.figPos;
         if(choice&&(pos==='left'||pos==='last'))pos='auto';
         if(pos==='auto')pos=(choice&&q.opts.join('').length>70)?'bottom':'right';
-        if(wrapOn(q)){const fb=qFigEl(q);wrapFigStyle(fb);tagPv(fb,q,s);root.append(fb);}
+        if(wrapOn(q)){const fb=qFigEl(q);wrapFigStyle(fb);tagPv(fb,q,s);addWrapFig(root,fb);}
         else if(!choice&&(pos==='left'||pos==='last'))pvFigAttach(row,b,q,pos);
         else if(choice&&pos==='bottom'){
           const og=b.querySelector('.opts');
@@ -14974,7 +14980,7 @@ function pgCompute(root){
     if(rep&&i===0)return;
     const cs=getComputedStyle(el);if(cs.position==='absolute'||cs.position==='fixed'||cs.display==='none')return;
 
-    if(cs.cssFloat&&cs.cssFloat!=='none')return;
+    if(cs.cssFloat&&cs.cssFloat!=='none'||el.classList.contains('figclr'))return;
     const r=el.getBoundingClientRect();
     if(el.classList.contains('pv-calc')&&el.children.length){
       const rows=[];[...el.children].forEach(c=>{const cr=c.getBoundingClientRect(),last=rows[rows.length-1];if(last&&Math.abs(last.top-cr.top)<3){last.bottom=Math.max(last.bottom,cr.bottom);}else rows.push({top:cr.top,bottom:cr.bottom});});
@@ -16362,7 +16368,7 @@ async function paginate(ans){
   typeset(root);hydrateFigs(root);await mjQ;
   fitLineBlanks(root);
 
-  root.querySelectorAll('mjx-assistive-mml').forEach(e=>e.remove());
+  root.querySelectorAll('mjx-assistive-mml,.figwrap>.gapz').forEach(e=>e.remove());   // 圖上的留白把手會定位到頁面底部，算成超出一頁，害每張圖都換頁
   const kids=[...root.children];root.replaceChildren();
   const spanEls=[];
   if(two){
@@ -16409,18 +16415,27 @@ async function paginate(ans){
   let endMoved=false;
   const overflows=k=>cur.c.scrollHeight-(parseFloat(getComputedStyle(k).marginBottom)||0)>cur.c.clientHeight+1;
   const page={col:()=>cur.c,advance:()=>advance()};
+  // 要跟著下一塊一起換頁的：大題標題、題目右邊的圖
+  const takeLeads=()=>{
+    const a=[];
+    for(let e=cur.c.lastElementChild;e&&e.matches('.pv-sec,.figwrap,.figclr')&&cur.c.childNodes.length>1;e=cur.c.lastElementChild){a.unshift(e);e.remove();}
+    return a;
+  };
   const place=list=>{for(const k of list){
     if(k.classList.contains('pv-pb')){if(cur.c.childNodes.length)advance();continue;}
     cur.c.append(k);if(two&&!asMode){fitQuizTitle(cur.c);fitLineBlanks(cur.c);placeFigs(host);}
 
     if(!overflows(k))continue;
     const long=hasLongSol(k);
-    if(long&&k.getBoundingClientRect().height>cur.c.clientHeight){splitPlace(k,page);continue;}
+    if(long&&k.getBoundingClientRect().height>cur.c.clientHeight){
+      const fig=k.previousElementSibling;
+      if(fig&&fig.classList.contains('figwrap')){k.remove();const a=takeLeads();if(cur.c.childNodes.length)advance();cur.c.append(...a,k);}   // 有圖的長詳解從新的一頁開始，圖才不會留在前一頁
+      splitPlace(k,page);continue;
+    }
     if(cur.c.childNodes.length>1){
       k.remove();
-      const prev=cur.c.lastElementChild;let carry=null;
-      if(prev&&prev.classList.contains('pv-sec')&&cur.c.childNodes.length>1){carry=prev;prev.remove();}
-      advance();if(carry)cur.c.append(carry);cur.c.append(k);if(two&&!asMode)fitLineBlanks(cur.c);
+      const leads=takeLeads();
+      advance();cur.c.append(...leads,k);if(two&&!asMode)fitLineBlanks(cur.c);
       if(long&&overflows(k))splitPlace(k,page);
     }
   }};
@@ -17538,12 +17553,24 @@ function wxQuestionHeight(q,w,ctx){
   const rows=os.length?Math.ceil(os.length/(pf?wxPrefixLayout(op,os,pf,ctx,w-560).k:wxOptColumns(op,os,w-560))):0;
   return wxRowsHeight(lines+rows,ctx)+(sp?wxNum(wxStyleAttr(sp,'height'))*WX_EM:0)+wxNum(wxStyleAttr(q,'margin-bottom'),0.35)*WX_EM;
 }
+// 靠右文繞圖的圖比旁邊的文字高時，補一段空白到圖底，讓後面的題目從圖下面開始（文字的高度是估計的，多留一點）。
+// 圖旁只有一題時，題目和這段空白同頁：頁尾放不下就整題換頁，圖才不會被擠到別的地方
+function wxClearFig(out,ctx){
+  const f=ctx.openFig;ctx.openFig=null;
+  const need=f?Math.round(f.h+240):0;
+  if(!f||need<-720)return;   // 文字明顯比圖長，不用補；差不多高時只放一行 1pt 的分隔，下一張圖才不會被往左擠
+  if(f.n===1&&need>60&&need<ctx.H*0.5)out.push(...out.splice(f.at).map(wxKeepNextAll));
+  out.push(wxP('',{before:0,after:0,line:Math.min(31680,Math.max(20,need)),rule:'exact'},ctx));
+}
 function wxBlocks(el,st,ctx,opt){
   const out=[];let held=null;const skip=new Set();
   [...el.childNodes].forEach(ch=>{
     if(skip.has(ch))return;
     if(ch.nodeType===1){
       if(ch.classList.contains('as-start'))wxMarkQuestionEnd(out);
+      if(ch.matches('.figclr,.pvq.clr,.pv-sec,.pv-calc'))wxClearFig(out,ctx);
+      if(ch.classList.contains('figclr'))return;
+      if(ctx.openFig&&ch.classList.contains('pvq')){ctx.openFig.n++;ctx.openFig.h-=wxQuestionHeight(ch,ctx.openFig.w,ctx);}
       if(ch.classList.contains('figbox')&&ch.classList.contains('figwrap')&&(ch.querySelector('.figgrp')||ch.querySelector('table'))){
         const nx=ch.nextElementSibling;
         if(nx&&nx.classList.contains('pvq')&&!nx.querySelector('.figbox')){
@@ -17556,7 +17583,7 @@ function wxBlocks(el,st,ctx,opt){
         const im=ch.querySelector('img');
         const qs=im&&ctx.imgs.get(im)&&wxPairForOptions(ch,ctx);
         if(qs){if(held){out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=null;}qs.forEach(q=>skip.add(q));out.push(...wxPairFloat(ch,qs,st,ctx));return;}
-        if(im&&ctx.imgs.get(im)){const bw=wxNum(wxStyleAttr(ch,'width'),26)/100*ctx.W;ctx.pendingFig=wxImgRun(im,ctx,true,bw);return;}
+        if(im&&ctx.imgs.get(im)){const bw=wxNum(wxStyleAttr(ch,'width'),26)/100*ctx.W;ctx.pendingFig=wxImgRun(im,ctx,true,bw);ctx.openFig={h:wxFigHeight(ch,ctx),w:ctx.W-bw,n:0,at:out.length};return;}
       }
 
       if(ch.classList.contains('figwrap')&&ch.querySelector('.figgrp')){if(held)out.push(...wxBlock(held,st,ctx,{left:0,width:ctx.W}));held=ch;return;}
@@ -18121,7 +18148,7 @@ function wxPageGeometry(C){
 }
 // 轉換過程共用的狀態：可用寬度、數學式與圖片的暫存、行距
 function wxDocContext(C,pg){
-  const ctx={W:pg.pgW-2*pg.mL,H:pg.pgH-2*pg.mT,mml:new Map(),mathPics:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
+  const ctx={W:pg.pgW-2*pg.mL,H:pg.pgH-2*pg.mT,mml:new Map(),mathPics:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,openFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
   ctx.line=Math.min(ctx.line,420);
   return ctx;
 }
