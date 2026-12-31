@@ -1,6 +1,7 @@
 // © math.epi
 // 按 ⌘P／Ctrl+P 或用瀏覽器選單列印。
-// 按鍵：打開工作台自己的列印視窗（openPrint）；視窗已經排好版時，再按一次就送出列印。
+// 按鍵：打開「列印 / 存檔」，游標停在「編譯成 PDF」，讓老師先用品質最好的；再按一次不會送出列印。
+// 老師已經選了快速列印（openPrint 的視窗開著）時，按一次就送出列印。
 // 瀏覽器選單：攔不住，也來不及重新分頁。列印視窗開著就印排好的那幾頁；否則印預覽的複本，拿掉操作用的標籤。
 const PRINT_MAC=/Mac|iPhone|iPad/.test(navigator.platform),PRINT_KEY=PRINT_MAC?'⌘P':'Ctrl+P';
 
@@ -14,9 +15,10 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();e.stopPropagation();
   if(e.repeat)return;
   if(prState){prState.print();return;}
+  if(document.getElementById('saveDlg'))return;
   if(printBlocked()){histNote('請先關閉目前的視窗，再按 '+PRINT_KEY+' 列印',4000);return;}
-  const save=document.getElementById('saveClose');if(save)save.click();
-  openPrint();
+  openSave();
+  document.getElementById(CAN_COMPILE?'saveCompile':'saveClose').focus({preventScroll:true});   // 游標也離開題目欄位，打字才不會改到題目
 },true);
 
 const QP_CSS=`.prn-quick .qp-gap{height:10mm}
@@ -77,7 +79,7 @@ window.addEventListener('beforeprint',()=>{
   const undo=printStage(host,mm,QP_CSS);
   quickPrintUndo=()=>{
     undo();host.remove();
-    if(paper)toast('剛才印的是預覽，分頁不一定準。要印分好頁的考卷，請按 '+PRINT_KEY+'。',null,{label:'開啟列印視窗',fn:openPrint});
+    if(paper)toast('剛才印的是預覽，只適合看草稿。印正式考卷請按 '+PRINT_KEY+'，選「編譯成 PDF」。',null,{label:'打開「列印 / 存檔」',fn:openSave});
   };
 });
 window.addEventListener('afterprint',()=>{const u=quickPrintUndo;quickPrintUndo=null;if(u)u();});

@@ -1329,7 +1329,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.52';
+const APP_VER='2.8.53';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1338,7 +1338,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-31 18:20';
+const APP_BUILD='2026-12-31 19:44';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1352,12 +1352,16 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.53',items:[
+    '按 ⌘P（Windows 是 Ctrl+P）會打開「列印 / 存檔」，和按上方按鈕一樣，游標停在品質最好的「編譯成 PDF（建議）」，按 Enter 就開始編譯。',
+    '原本的「列印 / 另存 PDF（備用）」改名「快速列印（草稿）」，視窗上方提醒排版和正式的 PDF 可能不同，旁邊有「改用編譯成 PDF」。'
+  ]},
   {v:'2.8.52',items:[
     '匯入 Word 考卷：選檔後先出現一張總表，每一題列出讀到的題目、選項、答案和題型。題型分錯了可以直接改，也可以拆題、合併、把幾題合成一組混合題，或挑掉不要的題目；按「匯入」才會放進考卷。讀不到的算式、圖、符號，以及題號跳號、沒分出選項的題目，會用黃底標出來。',
     '匯入 Word 可以直接選舊版 .doc，不必先另存成 .docx。選項沒有括號、答案集中在卷末、「題號／答案」表格都讀得到；資料表格會變成可以編輯的表格，詳解裡的圖放進詳解附圖。'
   ]},
   {v:'2.8.51',items:[
-    '按 ⌘P（Windows 是 Ctrl+P）會打開工作台的列印視窗，排好後再按一次就列印；以前會把整個工作台畫面印出來。從瀏覽器選單列印時，只印右邊的考卷預覽，不再印出按鈕和操作標籤，數學式也不會變粗。',
+    '按 ⌘P（Windows 是 Ctrl+P）不會再把整個工作台畫面印出來。從瀏覽器選單列印時，只印右邊的考卷預覽，不再印出按鈕和操作標籤，數學式也不會變粗。',
     '修正：用「列印 / 另存 PDF（備用）」時，題後空白的藍色斜線會印出來；列印選項沒勾「背景圖形」時，版頭勾選的 ■ 會印成 □。「編譯成 PDF」不變。'
   ]},
   {v:'2.8.50',items:[
@@ -6628,7 +6632,7 @@ function initCfgWin(){
   const w=$('#cfgWin');if(!w)return;
   $('#cfgWinX').addEventListener('click',closeCfg);
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||e.defaultPrevented||!cfgOpen)return;
+    if(e.key!=='Escape'||e.defaultPrevented||!cfgOpen||document.getElementById('saveDlg'))return;
     if(document.querySelector('.ocr-modal,#texDlg,#pdfDlg,#saveDlg')||(typeof prState!=='undefined'&&prState))return;
     closeCfg();
   });
@@ -9826,17 +9830,20 @@ function openPrint(){
   let ans=verOf(),busy=false,res=null;
   const ov=h('div',{style:'position:fixed;inset:0;background:rgba(24,30,46,.97);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px'});
   const card=h('div',{style:'background:var(--b-ffffff);border-radius:12px;max-width:1100px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)'});
-  const title=h('div',{style:'padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px;display:flex;align-items:center;gap:12px'},'列印 / 存成 PDF');
+  const title=h('div',{style:'padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px;display:flex;align-items:center;gap:12px'},'快速列印（草稿）');
   const bV=VERS.map(([v,n])=>[n,v]).map(([n,v])=>{const b=h('button',{class:'btn small',type:'button'},n);b.addEventListener('click',()=>{if(busy)return;ans=v;build();});b._v=v;return b;});
   const status=h('span',{class:'hint',style:'flex:1;min-width:160px'});
-  const bPdf=h('button',{class:'btn primary',type:'button'},OFFLINE?'列印 / 另存 PDF':'下載 PDF');
+  const bPdf=h('button',{class:'btn',type:'button'},OFFLINE?'列印 / 另存 PDF':'下載 PDF');
   const bHtml=h('button',{class:'btn',type:'button',title:'用瀏覽器開啟後，按 Ctrl+P（⌘+P）列印；文字是向量，列印最清楚'},'下載列印網頁檔');
   const bClose=h('button',{class:'btn',type:'button'},'關閉');
   const bar=h('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line)'},h('span',{class:'hint'},'版本：'),...bV,status,bPdf,bHtml,bClose);
   const body=h('div',{style:'overflow:auto;padding:14px 18px;background:var(--b-e9ecf2);flex:1;display:flex;flex-wrap:wrap;gap:14px;align-content:flex-start;justify-content:center;min-height:200px'});
   const help=h('div',{class:'hint',style:'padding:8px 18px;border-top:1px solid var(--line)'},'用法：按「下載 PDF」，用 PDF 閱讀器或瀏覽器開啟後列印。由瀏覽器排版輸出，不是用 LaTeX 編譯，用的是你電腦上的字型，結果可能和 LaTeX 編譯的有差異；排好後請先看過每一頁再印。');
   if(OFFLINE){bHtml.hidden=true;help.textContent='用法：按「列印 / 另存 PDF」，在列印視窗選印表機，或選「另存為 PDF」。紙張大小與邊界已設定好（邊界請選「無」或預設）。列印視窗結束後會自動回到工作台。由瀏覽器排版輸出，不是用 LaTeX 編譯，用的是你電腦上的字型，結果可能和 LaTeX 編譯的有差異；排好後請先看過每一頁再印。';}
-  card.append(title,bar,body,help);ov.append(card);document.body.append(ov);
+  const better=CAN_COMPILE?h('div',{id:'printBetter',role:'note',style:'display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--b-fff4e0);font-size:14px'},
+    h('span',{style:'flex:1;min-width:220px'},h('b',{},'這是草稿品質，適合先看一遍。'),'排版和正式的 PDF 可能不同；要印給學生，請用「編譯成 PDF」。'),
+    h('button',{class:'btn primary',type:'button',id:'printCompile',onclick:()=>{if(busy)return;close();openSave();document.getElementById('saveCompile').click();}},'改用編譯成 PDF')):'';
+  card.append(title,better,bar,body,help);ov.append(card);document.body.append(ov);
   prState={ov,ready:()=>busy?null:res,print:()=>{if(res&&!busy)bPdf.click();}};
   ov.tabIndex=-1;ov.style.outline='none';ov.focus({preventScroll:true});   // 游標離開後面的欄位，打字才不會改到題目
   const close=()=>{if(res&&res.host)res.host.remove();ov.remove();prState=null;document.removeEventListener('keydown',onKey,true);};
@@ -10133,11 +10140,11 @@ function openSave(){
   const msg=h('div',{class:'hint',style:'min-height:22px;margin-top:10px'});
   const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'var(--danger)':'var(--ok)';};
   const row=(btn,desc)=>h('div',{style:'display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)'},h('div',{style:'flex:none;width:210px'},btn),h('div',{class:'hint',style:'flex:1'},desc));
-  const b0=h('button',{class:'btn',type:'button',style:'width:100%'},'列印 / 另存 PDF（備用）');
+  const b0=h('button',{class:'btn',type:'button',style:'width:100%'},'快速列印（草稿）');
   const b1=h('button',{class:CAN_COMPILE?'btn':'btn primary',type:'button',style:'width:100%'},'下載 Overleaf 專案（.zip）');
   const b2=h('button',{class:'btn',type:'button',style:'width:100%'},'只下載 main.tex');
   const b3=h('button',{class:'btn primary',type:'button',style:'width:100%'},'存成考卷檔（.json）');
-  const bw=h('button',{class:'btn primary',type:'button',style:'width:100%'},'編譯成 PDF（建議）');
+  const bw=h('button',{class:'btn primary',type:'button',id:'saveCompile',style:'width:100%'},'編譯成 PDF（建議）');
   const bc=h('button',{class:'btn',type:'button',id:'saveClose',title:'關閉這個視窗（Esc）',style:'flex:none;font-weight:700'},'關閉 ✕');
   const bk=h('button',{class:'btn',type:'button',id:'saveBack',style:'flex:none'},'返回編輯');
   const verSel=h('select',{id:'saveVer'},VERS.map(([v,n])=>h('option',{value:v},n)));verSel.value=verOf();
@@ -10200,9 +10207,9 @@ function openSave(){
     h('div',{id:'saveVerNote',style:'padding:7px 12px;margin-bottom:8px;border-radius:8px;background:var(--soft);font-size:13.5px'},'預設輸出版本：',h('b',{},verName(verOf())),pvVerOf()!==verOf()?`（右邊預覽目前看的是${verName(pvVerOf())}，不影響這裡）`:'','。要改預設，到左邊「考卷設定」的「解答與樣式」。'),
     wbox,
     h('div',{id:'saveSecret',role:'note',style:'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:var(--b-fff4e0);font-size:13.5px'},h('b',{},'⚠ 存出的檔案含答案，請勿傳給學生。'),'考卷檔（.json，有設密碼的除外）、main.tex、zip 打開就看得到答案與詳解，選學生版下載也一樣。要給學生請提供學生版的 PDF。'),
-    h('div',{class:'hint'},(CAN_COMPILE?'要印出正式考卷，請用「編譯成 PDF」（或下載 Overleaf 專案）':'要印出正式考卷，請用「下載 Overleaf 專案」')+'；要之後接著改，存成「考卷檔」就夠了。「列印 / 另存 PDF」是備用，由瀏覽器排版，結果和 LaTeX 編譯有差異。'),
-    CAN_COMPILE?row(bw,'用 XeLaTeX 直接在這個瀏覽器編譯成 PDF，排版與 Overleaf 完全相同，不需要 Overleaf 帳號。第一次使用要下載約 110 MB（約 1 分鐘），之後只要幾秒。編譯頁上方可以切換學生版、簡答版、詳解版。'):'',
-    row(b0,'用瀏覽器內建的列印功能，可選版本（學生版／簡答版／詳解版）並預覽。【備用】由瀏覽器排版輸出，不是用 LaTeX 編譯，字型、行距、數學式和分頁可能和 LaTeX 編譯的結果不同。建議只在其他輸出方式不能用時使用。'),
+    h('div',{class:'hint'},(CAN_COMPILE?'要印出正式考卷，請用「編譯成 PDF」（或下載 Overleaf 專案）':'要印出正式考卷，請用「下載 Overleaf 專案」')+'；要之後接著改，存成「考卷檔」就夠了。「快速列印」由瀏覽器排版，只適合先看草稿。'),
+    CAN_COMPILE?row(bw,h('span',{},h('b',{},'品質最好，印正式考卷請用這個。'),'用 XeLaTeX 直接在這個瀏覽器編譯，排版與 Overleaf 完全相同，不需要 Overleaf 帳號。第一次使用要下載約 110 MB（約 1 分鐘），之後只要幾秒。編譯頁上方可以切換學生版、簡答版、詳解版。')):'',
+    row(b0,'馬上就能印，適合先看草稿，或上面的方式不能用時。由瀏覽器排版，字型、行距、數學式和分頁可能和正式的 PDF 不同。可選學生版、簡答版、詳解版。'),
     row(b3,h('span',{},h('b',{},'存整份考卷'),'：題目、圖庫圖片、版頭與所有設定。下次按「開啟舊檔」接著改。檔名會用考卷的大標題。',examLockOpt('saveLock'))),
     bg?row(bg,h('span',{},'把考卷檔（.json）直接存到你的 Google 雲端硬碟，之後按上方「開啟舊檔」選「Google 雲端硬碟」接著改；開過或存過的檔可以直接更新原檔。')):'',
     acOn()&&!DEMO?row(h('button',{class:'btn',type:'button',id:'saveCard',style:'width:100%',onclick:()=>{close();openAnswerCard();}},`標準答案卡（${acSpec().nm}）`),h('span',{},`依考卷的解答，把標準答案直接印到空白${acSpec().nm}上，不用手畫。`,h('b',{},`只適合銘圃資訊 ${acSpec().model} 的卡。`))):'',
@@ -16037,7 +16044,7 @@ var FX=(()=>{
   let rt=0;addEventListener('resize',()=>{if(!X.on)return;clearTimeout(rt);rt=setTimeout(()=>{if(FL)FL.resize();X.preview();},250);});
 
   document.addEventListener('keydown',e=>{
-    if(!X.on||e.key!=='Escape'||cfgOpen||WD.open||(MathEditor.isOpen()))return;
+    if(!X.on||e.key!=='Escape'||document.getElementById('saveDlg')||cfgOpen||WD.open||(MathEditor.isOpen()))return;
     if(document.activeElement&&document.activeElement!==document.body)return;
     if(document.querySelector('.ocr-modal,#texDlg,#pdfDlg,#saveDlg,#sampleDlg'))return;
     X.leave();
