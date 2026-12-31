@@ -865,11 +865,18 @@ input.sw:checked+.swstate::after{content:'開'}
 #saveStatus.glow.seen,.top .warnbtn.seen{box-shadow:0 0 5px 1px rgba(232,170,40,.38)}
 .top .warnbtn.mute{box-shadow:0 0 4px 1px rgba(232,170,40,.25)}
 .top .warnbtn{padding-left:9px;padding-right:9px}
-#saveTip{position:fixed;z-index:60;max-width:min(360px,calc(100vw - 16px));padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.22);border:1px solid rgba(0,0,0,.08)}
+/* 有檔名時：只占剩下的空間，不把工具列擠成兩排；放不下先縮前半段，再縮最後幾個字 */
+#saveStatus:has(.dn-m){display:inline-flex;align-items:baseline;flex:1 1 64px;min-width:64px;max-width:max-content;overflow:hidden;text-align:left}
+#saveStatus .dn-m{flex:none;margin-right:.35em}
+#saveStatus .dn-n{flex:0 1 auto;min-width:0;display:flex}
+#saveStatus .dn-a{flex:0 1 auto;min-width:0;max-width:14em;overflow:hidden;text-overflow:ellipsis}
+#saveStatus .dn-b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#saveTip{white-space:pre-line;overflow-wrap:anywhere;position:fixed;z-index:60;max-width:min(360px,calc(100vw - 16px));padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.22);border:1px solid rgba(0,0,0,.08)}
 #saveTip[hidden]{display:none}
 .top .btn.small,.top #moreMenu{order:2}
 @media(max-width:1899px){.top h1 #contactTop .ctext{display:none}}
-@media(max-width:1599px){.top h1 #copyTop .ctext,#btnHelp .ctext,#btnWarn .ctext{display:none}}
+@media(max-width:1759px){.top h1 #copyTop .ctext{display:none}}
+@media(max-width:1599px){#btnHelp .ctext,#btnWarn .ctext{display:none}}
 @media(min-width:981px) and (max-width:1599px){.top{column-gap:5px;padding-left:12px;padding-right:12px}.top .btn.small{padding-left:7px;padding-right:7px}.top h1 .contact{display:none}#saveStatus{padding:2px 7px!important}}
 
 @media screen{html.dark .mini,html.dark .hdedit .stage,html.dark .paper.tplthumb{background:#fff;color:#1A2233}}
@@ -1329,7 +1336,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.54';
+const APP_VER='2.8.55';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1338,7 +1345,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-31 21:16';
+const APP_BUILD='2026-12-31 22:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1352,6 +1359,12 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.55',items:[
+    '標題右邊會顯示目前考卷的檔名：「✓ 檔名」是已經存好，「● 檔名」是改過還沒存檔，「未存檔」是還沒存成考卷檔。檔名太長會省略中間，滑鼠移上去看全名。',
+    '存檔時改了檔名，就顯示改後的檔名；重新整理、上一步、找回考卷都會換回那份考卷的檔名。檔名只留在這個瀏覽器，不會寫進考卷檔，也不會印出來。',
+    '在「找回考卷」下載別份考卷時，目前這份考卷不會再被當成已經存檔。',
+    '第一次存檔前的說明，用 Edge 開啟時寫 Edge，Opera、Vivaldi 寫「瀏覽器」。'
+  ]},
   {v:'2.8.54',items:[
     '第一次存檔時，「另存新檔」視窗跳出來之前，會先說明視窗上那句「這個網站可以看見你編輯的內容」是什麼意思：工作台可以讀寫你選的這個檔案，看不到其他檔案。說明只出現一次，存檔的方式不變。'
   ]},
@@ -2593,6 +2606,7 @@ function migrate(st){
 // © math.epi
 const LS_EXP=STAGING?'exam-last-export-staging':'exam-last-export',LS_CHG=STAGING?'exam-last-change-staging':'exam-last-change';
 let lastChange=0,lastExport=0,lastAuto=0,autoOk=true,booted=false;
+/*@include core/docname.js*/
 /*@include core/autosave.js*/
 
 function isDirty(){return lastChange>lastExport;}
@@ -2600,8 +2614,10 @@ function isDirty(){return lastChange>lastExport;}
 function relTime(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return '剛剛';if(m<60)return m+' 分鐘前';const h=Math.floor(m/60);if(h<24)return h+' 小時前';return Math.floor(h/24)+' 天前';}
 
 /* © math.epi：存檔狀態平常只顯示很短的字，點一下才浮出完整說明（省頂部空間）。「⚠」只給檢查提醒用，這裡沒存檔時寫「未存檔」。glow：要不要發光提醒 */
-function setSaveChip(el,icon,full,bg,fg,glow){
-  el.textContent=icon;el.style.background=bg;el.style.color=fg;
+function setSaveChip(el,icon,full,bg,fg,glow,label){
+  const show=icon+(label?'|'+DOC.name:'');
+  if(el.dataset.show!==show){el.dataset.show=show;el.replaceChildren(label?h('span',{class:'dn-m'},icon):icon,label||'');}
+  el.style.background=bg;el.style.color=fg;
   if(el.dataset.kind!==icon){el.dataset.kind=icon;el.dataset.seen='';}
   el.classList.toggle('glow',!!glow);el.classList.toggle('seen',el.dataset.seen==='1');
   el.dataset.full=full;el.setAttribute('aria-label',full);el.title=full;
@@ -2635,7 +2651,13 @@ function updateSaveStatus(){
   else{txt='尚未下載存檔'+(auto?' · '+auto:'');bg='var(--st-idlebg)';fg='var(--st-idlefg)';}
   if(!autoOk){txt+=' · 瀏覽器無法暫存，請務必下載存檔';bg='var(--st-badbg)';fg='var(--st-badfg)';}
   const warn=isDirty()||!autoOk;
-  setSaveChip(el,warn?'未存檔':(lastExport?'✓':'●'),txt,bg,fg,warn);
+  if(!DOC.name){
+    // 沒有檔名、但下載過 Word 或 Overleaf 專案（或是舊版存的），照舊只打勾
+    setSaveChip(el,warn||!lastExport?'未存檔':'✓',(warn||!lastExport?'這份考卷還沒存成考卷檔。':'')+txt,bg,fg,warn);return;
+  }
+  // 有檔名：● 是改過還沒存回考卷檔，✓ 是和檔案一樣。只下載 Word 或 Overleaf 專案時，考卷檔仍是舊的，所以看 DOC.dirty
+  if(DOC.dirty&&!isDirty()){txt='考卷檔還沒更新（下載過 Word 或 Overleaf 專案）';bg='var(--st-warnbg)';fg='var(--st-warnfg)';}
+  setSaveChip(el,DOC.dirty||warn?'●':'✓','目前的考卷檔：'+DOC.name+'\n'+(DOC.dirty||warn?'● ':'')+txt,bg,fg,DOC.dirty||warn,docLabel());
 }
 
 function markExported(){
@@ -2646,7 +2668,7 @@ function markExported(){
 window.addEventListener('beforeunload',e=>{if(isDirty()&&!window.__figHanded&&!window.__updating){e.preventDefault();e.returnValue='';return '';}});
 
 function save(){
-  if(booted){lastChange=Date.now();updateSaveStatus();}
+  if(booted){lastChange=Date.now();DOC.dirty=true;updateSaveStatus();}
   if(HIST)HIST.note();
   if(DEMO){updateSaveStatus();return;}
   clearTimeout(saveT);
@@ -4758,12 +4780,14 @@ function pvDiffApply(old,fresh,newP,oldP){
   return true;
 }
 
-// 存檔：Chrome／Edge 會跳出「另存新檔」視窗讓老師選位置與檔名（系統設定可關閉）；其他瀏覽器照瀏覽器自己的下載設定。回傳 true＝已存、false＝老師按了取消
+// 存檔：Chrome／Edge 會跳出「另存新檔」視窗讓老師選位置與檔名（系統設定可關閉）；其他瀏覽器照瀏覽器自己的下載設定。回傳存成的檔名（老師在視窗裡改過就是改後的）；老師按了取消回傳空字串
 function savePickOn(){try{return localStorage.getItem('exam-save-pick')!=='off';}catch(e){return true;}}
 function anchorDl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);}
 const SAVE_TYPES={docx:['Word 文件','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],pdf:['PDF 檔','application/pdf'],zip:['ZIP 壓縮檔','application/zip'],json:['考卷檔','application/json'],tex:['LaTeX 檔','text/plain'],png:['PNG 圖片','image/png'],jpg:['JPEG 圖片','image/jpeg'],svg:['SVG 圖片','image/svg+xml']};
 // 「另存新檔」視窗上有一句 Chrome 自己加的警告，網頁改不掉；第一次存檔前先說明。編譯頁（wasm/compile.html）用同一個記號，看過一次就不再出現
-const SAVE_NOTE='接下來 Chrome 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。';
+// 說明裡的瀏覽器名稱：Edge 寫 Edge，Opera、Vivaldi 寫「瀏覽器」，其他寫 Chrome（判斷方式和講義、編譯頁一致，要改一起改）
+const SAVE_BROWSER=(u=>/Edg\//.test(u)?'Edge':/OPR\/|Vivaldi/.test(u)?'瀏覽器':'Chrome')(navigator.userAgent);
+const SAVE_NOTE='接下來 '+SAVE_BROWSER+' 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。';
 let saveNoteSeen=false;
 function saveNoteDone(){try{return saveNoteSeen||localStorage.getItem('exam-save-note')==='seen';}catch(e){return saveNoteSeen;}}
 function saveNoteDlg(){
@@ -4781,15 +4805,15 @@ function saveNoteDlg(){
 }
 async function anchorSave(name,blob){
   const ext=(/\.([A-Za-z0-9]+)$/.exec(name)||[])[1];const ex=ext&&ext.toLowerCase();
-  if(!savePickOn()||typeof window.showSaveFilePicker!=='function'){anchorDl(name,blob);return true;}
-  if(!saveNoteDone()&&!await saveNoteDlg())return false;
+  if(!savePickOn()||typeof window.showSaveFilePicker!=='function'){anchorDl(name,blob);return name;}
+  if(!saveNoteDone()&&!await saveNoteDlg())return '';
   const tryPick=async()=>{
     const opt={suggestedName:name};if(ex&&SAVE_TYPES[ex])opt.types=[{description:SAVE_TYPES[ex][0],accept:{[SAVE_TYPES[ex][1]]:['.'+ex]}}];
-    const fh=await window.showSaveFilePicker(opt);const w=await fh.createWritable();await w.write(blob);await w.close();return true;
+    const fh=await window.showSaveFilePicker(opt);const w=await fh.createWritable();await w.write(blob);await w.close();return fh.name||name;
   };
   try{return await tryPick();}
   catch(e){
-    if(e&&e.name==='AbortError')return false;
+    if(e&&e.name==='AbortError')return '';
     if(e&&(e.name==='SecurityError'||e.name==='NotAllowedError')){
       // 產生檔案花了一段時間，瀏覽器不再承認「剛剛按了按鈕」：請老師再按一次
       return await new Promise(res=>{
@@ -4802,12 +4826,12 @@ async function anchorSave(name,blob){
         const b2=document.createElement('button');b2.className='btn';b2.type='button';b2.textContent='直接下載';
         const b3=document.createElement('button');b3.className='btn';b3.type='button';b3.textContent='不存了';
         const done=v=>{ov.remove();res(v);};
-        b1.onclick=async()=>{try{await tryPick();done(true);}catch(e2){if(e2&&e2.name==='AbortError')return;anchorDl(name,blob);done(true);}};
-        b2.onclick=()=>{anchorDl(name,blob);done(true);};b3.onclick=()=>done(false);
+        b1.onclick=async()=>{try{done(await tryPick());}catch(e2){if(e2&&e2.name==='AbortError')return;anchorDl(name,blob);done(name);}};
+        b2.onclick=()=>{anchorDl(name,blob);done(name);};b3.onclick=()=>done('');
         row.append(b3,b2,b1);card.append(t,d,row);ov.append(card);document.body.append(ov);setTimeout(()=>b1.focus(),30);
       });
     }
-    anchorDl(name,blob);return true;
+    anchorDl(name,blob);return name;
   }
 }
 
@@ -4825,19 +4849,19 @@ function manualCopyDlg(name,data){
   const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px;justify-content:flex-end;align-items:center';
   const st=document.createElement('span');st.style.cssText='font-size:13px;color:var(--t-157347);margin-right:auto';
   const b1=document.createElement('button');b1.className='btn primary';b1.type='button';b1.textContent='全選並複製';
-  b1.onclick=async()=>{ta.focus();ta.select();let ok=false;try{await navigator.clipboard.writeText(data);ok=true;}catch(e){try{ok=document.execCommand('copy');}catch(e2){}}if(ok&&isExamFile(name))markExported();st.textContent=ok?'已複製到剪貼簿':'已全選，請按 Ctrl/Cmd+C 複製';st.style.color=ok?'#157347':'#9A6700';};
+  b1.onclick=async()=>{ta.focus();ta.select();let ok=false;try{await navigator.clipboard.writeText(data);ok=true;}catch(e){try{ok=document.execCommand('copy');}catch(e2){}}st.textContent=ok?'已複製到剪貼簿':'已全選，請按 Ctrl/Cmd+C 複製';st.style.color=ok?'#157347':'#9A6700';};
   const b2=document.createElement('button');b2.className='btn';b2.type='button';b2.textContent='關閉';b2.onclick=()=>ov.remove();
   row.append(st,b1,b2);card.append(t,d,ta,row);ov.append(card);document.body.append(ov);
   setTimeout(()=>{ta.focus();ta.select();},50);
 }
 
-const isExamFile=n=>/\.json$/i.test(n)&&!/^(版型_|我的版型|圖庫_)/.test(n);
 
 // © math.epi
+/** 存文字檔，回傳存成的檔名；取消回傳空字串。考卷檔請用 examSaveFile()，它才會更新檔名和存檔狀態。 */
 async function saveFile(name,data){
-  if(OFFLINE){const ok=await anchorSave(name,new Blob([data],{type:'text/plain;charset=utf-8'}));if(!ok){flashMsg('已取消存檔。');return;}if(isExamFile(name))markExported();flashMsg('已存檔：'+name);return;}
+  if(OFFLINE){const ok=await anchorSave(name,new Blob([data],{type:'text/plain;charset=utf-8'}));if(!ok){flashMsg('已取消存檔。');return '';}flashMsg('已存檔：'+ok);return ok;}
   let dl=null;try{dl=await window.claude.use('downloads');}catch(e){}
-  if(dl){try{await dl.save({filename:name,data});if(isExamFile(name))markExported();flashMsg('已送出下載：'+name);return;}catch(e){if(e&&e.code==='declined')return;}}
+  if(dl){try{await dl.save({filename:name,data});flashMsg('已送出下載：'+name);return name;}catch(e){if(e&&e.code==='declined')return '';}}
   manualCopyDlg(name,data);
 }
 let msgT=0;
@@ -10327,7 +10351,7 @@ async function gdUpdate(id,data){
   return (await gdFetch(GD_UP+'/'+encodeURIComponent(id)+'?uploadType=media&fields=id,name,modifiedTime&supportsAllDrives=true',{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body:data})).json();
 }
 
-function gdLink(f){S.gd={id:f.id,name:f.name,mt:f.modifiedTime||''};save();markExported();}
+function gdLink(f){S.gd={id:f.id,name:f.name,mt:f.modifiedTime||''};save();docSaved(f.name);}
 
 function openDrive(mode){
   if(document.getElementById('gdDlg'))return;
@@ -10425,7 +10449,7 @@ function importProject(file,gd){
   const load=(txt,opened)=>{let st,fixN=0;try{st=JSON.parse(txt);
     if(st&&st.type===EXAM_LOCK&&!opened){examUnlock(st,file.name).then(t=>{if(t!==null)load(t,true);});return;}
     if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;fixN=repairCtrlChars(st);st=applyOpenVer(migrate(st));delete st.gd;if(gd)st.gd=gd;if(opened)st.locked=true;}catch(e){bad();return;}
-    replaceExam({title:'要開啟「'+file.name+'」嗎？',why:'開啟「'+file.name+'」之前',ok:'開啟（取代目前考卷）',go:()=>{S=st;lastFocusQ=null;settingsBuilt=false;rerender();markExported();flashMsg('已開啟考卷');if(fixN){const m='這個檔案有 '+fixN+' 處反斜線指令被轉成看不見的控制字元（例如 \\ay 變成亂碼，常見於 AI 轉檔），已自動還原；請核對數學式。';toast(m);flashMsg(m);}}});};
+    replaceExam({title:'要開啟「'+file.name+'」嗎？',why:'開啟「'+file.name+'」之前',ok:'開啟（取代目前考卷）',go:()=>{S=st;docNew(file.name);lastFocusQ=null;settingsBuilt=false;rerender();docSaved(file.name);flashMsg('已開啟考卷');if(fixN){const m='這個檔案有 '+fixN+' 處反斜線指令被轉成看不見的控制字元（例如 \\ay 變成亂碼，常見於 AI 轉檔），已自動還原；請核對數學式。';toast(m);flashMsg(m);}}});};
   if(/\.tex$/i.test(file.name)){
     file.text().then(t=>{const d=texReadData(t);
       if(d&&!d.bad)openTexRestore(d,file.name,[]);
@@ -10841,7 +10865,7 @@ function openTexRestore(d,name,images){
     HIST.commit();
     const bare=!hasContent()&&bareTouched();
     if((bare||hasContent())&&!await keepBackup('開啟「'+name+'」之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
-    S=next;lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();if(!missing&&!d.changed)markExported();close();flashMsg('已開啟考卷');
+    S=next;docNew(name,true);lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();if(!missing&&!d.changed)docSaved(name);close();flashMsg('已開啟考卷');
     if(bare&&!document.querySelector('.toast'))toast('原本的版頭和設定已留底，可以復原。',()=>HIST.undo());
   });
   const bAi=d.changed?h('button',{class:'btn',type:'button',id:'restoreAi'},'改用 AI 辨識修改後的內容'):null;
@@ -12501,7 +12525,7 @@ async function wordParts(buf){
 /** 有設預設版型就套到現在的考卷，傳回那個版型。 */
 function putDefTpl(){const T=readTpls(),d=T.list.find(x=>x.id===T.def);return d&&putTpl(d.data)?d:null;}
 $('#btnNew').onclick=()=>replaceExam({title:'要開一份新考卷嗎？',why:'開新考卷之前',ok:'清掉題目，開新考卷',go:()=>{
-  blankState();
+  blankState();docNew('');
   const d=putDefTpl();
   settingsBuilt=false;rerender();bareBase=bareSig();
   if(d)toast(`新考卷已套用你的預設版型「${d.name}」。`);}});
@@ -16100,7 +16124,9 @@ function histNote(text,done){
 }
 var HIST=(function(){
   const MAX=100,MAX_CHARS=30e6,blobs=[],ids=new Map();
+  // 每一步是 {t:考卷內容, doc:當時是哪一份考卷（docname.js）}
   let past=[],future=[],cur=null,timer=0,busy=false;
+  const step=t=>({t,doc:DOC});
   const snap=()=>JSON.stringify(S,(k,v)=>{
     if(typeof v!=='string'||v.length<2000||!v.startsWith('data:'))return v;
     let i=ids.get(v);if(i===undefined){i=blobs.push(v)-1;ids.set(v,i);}return '\u0001blob:'+i;});
@@ -16119,27 +16145,27 @@ var HIST=(function(){
     peekCancel();clearTimeout(timer);timer=0;
     if(cur===null||busy)return;
     const t=snap();
-    if(core(t)!==core(cur)){
+    if(core(t)!==core(cur.t)){
       past.push(cur);future=[];
-      let n=past.reduce((a,x)=>a+x.length,0);
-      while(past.length>1&&(past.length>MAX||n>MAX_CHARS))n-=past.shift().length;
+      let n=past.reduce((a,x)=>a+x.t.length,0);
+      while(past.length>1&&(past.length>MAX||n>MAX_CHARS))n-=past.shift().t.length;
     }
-    cur=t;draw();
+    cur=step(t);draw();
   }
 
   function note(){
     if(cur===null||busy)return;
     clearTimeout(timer);timer=setTimeout(commit,600);
-    if(core(snap())!==core(cur))draw();else{clearTimeout(timer);timer=0;commit();}
+    if(core(snap())!==core(cur.t))draw();else{clearTimeout(timer);timer=0;commit();}
   }
 
-  /** 換成 t 這份內容，並重畫有變的部分 */
-  function apply(t){
+  /** 換成 to 這一步的內容，並重畫有變的部分 */
+  function apply(to){
     const fold=new Map();
     S.sections.forEach(s=>{fold.set('s'+s.id,s.collapsed);s.qs.forEach(q=>fold.set(q.id,q.collapsed));});
-    const pv=pvVerOf(),next=parse(t);
+    const pv=pvVerOf(),next=parse(to.t);
     next.sections.forEach(s=>{if(fold.has('s'+s.id))s.collapsed=fold.get('s'+s.id);s.qs.forEach(q=>{if(fold.has(q.id))q.collapsed=fold.get(q.id);});});
-    busy=true;
+    busy=true;DOC=to.doc;
     const win=cfgOpen;
     try{
       if(win)closeCfg();
@@ -16151,7 +16177,7 @@ var HIST=(function(){
       drawHdEdit();
       if(win)openCfg(win);
     }finally{busy=false;}
-    cur=snap();draw();
+    cur=step(snap());draw();
   }
   function drawHeader(){buildSettingsIfNeeded();renderOut();save();if(window.syncBulkBtns)syncBulkBtns();}
   /** 只換有變的題目卡，預覽也只重排有變的那幾塊（和打字時一樣） */
@@ -16184,7 +16210,7 @@ var HIST=(function(){
   const UNDO={from:()=>past,to:()=>future,doing:'正在回到上一步…',done:'已回到上一步。',none:'沒有上一步了。'};
   const REDO={from:()=>future,to:()=>past,doing:'正在重做下一步…',done:'已重做下一步。',none:'沒有下一步了。'};
   return {
-    start(){cur=snap();draw();},
+    start(){cur=step(snap());draw();},
     note,commit,
     // e：老師按的那一下；看按下的時間，畫面還沒換好時按的不算
     undo(e){move(UNDO,e);},
@@ -16242,7 +16268,7 @@ function hasContent(){return S.sections.some(s=>s.qs.some(qFilled))||S.figs.leng
 function backupRec(why){
   const first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim()),scope=noBox(S.cfg.scope).trim();
   const peek=first?noBox(first.stem):scope?'還沒出題，命題範圍：'+scope:'';
-  return {t:Date.now(),why,title:examFileBase(),n:qCount(),peek:peek.replace(/\s+/g,' ').slice(0,60),data:projectJson()};
+  return {t:Date.now(),why,file:docPack(),title:examFileBase(),n:qCount(),peek:peek.replace(/\s+/g,' ').slice(0,60),data:projectJson()};
 }
 
 async function keepBackup(why,rec){
@@ -16333,11 +16359,11 @@ async function openBackupDlg(){
     let next;try{next=migrate(JSON.parse(x.data));}catch(er){flashMsg('這份留底讀不出來。',true);return;}
     HIST.commit();
     if(hasContent()&&!await keepBackup('找回舊考卷之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」。');
-    box.close();S=next;lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();
+    box.close();S=next;docBack(x.file);lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();
     toast('已拿回這份考卷。',()=>HIST.undo());
   };
   const row=(x,t,note,open)=>h('div',{class:'bkrow',style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)'},
-    h('div',{style:'flex:1;min-width:220px;overflow-wrap:anywhere'},x.title?h('div',{},h('b',{},x.title)):null,h('div',{},when(t)+' ・ '+(note?note+' ・ ':'')+x.n+' 題'),x.peek?h('div',{class:'hint'},x.peek):null),
+    h('div',{style:'flex:1;min-width:220px;overflow-wrap:anywhere'},x.title?h('div',{},h('b',{},x.title)):null,x.file&&x.file.name?h('div',{class:'hint'},'檔名：'+x.file.name):null,h('div',{},when(t)+' ・ '+(note?note+' ・ ':'')+x.n+' 題'),x.peek?h('div',{class:'hint'},x.peek):null),
     h('button',{type:'button',class:'btn small','data-act':'bkdown',onclick:()=>{let st=null;try{st=JSON.parse(x.data);}catch(e){}examSaveFile(x.data,st||{});}},'下載考卷檔'),
     open?null:h('button',{type:'button',class:'btn small primary','data-act':'bkopen',onclick:e=>take(x,e.currentTarget)},'拿回這份'));
   const part=(title,tip,rows)=>h('div',{style:'margin-top:12px'},h('div',{style:'font-weight:700'},title),h('div',{class:'hint'},tip),...rows);
@@ -16393,7 +16419,7 @@ async function importFromHash(){
     if(!st||st.v!==1||!st.cfg||!Array.isArray(st.sections))throw 0;
     const next=migrate(st);HIST.commit();
     if(!firstVisit&&hasContent())await keepBackup('從 Claude版帶入之前');
-    S=next;settingsBuilt=false;rerender();HIST.commit();
+    S=next;docNew('',true);settingsBuilt=false;rerender();HIST.commit();
     flashMsg('已從 Claude版帶入你的考卷內容');
   }catch(e){flashMsg('帶入考卷內容失敗，請回到原本的頁面再按一次。',true);}
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}

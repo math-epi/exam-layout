@@ -6,10 +6,11 @@
  *   localStorage    全部分頁共用一格，放最後修改的那份。新開的分頁用；欄位和舊版相同，退版也讀得到。
  *   IndexedDB       每個分頁一份（暫存格 slot）。分頁關掉後，在「找回考卷」拿得回來。
  * 暫存格的編號記在前兩處的 LS_SLOT，寫成「編號|修改時間」；時間和 LS_CHG 不合，表示內容是舊版程式寫的，編號不能用。
+ * 考卷的檔名（docname.js）跟著內容一起放：前兩處在 LS_DOC，暫存格在 file 欄位。
  * 更新時可能還有分頁開著舊版（v2.8.12 以前），它們只會寫共用的那一格；新版看到就另外留底（oldKeep），免得互相蓋掉。
  * 開著的分頁用 navigator.locks 占住自己的編號：複製出來的分頁占不到，就換新編號，不會寫到同一格。
  * ============================================================ */
-const LS_SLOT=LS_KEY+'-slot',SLOT_DB=STAGING?'exam-slots-staging':'exam-slots',SLOT_KEEP=20,SLOT_WAIT=1500;
+const LS_SLOT=LS_KEY+'-slot',LS_DOC=LS_KEY+'-file',SLOT_DB=STAGING?'exam-slots-staging':'exam-slots',SLOT_KEEP=20,SLOT_WAIT=1500;
 let mySlot='',autoFrom=null,saveT=0;
 
 /** 讀一處暫存；沒有就回傳 null。 */
@@ -17,10 +18,10 @@ function autoRead(area){
   try{
     const text=area.getItem(LS_KEY);if(!text)return null;
     const chg=+area.getItem(LS_CHG)||0,[id,at]=String(area.getItem(LS_SLOT)||'').split('|');
-    return {text,chg,exp:+area.getItem(LS_EXP)||0,slot:at===String(chg)?id:''};
+    return {text,chg,exp:+area.getItem(LS_EXP)||0,slot:at===String(chg)?id:'',doc:docParse(area.getItem(LS_DOC),chg)};
   }catch(e){return null;}
 }
-function autoStamp(area){area.setItem(LS_CHG,String(lastChange));area.setItem(LS_EXP,String(lastExport));area.setItem(LS_SLOT,mySlot+'|'+lastChange);}
+function autoStamp(area){area.setItem(LS_CHG,String(lastChange));area.setItem(LS_EXP,String(lastExport));area.setItem(LS_SLOT,mySlot+'|'+lastChange);area.setItem(LS_DOC,JSON.stringify({at:lastChange,...docPack()}));}
 /** 寫進這個分頁自己的暫存。放不下就清掉，免得重新整理時讀到舊內容。 */
 function autoWriteTab(text){
   try{sessionStorage.setItem(LS_KEY,text);autoStamp(sessionStorage);return true;}
@@ -47,6 +48,8 @@ function autoLoad(ok){
     let o=null;try{o=autoRead(window[area]);}catch(e){}
     const st=o&&ok(o.text);if(!st)continue;
     autoFrom={slot:o.slot,own:area==='sessionStorage',text:o.text};lastChange=o.chg;lastExport=o.exp;
+    // 舊版存的沒有檔名；連著雲端硬碟的考卷還知道雲端上的檔名
+    if(o.doc)DOC=o.doc;else docNew(st.gd&&st.gd.name,isDirty());
     return st;
   }
   return null;
@@ -91,7 +94,7 @@ let slotStale='',slotReady=null,slotNext=null,slotBusy=false;
 async function slotSave(text){
   if(!hasContent())return;
   const first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim());
-  slotNext={chg:lastChange,exp:lastExport,title:examFileBase(),n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data:text};
+  slotNext={chg:lastChange,exp:lastExport,file:docPack(),title:examFileBase(),n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data:text};
   if(slotBusy)return;
   slotBusy=true;
   await slotReady;

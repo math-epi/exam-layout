@@ -68,7 +68,7 @@ function mkApply(rows){
   const need=new Set();S.sections.forEach(s=>s.qs.forEach(q=>eachFigRef(q,id=>need.add(String(id)))));eachNoteFig(id=>need.add(String(id)));
   S.figs=S.figs.filter(f=>!gone.has(String(f.id))||need.has(String(f.id))||!String(f.name).startsWith('題庫 '));
   const t=String(S.cfg.examType||'');if(cval(t)&&!/補考$/.test(t))S.cfg.examType=t+'補考';
-  delete S.gd; // 不要蓋掉雲端硬碟裡原本的考卷
+  delete S.gd;docNew('',true); // 補考卷是另一份：不要蓋掉雲端硬碟裡原本的考卷，檔名也重新開始
   return odd;
 }
 
