@@ -33,8 +33,8 @@
 - `staging-src/core/adopt.js`、`staging-src/ui/keepcards.js`：上一步／下一步只重畫有變的部分。`adoptSections` 把還原的內容放進現在的 `S`，沒變的題目沿用原來的物件；`keepSecCards` 只替換過物件的題目重做題目卡。題目卡的欄位記著自己是哪一個物件，所以還原時不可以直接把 `S` 換掉又留著舊卡片，否則之後的修改存不進考卷。
 - `staging-src/core/speech.js`：算式的螢幕報讀說明。MathJax 預設會等每個算式的說明做好才算排完，題目多時要好幾秒，所以改成預覽先換好，停下來再補。
 - `staging-src/ui/mathclick.js`：輸入欄位裡點算式的操作：點一下放游標、點兩下或按「∑ 編輯」開編輯器、算式上下插入一行文字。操作方式和講義排版工作台一致，要改時兩邊一起改。
-- `staging-src/core/mathfig.js`、`staging-src/ui/mathfig.js`：[數學繪圖工具](https://github.com/math-epi/math-figure)的圖怎麼存、怎麼輸出，以及打開工具的視窗。**正式站預設關閉**：工具網址 `MATHFIG_URL` 在測試站用工具的 `test/`，在正式站由 `FEATURES.mathFig` 決定（目前 `false`，所有按鈕、更新紀錄和手冊那一節都不出現），所以發布別的修正時不用另外拿掉。要在正式站開放時：先確認工具的 `stable/` 已上線、小恆同意，再把 `mathFig` 改成 `true`，並拿掉 `manual.html` 裡 `mathfig-sec` 的 `hidden`。
-- `staging/manual.html`（使用手冊）：正式站關閉的功能，手冊裡用 `hidden` 藏起來，發布時照常整份複製，不用另外拿掉。「指令面板」（`FEATURES.cmdp`，目前 `false`）那一條是 `id="cmdp-li"`，開放功能時拿掉它的 `hidden`；「畫數學圖形」見上一條。
+- `staging-src/core/mathfig.js`、`staging-src/ui/mathfig.js`：[數學繪圖工具](https://github.com/math-epi/math-figure)的圖怎麼存、怎麼輸出，以及打開工具的視窗。工具網址 `MATHFIG_URL` 在測試站用工具的 `test/`，在正式站由 `FEATURES.mathFig` 決定（v2.8.50 起是 `true`，用工具的 `stable/`）。`stable/` 不帶版號，工具一發布，正式站就跟著換，所以工具發布前要先在考卷測試站試過；`stable/` 也不可以退到比已經畫好的圖更舊的版本，否則那些圖不能再改（1.8.1 以前還會被當成別的圖蓋掉）。要關掉時把 `mathFig` 改回 `false`，並在 `manual.html` 的 `mathfig-sec` 加上 `hidden`；已經畫好的圖照樣能看、能印。
+- `staging/manual.html`（使用手冊）：正式站關閉的功能，手冊裡用 `hidden` 藏起來，發布時照常整份複製，不用另外拿掉。「指令面板」（`FEATURES.cmdp`，目前 `false`）那一條是 `id="cmdp-li"`，開放功能時拿掉它的 `hidden`。
 - `node tools/build-bank.js`：把掛載題庫的共用程式打包成 `shared/bank-picker.js`，給[講義排版工作台](https://github.com/math-epi/handout)用；加 `--check` 只檢查。和考卷有關的部分在 `staging-src/bank/exam.js`，不會打包進去。
 - `node tools/build.js`：產生 `staging/index.html`；`node tools/build.js --check`：確認產物與原始檔一致。
 
@@ -46,6 +46,6 @@
 - [交接：正式站加上線上題庫的登入按鈕](docs/bank-net-release-handoff.md)：已隨 v2.6.74 發布，留作參考。
 
 ## 備份與退回正式站
-- 正式站每一版就是 main 歷史裡的一個提交，不會被覆蓋。目前正式站 v2.8.48 ＝ 標題是「發布正式版 v2.8.48」的提交；上一版 v2.8.18 ＝ `9413b73`。每次發布都要把這個對應記在發布紀錄裡。
-- 發布後出問題、短時間修不好：`sh tools/rollback.sh 9413b73 push`（退回 v2.8.18）。它只還原正式站檔案（根目錄頁面、wasm、thumbs…），不動測試站與原始碼，並新增一個還原的提交（不改寫歷史）。推送後 GitHub Pages 約 1～2 分鐘換回舊版；頁面是「先連網」，老師重新整理就會拿到舊版。
-- GitHub 上有備份分支 `release-v2.8.48`（v2.8.48 的發布提交）、`release-v2.8.18`（＝`9413b73`）、`release-v2.8.15`（＝`80de024`）、`release-v2.8.10`（＝`075fbac`）、`release-v2.6.75`（＝`09ca6de`）、`release-v2.6.74`（＝`76d6880`）、`release-v2.6.71`（＝`f9ec961`）、`release-v2.6.34`（＝`ab29876`）、`release-v2.6.5`（＝`ca921ba`），只當標記用，不要在上面開發。標記（tag）在這個環境推不上去，所以用分支。每次發布正式站，就替新版多推一個 `release-vX.Y.Z` 分支，並更新這份清單；以前各版正式站的分支都保留，不刪除（小恆 2026-12-28 決定）。
+- 正式站每一版就是 main 歷史裡的一個提交，不會被覆蓋。目前正式站 v2.8.50 ＝ 標題是「發布正式版 v2.8.50」的提交；上一版 v2.8.48 ＝ `ff5300f`。每次發布都要把這個對應記在發布紀錄裡。
+- 發布後出問題、短時間修不好：`sh tools/rollback.sh ff5300f push`（退回 v2.8.48）。它只還原正式站檔案（根目錄頁面、wasm、thumbs…），不動測試站與原始碼，並新增一個還原的提交（不改寫歷史）。推送後 GitHub Pages 約 1～2 分鐘換回舊版；頁面是「先連網」，老師重新整理就會拿到舊版。
+- GitHub 上有備份分支 `release-v2.8.50`（v2.8.50 的發布提交）、`release-v2.8.48`（＝`ff5300f`）、`release-v2.8.18`（＝`9413b73`）、`release-v2.8.15`（＝`80de024`）、`release-v2.8.10`（＝`075fbac`）、`release-v2.6.75`（＝`09ca6de`）、`release-v2.6.74`（＝`76d6880`）、`release-v2.6.71`（＝`f9ec961`）、`release-v2.6.34`（＝`ab29876`）、`release-v2.6.5`（＝`ca921ba`），只當標記用，不要在上面開發。標記（tag）在這個環境推不上去，所以用分支。每次發布正式站，就替新版多推一個 `release-vX.Y.Z` 分支，並更新這份清單；以前各版正式站的分支都保留，不刪除（小恆 2026-12-28 決定）。
