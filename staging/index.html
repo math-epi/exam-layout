@@ -459,8 +459,7 @@ body.cdragging,body.cdragging *{cursor:grabbing!important;user-select:none!impor
 #hdSug button,.pvhint button,.pvbub button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #D9A441;background:#fff;color:#7A4B00;padding:1px 8px;height:24px}
 #hdSug .sug-go,.pvhint .sug-go,.pvbub .sug-go{background:#E8890C;border-color:#E8890C;color:#fff}
 #hdSug .sug-x,.pvhint .sug-x{border-color:transparent;background:transparent;padding:0 6px;font-size:15px}
-/* 預覽版頭的頁數是估計值，直接用瀏覽器的 Ctrl+P 印這個畫面時留空白；「列印 / 存檔」裡的列印是另外分頁，印的是實際頁數 */
-@media print{#outMain .pgn{visibility:hidden}#hdSug,.pvhint,.pvbub{display:none!important}}
+@media print{#hdSug,.pvhint,.pvbub{display:none!important}}
 /* 開著設定視窗或專注出題時，預覽上的提示先收起來，不蓋住要填的欄位；關掉後回到原位 */
 body.cfg-open :is(#hdSug,.pvhint,.pvbub),body.fx-open :is(#hdSug,.pvhint,.pvbub){visibility:hidden!important}
 .pvbub{background:#EEF4FF;border-color:#9DB8E8;color:#1F3F7A;max-width:340px;padding:6px 6px 6px 10px}
@@ -555,6 +554,7 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .pvq[data-pq],.pvcalc[data-pq],.pv-sec[data-ps]
 .pvq[data-pq]{border-radius:4px}.pvq[data-pq]:hover,.pvcalc[data-pq]:hover{background:rgba(0,0,0,.04)}
 .gapz{position:absolute;left:-1.2em;right:0;top:100%;min-height:.7em;margin-top:.05em;cursor:ns-resize;z-index:3;opacity:0;display:flex;align-items:flex-end;justify-content:center;border-bottom:2px solid #2a6df4;border-radius:0 0 3px 3px;touch-action:none}
+.pg .gapz{visibility:hidden}   /* 列印的頁面不印把手；不拿掉，分頁位置才不會變 */
 .gapz.on{opacity:1;background:repeating-linear-gradient(135deg,rgba(42,109,244,.10) 0 5px,transparent 5px 10px);border-left:1px dashed rgba(42,109,244,.45);border-right:1px dashed rgba(42,109,244,.45)}
 .pvq:hover>.gapz,.pvq.pcur>.gapz,.gapz:hover,.gapdrag>.gapz{opacity:1}
 .gapz-l{font:11px/1.2 'Noto Sans TC',sans-serif;color:#2a6df4;background:#fff;padding:0 .4em;border-radius:3px;margin-bottom:-.55em;white-space:nowrap;pointer-events:none}
@@ -1482,16 +1482,16 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.49';
+const APP_VER='2.8.52';
 
 // © math.epi
-const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:false};
+const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
 // 測試站想先試用指令面板：網址後面加 ?cmdp=1（只在測試站有效，不影響這個開關）
 if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.search))FEATURES.cmdp=true;
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
-// 正式站只能用工具的 stable：等 stable 上線、小恆同意後，把上面的 mathFig 改成 true 再發布。
+// 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-31 09:03';
+const APP_BUILD='2026-12-31 18:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1505,6 +1505,18 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.52',items:[
+    '匯入 Word 考卷：選檔後先出現一張總表，每一題列出讀到的題目、選項、答案和題型。題型分錯了可以直接改，也可以拆題、合併、把幾題合成一組混合題，或挑掉不要的題目；按「匯入」才會放進考卷。讀不到的算式、圖、符號，以及題號跳號、沒分出選項的題目，會用黃底標出來。',
+    '匯入 Word 可以直接選舊版 .doc，不必先另存成 .docx。選項沒有括號、答案集中在卷末、「題號／答案」表格都讀得到；資料表格會變成可以編輯的表格，詳解裡的圖放進詳解附圖。'
+  ]},
+  {v:'2.8.51',items:[
+    '按 ⌘P（Windows 是 Ctrl+P）會打開工作台的列印視窗，排好後再按一次就列印；以前會把整個工作台畫面印出來。從瀏覽器選單列印時，只印右邊的考卷預覽，不再印出按鈕和操作標籤，數學式也不會變粗。',
+    '修正：用「列印 / 另存 PDF（備用）」時，題後空白的藍色斜線會印出來；列印選項沒勾「背景圖形」時，版頭勾選的 ■ 會印成 □。「編譯成 PDF」不變。'
+  ]},
+  {v:'2.8.50',items:[
+    '可以在考卷裡直接「畫數學圖形」：選圖形、填條件，圖就畫好並放進題目。除了函數、三角形、立體圖形、統計圖，也有不等式的交集和區域、空間中的平面、三平面的關係、兩面角、正多面體、展開圖、積木與三視圖、球面的經緯線、常態曲線、樹狀圖、文氏圖等。按題目下面的「圖」→「畫數學圖形…」就能用，也可以選「自由畫圖」自己畫。',
+    '圖上可以自己加文字：畫圖時按「＋ 加文字」，打字或按「∑」放進數學式，再拖到要的位置；也可以設成「只印在教師版」。使用手冊的「畫數學圖形」一節有說明。'
+  ]},
   {v:'2.8.49',items:[
     '連續幾題文字短、圖又高的題目，考卷預覽、瀏覽器列印和 Word 的圖會對齊自己的題目，不會越排越往下，也不會擠到別題；和 PDF 一樣。PDF 不變。',
     '修正：用瀏覽器列印時，右邊有圖的題目都會換到新的一頁，前一頁留下大片空白。現在放得下就接著排。'
@@ -16543,18 +16555,25 @@ function buildPrintHtml(r){
   return '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>考卷（列印檔）</title><style>'+printCss(r.mm)+'</style><style>'+mjStyleText()+'</style></head><body><div class="pbar"><button onclick="window.print()">列印</button><span>列印時：紙張選 '+S.cfg.paper.toUpperCase()+'、縮放選「實際大小 / 100%」、邊界選「無」。要存成 PDF 就在印表機選「另存為 PDF」。</span></div>'+r.pages.map(p=>p.outerHTML).join('').replace(/<mjx-assistive-mml[\s\S]*?<\/mjx-assistive-mml>/g,'')+'</body></html>';
 }
 
-function nativePrint(res,after,name){
-
-  const oldTitle=document.title;
+// 列印時只印 host，其他畫面都藏起來。回傳復原的函式
+function printStage(host,mm,css){
   const st=document.createElement('style');
-  st.textContent=`@page{size:${res.mm[0]}mm ${res.mm[1]}mm;margin:0}
+  st.textContent=`@page{size:${mm[0]}mm ${mm[1]}mm;margin:0}
 @media print{html,body{height:auto!important;background:#fff!important;overflow:visible!important}
 ${PRINT_MATH_CSS}body.prn>*:not(.prn-host){display:none!important}
+.prn-host,.prn-host *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 .prn-host{position:static!important;width:auto!important;z-index:auto!important;left:auto!important;top:auto!important}
 .prn-host .pg{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
-.prn-host .pg:last-child{break-after:auto;page-break-after:auto}}`;
-  document.head.append(st);res.host.classList.add('prn-host');document.body.classList.add('prn');if(name)document.title=name;
-  const undo=()=>{if(name)document.title=oldTitle;document.body.classList.remove('prn');res.host.classList.remove('prn-host');st.remove();window.removeEventListener('afterprint',done);};
+.prn-host .pg:last-child{break-after:auto;page-break-after:auto}${css||''}}`;
+  document.head.append(st);host.classList.add('prn-host');document.body.classList.add('prn');
+  return ()=>{document.body.classList.remove('prn');host.classList.remove('prn-host');st.remove();};
+}
+
+function nativePrint(res,after,name){
+
+  const oldTitle=document.title,unstage=printStage(res.host,res.mm);
+  if(name)document.title=name;
+  const undo=()=>{if(name)document.title=oldTitle;unstage();window.removeEventListener('afterprint',done);};
 
   const done=()=>{undo();seenExam();if(after)setTimeout(after,0);};
   window.addEventListener('afterprint',done);
@@ -16576,9 +16595,11 @@ function openPrint(){
   const body=h('div',{style:'overflow:auto;padding:14px 18px;background:var(--b-e9ecf2);flex:1;display:flex;flex-wrap:wrap;gap:14px;align-content:flex-start;justify-content:center;min-height:200px'});
   const help=h('div',{class:'hint',style:'padding:8px 18px;border-top:1px solid var(--line)'},'用法：按「下載 PDF」，用 PDF 閱讀器或瀏覽器開啟後列印。由瀏覽器排版輸出，不是用 LaTeX 編譯，用的是你電腦上的字型，結果可能和 LaTeX 編譯的有差異；排好後請先看過每一頁再印。');
   if(OFFLINE){bHtml.hidden=true;help.textContent='用法：按「列印 / 另存 PDF」，在列印視窗選印表機，或選「另存為 PDF」。紙張大小與邊界已設定好（邊界請選「無」或預設）。列印視窗結束後會自動回到工作台。由瀏覽器排版輸出，不是用 LaTeX 編譯，用的是你電腦上的字型，結果可能和 LaTeX 編譯的有差異；排好後請先看過每一頁再印。';}
-  card.append(title,bar,body,help);ov.append(card);document.body.append(ov);prState={ov};
-  const close=()=>{if(res&&res.host)res.host.remove();ov.remove();prState=null;document.removeEventListener('keydown',onKey);};
-  const onKey=e=>{if(e.key==='Escape'&&!busy)close();};document.addEventListener('keydown',onKey);
+  card.append(title,bar,body,help);ov.append(card);document.body.append(ov);
+  prState={ov,ready:()=>busy?null:res,print:()=>{if(res&&!busy)bPdf.click();}};
+  ov.tabIndex=-1;ov.style.outline='none';ov.focus({preventScroll:true});   // 游標離開後面的欄位，打字才不會改到題目
+  const close=()=>{if(res&&res.host)res.host.remove();ov.remove();prState=null;document.removeEventListener('keydown',onKey,true);};
+  const onKey=e=>{if(e.key!=='Escape')return;e.preventDefault();e.stopPropagation();if(!busy)close();};document.addEventListener('keydown',onKey,true);   // 只關這個視窗，後面的專注出題、設定視窗留著
   bClose.addEventListener('click',()=>{if(!busy)close();});
   const setBusy=b=>{busy=b;[bPdf,bHtml,...bV].forEach(x=>x.disabled=b);};
 
@@ -16595,6 +16616,7 @@ function openPrint(){
       status.textContent=`共 ${res.pages.length} 頁（${S.cfg.paper.toUpperCase()}）`+(res.endMoved?'。卷尾提醒放不下原本的最後一頁，已移到下一頁':'');
     }catch(e){status.textContent='排版失敗：'+(e&&e.message||e);status.style.color='var(--danger)';}
     setBusy(false);
+    if(document.activeElement===ov||document.activeElement===document.body)bPdf.focus({preventScroll:true});   // 排好後按 Enter 就能列印
   }
   const done=r=>{
     if(r.ok){status.style.color='var(--ok)';status.textContent='已送出下載。';seenExam();}
@@ -16639,6 +16661,91 @@ function openPrint(){
   });
   build();
 }
+
+// © math.epi
+// 按 ⌘P／Ctrl+P 或用瀏覽器選單列印。
+// 按鍵：打開工作台自己的列印視窗（openPrint）；視窗已經排好版時，再按一次就送出列印。
+// 瀏覽器選單：攔不住，也來不及重新分頁。列印視窗開著就印排好的那幾頁；否則印預覽的複本，拿掉操作用的標籤。
+const PRINT_MAC=/Mac|iPhone|iPad/.test(navigator.platform),PRINT_KEY=PRINT_MAC?'⌘P':'Ctrl+P';
+
+// Mac 的 Control+P 是「游標往上一行」，不能攔
+const isPrintKey=e=>(PRINT_MAC?e.metaKey&&!e.ctrlKey:e.ctrlKey&&!e.metaKey)&&!e.altKey&&!e.shiftKey&&histKey(e)==='p';
+
+const printBlocked=()=>[...document.querySelectorAll('[aria-modal="true"],.ocr-modal,#texDlg,#pdfDlg,#restoreDlg,#repDlg,#bkDlg')].some(e=>e.getClientRects().length);
+
+document.addEventListener('keydown',e=>{
+  if(!isPrintKey(e))return;
+  e.preventDefault();e.stopPropagation();
+  if(e.repeat)return;
+  if(prState){prState.print();return;}
+  if(printBlocked()){histNote('請先關閉目前的視窗，再按 '+PRINT_KEY+' 列印',4000);return;}
+  const save=document.getElementById('saveClose');if(save)save.click();
+  openPrint();
+},true);
+
+const QP_CSS=`.prn-quick .qp-gap{height:10mm}
+.prn-quick .qp-t{display:table;table-layout:fixed;width:100%;border-collapse:collapse}
+.prn-quick .qp-h{display:table-header-group;break-inside:avoid}.prn-quick .qp-f{display:table-footer-group;break-inside:avoid}.prn-quick .qp-b{display:table-row-group}
+.prn-quick .paper{box-shadow:none!important;margin:0!important;padding-top:0!important;padding-bottom:0!important}
+.prn-quick .gapz,.prn-quick .as-tune{display:none!important}
+.prn-quick .pgn,.prn-quick .gs-head{visibility:hidden}   /* 頁數是估計的，不印 */
+.prn-quick .qp-keep{display:flow-root;break-inside:avoid}
+.prn-quick .pvq,.prn-quick .pvcalc,.prn-quick .figwrap{break-inside:avoid}
+.prn-quick .pv-sec{break-after:avoid}
+.prn-quick .pv-pb{break-before:page;height:0;margin:0;padding:0;border:0;overflow:hidden;font-size:0}
+.prn-quick .qz-cols>.pv-pb{break-before:auto}
+.prn-quick .qp-msg{padding:20mm;font:16px/1.8 'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif}
+`;
+
+// 目前看得到的整份預覽；專注出題只有一題、main.tex 分頁沒有預覽，都回傳空的
+function quickPrintPaper(){
+  if(FX.on||outTab!=='preview')return null;
+  return [...document.querySelectorAll('#outMain>div:not(.pv-stage) .paper')].find(p=>p.offsetWidth)||null;
+}
+
+// 圖和排在圖旁邊的題目包成一塊，換頁時才不會圖文分開。orig 是畫面上的，copy 是要印的複本
+function quickPrintKeep(orig,copy){
+  const a=[...orig.children],b=[...copy.children];
+  for(let i=0;i<a.length;i++){
+    if(!a[i].classList.contains('figwrap'))continue;
+    const r=a[i].getBoundingClientRect(),box=h('div',{class:'qp-keep'});let bot=r.bottom,j=i+1;
+    for(;j<a.length&&!a[j].classList.contains('pv-pb');j++){
+      const t=a[j].getBoundingClientRect();
+      if(j>i+1&&(t.top>=bot-1||t.top<r.top-1))break;   // 已經在圖的下面，或換到下一欄
+      bot=Math.max(bot,t.bottom);
+    }
+    b[i].before(box);box.append(...b.slice(i,j));i=j-1;
+  }
+}
+
+function quickPrintHost(paper,mm){
+  const host=h('div',{class:'prn-quick'});
+  if(!paper){host.append(h('div',{class:'qp-msg'},'這個畫面沒有整份考卷可以印。請回到工作台，按 '+PRINT_KEY+'，或按上方的「列印 / 存檔」。'));return host;}
+  const p=paper.cloneNode(true);
+  p.querySelectorAll('.pcur,.sel,.figsel,.hit').forEach(e=>e.classList.remove('pcur','sel','figsel','hit'));
+  [paper,...paper.querySelectorAll('.qz-cols')].forEach((o,i)=>quickPrintKeep(o,i?p.querySelectorAll('.qz-cols')[i-1]:p));
+  p.style.zoom=String(mm[0]*MM2PX/paper.offsetWidth);
+  const row=(c,...kids)=>h('div',{class:c},h('div',{style:'display:table-row'},h('div',{style:'display:table-cell'},...kids)));
+  const gap=()=>h('div',{class:'qp-gap'});
+  host.append(h('div',{class:'qp-t'},row('qp-h',gap()),row('qp-b',p),row('qp-f',gap())));   // 上下留白放在表格的頭尾，每一頁都會重複
+  return host;
+}
+
+let quickPrintUndo=null;
+window.addEventListener('beforeprint',()=>{
+  if(quickPrintUndo||document.body.classList.contains('prn'))return;   // 工作台自己的列印，已經準備好了
+  const res=prState&&prState.ready();
+  if(res){quickPrintUndo=printStage(res.host,res.mm);return;}
+  const mm=paperMM(),paper=quickPrintPaper(),host=quickPrintHost(paper,mm);
+  document.body.prepend(host);   // 放最前面：圖裡用編號引用的漸層、剪裁，會先找到複本裡的
+  const undo=printStage(host,mm,QP_CSS);
+  quickPrintUndo=()=>{
+    undo();host.remove();
+    if(paper)toast('剛才印的是預覽，分頁不一定準。要印分好頁的考卷，請按 '+PRINT_KEY+'。',null,{label:'開啟列印視窗',fn:openPrint});
+  };
+});
+window.addEventListener('afterprint',()=>{const u=quickPrintUndo;quickPrintUndo=null;if(u)u();});
+
 
 // © math.epi
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -19102,7 +19209,7 @@ async function importFigs(secs,images){
   for(const s of secs)for(const q of s.qs){
     const x=q._imp;delete q._imp;if(!x)continue;
     {const ids=[];for(const r of x.imgs){const id=await get(r);if(id!=null)ids.push(id);}if(ids.length)setFigIds(q,ids);
-      const f=ids.length===1&&findFig(ids[0]);if(f&&f.kind==='table'&&f.rows[0].length>4&&!hasFigMark(q)){q.stem=q.stem.replace(/\s+$/,'')+'\n'+FIG_MARK;q.figW=60;}}
+      const f=ids.length===1&&findFig(ids[0]);if(f&&f.kind==='table'&&(q.kind==='calc'||f.rows[0].length>4)&&!hasFigMark(q)){q.stem=q.stem.replace(/\s+$/,'')+'\n'+FIG_MARK;q.figW=60;}}
     for(let i=0;i<x.optImgs.length;i++){const id=await get(x.optImgs[i]);if(id!=null)optFigsSet(q,i,String(id));}
     if(x.sol){const ids=[];for(const r of x.sol){const id=await get(r);if(id!=null)ids.push(id);}if(ids.length)setSolFigs(q,ids);}
     for(const r of x.more)await get(r);
@@ -19796,6 +19903,42 @@ const omGroup=s=>'{'+s.trim()+'}';
 
 function omBase(s){s=s.trim();return /^(?:[A-Za-z0-9]|\\[A-Za-z]+)$/.test(s)||/^(?:\(.*\)|\\left[\s\S]*\\right.|\\(?:vv|overline|widehat|text|mathrm|mathbb)\{[^{}]*\})$/.test(s)?s:'{'+s+'}';}
 
+// 上方疊一個箭頭或橫線：寫成 \vv、\overline；留著組合字元 \u20d1 的話，PDF 會少掉箭頭
+function dxOver(top,e){
+  const c=top.trim().replace(/^\{(.*)\}$/,'$1').trim();
+  if(/^(?:[\u20d1\u20d7⇀→⟶]|\\(?:to|rightarrow|rightharpoonup|longrightarrow))$/.test(c))return '\\vv{'+e.trim()+'}';
+  if(/^[\u0305\u0304‾¯]$/.test(c))return '\\overline{'+e.trim()+'}';
+  return '\\overset{'+top+'}{'+e+'}';
+}
+// 同一個字連續接兩個上標或兩個下標（Word 看起來是 a_{n-1}，讀出來卻是 a_{n}_{-1}）LaTeX 不能編譯，合成一個
+function dxScripts(s){
+  let o='',i=0;
+  const tok=()=>{   // 讀一個參數：{…}、\指令或一個字
+    while(s[i]===' ')i++;
+    if(s[i]==='{'){const b=i;let d=0;for(;i<s.length;i++){if(s[i]==='\\'){i++;continue;}if(s[i]==='{')d++;else if(s[i]==='}'&&!--d){i++;break;}}return dxScripts(s.slice(b+1,i-1));}
+    if(s[i]==='\\'){const m=/^\\(?:[A-Za-z]+|[\s\S])/.exec(s.slice(i));i+=m?m[0].length:1;return m?m[0]:'\\';}
+    return s[i++]||'';
+  };
+  while(i<s.length){
+    if(s[i]==='\\'){o+=s[i++]+(s[i]||'');i++;continue;}
+    if(s[i]!=='_'&&s[i]!=='^'){o+=s[i++];continue;}
+    const b=i,g=[];let e=i;
+    for(;;){
+      while(s[i]===' ')i++;
+      const c=s[i];
+      if(c==='_'||c==='^'){i++;g.push([c,tok()]);}
+      else if(c==="'"&&g.some(x=>x[0]==='^')){i++;g.push(['^','\\prime ']);}
+      else break;
+      e=i;
+    }
+    i=e;
+    const of=k=>g.filter(x=>x[0]===k).map(x=>x[1]),sb=of('_'),sp=of('^');
+    if(sb.length<2&&sp.length<2){o+=s[b]+(g[0][1].length>1||s[b+1]==='{'?'{'+g[0][1]+'}':g[0][1])+(g[1]?g[1][0]+'{'+g[1][1]+'}':'');continue;}
+    o+=(sb.length?'_{'+sb.join('')+'}':'')+(sp.length?'^{'+sp.join('')+'}':'');
+  }
+  return o;
+}
+
 function omDelim(c,left){
   if(c==='')return '.';
   const m={'{':'\\{','}':'\\}','⟨':'\\langle','⟩':'\\rangle','〈':'\\langle','〉':'\\rangle','‖':'\\|','⌊':'\\lfloor','⌋':'\\rfloor','⌈':'\\lceil','⌉':'\\rceil','∣':'|','｜':'|','（':'(','）':')'};
@@ -19877,7 +20020,7 @@ function omml(el,st){
       return n+(a.startsWith('\\left')||a.startsWith('(')?'':' ')+a+' ';
     }
     case 'limLow':{const e=arg('e').trim(),l=arg('lim').trim();return /^\\(?:lim|max|min|sup|inf)$/.test(e)?e+'_'+omGroup(l):'\\underset'+omGroup(l)+omGroup(e);}
-    case 'limUpp':return '\\overset'+omGroup(arg('lim'))+omGroup(arg('e'));
+    case 'limUpp':return dxOver(arg('lim'),arg('e'));
     case 'acc':{
       const c=chr('chr','\u0302'),e=arg('e').trim();
       const long=e.replace(/\\[A-Za-z]+\s*/g,'x').length>1;
@@ -20091,7 +20234,7 @@ function mtefLatex(tree,ver,st){
     for(const x of items||[]){
       if(x.k==='char'){
         const code=x.code,ch=String.fromCharCode(code);
-        if(code>=0xEB00&&code<=0xF8FF){
+        if(code>=0xE000&&code<=0xF8FF){
           flush();const sp={0xEB01:'',0xEF02:'\\,',0xEF03:'\\:',0xEF04:'\\;',0xEF05:'\\quad ',0xEF06:'\\qquad ',0xEF00:'',0xEF01:'',0xEF08:'\\,'}[code];
           if(sp!==undefined)o+=sp;else{const c=dxPrivate(x);o+=c?omText(c,true):'□';if(!c){st.badMath++;dxNote(st,'math');}}continue;
         }
@@ -20178,7 +20321,7 @@ function mtefLatex(tree,ver,st){
     }
     if(sel===23){
       const m=a.replace(/^\\mathrm\{([a-z]+)\}$/,'$1');const base=OM_FUNC.test(m)?'\\'+m:a;
-      return {s:/^\\(?:lim|max|min|sup|inf)\b/.test(base)?base+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' ':(c?'\\overset{'+c+'}{':'{')+(b?'\\underset{'+b+'}{'+base+'}':base)+'}'};
+      return {s:/^\\(?:lim|max|min|sup|inf)\b/.test(base)?base+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' ':(x=>c?dxOver(c,x):'{'+x+'}')(b?'\\underset{'+b+'}{'+base+'}':base)};
     }
     if(sel===24){const top=!(v&1)?false:true;return {s:(top?'\\overbrace{':'\\underbrace{')+a+'}'+(b?(top?'^{':'_{')+b+'}':'')};}
     if(sel===27||sel===28||sel===29){
@@ -20376,8 +20519,8 @@ function docxLines(ent,pre=''){
       for(const c of el.children){
         const n=c.localName;
         if(/\/math$/.test(c.namespaceURI||'')){
-          if(n==='oMath'){const m=omml(c,st).trim();if(m)add('$'+m+'$',{raw:1});}
-          else if(n==='oMathPara'){const ms=dxKids(c,'oMath').map(x=>omml(x,st).trim()).filter(Boolean);if(ms.length)add(ms.map(m=>'$$'+m+'$$').join(' '),{raw:1});}
+          if(n==='oMath'){const m=dxScripts(omml(c,st)).trim();if(m)add('$'+m+'$',{raw:1});}
+          else if(n==='oMathPara'){const ms=dxKids(c,'oMath').map(x=>dxScripts(omml(x,st)).trim()).filter(Boolean);if(ms.length)add(ms.map(m=>'$$'+m+'$$').join(' '),{raw:1});}
           continue;
         }
         if(n==='r'){run(c);continue;}
@@ -20398,7 +20541,7 @@ function docxLines(ent,pre=''){
       const fmt={u:!!u&&dxAttr(u,'val')!=='none',red:/^(FF0000|C00000|EE0000|FF[0-3][0-9A-F]{3})$/.test(color),sup:va==='superscript',sub:va==='subscript'};
       const inner=el=>{for(const c of el.children){
         const n=c.localName;
-        if(n==='t'){if(dxShown(st))add(dxEsc(c.textContent),fmt);}
+        if(n==='t'){if(dxShown(st)){let t=c.textContent;if(/[\ue000-\uf8ff]/.test(t)){t=t.replace(/[\ue000-\uf8ff]/g,'□');st.badSym++;dxNote(st,'sym');}add(dxEsc(t),fmt);}}
         else if(n==='tab')add('\u3000',fmt);
         else if(n==='br'||n==='cr'){if(dxAttr(c,'type')!=='page')add('\n',{raw:1});}
         else if(n==='noBreakHyphen')add('-',fmt);
@@ -20411,7 +20554,7 @@ function docxLines(ent,pre=''){
           const target=ole&&rels[dxAttr(ole,'id')],bin=target&&ent['word/'+target.replace(/^\/?(?:word\/)?/,'')];
           const frame=bin&&bin.doc?dxFrame(bin.doc):null;
           if(frame!==null){add(frame,{raw:1});continue;}
-          const tex=bin?mathTypeTex(bin,st):null;
+          let tex=bin?mathTypeTex(bin,st):null;if(typeof tex==='string')tex=dxScripts(tex);
           if(typeof tex==='string'){st.mt++;if(tex.replace(/\\(?:[,:; ]|q?quad\b)|[\s~]/g,''))add('$'+tex+'$',{raw:1});}
           else if(tex===false||(ole&&/equation|mathtype/i.test(dxAttr(ole,'ProgID')||''))){st.eqObj++;const im=Array.from(c.getElementsByTagName('*')).find(x=>x.localName==='imagedata'),s=im?image(dxAttr(im,'id')):'';if(!/公式/.test(s))dxNote(st,'eq',/\u0001/.test(s)?s.slice(1,-1):undefined);add('【公式（請重打）】',{raw:1});}
           else walk2(c);
@@ -25025,14 +25168,14 @@ function headerOnly(a,b){
     return true;
   }catch(e){return false;}
 }
-/** 畫面上方的小提示。done：已經完成，過一下自己消失 */
+/** 畫面上方的小提示。done：已經完成，過一下自己消失；也可以給毫秒數 */
 let histNoteT=0;
 function histNote(text,done){
   let el=document.querySelector('.hist-note');
   if(!el){el=h('div',{class:'hist-note',role:'status'});document.body.append(el);}
   clearTimeout(histNoteT);
   el.style.top=TOPH()+10+'px';el.classList.toggle('doing',!done);el.textContent=text;el.hidden=false;
-  if(done)histNoteT=setTimeout(()=>{el.hidden=true;},1600);
+  if(done)histNoteT=setTimeout(()=>{el.hidden=true;},done===true?1600:done);
 }
 var HIST=(function(){
   const MAX=100,MAX_CHARS=30e6,blobs=[],ids=new Map();
