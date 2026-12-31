@@ -1336,7 +1336,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.55';
+const APP_VER='2.8.56';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1345,7 +1345,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-31 22:20';
+const APP_BUILD='2026-12-31 23:36';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1359,6 +1359,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.56',items:[
+    '數學式編輯器更新到 v1.7.1：次方裡的分數改成和一般次方的字一樣大，位置再往上一點，像 2 的 t/3 次方；下標、積分和 Σ 上下限裡的分數也改成這個大小。內文的分數不變。',
+    '以前打好的式子不會自動改，用編輯器打開，再按「插入並關閉」就會換成新的大小。'
+  ]},
   {v:'2.8.55',items:[
     '標題右邊會顯示目前考卷的檔名：「✓ 檔名」是已經存好，「● 檔名」是改過還沒存檔，「未存檔」是還沒存成考卷檔。檔名太長會省略中間，滑鼠移上去看全名。',
     '存檔時改了檔名，就顯示改後的檔名；重新整理、上一步、找回考卷都會換回那份考卷的檔名。檔名只留在這個瀏覽器，不會寫進考卷檔，也不會印出來。',
@@ -12736,7 +12740,7 @@ window.MathEditorConfig={
 
 const IS_MAC=/Mac|iPhone|iPad/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
 
-/*! 數學式編輯器 math-editor v1.7.0
+/*! 數學式編輯器 math-editor v1.7.1
  * mathedu.tw @math.epi 提供　© 2026 math.epi　版權所有
  * 使用規則：可內嵌到任何網頁程式使用，但必須標示來源「mathedu.tw @math.epi 提供」（編輯器頁尾會固定顯示，請勿移除）；
  * 不得營利或商業使用，不得複製後當作自己的作品。程式碼裡標有「© math.epi」的註解請保留。
@@ -12765,7 +12769,7 @@ function h(tag,attrs,...kids){
 
 // © math.epi
 
-const MM_VER='1.7.0';
+const MM_VER='1.7.1';
 const MEC=Object.assign({
   fieldClass:'mm-target',
   store:'exam-mm-',
@@ -12783,6 +12787,7 @@ const MEC=Object.assign({
   onUpdate:null,
   manualUrl:'https://math-epi.github.io/math-editor/manual.html',
   calc:false,
+  fracRaise:.3,
   footerText:'mathedu.tw @math.epi 提供',
   onFooterClick:null,
   typeset:el=>{try{if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([el]);}catch(e){}},
@@ -13260,7 +13265,7 @@ function mmMsg(t,bad){
 function mmDraftEl(){return mmBox&&mmBox.querySelector('#mmDraft');}
 
 function mlToField(s){
-  return s.replace(/\\doubleprime(?![A-Za-z])/g,'\\prime\\prime').replace(/\\vv\{/g,'\\overrightharpoon{').replace(/\\(begin|end)\{align\*?\}/g,'\\$1{aligned}').replace(/\\,\\middle\|\\,/g,'\\mid ');
+  return s.replace(MM_STRUT,'').replace(/\\doubleprime(?![A-Za-z])/g,'\\prime\\prime').replace(/\\vv\{/g,'\\overrightharpoon{').replace(/\\(begin|end)\{align\*?\}/g,'\\$1{aligned}').replace(/\\,\\middle\|\\,/g,'\\mid ');
 }
 
 const MM_SC_OFF=['dx','dy','dt','ee','ii','jj','xx','vv','vvv','nn','nnn','uu','uuu','oo','in','xin','del','deg','of','ch','sh','th','tg','ctg','cth','cotg','lb','lt','gt','or','and','not','sub','sup','sube','supe','prop','mm','cm','km','kg','ft','mi','inch','TT'];
@@ -13273,7 +13278,7 @@ function mlStd(s){
 }
 
 // © math.epi
-function mlClean(s){return mmRowGap(mmSupOut(mlClean0(s)));}
+function mlClean(s){return mmRowGap(mmFracUp(mmSupOut(mlClean0(s))));}
 
 // © math.epi
 function mmSupOut(s){
@@ -13322,7 +13327,7 @@ function mlClean0(s){
     .replace(/\\left\|((?:[^{}\\|]|\\(?:vv|overrightarrow)\{[^{}]*\})*\\(?:vv|overrightarrow)\{[^{}]*\}(?:[^{}\\|]|\\(?:vv|overrightarrow)\{[^{}]*\})*)\\right\|/g,'\\bigl|$1\\bigr|')
     .replace(/\\npar(?![A-Za-z])\s*/g,'\\npar ')
     .replace(/\\log\s*_\{\s*\}\s*/g,'\\log ')
-    .replace(/\\(d?frac)\s*(\d)\s*(\d)/g,'\\$1{$2}{$3}')
+    .replace(/\\([dt]?frac)\s*(\d)\s*(\d)/g,'\\$1{$2}{$3}')
     .replace(/\\sqrt\s*(\d)(?![\d{])/g,'\\sqrt{$1}')
     .replace(/\\(overrightarrow|overline|overleftrightarrow|widehat)\s+([A-Za-z0-9])/g,'\\$1{$2}')
     .replace(/\\\\\s*(?=\\end\{)/g,'')
@@ -13359,6 +13364,73 @@ function mmBkOut(cur){
   if(mmBk.src&&mmBk.list.join('\n')===mmBk.was)return mmBk.src;
   const a=mmBk.list.filter(x=>x.trim());if(a.length<2)return a[0]||'';
   return '\\begin{aligned}'+a.map(x=>' & '+x.trim().replace(/^[-+]/,'{$&}')).join(MM_BK_GAP)+'\\end{aligned}';
+}
+
+const MM_STRUT=/\\rule\[-[\d.]+em\]\{0pt\}\{0pt\}/g;
+
+const mmRaise=()=>Math.max(0,+MEC.fracRaise||0);
+
+// © math.epi
+function mmFracFix(){
+  let hit=false,draw=false;
+  try{
+    for(const a of mlEl._mathfield.model.atoms){
+      if(a.type!=='genfrac'||!/^\\[dt]?frac$/.test(a.command))continue;
+      let n=0,up=null,top=true;
+      for(let t=a;t;t=t.parent){
+        if(/^su(?:per|b)script$/.test(t.parentBranch)){if(!n++)up=t.parentBranch==='superscript'&&top&&t.parent.type==='subsup'?t:null;}
+        else if(!n&&t.parent&&t.parent.type!=='leftright')top=false;
+      }
+      const to=n>1?'\\frac':'\\tfrac';
+      if(n&&a.command!==to&&!(n>1&&a.command==='\\tfrac')){
+        a.command=to;a.mathstyleName=n>1?undefined:'textstyle';a.isDirty=true;hit=true;
+      }
+      const k=up&&n===1?mmRaise():0;
+      if((a.mmUp||0)!==k){
+        a.mmUp=k;draw=true;
+        if(k)a.render=function(c){const x=Object.getPrototypeOf(this).render.call(this,c);if(x)x.depth=x.depth/(x.scale||1)+this.mmUp;return x;};else delete a.render;
+      }
+    }
+    if(hit||draw)mlEl.selection=mlEl.selection;
+  }catch(e){}
+  return hit;
+}
+
+function mmInScript(s){
+  const st=[];let on=0,up=false;
+  for(const t of s.match(/\\[A-Za-z]+|\\[\s\S]|\S/g)||[]){
+    if(t==='{'){st.push(on);on+=up?1:0;}
+    else if(t==='}')on=st.pop()||0;
+    up=t==='^'||t==='_';
+  }
+  return on+(up?1:0);
+}
+
+function mmFracUp(s){
+  const h=mmRaise();if(!h||!s.includes('\\tfrac'))return s;
+  const end=i=>{
+    for(let d=0,k=i;k<s.length;k++){if(s[k]==='\\')k++;else if(s[k]==='{')d++;else if(s[k]==='}'&&!--d)return k+1;}
+    return -1;
+  };
+  const arg=i=>{while(s[i]===' ')i++;return s[i]==='{'?end(i):-1;};
+  let out='';
+  for(let i=0;i<s.length;){
+    if(s[i]==='\\'){out+=s.slice(i,i+2);i+=2;continue;}
+    if(s[i]!=='^'||s[i+1]!=='{'){out+=s[i++];continue;}
+    const e=end(i+1);if(e<0)return out+s.slice(i);
+    if(/\\(?:sum|prod|coprod|i{0,3}int|oint|lim|max|min|limits|big(?:cup|cap|sqcup|vee|wedge))\s*(?:_(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|\\[A-Za-z]+|[^\s\\{]))?\s*$/.test(out)){out+=s.slice(i,e);i=e;continue;}
+    for(let k=i;k<e;){
+      if(s.startsWith('\\tfrac',k)&&!/[A-Za-z]/.test(s[k+6])){
+        const a=arg(k+6),b=a>0?arg(a):-1;
+        if(b>0){out+=s.slice(k,b-1)+'\\rule[-'+String(h).replace(/^0/,'')+'em]{0pt}{0pt}}';k=b;continue;}
+      }
+      if(s[k]==='{'&&k>i+1){const x=end(k);out+=s.slice(k,x);k=x;continue;}
+      if(s[k]==='\\'){out+=s.slice(k,k+2);k+=2;continue;}
+      out+=s[k++];
+    }
+    i=e;
+  }
+  return out;
 }
 
 function mmBkIn(s){
@@ -13406,17 +13478,18 @@ function mmBkDraw(){
 
 function mmFill(s){
   const a=mmBkIn(s);mmBk=null;if(!a){mmFill1(s);return;}
-  const list=a.map(x=>{mmFill1(x);return mmCur();});
-  mmBk={list,at:a.length-1,src:s,was:list.join('\n')};
+  let fix=false;const list=a.map(x=>{if(mmFill1(x))fix=true;return mmCur();});
+  mmBk={list,at:a.length-1,src:fix?'':s,was:list.join('\n')};
 }
 
 function mmFill1(s){
-  mmSame='';
+  mmSame='';let fix=false;
   try{
-    mlEl.setValue(mlToField(mmTagIn(s)));mmSame=mlClean(mlEl.getValue('latex'));
+    mlEl.setValue(mlToField(mmTagIn(s)));fix=mmFracFix();mmSame=mlClean(mlEl.getValue('latex'));
     const L=mmLines(),w=L&&L.alone&&L.env.rows[L.env.rows.length-1];
     if(w)mlEl.position=L.m.offsetOf((w.filter(c=>!mmVoid(c)).pop()||w[0]).slice(-1)[0]);
   }catch(e){}
+  return fix;
 }
 
 function mmSetVal(s){mmSlash=null;mmAl=null;mmPick=null;const d=mmDraftEl();if(d)d.value=s;if(mlEl)mmFill(s);else mmTagIn(s);}
@@ -14083,6 +14156,7 @@ function mmPrev(){
 
   const seq=++mmPrevSeq;mmBox.querySelector('#mmErr').hidden=true;
   if(mlMode==='visual'&&mlEl){
+    mmFracFix();
     const L=mmBox.querySelector('#mmLx');if(L){const v=mmGet();L.textContent=v||'（對應的 LaTeX 會顯示在這裡）';L.title=v;}mmMatrix();
     return;
   }
@@ -14229,7 +14303,7 @@ function mmInsert(it,disp){
   let pre='',post='';
   if(it.env){pre=(at>0&&v[at-1]!=='\n')?'\n':'';post='\n';}
   else if(!hasMark&&/[A-Za-z]$/.test(it.t))post=' ';
-  let body=it.t;const k=body.indexOf('§');let caret;
+  const lv=mmInScript(v.slice(0,at));let body=lv?it.t.replace(/\\dfrac/g,lv>1?'\\frac':'\\tfrac'):it.t;const k=body.indexOf('§');let caret;
   if(k>=0){body=body.replace('§',sel);caret=pre.length+k+sel.length;}else caret=pre.length+body.length+post.length;
   d.focus();d.setRangeText(pre+body+post,at,e,'end');
   const pos=at+caret;d.setSelectionRange(pos,pos);
