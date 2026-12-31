@@ -1328,7 +1328,7 @@ html.dark .fx-float.hud .fx-fh{background:transparent;border:0;color:inherit}
   <section id="sysOpen"><h4>開啟與存檔</h4>
   <div class="hint">這兩個設定存在這台電腦的瀏覽器，不會跟著考卷存檔。</div>
   <div class="swrow" style="align-items:flex-start"><span style="flex:1 1 auto"><b>開啟時的版本</b>：打開存好的考卷檔、或重新開啟／重新整理這個網頁時，預覽和輸出先用哪個版本。<br><b>學生版／簡答版／詳解版</b>：不管檔案存的是哪一版，一律先開這一版。<br><b>沿用檔案</b>：照檔案存檔時畫面開的那一版打開。例如上次存的是詳解版，這次打開就是詳解版；適合最近都在對答案、校稿，或收到同事存好的詳解版檔案、想看原樣的時候。平常習慣先看學生版，就不要選這個。</span><select id="openVer" style="width:auto;flex:none"><option value="student">學生版（預設）</option><option value="answer">簡答版</option><option value="solution">詳解版</option><option value="keep">沿用檔案</option></select></div>
-  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="savePick" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>存檔時讓我選位置與檔名</b>（預設開）：存 Word、PDF、考卷檔時跳出「另存新檔」視窗。只有 Chrome、Edge 支援；Safari、Firefox 會照瀏覽器自己的下載設定。</span></label>
+  <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="savePick" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>存檔時讓我選位置與檔名</b>（預設開）：存 Word、PDF、考卷檔時跳出「另存新檔」視窗。只有 Chrome、Edge 支援；Safari、Firefox 會照瀏覽器自己的下載設定。視窗上的「這個網站可以看見你編輯的內容」是瀏覽器自己加的提醒，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。</span></label>
   </section>
   <section><h4>打字畫面</h4>
   <label class="swrow" title="按一下切換開／關"><input type="checkbox" id="rtToggle" class="sw" checked><span class="swstate" aria-hidden="true"></span><span><b>顯示排版後的數學式</b>：左邊欄位沒在編輯時，以排版後的樣子顯示（點一下回到輸入，在公式上點兩下可用數學式編輯器修改）；關閉則顯示原始文字。</span></label>
@@ -1482,7 +1482,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.53';
+const APP_VER='2.8.54';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1491,7 +1491,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-31 19:44';
+const APP_BUILD='2026-12-31 21:16';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1505,6 +1505,9 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.54',items:[
+    '第一次存檔時，「另存新檔」視窗跳出來之前，會先說明視窗上那句「這個網站可以看見你編輯的內容」是什麼意思：工作台可以讀寫你選的這個檔案，看不到其他檔案。說明只出現一次，存檔的方式不變。'
+  ]},
   {v:'2.8.53',items:[
     '按 ⌘P（Windows 是 Ctrl+P）會打開「列印 / 存檔」，和按上方按鈕一樣，游標停在品質最好的「編譯成 PDF（建議）」，按 Enter 就開始編譯。',
     '原本的「列印 / 另存 PDF（備用）」改名「快速列印（草稿）」，視窗上方提醒排版和正式的 PDF 可能不同，旁邊有「改用編譯成 PDF」。'
@@ -8991,9 +8994,27 @@ function pvDiffApply(old,fresh,newP,oldP){
 function savePickOn(){try{return localStorage.getItem('exam-save-pick')!=='off';}catch(e){return true;}}
 function anchorDl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);}
 const SAVE_TYPES={docx:['Word 文件','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],pdf:['PDF 檔','application/pdf'],zip:['ZIP 壓縮檔','application/zip'],json:['考卷檔','application/json'],tex:['LaTeX 檔','text/plain'],png:['PNG 圖片','image/png'],jpg:['JPEG 圖片','image/jpeg'],svg:['SVG 圖片','image/svg+xml']};
+// 「另存新檔」視窗上有一句 Chrome 自己加的警告，網頁改不掉；第一次存檔前先說明。編譯頁（wasm/compile.html）用同一個記號，看過一次就不再出現
+const SAVE_NOTE='接下來 Chrome 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。';
+let saveNoteSeen=false;
+function saveNoteDone(){try{return saveNoteSeen||localStorage.getItem('exam-save-note')==='seen';}catch(e){return saveNoteSeen;}}
+function saveNoteDlg(){
+  return new Promise(res=>{
+    let go=false;
+    const {ov}=modalBox('saveNote','存檔前的說明',()=>res(go),close=>[
+      h('div',{style:'font-weight:700;font-size:16px;margin-bottom:6px'},'存檔前的說明'),
+      h('p',{style:'margin:0 0 14px;font-size:14px'},SAVE_NOTE),
+      h('div',{style:'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap'},
+        h('button',{class:'btn',type:'button',onclick:close},'取消'),
+        h('button',{class:'btn primary',type:'button',onclick:()=>{go=saveNoteSeen=true;try{localStorage.setItem('exam-save-note','seen');}catch(e){}close();}},'知道了，選擇存檔位置'))
+    ],440);
+    ov.querySelector('.primary').focus();
+  });
+}
 async function anchorSave(name,blob){
   const ext=(/\.([A-Za-z0-9]+)$/.exec(name)||[])[1];const ex=ext&&ext.toLowerCase();
   if(!savePickOn()||typeof window.showSaveFilePicker!=='function'){anchorDl(name,blob);return true;}
+  if(!saveNoteDone()&&!await saveNoteDlg())return false;
   const tryPick=async()=>{
     const opt={suggestedName:name};if(ex&&SAVE_TYPES[ex])opt.types=[{description:SAVE_TYPES[ex][0],accept:{[SAVE_TYPES[ex][1]]:['.'+ex]}}];
     const fh=await window.showSaveFilePicker(opt);const w=await fh.createWritable();await w.write(blob);await w.close();return true;
