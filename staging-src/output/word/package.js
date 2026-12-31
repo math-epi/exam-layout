@@ -47,7 +47,7 @@ function wxPageGeometry(C){
 }
 // 轉換過程共用的狀態：可用寬度、數學式與圖片的暫存、行距
 function wxDocContext(C,pg){
-  const ctx={W:pg.pgW-2*pg.mL,H:pg.pgH-2*pg.mT,mml:new Map(),mathPics:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
+  const ctx={W:pg.pgW-2*pg.mL,H:pg.pgH-2*pg.mT,mml:new Map(),mathPics:new Map(),imgs:new Map(),media:[],nextId:1,pendingFig:null,openFig:null,pbNext:false,line:Math.max(240,Math.round(240*(wxNum(C.lineSpacing,1.5)||1.5)))};
   ctx.line=Math.min(ctx.line,420);
   return ctx;
 }
