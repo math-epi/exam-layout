@@ -782,6 +782,35 @@ html.dark #bankDlg,html.dark #mkDlg,html.dark #anDlg{--bk-sel:#6AA8FF;--bk-tint:
 .anq{display:grid;grid-template-columns:130px minmax(0,1fr) 250px 92px 68px;gap:4px 12px;align-items:center;margin-bottom:6px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bk-card);font-size:14px}.anq.none{border-color:var(--bk-hard)}.anstem{max-height:2.1em;line-height:2.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.anq input,.anq select{width:100%;min-width:0;padding:5px 7px;font-size:13.5px}.anq>span{text-align:right;color:var(--muted)}
 @media(max-width:760px){.anq{grid-template-columns:1fr 1fr}.anstem{grid-column:1/-1}}
 
+/* 匯入 Word 前的總表 */
+#wrDlg{position:fixed;inset:0;z-index:9000;background:rgba(24,30,46,.7);display:flex;align-items:center;justify-content:center;padding:16px 16px 36px}
+.wrcard{display:flex;flex-direction:column;width:100%;max-width:1120px;height:100%;background:var(--panel);color:var(--ink);border-radius:12px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.wrhead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:14px 20px 10px}.wrhead h2{margin:0;font-size:18px}.wrhead p{margin:3px 0 0}
+.wrbar{padding:0 20px 10px;border-bottom:1px solid var(--line)}
+.wrchips{display:flex;flex-wrap:wrap;gap:6px}
+.wrchip{display:inline-flex;gap:7px;align-items:baseline;padding:4px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc,var(--ink)));font:inherit;font-size:13.5px;cursor:pointer}
+.wrchip b{font-variant-numeric:tabular-nums}.wrchip[aria-pressed=true]{background:var(--tt,var(--soft));border-color:var(--tc,var(--accent));box-shadow:inset 0 0 0 1px var(--tc,var(--accent))}
+.wrbatch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:7px 10px;border-radius:8px;background:var(--soft);font-size:13.5px}.wrbatch[hidden]{display:none}.wrbatch select{width:auto}
+.wrlist{flex:1;min-height:0;overflow:auto;padding:0 20px;overscroll-behavior:contain}
+.wrrow{display:grid;grid-template-columns:62px minmax(0,1fr) 208px;gap:14px;padding:12px 12px 10px 10px;border-bottom:1px solid var(--line);border-left:4px solid var(--tc)}
+.wrrow.mix .wrmid{padding-left:12px;border-left:1px dashed var(--tc)}
+.wrrow.sel{background:var(--soft)}.wrrow.off .wrno,.wrrow.off .wrbody{opacity:.42}.wrrow.flash{animation:wrflash 1.6s}
+@keyframes wrflash{0%,60%{background:var(--b-fff4e0)}}@media(prefers-reduced-motion:reduce){.wrrow.flash{animation:none}}
+.wrno{display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:700;line-height:1.6}.wrno input{margin-top:5px;flex:none}
+.wrbody{overflow-wrap:anywhere;line-height:1.75}.wrstem{white-space:pre-line}
+.wrin{display:inline}.wropts{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:4px}.wrlab{margin-right:5px;color:var(--muted)}
+.wrans{margin-top:4px}.wrans b,.wrsol>b,.wrsrc>b{margin-right:8px;font-size:13px;color:var(--muted)}
+.wrpics{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.wrpic{max-width:260px;max-height:110px;background:#fff;border-radius:4px;vertical-align:middle}
+.wreq{padding:6px 9px;border-radius:7px;background:var(--b-fff4e0);font-size:13px}.wreq .wrpic{max-height:48px;padding:3px}
+.wrsol,.wrsrc{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.wrline{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:4px 0;border-top:1px solid var(--line)}.wrline .btn{flex:none}.wrline>div{min-width:0}
+.wrfoot{display:flex;justify-content:space-between;align-items:center;gap:10px}.wrmore{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}html.dark .wrmore{color:#9CC3F5}
+.wrside{display:flex;flex-direction:column;gap:7px;font-size:13.5px}.wrside select{font-weight:600;color:color-mix(in srgb,var(--tl,#C5D3F0) var(--lift2,0%),var(--tc))}
+.wrflags{margin:0;padding:6px 8px 6px 22px;border-radius:7px;background:var(--b-fff4e0);font-size:12.5px;line-height:1.5}
+.wrlost{margin:14px 0 18px}.wrlost summary{cursor:pointer;font-weight:600;padding:6px 0}.wrlost .hint{font-weight:400}.wrnone{padding:40px 0;text-align:center;color:var(--muted)}
+.wrend{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line)}.wropt{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px}.wrgo{display:flex;gap:8px;margin-left:auto}
+@media(max-width:760px){#wrDlg{padding:0 0 30px}.wrcard{border-radius:0}.wrhead,.wrbar,.wrend{padding-left:12px;padding-right:12px}.wrlist{padding:0 12px}.wrrow{grid-template-columns:54px minmax(0,1fr);gap:8px}.wrside{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center}.wrside select{width:auto}.wrflags{width:100%}}
+
 .tbl-ed{display:flex;flex-direction:column;gap:6px;margin:4px 0}
 .tbl-ed input[type=text]{width:100%;min-width:0;box-sizing:border-box}
 .opts{font-family:'Times New Roman','Noto Serif TC',serif}
@@ -1453,7 +1482,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.51';
+const APP_VER='2.8.52';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1462,7 +1491,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-31 18:18';
+const APP_BUILD='2026-12-31 18:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1476,6 +1505,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.52',items:[
+    '匯入 Word 考卷：選檔後先出現一張總表，每一題列出讀到的題目、選項、答案和題型。題型分錯了可以直接改，也可以拆題、合併、把幾題合成一組混合題，或挑掉不要的題目；按「匯入」才會放進考卷。讀不到的算式、圖、符號，以及題號跳號、沒分出選項的題目，會用黃底標出來。',
+    '匯入 Word 可以直接選舊版 .doc，不必先另存成 .docx。選項沒有括號、答案集中在卷末、「題號／答案」表格都讀得到；資料表格會變成可以編輯的表格，詳解裡的圖放進詳解附圖。'
+  ]},
   {v:'2.8.51',items:[
     '按 ⌘P（Windows 是 Ctrl+P）會打開工作台的列印視窗，排好後再按一次就列印；以前會把整個工作台畫面印出來。從瀏覽器選單列印時，只印右邊的考卷預覽，不再印出按鈕和操作標籤，數學式也不會變粗。',
     '修正：用「列印 / 另存 PDF（備用）」時，題後空白的藍色斜線會印出來；列印選項沒勾「背景圖形」時，版頭勾選的 ■ 會印成 □。「編譯成 PDF」不變。'
@@ -19154,11 +19187,11 @@ function texBuildSections(parsed){
       const q=newQ(pq.kind);
       q.stem=pq.stem;
       if(pq.kind==='single'||pq.kind==='multi'){q.opts=pq.opts.slice();q.ans=pq.ans;}
-      if(pq.kind==='fill')q.ans=pq.ans;
+      if(pq.kind==='fill'||pq.kind==='tf')q.ans=pq.ans;
       if(pq.sol)q.sol=pq.sol;
       if(pq.pts!=='')q.pts=pq.pts;
       if(S.cfg.autoFixCjk!==false)mathCjkApply(q,true);
-      if(pq.imgs)q._imp={imgs:pq.imgs,optImgs:pq.optImgs||[],more:pq.moreImgs||[]};
+      if(pq.imgs)q._imp={imgs:pq.imgs,optImgs:pq.optImgs||[],sol:pq.solImgs||[],more:pq.moreImgs||[]};
       s.qs.push(q);
     });
     return s;
@@ -19170,15 +19203,35 @@ async function importFigs(secs,images){
   const done={};
   const get=async rid=>{
     if(rid==null||!images||!images[rid])return null;
-    if(!(rid in done)){const im=images[rid];const ids=await addImages([new File([im.data],im.name,{type:im.type})]);done[rid]=ids.length?ids[0]:null;}
+    if(!(rid in done)){const im=images[rid];if(im.table){const f=newTable(im.table);f.header=false;f.name='Word 的表格 '+f.id;return done[rid]=f.id;}const ids=await addImages([new File([im.data],im.name,{type:im.type})]);done[rid]=ids.length?ids[0]:null;}
     return done[rid];
   };
   for(const s of secs)for(const q of s.qs){
     const x=q._imp;delete q._imp;if(!x)continue;
-    {const ids=[];for(const r of x.imgs){const id=await get(r);if(id!=null)ids.push(id);}if(ids.length)setFigIds(q,ids);}
+    {const ids=[];for(const r of x.imgs){const id=await get(r);if(id!=null)ids.push(id);}if(ids.length)setFigIds(q,ids);
+      const f=ids.length===1&&findFig(ids[0]);if(f&&f.kind==='table'&&(q.kind==='calc'||f.rows[0].length>4)&&!hasFigMark(q)){q.stem=q.stem.replace(/\s+$/,'')+'\n'+FIG_MARK;q.figW=60;}}
     for(let i=0;i<x.optImgs.length;i++){const id=await get(x.optImgs[i]);if(id!=null)optFigsSet(q,i,String(id));}
+    if(x.sol){const ids=[];for(const r of x.sol){const id=await get(r);if(id!=null)ids.push(id);}if(ids.length)setSolFigs(q,ids);}
     for(const r of x.more)await get(r);
   }
+}
+
+/** 把讀好的大題放進考卷：取代或附加，連同圖片。o：replace、clearFigs、ans、sol。 */
+async function texImportGo(secs,images,o){
+  HIST.commit();
+  if(o.replace&&hasContent()&&!await keepBackup('匯入取代之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
+  if(o.replace&&o.clearFigs){S.figs=[];S.sections=secs;}
+  if(!o.sol)secs.forEach(s=>s.qs.forEach(q=>{if(q._imp){q._imp.more=[];q._imp.sol=[];}}));
+  await importFigs(secs,images);
+  if(!o.ans)secs.forEach(s=>s.qs.forEach(q=>{q.ans='';}));
+  if(!o.sol)secs.forEach(s=>s.qs.forEach(q=>{q.sol='';}));
+  if(o.replace)S.sections=secs;
+  else secs.forEach(ns=>{
+    const rank=TYPE_ORDER.indexOf(ns.type);let at=S.sections.length;
+    for(let i=0;i<S.sections.length;i++){if(TYPE_ORDER.indexOf(S.sections[i].type)>rank){at=i;break;}}
+    S.sections.splice(at,0,ns);
+  });
+  lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();
 }
 
 function openTexImport(parsed,fileNames,title,onDone){
@@ -19206,20 +19259,8 @@ function openTexImport(parsed,fileNames,title,onDone){
   bNo.addEventListener('click',close);
   bOk.addEventListener('click',async()=>{
     bOk.disabled=true;
-    HIST.commit();
-    if(rep.checked&&hasContent()&&!await keepBackup('匯入取代之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
-    if(rep.checked&&cbFig.checked){S.figs=[];S.sections=secs;}
-    if(!cbSol.checked)secs.forEach(s=>s.qs.forEach(q=>{if(q._imp)q._imp.more=[];}));
-    await importFigs(secs,parsed.images);
-    if(!cbAns.checked)secs.forEach(s=>s.qs.forEach(q=>{q.ans='';}));
-    if(!cbSol.checked)secs.forEach(s=>s.qs.forEach(q=>{q.sol='';}));
-    if(rep.checked)S.sections=secs;
-    else secs.forEach(ns=>{
-      const rank=TYPE_ORDER.indexOf(ns.type);let at=S.sections.length;
-      for(let i=0;i<S.sections.length;i++){if(TYPE_ORDER.indexOf(S.sections[i].type)>rank){at=i;break;}}
-      S.sections.splice(at,0,ns);
-    });
-    lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();close();
+    await texImportGo(secs,parsed.images,{replace:rep.checked,clearFigs:cbFig.checked,ans:cbAns.checked,sol:cbSol.checked});
+    close();
     flashMsg('已匯入 '+total+' 題，請逐題檢查數學式與答案。');
     if(onDone)onDone();
   });
@@ -19521,7 +19562,6 @@ async function texImportFiles(fileList){
     const list=Array.from(fileList),word=list.filter(f=>/\.docx?$/i.test(f.name));
     if(word.length){
       if(word.length>1||list.length>1){flashMsg('Word 檔請一次選一個。',true);toast('Word 檔請一次選一個。');return;}
-      if(/\.doc$/i.test(word[0].name)){toast('舊版 .doc 讀不到：請先在 Word 用「另存新檔」存成 .docx。');return;}
       await docxImport(word[0]);return;
     }
     const pdf=list.find(f=>/\.pdf$/i.test(f.name));
@@ -19532,11 +19572,289 @@ async function texImportFiles(fileList){
 
 // © math.epi
 
+/* ============================================================
+ * 匯入 Word｜舊版 .doc → 和 .docx 一樣的零件
+ * ------------------------------------------------------------
+ * docParts(bytes) 讀二進位的 .doc，回傳和 docxUnzip 相同的東西：{'word/document.xml':bytes, …}，後面就能共用
+ * docxLines、docxParse。只取讀題目要用的：文字、上下標、底線、紅字、自動編號、表格、MathType、圖片。
+ * 版面、頁首頁尾、註腳不讀。欄位位置依微軟公開的 [MS-DOC]、[MS-ODRAW] 規格。
+ * Word 圖框（Word.Picture.8）本身也是一份小 .doc，docxLines 用同一支程式把裡面的文字和算式讀出來。
+ * ============================================================ */
+
+/** 複合檔（OLE）→ {root:{名稱:項目}, kids(項目), get(項目)→bytes} */
+function cfbOpen(u8){
+  const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),u32=p=>p+4<=u8.length?dv.getUint32(p,true):0xFFFFFFFE;
+  if(u8.length<512||dv.getUint32(0,true)!==0xE011CFD0)return null;
+  const ss=1<<dv.getUint16(30,true),mss=1<<dv.getUint16(32,true),off=n=>(n+1)*ss,END=0xFFFFFFFA;
+  const fs=[];for(let i=0;i<109;i++){const s=u32(76+i*4);if(s<END)fs.push(s);}
+  for(let d=u32(68),g=0;d<END&&g<5000;g++){for(let i=0;i<ss/4-1;i++){const s=u32(off(d)+i*4);if(s<END)fs.push(s);}d=u32(off(d)+ss-4);}
+  const table=secs=>{const t=[];secs.forEach(s=>{for(let i=0;i<ss/4;i++)t.push(u32(off(s)+i*4));});return t;};
+  const chain=(s,t)=>{const r=[];for(;s<END&&r.length<=t.length;s=t[s])r.push(s);return r;};
+  const join=(a,n)=>{const o=new Uint8Array(n);let p=0;for(const x of a){if(p>=n)break;o.set(x.subarray(0,Math.min(x.length,n-p)),p);p+=x.length;}return o;};
+  const fat=table(fs),read=(s,n)=>join(chain(s,fat).map(k=>u8.subarray(off(k),off(k)+ss)),n),dirs=[];
+  for(const s of chain(u32(48),fat))for(let p=off(s);p<off(s)+ss&&p+128<=u8.length;p+=128){
+    const n=dv.getUint16(p+64,true);let name='';for(let i=0;i<n/2-1;i++)name+=String.fromCharCode(dv.getUint16(p+i*2,true));
+    dirs.push({name,type:u8[p+66],l:u32(p+68),r:u32(p+72),c:u32(p+76),start:u32(p+116),size:u32(p+120)});
+  }
+  if(!dirs.length)return null;
+  const mini=read(dirs[0].start,Math.min(dirs[0].size,u8.length)),mfat=table(chain(u32(60),fat));
+  const kids=e=>{const o={},st=[e.c],seen=new Set();while(st.length){const i=st.pop();if(i>=dirs.length||seen.has(i))continue;seen.add(i);o[dirs[i].name]=dirs[i];st.push(dirs[i].l,dirs[i].r);}return o;};
+  const get=e=>{const n=Math.min(e.size,u8.length);return n>=u32(56)?read(e.start,n):join(chain(e.start,mfat).map(s=>mini.subarray(s*mss,(s+1)*mss)),n);};
+  return {root:kids(dirs[0]),kids,get};
+}
+
+/** 圖片記錄（OfficeArtBlip）→ {ext, data, z:要解壓縮}；不是圖片回傳 null。 */
+function docBlip(d,p){
+  if(p+8>d.length)return null;
+  const dv=new DataView(d.buffer,d.byteOffset,d.byteLength),inst=dv.getUint16(p,true)>>4,type=dv.getUint16(p+2,true),len=dv.getUint32(p+4,true);
+  const ext={0xF01A:'emf',0xF01B:'wmf',0xF01C:'pict',0xF01D:'jpeg',0xF02A:'jpeg',0xF01E:'png',0xF01F:'dib'}[type];if(!ext)return null;
+  const two=[0x217,0x3D5,0x46B,0x543,0x6E1,0x6E3,0x6E5,0x7A9].includes(inst),meta=type<=0xF01C;let s=p+8+(two?32:16);
+  const z=meta&&d[s+32]===0;s+=meta?34:1;
+  return {ext,data:d.subarray(s,Math.min(d.length,p+8+len)),z};
+}
+/** 走訪 OfficeArt 記錄；fn 回傳 true 表示不用再往裡面找。 */
+function docArt(d,p,end,fn){
+  const dv=new DataView(d.buffer,d.byteOffset,d.byteLength);end=Math.min(end,d.length);
+  while(p+8<=end){const v=dv.getUint16(p,true),t=dv.getUint16(p+2,true),n=dv.getUint32(p+4,true);if(t<0xF000)return;if(!fn(t,v>>4,p+8,n,p)&&(v&15)===15)docArt(d,p+8,p+8+n,fn);p+=8+n;}
+}
+
+async function docParts(u8){
+  const jobs=[],C=cfbOpen(u8),ent=C&&C.root.WordDocument?docEnt(C,C.root,jobs):null;
+  if(!ent)throw new Error('這個 .doc 讀不出內文，請在 Word 用「另存新檔」存成 .docx 再匯入');
+  await Promise.all(jobs);return ent;
+}
+/** .docx 裡的 Word 圖框（Word.Picture.8）先拆成零件，docxLines 才能一次讀完裡面所有算式。 */
+async function docFrames(ent){
+  const jobs=[];
+  for(const k of Object.keys(ent))if(/^word\/embeddings\/.*\.(?:bin|doc)$/i.test(k)){let C=null;try{C=cfbOpen(ent[k]);if(C&&C.root.WordDocument)ent[k]={doc:docEnt(C,C.root,jobs)};}catch(e){}}
+  await Promise.all(jobs);return ent;
+}
+
+/** 讀一份 .doc（C 複合檔、R 這份文件所在的資料夾）。jobs 收還在解壓縮的圖片。 */
+function docEnt(C,R,jobs){
+  const W=C.get(R.WordDocument),w=new DataView(W.buffer),flags=w.getUint16(10,true);
+  if(w.getUint16(0,true)!==0xA5EC||w.getUint16(2,true)<0xC1)throw new Error('這是 Word 97 以前的檔案，請在 Word 另存成 .docx 再匯入');
+  if(flags&0x100)throw new Error('這個 Word 檔有設密碼，請先在 Word 取消密碼再匯入');
+  const T=C.get(R[(flags&0x200)?'1Table':'0Table']),t=new DataView(T.buffer);
+  const dat=R.Data?C.get(R.Data):new Uint8Array(0),pool=R.ObjectPool?C.kids(R.ObjectPool):{};
+  const lc=i=>{const p=0x9A+i*8;return p+8<=0x9A+w.getUint16(0x98,true)*8?{p:w.getUint32(p,true),n:w.getUint32(p+4,true)}:{p:0,n:0};};
+
+  // 文字片段：字的位置 → 檔案位置
+  const pcs=[];{const clx=lc(33);let p=clx.p;while(T[p]===1)p+=3+t.getUint16(p+1,true);
+    const len=t.getUint32(p+1,true),q=p+5,n=(len-4)/12;
+    for(let i=0;i<n;i++){let fc=t.getUint32(q+(n+1)*4+i*8+2,true);const c=!!(fc&0x40000000);fc&=0x3FFFFFFF;pcs.push({a:t.getUint32(q+i*4,true),b:t.getUint32(q+i*4+4,true),fc:c?fc/2:fc,c});}}
+
+  // 屬性：{sprm 代號:值}
+  const sprm=g=>{const o={};let i=0;while(i+2<=g.length){const op=g[i]|g[i+1]<<8;i+=2;const s=op>>13;let z=[1,1,2,4,2,2,0,3][s];
+    if(s===6)z=op===0xD608?(g[i]|g[i+1]<<8)+1:op===0xC615&&g[i]===255?1+1+g[i+1]*4+1+g[i+2+g[i+1]*4]*3:g[i]+1;
+    let v=0;for(let k=Math.min(z,4)-1;k>=0;k--)v=v*256+(g[i+k]||0);i+=z;
+    // 屬性太長時另外放在 Data
+    if((op===0x6646||op===0x6645)&&v+2<dat.length)Object.assign(o,sprm(dat.subarray(v+2,v+2+(dat[v]|dat[v+1]<<8))));else o[op]=v;}
+    return o;};
+  const runs=(i,pap)=>{const {p:f,n:l}=lc(i),k=(l-4)/8,R=[];
+    for(let a=0;a<k;a++){const pg=(t.getUint32(f+(k+1)*4+a*4,true)&0x3FFFFF)*512,cr=W[pg+511];
+      for(let j=0;j<cr;j++){const o=W[pg+(cr+1)*4+j*(pap?13:1)]*2;let g=new Uint8Array(0),istd=0;
+        if(o){let s=pg+o;if(pap){let L=W[s++];L=L?L*2-1:W[s++]*2;istd=W[s]|W[s+1]<<8;g=W.subarray(s+2,s+L);}else g=W.subarray(s+1,s+1+W[s]);}
+        R.push({a:w.getUint32(pg+j*4,true),b:w.getUint32(pg+j*4+4,true),g:sprm(g),istd});}}
+    return R;};
+  const CH=runs(12),PA=runs(13,true),none={g:{},istd:0};
+  const find=(R,fc)=>{let a=0,b=R.length-1;while(a<=b){const m=(a+b)>>1;if(fc<R[m].a)b=m-1;else if(fc>=R[m].b)a=m+1;else return R[m];}return none;};
+
+  const fonts=[];{let f=lc(15).p;const c=t.getUint16(f,true);f+=4;for(let i=0;i<c;i++){const cb=T[f];let s='';for(let k=f+40;k<f+1+cb;k+=2){const x=T[k]|T[k+1]<<8;if(!x)break;s+=String.fromCharCode(x);}fonts.push(s);f+=cb+1;}}
+
+  // 段落樣式裡的編號（有些考卷的題號設在樣式裡）
+  const styles=[];{const {p,n}=lc(1);if(n){const cb=t.getUint16(p,true),cnt=t.getUint16(p+2,true),base=t.getUint16(p+4,true);let q=p+2+cb;
+    for(let i=0;i<cnt&&q<p+n;i++){const len=t.getUint16(q,true),s=q+2;q=s+len;if(!len){styles.push(null);continue;}
+      const kind=T[s+2]&15,on=t.getUint16(s+2,true)>>4;let u=s+base;u+=2+t.getUint16(u,true)*2+2;if((u-s)&1)u++;
+      const x={on,g:{}};if(kind===1){const cu=t.getUint16(u,true);x.g=sprm(T.subarray(u+4,u+2+cu));}styles.push(x);}}}
+  const papOf=(r,op)=>{if(r.g[op]!==undefined)return r.g[op];for(let i=r.istd,k=0;k<10&&styles[i];k++,i=styles[i].on)if(styles[i].g[op]!==undefined)return styles[i].g[op];};
+
+  const X=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'');
+  const ent={},rel=[],num=docNumbers(T,t,lc(73),lc(74),X);
+  let nid=0;
+  const media=(b,pt)=>{if(!b)return '';const id='i'+(++nid),nm='image'+nid+'.'+b.ext,path='word/media/'+nm;
+    ent[path]=b.data;if(b.z)jobs.push(new Response(new Blob([b.data]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(x=>{ent[path]=new Uint8Array(x);},()=>{ent[path]=new Uint8Array(0);}));
+    rel.push([id,'media/'+nm]);return '<w:r><w:pict>'+(pt?'<v:shape style="height:'+pt+'pt"/>':'')+'<v:imagedata r:id="'+id+'"/></w:pict></w:r>';};
+
+  // 浮在文字旁的圖：位置（PlcSpa）→ 圖形編號 → 圖片
+  const spa=new Map(),shapes=new Map(),store=[];
+  {const {p,n}=lc(40),k=(n-4)/30;for(let i=0;i<k;i++)spa.set(t.getUint32(p+i*4,true),t.getUint32(p+(k+1)*4+i*26,true));
+    const dg=lc(50);if(dg.n&&spa.size){const end=dg.p+dg.n;let q=dg.p;
+      docArt(T,q,q+8+t.getUint32(q+4,true),(ty,inst,s,len)=>{if(ty!==0xF007)return false;
+        const at=t.getUint32(s+28,true),name=T[s+33];store.push((len>36+name&&docBlip(T,s+36+name))||(at!==0xFFFFFFFF&&at<W.length?docBlip(W,at):null));return true;});
+      q+=8+t.getUint32(q+4,true);
+      const shape=(a,len)=>{const sp={id:0,pics:[],text:0,drawn:0};let kind=0;
+        docArt(T,a,a+len,(y,k,b)=>{
+          if(y===0xF00A){sp.id=t.getUint32(b,true);kind=k;}
+          else if(y===0xF00B)for(let i=0;i<k;i++){const op=t.getUint16(b+i*6,true)&0x3FFF,v=t.getUint32(b+i*6+2,true);if(op===0x104&&v)sp.pics.push(v);if(op===0x80&&v)sp.text=1;}
+          return true;});
+        if(kind&&!sp.pics.length&&!sp.text)sp.drawn=1;return sp;};
+      // 每一層群組的第一個圖形代表群組本身；最外層只是整頁的容器，裡面每一個才是一張圖
+      const group=(s,e,own,depth)=>{let first=true;docArt(T,s,e,(ty,inst,a,len)=>{
+        if(ty===0xF003){group(a,a+len,own,depth+1);first=false;return true;}
+        if(ty!==0xF004)return false;
+        const sp=shape(a,len);
+        if(first&&depth>0&&!own){own=sp;sp.drawn=0;shapes.set(sp.id,sp);}
+        else if(own){own.pics.push(...sp.pics);own.drawn+=sp.drawn;own.text+=sp.text;}
+        else if(!first)shapes.set(sp.id,sp);
+        first=false;return true;});};
+      while(q+9<end){q++;const len=t.getUint32(q+4,true);docArt(T,q+8,q+8+len,(ty,inst,a,l)=>{if(ty===0xF003)group(a,a+l,null,0);return true;});q+=8+len;}
+    }}
+  const floating=cp=>{const s=shapes.get(spa.get(cp));if(!s)return '';
+    const pics=s.pics.map(i=>store[i-1]).filter(Boolean);
+    return pics.map(b=>media(b)).join('')+(s.drawn&&!pics.length?'<w:r><w:pict><v:imagedata r:id="?"/></w:pict></w:r>':'')+(s.text?'<w:r><w:pict><w:txbxContent>'+X(boxText(spa.get(cp)))+'</w:txbxContent></w:pict></w:r>':'');};
+  const ccp=i=>w.getUint32(0x4C+i*4,true),w1252=new TextDecoder('windows-1252');
+  const charAt=(pc,cp)=>{const fc=pc.fc+(cp-pc.a)*(pc.c?1:2);return pc.c?w1252.decode(W.subarray(fc,fc+1)):String.fromCharCode(w.getUint16(fc,true));};
+  // 文字方塊裡的字另外放在檔案後面
+  const boxText=lid=>{const {p,n}=lc(56),k=(n-4)/26,base=ccp(0)+ccp(1)+ccp(2)+ccp(3)+ccp(4)+ccp(5);
+    for(let i=0;i<k;i++)if(t.getUint32(p+(k+1)*4+i*22+14,true)===lid){let s='';const a=base+t.getUint32(p+i*4,true),b=base+t.getUint32(p+i*4+4,true);
+      for(const pc of pcs)for(let cp=Math.max(a,pc.a);cp<Math.min(b,pc.b)&&s.length<300;cp++)s+=charAt(pc,cp);return s.replace(/[\u0000-\u001f]+/g,' ');}
+    return '';};
+
+  let body='',para='',cur='',ck='',fld=[],tbl=false,row='',cell='';
+  const flush=()=>{if(cur)para+='<w:r><w:rPr>'+ck+'</w:rPr><w:t xml:space="preserve">'+X(cur)+'</w:t></w:r>';cur='';};
+  const field=(i,s)=>'<w:r><w:fldChar w:fldCharType="'+i+'"/></w:r>'+(s?'<w:r><w:instrText>'+X(s)+'</w:instrText></w:r>':'');
+  const endPara=(mark,pr)=>{
+    flush();const inTbl=!!pr.g[0x2416]||mark===7,ilfo=papOf(pr,0x460B),lvl=papOf(pr,0x260A)||0;
+    const p='<w:p><w:pPr>'+(ilfo&&ilfo<0x7FF?'<w:numPr><w:ilvl w:val="'+lvl+'"/><w:numId w:val="'+ilfo+'"/></w:numPr>':'')+'</w:pPr>'+para+'</w:p>',empty=!para;para='';
+    if(!inTbl){if(tbl!==false){body+='<w:tbl>'+tbl+(row?'<w:tr>'+row+'</w:tr>':'')+'</w:tbl>';tbl=false;row=cell='';}body+=p;return;}
+    if(tbl===false)tbl='';
+    if(mark===7&&pr.g[0x2417]){tbl+='<w:tr>'+row+'</w:tr>';row=cell='';return;}
+    if(!(mark===7&&empty&&cell))cell+=p;
+    if(mark===7){row+='<w:tc>'+cell+'</w:tc>';cell='';}
+  };
+  let ole=0;const end=ccp(0);
+  for(const pc of pcs)for(let cp=pc.a;cp<Math.min(pc.b,end);cp++){
+    const fc=pc.fc+(cp-pc.a)*(pc.c?1:2);let c=charAt(pc,cp);const g=find(CH,fc).g,k=c.charCodeAt(0),spec=g[0x855],F=fld[fld.length-1];
+    if(k===0x13&&spec){flush();fld.push({i:'',s:0});continue;}
+    if(k===0x14&&spec){flush();if(F){F.s=1;
+      if(/^\s*(?:EMBED|LINK)/i.test(F.i)){const st=pool['_'+g[0x6A03]];
+        if(st){const o=C.kids(st),nm='embeddings/o'+(++ole)+'.bin';let hit=null;
+          if(o['Equation Native'])hit={eq:C.get(o['Equation Native'])};
+          else if(o.WordDocument){try{hit={doc:docEnt(C,o,jobs)};}catch(e){}}
+          if(hit){F.skip=para.length;F.ole='<w:r><w:object><o:OLEObject ProgID="'+(hit.eq?'Equation':'Word.Picture')+'" r:id="o'+ole+'"/>';ent['word/'+nm]=hit;rel.push(['o'+ole,nm]);}}}}
+      continue;}
+    if(k===0x15&&spec){flush();const f=fld.pop();
+      if(f&&f.ole){const pic=/<v:imagedata[^>]*>/.exec(para.slice(f.skip));para=para.slice(0,f.skip)+f.ole+(pic?pic[0]:'')+'</w:object></w:r>';}   // 後面那張是物件印出來的樣子
+      if(f&&/^\s*eq\b/i.test(f.i))para+=field('begin',f.i)+field('end');continue;}
+    if(F&&!F.s){F.i+=c;continue;}
+    if(g[0x6A09]!==undefined&&(spec||k===0x28)){flush();para+='<w:r><w:sym w:font="'+X(fonts[g[0x6A09]&0xFFFF]||'')+'" w:char="'+(g[0x6A09]>>>16).toString(16)+'"/></w:r>';continue;}
+    if(k===1&&spec){flush();const at=g[0x6A03];if(at!==undefined&&!g[0x80A]&&at+6<dat.length){const dv=new DataView(dat.buffer),len=dv.getInt32(at,true);let hit=null;
+      docArt(dat,at+dv.getUint16(at+4,true),at+len,(ty,inst,a,l,p0)=>{if(ty===0xF007){const m=dat[a+33];hit=hit||docBlip(dat,a+36+m);return true;}if(ty>=0xF01A&&ty<=0xF02A){hit=hit||docBlip(dat,p0);return true;}return false;});
+      para+=hit?media(hit,Math.round(dv.getInt16(at+30,true)*dv.getUint16(at+34,true)/2000)/10):'<w:r><w:pict><v:imagedata r:id="?"/></w:pict></w:r>';}continue;}
+    if(k===8&&spec){flush();para+=floating(cp);continue;}
+    if(k===13||k===7||k===12){endPara(k,find(PA,fc));continue;}
+    if(k===11||k===14){flush();para+='<w:r><w:br/></w:r>';continue;}
+    if(k===30){c='-';}else if(k<32&&k!==9)continue;
+    if(k===9)c='\u3000';
+    const f=fonts[g[0x4A4F]]||'';
+    if(k>=0xF020&&k<=0xF0FF){flush();para+='<w:r><w:sym w:font="'+X(fonts[g[0x4A51]]||f)+'" w:char="'+k.toString(16)+'"/></w:r>';continue;}
+    if(g[0x83C])continue;   // 隱藏文字
+    const va=g[0x2A48],co=g[0x6870],red=(co!==undefined&&(co&0xFFFFFF)===0xFF)||g[0x2A42]===6;
+    const nk=(red?'<w:color w:val="FF0000"/>':'')+(g[0x2A3E]?'<w:u w:val="single"/>':'')+(va===1?'<w:vertAlign w:val="superscript"/>':va===2?'<w:vertAlign w:val="subscript"/>':'');
+    if(nk!==ck){flush();ck=nk;}cur+=c;
+  }
+  if(cur||para)endPara(13,none);
+  if(tbl!==false)body+='<w:tbl>'+tbl+(row?'<w:tr>'+row+'</w:tr>':'')+'</w:tbl>';
+  const te=new TextEncoder(),ns=' xmlns:w="w" xmlns:r="r" xmlns:o="o" xmlns:v="v"';
+  ent['word/document.xml']=te.encode('<w:document'+ns+'><w:body>'+body+'</w:body></w:document>');
+  ent['word/numbering.xml']=te.encode('<w:numbering'+ns+'>'+num+'</w:numbering>');
+  ent['word/_rels/document.xml.rels']=te.encode('<Relationships>'+rel.map(r=>'<Relationship Id="'+r[0]+'" Target="'+r[1]+'"/>').join('')+'</Relationships>');
+  return ent;
+}
+
+/** 自動編號：.doc 的清單 → numbering.xml 的內容（清單編號就是段落屬性裡的 ilfo）。 */
+function docNumbers(T,t,lst,lfo,X){
+  if(!lst.n||!lfo.n)return '';
+  const NFC={0:'decimal',1:'upperRoman',2:'lowerRoman',3:'upperLetter',4:'lowerLetter',18:'decimalEnclosedCircle',23:'bullet',255:'none'};
+  const fmt=n=>NFC[n]||((n>=33&&n<=39)||n===10?'taiwaneseCounting':'decimal');let o='';
+  const level=(q,i)=>{const start=t.getInt32(q,true),nfc=T[q+4],cc=T[q+24],cp=T[q+25];let p=q+28+cc+cp;const n=t.getUint16(p,true);p+=2;let s='';
+    for(let k=0;k<n&&k<60;k++){const c=t.getUint16(p+k*2,true);s+=c<9?'%'+(c+1):String.fromCharCode(c);}
+    return {end:p+n*2,xml:'<w:lvl w:ilvl="'+i+'"><w:start w:val="'+start+'"/><w:numFmt w:val="'+fmt(nfc)+'"/><w:lvlText w:val="'+X(s)+'"/></w:lvl>'};};
+  const c=t.getUint16(lst.p,true),ls=[];for(let i=0;i<c;i++){const q=lst.p+2+i*28;ls.push({id:t.getUint32(q,true),one:T[q+26]&1});}
+  let q=lst.p+lst.n;
+  for(const l of ls){let x='';for(let i=0;i<(l.one?1:9)&&q+30<T.length;i++){const v=level(q,i);x+=v.xml;q=v.end;}o+='<w:abstractNum w:abstractNumId="'+l.id+'">'+x+'</w:abstractNum>';}
+  const m=t.getUint32(lfo.p,true);q=lfo.p+4+m*16;
+  for(let i=0;i<m;i++){const b=lfo.p+4+i*16,id=t.getUint32(b,true),k=T[b+12];let ov='';q+=4;
+    for(let j=0;j<k&&q+8<=T.length;j++){const st=t.getInt32(q,true),f=t.getUint32(q+4,true);q+=8;if(f&32)q=level(q,0).end;else if(f&16)ov+='<w:lvlOverride w:ilvl="'+(f&15)+'"><w:startOverride w:val="'+st+'"/></w:lvlOverride>';}
+    o+='<w:num w:numId="'+(i+1)+'"><w:abstractNumId w:val="'+id+'"/>'+ov+'</w:num>';}
+  return o;
+}
+
+/* ============================================================
+ * 匯入 Word｜WMF 圖 → PNG
+ * ------------------------------------------------------------
+ * 瀏覽器不會顯示 WMF，這裡照檔案裡的畫圖指令畫到 canvas。只做題目圖會用到的：線、折線、多邊形、圓、矩形、文字。
+ * 傳回 {data:PNG bytes, eq:看起來是一條數學式}；有不會畫的內容（例如點陣圖）傳回 null，寧可標「讀不到」也不要畫錯。
+ * ============================================================ */
+const WMF_SYM=(()=>{const o={},t='2d−b4×b8÷a3≤b3≥b9≠b1±a5∞d7⋅ce∈cf∉c7∩c8∪cc⊂cd⊆de⇒db⇔ae→b0°a2′5e⊥d0∠7c|bd|bc…bb≈ba≡e5∑f2∫5c∴e6⎛e7⎜e8⎝f6⎞f7⎟f8⎠e9⎡ea⎢eb⎣f9⎤fa⎥fb⎦ec⎧ed⎨ee⎩ef⎪fc⎫fd⎬fe⎭61α62β67γ64δ65ε71θ6cλ6dμ70π72ρ73σ77ω66φ6aϕ44Δ53Σ57Ωe1⟨f1⟩';for(const m of t.matchAll(/([0-9a-f]{2})(.)/gu))o[parseInt(m[1],16)]=m[2];return o;})();
+const WMF_SKIP=new Set([0x127,0x103,0x102,0x104,0x106,0x107,0x201,0x626,0x12C,0x416,0x415,0x20A,0x234,0x35,0x108,0x231,0x149,0]);
+
+function wmfPng(b,scale=4){
+  if(!b||b.length<40)return null;
+  const d=new DataView(b.buffer,b.byteOffset,b.byteLength),head=d.getUint32(0,true)===0x9AC6CDD7;
+  const recs=[];for(let p=(head?22:0)+18;p+6<=b.length;){const n=d.getUint32(p,true),f=d.getUint16(p+4,true);if(n<3||p+n*2>b.length+2)break;recs.push({f,q:p+6,end:Math.min(b.length,p+n*2)});p+=n*2;}
+  let L=0,T=0,R=0,B=0,inch=1440;
+  if(head){L=d.getInt16(6,true);T=d.getInt16(8,true);R=d.getInt16(10,true);B=d.getInt16(12,true);inch=d.getUint16(14,true)||1440;}
+  else{
+    const org=recs.find(r=>r.f===0x20B),ext=recs.find(r=>r.f===0x20C);if(!ext)return null;
+    if(org){T=d.getInt16(org.q,true);L=d.getInt16(org.q+2,true);}B=T+d.getInt16(ext.q,true);R=L+d.getInt16(ext.q+2,true);inch=Math.max(1,Math.abs(R-L)/250*96);
+  }
+  if(R===L||B===T)return null;
+  const k=96/inch*scale,cv=document.createElement('canvas');
+  cv.width=Math.min(3000,Math.max(1,Math.round(Math.abs(R-L)*k)));cv.height=Math.min(3000,Math.max(1,Math.round(Math.abs(B-T)*k)));
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+  let ox=L,oy=T,ex=R-L,ey=B-T,font={h:12},pen={w:1,s:0,c:'#000'},brush={s:1},x=0,y=0,al=0,color='#000',curve=false,bad=false,text=0;const objs=[],names=new Set(),save=[];
+  const X=v=>(v-ox)/ex*cv.width,Y=v=>(v-oy)/ey*cv.height,sx=()=>cv.width/Math.abs(ex),rgb=v=>'rgb('+(v&255)+','+(v>>8&255)+','+(v>>16&255)+')';
+  const add=o=>{let i=objs.findIndex(z=>z===null);if(i<0)i=objs.length;objs[i]=o;};
+  const stroke=()=>{if((pen.s&15)===5)return;g.strokeStyle=pen.c;g.lineWidth=Math.max(scale*.7,(pen.w||0)*sx());g.setLineDash([[],[6,3],[2,2],[6,2,2,2],[6,2,2,2,2,2]][pen.s&15]?.map(v=>v*scale)||[]);g.stroke();g.setLineDash([]);};
+  const fill=()=>{if(brush.s===1)return;g.fillStyle=brush.c||'#000';g.fill('evenodd');};
+  const big5=new TextDecoder('big5'),w1252=new TextDecoder('windows-1252');
+  const write=(by,xx,yy,dx)=>{
+    if(al&1){xx=x;yy=y;}
+    const sym=/symbol|MT Extra/i.test(font.n||''),zh=font.cs===136,t=zh?big5.decode(by):sym?[...by].map(c=>WMF_SYM[c]||String.fromCharCode(c)).join(''):w1252.decode(by),cs=[...t];
+    if(t.trim())text++;names.add(font.n);
+    g.fillStyle=color;g.font=(font.i?'italic ':'')+(font.b>600?'bold ':'')+Math.max(1,font.h*sx())+'px "Times New Roman","Liberation Serif","Noto Serif TC","PMingLiU",serif';
+    g.textBaseline=(al&24)===24?'alphabetic':(al&8)?'bottom':'top';
+    let u=X(xx);if(dx&&dx.length===cs.length)cs.forEach((c,i)=>{g.fillText(c,u,Y(yy));u+=dx[i]*sx();});else{if(al&2)u-=g.measureText(t).width/((al&6)===6?2:1);g.fillText(t,u,Y(yy));}
+  };
+  for(const {f,q,end} of recs){
+    const s=i=>q+i*2+2<=b.length?d.getInt16(q+i*2,true):0;
+    const poly=(at,n)=>{for(let i=0;i<n;i++)g[i?'lineTo':'moveTo'](X(s(at+2*i)),Y(s(at+1+2*i)));};
+    const oval=()=>g.ellipse((X(s(3))+X(s(1)))/2,(Y(s(2))+Y(s(0)))/2,Math.abs(X(s(1))-X(s(3)))/2,Math.abs(Y(s(0))-Y(s(2)))/2,0,0,7);
+    if(f===0x20B){oy=s(0);ox=s(1);}
+    else if(f===0x20C){ey=s(0)||1;ex=s(1)||1;}
+    else if(f===0x2FB){let n='';for(let i=q+18;i<end&&b[i];i++)n+=String.fromCharCode(b[i]);add({t:'f',h:Math.abs(s(0)),b:s(4),i:b[q+10],cs:b[q+13],n});}
+    else if(f===0x2FA)add({t:'p',s:s(0),w:s(1),c:rgb(d.getUint32(q+6,true))});
+    else if(f===0x2FC)add({t:'b',s:s(0),c:rgb(d.getUint32(q+2,true))});
+    else if(f===0xF7||f===0x6FF||f===0x142||f===0x1F9)add({t:'x'});
+    else if(f===0x12D){const o=objs[s(0)];if(o){if(o.t==='f')font=o;else if(o.t==='p')pen=o;else if(o.t==='b')brush=o;}}
+    else if(f===0x1F0)objs[s(0)]=null;
+    else if(f===0x12E)al=s(0);
+    else if(f===0x209)color=rgb(d.getUint32(q,true));
+    else if(f===0x214){y=s(0);x=s(1);}
+    else if(f===0x213){g.beginPath();g.moveTo(X(x),Y(y));y=s(0);x=s(1);g.lineTo(X(x),Y(y));stroke();}
+    else if(f===0x325||f===0x324){const n=s(0);if(n>12)curve=true;g.beginPath();poly(1,n);if(f===0x324){g.closePath();fill();}stroke();}
+    else if(f===0x538){curve=true;const m=s(0);let z=1+m;g.beginPath();for(let j=0;j<m;j++){const n=s(1+j);poly(z,n);z+=2*n;g.closePath();}fill();stroke();}
+    else if(f===0x418){curve=true;g.beginPath();oval();fill();stroke();}
+    else if(f===0x817){curve=true;const cx=(X(s(5))+X(s(7)))/2,cy=(Y(s(4))+Y(s(6)))/2,ang=(yy,xx)=>Math.atan2(Y(yy)-cy,X(xx)-cx);   // 圓弧：起點、終點都是方向
+      g.beginPath();g.ellipse(cx,cy,Math.abs(X(s(5))-X(s(7)))/2,Math.abs(Y(s(4))-Y(s(6)))/2,0,ang(s(2),s(3)),ang(s(0),s(1)),true);stroke();}
+    else if(f===0x41B){curve=true;g.beginPath();g.rect(X(s(3)),Y(s(2)),X(s(1))-X(s(3)),Y(s(0))-Y(s(2)));fill();stroke();}
+    else if(f===0x521){const c=s(0),z=q+2+c+(c&1);write(b.subarray(q+2,q+2+c),d.getInt16(z+2,true),d.getInt16(z,true));}
+    else if(f===0xA32){const c=s(2),o=d.getUint16(q+6,true),z=q+8+(o&6?8:0),p=z+c+(c&1);write(b.subarray(z,z+c),s(1),s(0),p+c*2<=end?Array.from({length:c},(_,i)=>d.getInt16(p+i*2,true)):null);}
+    else if(f===0x1E)save.push([ox,oy,ex,ey]);
+    else if(!WMF_SKIP.has(f))bad=true;
+  }
+  if(bad)return null;
+  const s=atob(cv.toDataURL('image/png').split(',')[1]),data=new Uint8Array(s.length);for(let i=0;i<s.length;i++)data[i]=s.charCodeAt(i);
+  return {data,eq:text>0&&!curve&&cv.height/scale<130&&[...names].every(n=>/times|symbol|mt extra|euclid|細明|明體|標楷|MingLiU|DFKai/i.test(n||''))};
+}
+
 // © math.epi
 async function docxUnzip(buf){
   const dv=new DataView(buf),u8=new Uint8Array(buf);
   let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
-  if(e<0)throw new Error('這個檔案不是 .docx（舊版 .doc 請先在 Word 另存成 .docx）');
+  if(e<0)throw new Error('這個檔案不是 Word 檔，或是檔案已經損壞');
   const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
   for(let k=0;k<n;k++){
     if(dv.getUint32(p,true)!==0x02014b50)break;
@@ -19584,6 +19902,42 @@ function omText(t,plain){
 const omGroup=s=>'{'+s.trim()+'}';
 
 function omBase(s){s=s.trim();return /^(?:[A-Za-z0-9]|\\[A-Za-z]+)$/.test(s)||/^(?:\(.*\)|\\left[\s\S]*\\right.|\\(?:vv|overline|widehat|text|mathrm|mathbb)\{[^{}]*\})$/.test(s)?s:'{'+s+'}';}
+
+// 上方疊一個箭頭或橫線：寫成 \vv、\overline；留著組合字元 \u20d1 的話，PDF 會少掉箭頭
+function dxOver(top,e){
+  const c=top.trim().replace(/^\{(.*)\}$/,'$1').trim();
+  if(/^(?:[\u20d1\u20d7⇀→⟶]|\\(?:to|rightarrow|rightharpoonup|longrightarrow))$/.test(c))return '\\vv{'+e.trim()+'}';
+  if(/^[\u0305\u0304‾¯]$/.test(c))return '\\overline{'+e.trim()+'}';
+  return '\\overset{'+top+'}{'+e+'}';
+}
+// 同一個字連續接兩個上標或兩個下標（Word 看起來是 a_{n-1}，讀出來卻是 a_{n}_{-1}）LaTeX 不能編譯，合成一個
+function dxScripts(s){
+  let o='',i=0;
+  const tok=()=>{   // 讀一個參數：{…}、\指令或一個字
+    while(s[i]===' ')i++;
+    if(s[i]==='{'){const b=i;let d=0;for(;i<s.length;i++){if(s[i]==='\\'){i++;continue;}if(s[i]==='{')d++;else if(s[i]==='}'&&!--d){i++;break;}}return dxScripts(s.slice(b+1,i-1));}
+    if(s[i]==='\\'){const m=/^\\(?:[A-Za-z]+|[\s\S])/.exec(s.slice(i));i+=m?m[0].length:1;return m?m[0]:'\\';}
+    return s[i++]||'';
+  };
+  while(i<s.length){
+    if(s[i]==='\\'){o+=s[i++]+(s[i]||'');i++;continue;}
+    if(s[i]!=='_'&&s[i]!=='^'){o+=s[i++];continue;}
+    const b=i,g=[];let e=i;
+    for(;;){
+      while(s[i]===' ')i++;
+      const c=s[i];
+      if(c==='_'||c==='^'){i++;g.push([c,tok()]);}
+      else if(c==="'"&&g.some(x=>x[0]==='^')){i++;g.push(['^','\\prime ']);}
+      else break;
+      e=i;
+    }
+    i=e;
+    const of=k=>g.filter(x=>x[0]===k).map(x=>x[1]),sb=of('_'),sp=of('^');
+    if(sb.length<2&&sp.length<2){o+=s[b]+(g[0][1].length>1||s[b+1]==='{'?'{'+g[0][1]+'}':g[0][1])+(g[1]?g[1][0]+'{'+g[1][1]+'}':'');continue;}
+    o+=(sb.length?'_{'+sb.join('')+'}':'')+(sp.length?'^{'+sp.join('')+'}':'');
+  }
+  return o;
+}
 
 function omDelim(c,left){
   if(c==='')return '.';
@@ -19666,13 +20020,13 @@ function omml(el,st){
       return n+(a.startsWith('\\left')||a.startsWith('(')?'':' ')+a+' ';
     }
     case 'limLow':{const e=arg('e').trim(),l=arg('lim').trim();return /^\\(?:lim|max|min|sup|inf)$/.test(e)?e+'_'+omGroup(l):'\\underset'+omGroup(l)+omGroup(e);}
-    case 'limUpp':return '\\overset'+omGroup(arg('lim'))+omGroup(arg('e'));
+    case 'limUpp':return dxOver(arg('lim'),arg('e'));
     case 'acc':{
       const c=chr('chr','\u0302'),e=arg('e').trim();
       const long=e.replace(/\\[A-Za-z]+\s*/g,'x').length>1;
       const cmd={'\u20d7':'\\vv','\u20d1':'\\vv','⇀':'\\vv','→':'\\vv','\u0305':'\\overline','‾':'\\overline','\u0304':'\\overline','¯':'\\overline','\u0302':long?'\\widehat':'\\hat','^':long?'\\widehat':'\\hat','\u0303':long?'\\widetilde':'\\tilde','\u0307':'\\dot','\u0308':'\\ddot','\u030c':'\\check','\u20d6':'\\overleftarrow','\u20e1':'\\overleftrightarrow','⏜':'\\overparen'}[c];
       if(c==='⌢'||c==='\u0311'||c==='⏜')return '\\overset{\\frown}'+omGroup(e);
-      if(!cmd){st.badMath++;return e;}
+      if(!cmd){st.badMath++;dxNote(st,'math');return e;}
       return cmd+omGroup(e);
     }
     case 'bar':return (chr('pos','bot')==='top'?'\\overline':'\\underline')+omGroup(arg('e'));
@@ -19744,12 +20098,21 @@ function mmlLine(src){
   return pre+(m?'$'+m+'$':'')+post;
 }
 
-const DX_SYMBOL={0xA2:"'",0x70:'π',0x71:'θ',0x61:'α',0x62:'β',0x67:'γ',0x64:'δ',0x44:'Δ',0x6C:'λ',0x6D:'μ',0x73:'σ',0x53:'Σ',0x77:'ω',0x66:'φ',0xA3:'≤',0xB3:'≥',0xB9:'≠',0xB4:'×',0xB8:'÷',0xB1:'±',0xD7:'⋅',0xA5:'∞',0xCE:'∈',0xCF:'∉',0xC7:'∩',0xC8:'∪',0xCC:'⊂',0xCD:'⊆',0xC6:'∅',0xAE:'→',0xDE:'⇒',0xDB:'⇔',0xD0:'∠',0x5E:'⊥',0xBB:'≈',0xBA:'≡',0xB0:'°',0x2D:'−',0xD6:'√',0xE5:'∑',0x5C:'∴'};
+const DX_SYMBOL={0xA2:"'",0x70:'π',0x71:'θ',0x61:'α',0x62:'β',0x67:'γ',0x64:'δ',0x44:'Δ',0x6C:'λ',0x6D:'μ',0x73:'σ',0x53:'Σ',0x77:'ω',0x66:'φ',0xA3:'≤',0xB3:'≥',0xB9:'≠',0xB4:'×',0xB8:'÷',0xB1:'±',0xD7:'⋅',0xA5:'∞',0xCE:'∈',0xCF:'∉',0xC7:'∩',0xC8:'∪',0xCC:'⊂',0xCD:'⊆',0xC6:'∅',0xAE:'→',0xDE:'⇒',0xDB:'⇔',0xD0:'∠',0x5E:'⊥',0xBB:'≈',0xBA:'≡',0xB0:'°',0x2D:'−',0xD6:'√',0xE5:'∑',0x5C:'∴',0xAC:'←',0xAB:'↔',0xDC:'⇐',0xD9:'∧',0xDA:'∨',0xB2:'″',0xCA:'⊇',0xC9:'⊃',0x47:'Γ',0x51:'Θ',0x57:'Ω',0x72:'ρ',0x65:'ε',0x68:'η',0x74:'τ',0x6A:'ϕ',0x79:'ψ',0xBC:'…',0x7E:'∼',0x40:'≅',0x7C:'|',0xBD:'|',0xE6:'|',0xC4:'⊗',0xC5:'⊕',0x22:'∀',0x24:'∃',0xB6:'∂'};
+'0123456789()+,./:;<=>[]{}%!'.split('').forEach(c=>{DX_SYMBOL[c.charCodeAt(0)]=c;});
+
+// Wingdings 三套字的編碼互不相同
+const DX_WING={'':{0xCD:'×',0xFC:'✓',0x22:'→',0x6C:'●',0x6E:'■',0x6F:'□',0xA8:'□',0xA1:'○',0xFB:'×',0xE0:'→',0xF0:'⇒',0xAB:'★'},2:{0x50:'✓',0x4F:'×',0x81:'○',0x99:'○',0xCD:'×',0xCE:'×',0xA3:'□'},3:{0x72:'△',0x70:'▲',0x6B:'↗',0x6D:'↘'}};
+for(let i=0;i<10;i++){DX_WING[''][0x81+i]=DX_WING[2][0x6A+i]=String.fromCharCode(0x2460+i);DX_WING[''][0x8C+i]=DX_WING[2][0x75+i]=String.fromCharCode(0x2776+i);}
+/** 記下這一段有沒讀完整的地方；docxLines 會掛到那一行，總表再標在那一題。k：math、eq、sym、img、table、box */
+const dxNote=(st,k,t)=>{if(st.note)st.note.push({k,t});};
 
 function docxSym(el,st){
-  const font=dxAttr(el,'font')||'',code=parseInt(dxAttr(el,'char')||'0',16)&0xFF;
+  const font=dxAttr(el,'font')||'',full=parseInt(dxAttr(el,'char')||'0',16),code=full&0xFF;
   if(/symbol/i.test(font)&&DX_SYMBOL[code])return DX_SYMBOL[code];
-  st.badSym++;return '□';
+  const w=/^wingdings\s*([23]?)$/i.exec(font.trim()),c=w&&DX_WING[w[1]][code];if(c)return c;
+  if(full>=0x20&&(full<0xE000||full>0xF8FF)&&!/symbol|wingdings|webdings/i.test(font))return String.fromCharCode(full);
+  st.badSym++;dxNote(st,'sym');return '□';
 }
 
 function cfbStream(u8,want){
@@ -19786,7 +20149,7 @@ function mtefTree(d){
   const nudge=()=>{const a=u8(),b=u8();if(a===128&&b===128)p+=4;};
   const ruler=()=>{const n=u8();p+=n*3;};
   const dims=n=>{let hi=true,cur=0;const nib=()=>{if(hi){cur=u8();hi=false;return cur>>4;}hi=true;return cur&15;};for(let i=0;i<n;i++){nib();let g=0;while(nib()!==15&&g++<20);}};
-  let depth=0;
+  let depth=0;const fonts=[];   // face 是負數時，-face 是用到的第幾個字型
   const list=()=>{
     const out=[];if(++depth>60)throw new Error('deep');
     for(;;){
@@ -19815,6 +20178,7 @@ function mtefTree(d){
           c.code=u16();
           if(opt&2)c.emb=list().filter(x=>x.k==='embell').map(x=>x.t);
         }
+        if(c.face<0)c.font=fonts[-c.face-1]||'';
         out.push(c);
       }else if(type===3){
         moved();
@@ -19838,7 +20202,7 @@ function mtefTree(d){
       else if(ver===3&&type===8){u8();u8();str();}
       else if(type===15)uint();
       else if(type===16){const o=u8();p+=(o&1)?8:6;if(o&4)str();}
-      else if(type===17){uint();str();}
+      else if(type===17){uint();let n='';for(let c=u8();c;c=u8())n+=String.fromCharCode(c);fonts.push(n);}
       else if(type===18){u8();dims(u8());dims(u8());const n=u8();for(let i=0;i<n;i++)if(u8())u8();}
       else if(type===19)str();
       else if(type>=100){p+=uint();}
@@ -19847,6 +20211,14 @@ function mtefTree(d){
     depth--;return out;
   };
   return list();
+}
+
+/** MathType 裡用 Symbol、Wingdings 等字型打的字；認不得傳回 undefined。 */
+function dxPrivate(x){
+  const c=x.code&0xFF,f=(x.font||'').trim(),w=/^wingdings\s*([23]?)$/i.exec(f);
+  if(w)return DX_WING[w[1]][c];
+  if(/symbol/i.test(f)||x.face===6||x.face===3||x.face===4)return DX_SYMBOL[c];
+  if(x.code===0xF700)return '△';   // 題庫光碟自己造的字
 }
 
 // © math.epi
@@ -19862,9 +20234,9 @@ function mtefLatex(tree,ver,st){
     for(const x of items||[]){
       if(x.k==='char'){
         const code=x.code,ch=String.fromCharCode(code);
-        if(code>=0xEB00&&code<=0xF8FF){
+        if(code>=0xE000&&code<=0xF8FF){
           flush();const sp={0xEB01:'',0xEF02:'\\,',0xEF03:'\\:',0xEF04:'\\;',0xEF05:'\\quad ',0xEF06:'\\qquad ',0xEF00:'',0xEF01:'',0xEF08:'\\,'}[code];
-          if(sp!==undefined)o+=sp;else st.badMath++;continue;
+          if(sp!==undefined)o+=sp;else{const c=dxPrivate(x);o+=c?omText(c,true):'□';if(!c){st.badMath++;dxNote(st,'math');}}continue;
         }
         const cjk=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\u3001\u3002\uff0c\uff1a\uff1b\uff1f\uff01]/.test(ch);
         if(!x.emb.length&&(cjk||(x.face===1&&/[A-Za-z ]/.test(ch)))){if(fn)flush();text+=ch;continue;}
@@ -19878,7 +20250,7 @@ function mtefLatex(tree,ver,st){
           else if(e===5)s+="'";else if(e===6)s+="''";else if(e===18)s+="'''";else if(e===7)s='\\backprime '+s;
           else if(e===8)s='\\tilde{'+s+'}';else if(e===9)s='\\hat{'+s+'}';else if(e===10)s='\\not '+s;
           else if(e===11||e===14)s='\\vv{'+s+'}';else if(e===12||e===15)s='\\overleftarrow{'+s+'}';else if(e===13)s='\\overleftrightarrow{'+s+'}';
-          else if(e===16)s='\\cancel{'+s+'}';else if(e===17)s='\\overline{'+s+'}';else if(e===19)s='\\overset{\\frown}{'+s+'}';else st.badMath++;
+          else if(e===16)s='\\cancel{'+s+'}';else if(e===17)s='\\overline{'+s+'}';else if(e===19)s='\\overset{\\frown}{'+s+'}';else{st.badMath++;dxNote(st,'math');}
         }
         o+=s;continue;
       }
@@ -19931,7 +20303,7 @@ function mtefLatex(tree,ver,st){
         if(v===1)return {script:'_{'+(x[0]||x[1])+'}'};
         return {script:'_{'+x[0]+'}^{'+x[1]+'}'};}
       const map={0:0,1:1,2:2,3:3,4:4,5:5,6:6,7:7,13:10,14:11,16:12,17:13,18:14,19:14,20:14};
-      if(map[sel]===undefined){const o=op&&OPS[op.code];if(o)return {s:o+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' '+a};st.badMath++;return {s:a+b+c};}
+      if(map[sel]===undefined){const o=op&&OPS[op.code];if(o)return {s:o+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' '+a};st.badMath++;dxNote(st,'math');return {s:a+b+c};}
       sel=map[sel];
     }
     const F=[['\\langle','\\rangle'],['(',')'],['\\{','\\}'],['[',']'],['|','|'],['\\|','\\|'],['\\lfloor','\\rfloor'],['\\lceil','\\rceil']];
@@ -19949,7 +20321,7 @@ function mtefLatex(tree,ver,st){
     }
     if(sel===23){
       const m=a.replace(/^\\mathrm\{([a-z]+)\}$/,'$1');const base=OM_FUNC.test(m)?'\\'+m:a;
-      return {s:/^\\(?:lim|max|min|sup|inf)\b/.test(base)?base+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' ':(c?'\\overset{'+c+'}{':'{')+(b?'\\underset{'+b+'}{'+base+'}':base)+'}'};
+      return {s:/^\\(?:lim|max|min|sup|inf)\b/.test(base)?base+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' ':(x=>c?dxOver(c,x):'{'+x+'}')(b?'\\underset{'+b+'}{'+base+'}':base)};
     }
     if(sel===24){const top=!(v&1)?false:true;return {s:(top?'\\overbrace{':'\\underbrace{')+a+'}'+(b?(top?'^{':'_{')+b+'}':'')};}
     if(sel===27||sel===28||sel===29){
@@ -19962,7 +20334,7 @@ function mtefLatex(tree,ver,st){
     if(sel===34)return {s:'\\overset{\\frown}{'+a+'}'};
     if(sel===36)return {s:'\\cancel{'+a+'}'};
     if(sel===37)return {s:'\\boxed{'+a+'}'};
-    st.badMath++;return {s:a+b+c};
+    st.badMath++;dxNote(st,'math');return {s:a+b+c};
   };
 
   const top=tree.filter(x=>x.k==='line'||x.k==='pile'||x.k==='char'||x.k==='tmpl'||x.k==='matrix');
@@ -19970,7 +20342,7 @@ function mtefLatex(tree,ver,st){
 }
 
 function mathTypeTex(bin,st){
-  let d=null;try{d=cfbStream(bin,'Equation Native');}catch(e){}
+  let d=null;try{d=bin.eq||(bin.doc?null:cfbStream(bin,'Equation Native'));}catch(e){}
   if(!d||d.length<34)return null;
   try{
     const hdr=d[0]|(d[1]<<8),m=d.subarray(hdr);
@@ -20020,7 +20392,7 @@ function dxFieldChar(el,st){
     const f=st.f.pop();
     if(f&&/^\s*eq\b/i.test(f.i)){
       const r=eqTex(f.i.replace(/^\s*eq\b/i,'').trim());
-      if(r===null){st.eqField++;return {t:'【公式（請重打）】'};}
+      if(r===null){st.eqField++;dxNote(st,'eq');return {t:'【公式（請重打）】'};}
       return {m:r.trim()};
     }
   }
@@ -20068,24 +20440,76 @@ function docxNumbering(xml,styleXml){
 const dxEsc=t=>t.replace(/\\/g,'＼').replace(/\$/g,'\\$').replace(/\{/g,'\\{').replace(/\}/g,'\\}');
 
 // © math.epi
-function docxLines(ent){
+/**
+ * Word 表格的三種用途（rows：每列每格 {t 文字, num 有自動編號, note 有讀不到的東西, w 跨幾欄}）：
+ * 資料表 → {rows}，匯入成可以編輯的表格；「題號／答案」格子 → {keys}，一題一行（空白的作答格就是空陣列）；
+ * 其他（用表格排選項、排左右欄）→ null，照順序讀成文字。
+ */
+function dxTableKind(rows){
+  rows=rows.filter(r=>r.length);
+  const half=x=>dxHalf(x.t).trim(),no=t=>/^\(?(\d{1,2}|[A-Z])\)?\s*[.、]?$/.exec(t),val=m=>/\d/.test(m[1])?+m[1]:m[1].charCodeAt(0)-64;
+  // 題號一列、答案一列
+  const keys=[];let pairs=0;
+  for(let i=0;i+1<rows.length;i++){
+    const a=rows[i].map(half),b=rows[i+1].map(half),from=/^題\s*號?$/.test(a[0])?1:0,nums=a.slice(from).map(no);
+    while(nums.length&&!nums[nums.length-1]&&!a[from+nums.length-1])nums.pop();
+    if(nums.length<(from?1:3)||a.length!==b.length||!nums.every((m,k)=>m&&(!k||val(m)>val(nums[k-1])&&(from||val(m)===val(nums[k-1])+1))))continue;
+    if(from?!/^(?:標準|參考)?(?:答案|解答|答)?$/.test(b[0]):b.some(t=>t&&!/^[()A-J1-9,、○×]+$/.test(t)))continue;
+    pairs+=2;nums.forEach((m,k)=>{const t=rows[i+1][from+k].t.trim();if(t)keys.push(m[1]+'. '+t.replace(/\n/g,' '));});i++;
+  }
+  if(pairs&&pairs===rows.length)return {keys};
+  const cells=[].concat(...rows),full=cells.filter(x=>x.t);
+  if(rows.length<2||Math.max(...rows.map(r=>r.length))<2||full.length<3||full.length<cells.length*.5)return null;
+  if(cells.some(x=>x.num||x.note||x.t.length>60||/\u0001|\u0005|\\blank|_{2,}|^\s*[（(]\s*[A-Ea-e1-9]\s*[）)]|答案|解析|詳解/.test(x.t)))return null;
+  if(full.filter((x,i)=>{const n=/^(\d{1,2}|[A-Z])\s*[.、]/.exec(half(x)),p=i&&/^(\d{1,2}|[A-Z])\s*[.、]/.exec(half(full[i-1]));return n&&p&&val(n)===val(p)+1;}).length>1)return null;
+  const wide=rows.map(r=>[].concat(...r.map(x=>[x.t.replace(/\n/g,' '),...Array(Math.max(0,x.w-1)).fill('')]))),nc=Math.max(...wide.map(r=>r.length));
+  return {rows:wide.map(r=>r.concat(Array(nc-r.length).fill('')))};
+}
+
+/** 圖跟著文字排、高度不超過 36pt（約兩行字）。 */
+function dxLow(el,box){
+  if(box&&box.localName==='anchor')return false;
+  const e=box&&dxKid(box,'extent');if(e)return +e.getAttribute('cy')>0&&+e.getAttribute('cy')<=457200;
+  const s=Array.from(el.getElementsByTagName('*')).map(x=>x.getAttribute('style')||'').find(x=>/height:/.test(x)),m=s&&!/position:\s*absolute/.test(s)&&/(?:^|;)\s*height:\s*([\d.]+)(pt|in|cm|mm|px)?/.exec(s);
+  return !!m&&+m[1]>0&&m[1]*({in:72,cm:28.35,mm:2.835,px:.75}[m[2]]||1)<=36;
+}
+
+function docxLines(ent,pre=''){
   const xml=n=>ent[n]?new DOMParser().parseFromString(new TextDecoder().decode(ent[n]),'application/xml'):null;
   const doc=xml('word/document.xml');
   if(!doc||!doc.documentElement||doc.getElementsByTagName('parsererror').length)throw new Error('讀不到 Word 的內文');
   const rels={};const rx=xml('word/_rels/document.xml.rels');
   if(rx)dxKids(rx.documentElement).forEach(r=>{rels[r.getAttribute('Id')]=r.getAttribute('Target');});
   const label=docxNumbering(xml('word/numbering.xml'),xml('word/styles.xml'));
-  const st={f:[],mt:0,eqObj:0,eqField:0,badImg:0,badMath:0,badSym:0,table:0,textbox:0};
-  const images={},lines=[];
+  const st={f:[],mt:0,eqObj:0,eqField:0,badImg:0,badMath:0,badSym:0,table:0,textbox:0,note:[]};
+  const images={},lines=[];let tables=0;
 
   function image(rid){
+    if(rid==='?'){st.badImg++;dxNote(st,'img');return '【圖（格式無法讀取，請另外插入）】';}
     const target=rels[rid];if(!target)return '';
     const path=('word/'+target.replace(/^\/?(?:word\/)?/,''));
     const ext=(path.split('.').pop()||'').toLowerCase();
     const type={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',bmp:'image/bmp'}[ext];
-    if(!type||!ent[path]){st.badImg++;return '【圖（格式無法讀取，請另外插入）】';}
-    images[rid]={data:ent[path],type,name:'Word '+path.split('/').pop()};
-    return '\u0001'+rid+'\u0002';
+    let data=type&&ent[path];
+    if(ext==='wmf'&&ent[path]){
+      let w=null;try{w=wmfPng(ent[path]);}catch(e){}
+      // 只剩圖片的數學式：文字裡留「請重打」的位置，圖給老師在總表對照
+      if(w&&w.eq){images[pre+rid]={data:w.data,type:'image/png',name:'Word '+path.split('/').pop().replace(/\.wmf$/i,'.png')};st.eqObj++;dxNote(st,'eq',pre+rid);return '【公式（請重打）】';}
+      if(w)data=w.data;
+    }
+    if(!data||!data.length){st.badImg++;dxNote(st,'img');return '【圖（格式無法讀取，請另外插入）】';}
+    images[pre+rid]={data,type:type||'image/png',name:'Word '+path.split('/').pop().replace(/\.wmf$/i,'.png')};
+    return '\u0001'+pre+rid+'\u0002';
+  }
+
+  // Word 圖框：裡面只有文字和算式就讀文字；有畫圖（或讀不出文字）傳回 null，照圖片處理
+  let frames=0;
+  function dxFrame(sub){
+    const key=pre+'f'+(++frames)+'_';let r;try{r=docxLines(sub,key);}catch(e){return null;}
+    const text=r.lines.map(l=>l.t).filter(x=>x.trim()).join('\n');
+    if(!text||r.st.badImg||/\u0001/.test(text))return null;
+    ['mt','eqObj','eqField','badMath','badSym'].forEach(k=>{st[k]+=r.st[k];});r.lines.forEach(l=>st.note.push(...(l.notes||[])));Object.assign(images,r.images);
+    return text;
   }
 
   function paragraph(p){
@@ -20095,8 +20519,8 @@ function docxLines(ent){
       for(const c of el.children){
         const n=c.localName;
         if(/\/math$/.test(c.namespaceURI||'')){
-          if(n==='oMath'){const m=omml(c,st).trim();if(m)add('$'+m+'$',{raw:1});}
-          else if(n==='oMathPara'){const ms=dxKids(c,'oMath').map(x=>omml(x,st).trim()).filter(Boolean);if(ms.length)add(ms.map(m=>'$$'+m+'$$').join(' '),{raw:1});}
+          if(n==='oMath'){const m=dxScripts(omml(c,st)).trim();if(m)add('$'+m+'$',{raw:1});}
+          else if(n==='oMathPara'){const ms=dxKids(c,'oMath').map(x=>dxScripts(omml(x,st)).trim()).filter(Boolean);if(ms.length)add(ms.map(m=>'$$'+m+'$$').join(' '),{raw:1});}
           continue;
         }
         if(n==='r'){run(c);continue;}
@@ -20104,7 +20528,7 @@ function docxLines(ent){
         if(n==='del'||n==='moveFrom'||n==='pPr')continue;
         if(n==='fldSimple'){
           const ins=dxAttr(c,'instr')||'';
-          if(/^\s*eq\b/i.test(ins)){const r=eqTex(ins.replace(/^\s*eq\b/i,'').trim());if(r===null){st.eqField++;add('【公式（請重打）】',{raw:1});}else add('$'+r.trim()+'$',{raw:1});}else walk(c);
+          if(/^\s*eq\b/i.test(ins)){const r=eqTex(ins.replace(/^\s*eq\b/i,'').trim());if(r===null){st.eqField++;dxNote(st,'eq');add('【公式（請重打）】',{raw:1});}else add('$'+r.trim()+'$',{raw:1});}else walk(c);
           continue;
         }
         walk(c);
@@ -20117,7 +20541,7 @@ function docxLines(ent){
       const fmt={u:!!u&&dxAttr(u,'val')!=='none',red:/^(FF0000|C00000|EE0000|FF[0-3][0-9A-F]{3})$/.test(color),sup:va==='superscript',sub:va==='subscript'};
       const inner=el=>{for(const c of el.children){
         const n=c.localName;
-        if(n==='t'){if(dxShown(st))add(dxEsc(c.textContent),fmt);}
+        if(n==='t'){if(dxShown(st)){let t=c.textContent;if(/[\ue000-\uf8ff]/.test(t)){t=t.replace(/[\ue000-\uf8ff]/g,'□');st.badSym++;dxNote(st,'sym');}add(dxEsc(t),fmt);}}
         else if(n==='tab')add('\u3000',fmt);
         else if(n==='br'||n==='cr'){if(dxAttr(c,'type')!=='page')add('\n',{raw:1});}
         else if(n==='noBreakHyphen')add('-',fmt);
@@ -20128,9 +20552,11 @@ function docxLines(ent){
           let ole=null;
           for(const x of c.getElementsByTagName('*'))if(x.localName==='OLEObject')ole=x;
           const target=ole&&rels[dxAttr(ole,'id')],bin=target&&ent['word/'+target.replace(/^\/?(?:word\/)?/,'')];
-          const tex=bin?mathTypeTex(bin,st):null;
-          if(typeof tex==='string'){st.mt++;if(tex)add('$'+tex+'$',{raw:1});}
-          else if(tex===false||(ole&&/equation|mathtype/i.test(dxAttr(ole,'ProgID')||''))){st.eqObj++;add('【公式（請重打）】',{raw:1});}
+          const frame=bin&&bin.doc?dxFrame(bin.doc):null;
+          if(frame!==null){add(frame,{raw:1});continue;}
+          let tex=bin?mathTypeTex(bin,st):null;if(typeof tex==='string')tex=dxScripts(tex);
+          if(typeof tex==='string'){st.mt++;if(tex.replace(/\\(?:[,:; ]|q?quad\b)|[\s~]/g,''))add('$'+tex+'$',{raw:1});}
+          else if(tex===false||(ole&&/equation|mathtype/i.test(dxAttr(ole,'ProgID')||''))){st.eqObj++;const im=Array.from(c.getElementsByTagName('*')).find(x=>x.localName==='imagedata'),s=im?image(dxAttr(im,'id')):'';if(!/公式/.test(s))dxNote(st,'eq',/\u0001/.test(s)?s.slice(1,-1):undefined);add('【公式（請重打）】',{raw:1});}
           else walk2(c);
         }
         else if(n==='drawing'||n==='pict')walk2(c);
@@ -20141,7 +20567,8 @@ function docxLines(ent){
     };
     const walk2=el=>{
       const all=Array.from(el.getElementsByTagName('*'));
-      if(all.some(x=>x.localName==='txbxContent'&&x.textContent.trim()))st.textbox++;
+      const box=all.filter(x=>x.localName==='txbxContent').map(x=>x.textContent.trim()).filter(Boolean);
+      if(box.length){st.textbox++;dxNote(st,'box',[...new Set(box)].join(' ').slice(0,200));}
       const seen=new Set();
       all.forEach(x=>{
         const rid=x.localName==='blip'?dxAttr(x,'embed'):x.localName==='imagedata'?dxAttr(x,'id'):null;
@@ -20150,11 +20577,14 @@ function docxLines(ent){
           let box=x;while(box&&box!==el&&!/^(?:inline|anchor)$/.test(box.localName))box=box.parentElement;
           const pr=box&&dxKid(box,'docPr'),src=pr?mmlSource(pr.getAttribute('descr')):'';
           const t=src?mmlLine(src):null;
-          if(t!==null){st.mt++;add(t,{raw:1});}else add(image(rid),{raw:1});
+          if(t!==null){st.mt++;add(t,{raw:1});}else add(image(rid),{raw:1,low:dxLow(el,box)});
         }
       });
     };
     walk(p);
+    // 夾在文字中間、和一行字差不多高的圖，多半是存成圖片的算式：留在原位請老師重打
+    const word=L=>/[^\s\u3000（()）0-9A-E.,，。、；;]/.test(L.filter(s=>!/\u0001/.test(s.t)).map(s=>s.t).join(''));
+    segs.forEach((s,i)=>{const m=s.low&&/^\u0001([^\u0002]*)\u0002$/.exec(s.t);if(m&&word(segs.slice(0,i))&&word(segs.slice(i+1))){st.eqObj++;dxNote(st,'eq',m[1]);s.t='【公式（請重打）】';}});
     return segs;
   }
 
@@ -20197,11 +20627,23 @@ function docxLines(ent){
       const n=c.localName;
       if(n==='p'){
         const num=label(dxKid(c,'pPr'));
-        render(paragraph(c)).split('\n').forEach((t,i)=>lines.push({t,num:i?null:num}));
+        const keep=st.note;st.note=[];const ts=render(paragraph(c)).split('\n'),notes=st.note;st.note=keep;
+        ts.forEach((t,i)=>lines.push({t,num:i?null:num,notes:i?null:notes.length?notes:null}));
       }else if(n==='tbl'){
         const all=Array.from(c.getElementsByTagName('*')).filter(x=>x.localName==='t').map(x=>x.textContent).join('').replace(/\s/g,'');
         if(/命題範圍/.test(all)&&/班級|座號|P\.\d|共\d頁/.test(all))continue;
-        st.table++;dxKids(c,'tr').forEach(tr=>dxKids(tr,'tc').forEach(block));}
+        const at=lines.length,sub=[],nest=el=>dxKids(el,'tbl').length>0;let deep=false;
+        dxKids(c,'tr').forEach(tr=>sub.push(dxKids(tr,'tc').map(tc=>{
+          const from=lines.length;deep=deep||nest(tc);block(tc);const L=lines.slice(from),pr=dxKid(tc,'tcPr'),w=pr?+dxVal(pr,'gridSpan')||1:1;
+          return {t:L.map(l=>l.t.trim()).filter(Boolean).join('\n'),num:L.some(l=>l.num),note:L.some(l=>l.notes),w};})));
+        const k=deep?null:dxTableKind(sub);
+        if(k){lines.length=at;
+          if(k.rows){const id=pre+'T'+(++tables);images[id]={table:k.rows};lines.push({t:'\u0001'+id+'\u0002',num:null,notes:null});}
+          else k.keys.forEach(t=>lines.push({t,num:null,notes:null}));
+          continue;}
+        st.table++;
+        const cells=dxKids(c,'tr').reduce((n,tr)=>n+dxKids(tr,'tc').length,0);const lay=sub.length<2||[].concat(...sub).every(x=>!x.t||/^\s*(?:[（(]\s*[A-Ea-e1-9]\s*[）)]|\u0001[^\u0002]*\u0002$)/.test(x.t));   // 只是用表格排選項或左右欄，順序不會亂
+        if(cells>1&&!lay&&lines[at])(lines[at].notes=lines[at].notes||[]).push({k:'table'});}
       else if(n==='sdt'){const k=dxKid(c,'sdtContent');if(k)block(k);}
       else if(n==='AlternateContent'){const k=dxKid(c,'Choice')||dxKid(c,'Fallback');if(k)block(k);}
       else if(n==='customXml'||n==='ins'||n==='moveTo')block(c);
@@ -20224,8 +20666,8 @@ function dxHeader(line,num){
   const rest=(m?m[1]:t).replace(/^[】〕\]]/,'');
   const head=rest.split(/[(（：:】〕\]。，,]/)[0].trim();
   if(!(numbered||(head.length<=8&&/[題部]/.test(head)))||head.length>14)return null;
-  if(!/^(?:[^題]{0,6})(?:單選|單一選擇|多選|多重選擇|複選|選擇|選填|填充|填空|混合|題組|計算|證明|非選擇)(?:[題與及、或和]|單選|多選|選擇|填充|非選擇|計算|證明|作圖)*[部分區]*$/.test(head))return null;
-  const type=texTypeOf(head);if(!type)return null;
+  if(!/^(?:[^題]{0,6})(?:是非|單選|單一選擇|多選|多重選擇|複選|選擇|選填|填充|填空|混合|題組|計算|證明|非選擇)(?:[題與及、或和]|單選|多選|選擇|填充|非選擇|計算|證明|作圖)*[部分區]*$/.test(head))return null;
+  const type=/是非/.test(head)?'tf':texTypeOf(head);if(!type)return null;
   const plain=dxHalf(rest);
   const pm=plain.match(/每[題格]\s*\$?(\d+(?:\.\d+)?)\$?\s*分/),tm=plain.match(/(?:共|占|佔)\s*\$?(\d+(?:\.\d+)?)\$?\s*分/);
   return {type,name:head,pts:pm?pm[1]:'',total:tm?tm[1]:''};
@@ -20235,12 +20677,14 @@ function dxStart(line,num,secType){
   const s=dxHalf(line).replace(/[\u0003\u0004]/g,'');
   const cut=(re)=>{const m=re.exec(s);if(!m)return null;let used=m[0].length,i=0,k=0;while(k<used&&i<line.length){if(line[i]!=='\u0003'&&line[i]!=='\u0004')k++;i++;}return {m,rest:line.slice(i)};};
   let r;
+  if(secType==='tf'&&(r=cut(/^[\s\u3000]*\([\s\u3000]*([○◯〇OＯ×✕╳XＸVv✓TF是非對錯]?)[\s\u3000]*\)[\s\u3000]*(\d{1,3})\s*[.、](?!\d)/)))return {n:+r.m[2],ans:r.m[1],rest:r.rest,paren:true};
   if((r=cut(/^[\s\u3000]*\(([\s\u3000]*(?:[A-Ja-j1-9][\s\u3000,、]*){0,10}(?:\([A-Ja-j1-9]\))*)\)[\s\u3000]*(\d{1,3})\s*[.、](?!\d)/)))return {n:+r.m[2],ans:r.m[1],rest:r.rest,paren:true};
   if((r=cut(/^[\s\u3000]*((?:\([1-9A-E]\))+)[\s\u3000]*(\d{1,3})\s*[.、](?!\d)/)))return {n:+r.m[2],ans:r.m[1],rest:r.rest};
   if((r=cut(/^[\s\u3000]*(?:【?\s*題目?\s*】|第\s*(?=\d))?[\s\u3000]*(\d{1,3})\s*(?:[.、](?!\d)|題\s*[:：.]?)/)))return {n:+r.m[1],rest:r.rest};
   if(secType==='fill'&&(r=cut(/^[\s\u3000]*([A-Z])\s*[.、](?![A-Za-z]\.)/)))return {n:r.m[1].charCodeAt(0)-64,rest:r.rest,letter:true};
+  if(secType==='calc'&&(r=cut(/^[\s\u3000]*([一二三四五六七八九])\s*[、．.]/)))return {n:'一二三四五六七八九'.indexOf(r.m[1])+1,rest:r.rest,cn:true};
   if(num&&num.lvl===0){
-    const x=dxHalf(num.text);
+    const x=dxHalf(num.text).replace(/^\s*\([\s\u3000]*\)\s*/,'');   // 題號設成「(　　)1.」的
     if(/^\d{1,3}\s*[.、)]?$|^第\s*\d+\s*題/.test(x))return {n:num.n,rest:line};
     if(secType==='fill'&&/^[A-Z]\s*[.、)]?$/.test(x))return {n:num.n,rest:line,letter:true};
   }
@@ -20254,7 +20698,9 @@ function dxSplitOptions(stem,isChoice){
     {re:/\((\d)\)/g,seq:i=>String(i+1)},
     {re:/\(([A-J])\)/g,seq:i=>String.fromCharCode(65+i)},
   ];
-  if(isChoice)tries.push({re:/(?<![A-Za-z0-9])([A-J])\s*[.、](?![A-Za-z]\.)/g,seq:i=>String.fromCharCode(65+i)},{re:/([①-⑨])/g,seq:i=>String.fromCharCode(0x2460+i)});
+  if(isChoice)tries.push({re:/(?<![A-Za-z0-9])([A-J])\s*[.、](?![A-Za-z]\.)/g,seq:i=>String.fromCharCode(65+i)},{re:/([①-⑨])/g,seq:i=>String.fromCharCode(0x2460+i)},
+    {re:/(?:^|\n)[\s\u3000]*([A-J])\)/g,seq:i=>String.fromCharCode(65+i)},{re:/(?:^|\n)[\s\u3000]*([1-9])\s*[.、)](?!\d)/g,seq:i=>String(i+1),min:3},
+    {re:/(?:^|\n)[\s\u3000]*([A-J])(?=[\s\u3000¤\u3400-\u9fff])/g,seq:i=>String.fromCharCode(65+i),min:4},{re:/(?:^|[\n\s\u3000])([A-J])(?=[\s\u3000])/g,seq:i=>String.fromCharCode(65+i),min:4});
   let best=null;
   for(const t of tries){
     const all=[...mask.matchAll(t.re)];
@@ -20263,7 +20709,7 @@ function dxSplitOptions(stem,isChoice){
       if(all[a][1]!==t.seq(0))continue;
       const picked=[all[a]];
       for(let k=a+1;k<all.length;k++)if(all[k][1]===t.seq(picked.length))picked.push(all[k]);
-      if(picked.length>=(isChoice?2:4)&&(!best||picked.length>best.length))best=picked;
+      if(picked.length>=(t.min||(isChoice?2:4))&&(!best||picked.length>best.length))best=picked;
     }
     if(best)break;
   }
@@ -20284,10 +20730,136 @@ const dxClean=s=>s.replace(/[\u0003\u0004]/g,'').replace(/\^\{\{\}\^\{((?:[^{}]|
 
 function dxTakeImgs(s){const ids=[];const t=s.replace(/\u0001([^\u0002]*)\u0002/g,(m,id)=>{ids.push(id);return '';});return {t,ids};}
 
+/** 一行文字放進題目 q：遇到「答案」「解析」就換欄位，回傳現在的欄位（stem、ans、sol）。 */
+function dxFeed(q,mode,t){
+  const put=x=>{q[mode]+=(q[mode]?'\n':'')+x;};
+  const mask=dxMask(t);DX_MARK.lastIndex=0;
+  let m,pos=0;
+  while((m=DX_MARK.exec(mask))){
+    const word=(m[1]||m[2]||m[3]||m[0]).replace(/[\s\u3000:：【】]/g,'');
+    const before=t.slice(pos,m.index);
+    if(before.trim())put(before);
+    mode=/^(?:答案|解答|標準答案|參考答案|正確答案|答|Ans|ANS|ans)$/.test(word)?'ans':'sol';
+    pos=m.index+m[0].length;
+  }
+  const tail=t.slice(pos);
+  if(tail.trim())put(tail);
+  return mode;
+}
+
+/** 一題的原始文字 r（題目、答案、詳解三段）→ 工作台的題目；type 是大題題型。n 累計各種提醒的題數。 */
+function dxMakeQ(r,type,n){
+  let stem=r.stem,ans=r.ans.trim(),sol=r.sol,pts='';
+  if(r.inline){if(!ans)ans=r.inline.join('；');else sol=r.inline.join('；')+(sol?'\n'+sol:'');}
+
+  stem=dxBlanks(stem.replace(/^[\s\u3000]*[（(](?:[\s\u3000$]|\u0005)*[）)][\s\u3000]*/,''));
+  sol=dxBlanks(sol);ans=dxBlanks(ans);
+
+  {const im=dxTakeImgs(ans);if(im.ids.length){ans=im.t.trim();sol+=(sol?'\n':'')+im.ids.map(id=>'\u0001'+id+'\u0002').join('');}}
+
+  if(ans.includes('\\blank')){const al=ans.split('\n'),has=x=>x.includes('\\blank');
+    stem=stem.replace(/[\s\u3000]*(?:\\blank[\s\u3000]*)?$/,'')+'\nAns：'+al.filter(has).join('\n');ans=al.filter(x=>!has(x)).join('\n').trim();
+    const only=dxTakeImgs(sol),line=only.t.trim();if(!ans&&line&&!line.includes('\n')){ans=line;sol=only.ids.map(id=>'\u0001'+id+'\u0002').join('');}}
+  if(r.lead)stem=dxBlanks(r.lead)+'\n'+stem;
+  const red=[];
+  stem=stem.replace(/\u0003([\s\S]*?)\u0004/g,(m,a)=>{red.push(a);return ' \\blank ';});
+  const pm=dxHalf(stem).match(/^[\s\u3000]*\((\d+(?:\.\d+)?)\s*分\)/);
+  if(pm){pts=pm[1];stem=stem.replace(/^[\s\u3000]*[（(]\s*[\d０-９.．]+\s*分\s*[）)]/,'');}
+  const isChoice=type==='single'||type==='multi';
+  // 「（Ａ）（Ｄ）題目…(A)…(B)…」：題目最前面的是答案
+  if(isChoice&&!ans){const m=/^\s*((?:\(\s*(?:[A-J]|[1-9])\s*\)\s*)+)/.exec(dxHalf(stem)),rest=m&&stem.slice(m[0].length),x=m&&/[^\s\u3000]/.test(rest)&&dxSplitOptions(rest,true);if(x&&x.stem.trim()){ans=m[1].trim();stem=rest;}}
+  const original=stem;
+  let o=null,kind=null;
+  if(type==='tf'){
+    let m=/^[\s\u3000]*[（(][\s\u3000]*([○◯〇OＯ×✕╳XＸVv✓TF是非對錯])[\s\u3000]*[）)][\s\u3000]*/.exec(stem);if(m&&!ans){ans=m[1];stem=stem.slice(m[0].length);}
+    m=/^[\s\u3000$（(]*(○|◯|〇|O|Ｏ|V|v|✓|T(?:rue)?|是|對|正確|\\bigcirc|×|✕|╳|X|Ｘ|x|F(?:alse)?|非|否|錯誤?|\\times)[\s\u3000$）)。.，,、：:]*/.exec(ans);
+    if(m){const rest=ans.slice(m[0].length).trim();if(rest)sol=rest+(sol?'\n'+sol:'');ans=/^(?:×|✕|╳|X|Ｘ|x|F|非|否|錯|\\times)/.test(m[1])?'2':'1';}
+    else if(ans){sol='答：'+ans+(sol?'\n'+sol:'');ans='';}
+    kind='tf';if(!ans)n.noAns++;
+  }
+  if(isChoice)stem=stem.replace(/\$([^$]+)\$/g,(m,x)=>{const re=/(?:\s{2,}|\\quad\s*|\u3000\s*)\(\s*([1-5])\s*\)(?=\s)/g;if((x.match(re)||[]).length<2)return m;return ('$'+x.replace(re,'$$ ($1) $$')+'$').replace(/\$\s*\$/g,'');});
+  if(isChoice||type==='mixed'||type==='unclassified')o=dxSplitOptions(stem,isChoice);
+
+  let tailQ=null;
+  if(o&&type==='mixed'){const x=o.opts[o.opts.length-1],k=/[\s\u3000]*[（(]\s*[2-9]\s*[）)](?=[\s\u3000]*[\u4e00-\u9fff])/.exec(x);if(k){tailQ=x.slice(k.index).trim();o.opts[o.opts.length-1]=x.slice(0,k.index);}}
+  let tailAns='';
+  if(tailQ){const al=ans.split('\n'),mm=/^\s*[（(]\s*1\s*[）)](.*?)[（(]\s*2\s*[）)](.*)$/.exec(al[0]||'');if(mm){al[0]=mm[1].replace(/^[\s\u3000$]+|[\s\u3000$;；,，]+$/g,'');tailAns=mm[2].trim();ans=al.join('\n');}}
+  if(kind==='tf');
+  else if(o){
+    stem=o.stem;
+
+    const al=ans.split('\n');
+    let a=dxChoiceAns(al[0]||'',o.opts.length);
+    if(a===null){const mm=/^\s*((?:[（(]\s*[A-Ja-j1-9]\s*[）)]|[A-J])(?:[\s,，、]*(?:[（(]\s*[A-Ja-j1-9]\s*[）)]|[A-J](?![a-z])))*)/.exec(al[0]);if(mm){a=dxChoiceAns(mm[1],o.opts.length)||'';al[0]=al[0].slice(mm[0].length).replace(/^[。.\s\u3000]+/,'');}else a='';}
+    else al.shift();
+    const rest=al.join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');
+    ans=a;
+    kind=type==='single'||type==='multi'?type:(a.includes(',')?'multi':'single');
+  }else{
+    if(isChoice){n.noOpt++;stem=original;kind=type;o={opts:[]};const a=dxChoiceAns(ans.split('\n')[0],0);if(a){const rest=ans.split('\n').slice(1).join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');ans=a;}}
+    else{
+      stem=stem.replace(/[_＿]{2,}/g,' \\blank ').replace(/(?:\\blank\s*){2,}/g,'\\blank ');
+      if(type==='fill')stem=stem.replace(/[（(][\s\u3000]{2,}[）)]/g,' \\blank ');
+
+      if(type==='fill'){const got=[];stem=stem.replace(/【\s*([^【】\u4e00-\u9fff]*(?:或[^【】\u4e00-\u9fff]*)?)\s*】/g,(m,a)=>{if(!a.replace(/\\blank|[\s\u3000()（）,，.、$]/g,''))return ' \\blank ';got.push(a.trim());return ' \\blank ';});if(!ans&&got.length)ans=got.map(dxAnsTex).join('；');}
+      const hasBlank=/\\blank/.test(stem);
+      kind=type==='calc'?'calc':type==='fill'||hasBlank?'fill':type==='mixed'?'open':'calc';
+      if(kind==='fill'){
+        if(!ans&&red.length)ans=red.join('；');
+        let al=ans.split('\n').filter(x=>x.trim());
+
+        const nb=blankCount(stem);
+        if(nb>1){const one=al.slice(0,al.length>=nb&&al.slice(0,nb).every(x=>/^\s*[(（]\s*[1-9１-９]\s*[)）]/.test(x))?nb:1);
+          let parts=one.length===nb?one:one[0]?one[0].split(/(?=(?<![A-Za-z}])[(（]\s*[1-9１-９]\s*[)）])/).filter(x=>x.trim()):[];
+          if(parts.length===nb&&parts.every(x=>/^\s*[(（]\s*[1-9１-９]\s*[)）]/.test(x))){al=[parts.map(x=>dxAnsTex(x.replace(/^\s*[(（]\s*[1-9１-９]\s*[)）]/,'').replace(/[;；,，。]\s*$/,''))).join('；')].concat(al.slice(one.length));}}
+        if(al[0]&&al[0].length<=120){const rest=al.slice(1).join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');ans=dxAnsTex(al[0]);}
+        else if(ans){sol=ans+(sol?'\n'+sol:'');ans='';}
+        if(!hasBlank){n.noBlank++;stem=stem.replace(/[\s\u3000]*$/,'')+' \\blank ';}
+      }else{
+        if(kind==='calc'||kind==='open'){stem=stem.replace(/\\blank/g,'＿＿');if(ans)sol='答：'+ans+(sol?'\n'+sol:'');ans='';}
+      }
+    }
+  }
+  if(isChoice||kind==='single'||kind==='multi'){if(!ans)n.noAns++;}else if(kind==='fill'&&!ans)n.noAns++;
+
+  const a=dxTakeImgs(stem),b=dxTakeImgs(sol);
+  const opts=o?o.opts.map(x=>dxTakeImgs(x)):[];
+  const q={kind,stem:dxClean(a.t),opts:opts.map(x=>dxClean(x.t).replace(/[\n\u3000]+$/,'').replace(/\n/g,' ').replace(/[;；]$/,'').replace(/(\$|\d|個)[\s\u3000]*。$/,'$1')),ans,pts,sol:dxClean(b.t),imgs:a.ids,optImgs:opts.map(x=>x.ids[0]||null)};
+  n.extraImg+=opts.reduce((k,x)=>k+Math.max(0,x.ids.length-1),0);
+  q.solImgs=b.ids;q.moreImgs=[].concat(...opts.map(x=>x.ids.slice(1)));
+  let q2=null;
+  if(tailQ)q2={n:'',stem:tailQ,ans:tailAns,sol:'',src:[{t:tailQ,full:tailQ},...(tailAns?[{t:tailAns,full:tailAns,k:'ans'}]:[])],notes:[]};
+  return {q,q2};
+}
+
+/** 考卷最後的答案列（「1. 23」「A. 5」「(1). 134」一行一題，前面沒有「答案」兩個字）；不是就回傳 null。 */
+function dxTailKey(lines){
+  const list=[];let at=0,cont=[];
+  for(let i=lines.length-1;i>=0;i--){
+    const ln=lines[i],t=dxHalf(ln.t).replace(/^[\s\u3000]+|[\s\u3000]+$/g,'');
+    if(!t){if(!ln.notes)continue;break;}
+    const plain=t.replace(/\$[^$]*\$/g,'').replace(/\u0001[^\u0002]*\u0002/g,'');
+    if(plain.length>40||/[?？求設若]|已知|\\blank|\u0005|_{2,}|下列|如圖/.test(t))break;
+    if(/^[^\d$]{0,8}(?:答案|解答|試題結束|試題完|全卷完)[^\d$]{0,4}$/.test(t)||dxHeader(ln.t,ln.num))continue;
+    const num=ln.num&&/^\(?(\d{1,2}|[A-Z])\)?\s*[.、]?$/.exec(dxHalf(ln.num.text));
+    const m=num?[0,num[1],t]:/^(?:\((\d{1,2})\)\s*[.、]|(\d{1,2})\s*[.、]|([A-Z])\s*[.、])\s*(.+)$/.exec(t);
+    if(!m){if(/^\([1-9]\)/.test(t)){cont.unshift(ln);continue;}break;}
+    const id=num?num[1]:m[1]||m[2]||m[3],letter=/[A-Z]/.test(id);
+    list.unshift({id:id+'',n:letter?id.charCodeAt(0)-64:+id,letter,text:[num?t:m[4],...cont.map(x=>dxHalf(x.t).trim())].join(' '),full:(num?ln.num.text+' ':'')+[ln,...cont].map(x=>x.t.trim()).join(' '),notes:[].concat(...[ln,...cont].map(x=>x.notes||[])).filter(x=>x.k!=='table')});
+    cont=[];list[0].at=i;
+  }
+  while(list.length&&list[0].n!==1){list.shift();}
+  if(list.length<3)return null;
+  at=list[0].at;
+  let before=0;for(let i=0;i<at;i++)if(dxStart(lines[i].t,lines[i].num,'fill'))before++;
+  return before>=new Set(list.map(x=>x.id)).size?{at,list}:null;
+}
+
 function docxParse(ent){
   const {lines,images,st}=docxLines(ent);
-  const warns=[];
-  const secs=[];let sec=null,cur=null,mode='stem',key=false,keySec=null,found=0;
+  const warns=[],lost=[];   // lost：沒有放進任何題目的文字，總表會列出來；at 是它前面有幾題
+  const drop=(t,at=found)=>{lost.push({t,at});};
+  const secs=[];let sec=null,cur=null,mode='stem',key=false,solAt=-1,keySec=null,found=0;
   const newSec=h=>{sec={type:h.type,name:h.name,pts:h.pts,total:h.total,raw:[]};secs.push(sec);cur=null;};
   const lastN=()=>sec&&sec.raw.length?sec.raw[sec.raw.length-1].n:0;
   const put=(q,field,text,fresh)=>{q[field]+=(q[field]&&(fresh||text)?'\n':'')+text;};
@@ -20300,7 +20872,7 @@ function docxParse(ent){
       if(x.num&&/^[A-Z]\.?$/.test(x.num.text))return x.t.replace(/\$[^$]*\$/g,'').trim().length<8;
       const parts=keyParts(x.t);return !!parts&&parts.length>1&&parts.every(q=>q.text&&q.text.replace(/\$[^$]*\$/g,'').length<14);}
     return false;};
-  const solo=s=>{if((s.type==='mixed'||s.type==='calc')&&!s.raw.length&&s.pre){s.raw.push({n:1,stem:s.pre,ans:'',sol:'',list:-1});s.pre='';found++;}};
+  const solo=s=>{if((s.type==='mixed'||s.type==='calc')&&!s.raw.length&&s.pre){s.raw.push({n:1,stem:s.pre,ans:'',sol:'',list:-1,src:s.preSrc||[],notes:s.preNotes||[]});s.pre='';s.preSrc=null;s.preNotes=null;found++;}};
   for(let i=lines.length-1;i>=0;i--){
     const l=lines[i];
     if(/\n[\s\u3000]*(?:解答|答案|詳解|解析|Ans)/.test(l.t)){const p=l.t.split(/\n(?=[\s\u3000]*(?:解答|答案|詳解|解析|Ans))/);lines.splice(i,1,...p.map((t,k)=>({t,num:k?null:l.num})));}
@@ -20311,7 +20883,11 @@ function docxParse(ent){
 
     if(l.num&&/^[（(]\s*[1A]\s*[）)]$/.test(l.num.text)&&/[（(]\s*[2B]\s*[）)]/.test(l.t))l.t=l.num.text+l.t;
   }
+  const tail=dxTailKey(lines);if(tail)lines.length=tail.at;
+  // 讀不完整的提醒跟著那一行走到它所在的題目
+  const hang=ln=>{if(!ln||!ln.notes)return;if(cur)cur.notes.push(...ln.notes);else if(sec&&sec.pre)(sec.preNotes=sec.preNotes||[]).push(...ln.notes);else drop('（這裡有'+(ln.notes.some(x=>x.k==='table')?'表格':'讀不到的內容')+'）');};
   for(let li=0;li<lines.length;li++){
+    hang(lines[li-1]);
     const ln=lines[li];
     let t=ln.t.replace(/[ \t]+$/,'');
     const bare=t.replace(/[\s\u3000【】\[\]\u0003\u0004:：]/g,'');
@@ -20322,34 +20898,52 @@ function docxParse(ent){
     const hd=dxHeader(t,ln.num);
     if(hd){
       if(!key&&secs.some(s=>s.type===hd.type&&s.raw.length)&&looksKey(li))key=true;
-      if(key){keySec=secs.find(s=>s.type===hd.type)||null;cur=null;if(keySec)solo(keySec);continue;}
+      if(key){keySec=secs.find(s=>s.type===hd.type&&s.raw.length)||secs.find(s=>s.type===hd.type)||null;cur=null;if(keySec)solo(keySec);continue;}
       if(sec)solo(sec);
       newSec(hd);continue;
     }
     if(key&&/^[\s\u3000]*[一二三四五六]\s*[、．.][^$]{0,6}(?:題|部分)[\s\u3000]*$/.test(t)){keySec=secs.find(s=>s.type===(/選填|填|選題/.test(t)?'fill':/混合|非選/.test(t)?'mixed':'calc'))||null;cur=null;continue;}
     t=t.replace(/[\[［]\s*[A-Z]{1,4}\d[A-Z0-9]*(?:-[A-Z0-9]+){2,}\s*[\]］]/g,'');
 
-    {const t0=t;t=t.replace(/【[^】$]*(?:自命題|龍騰|翰林|南一|三民|泰宇|全華|指考|學測|分科|段考|期中考|期末考|模考|模擬|競試|講義|補充|素養題)[^】]*】[,，、]?/g,'');if(t!==t0&&!t.replace(/[\s\u3000]/g,''))continue;}
+    {const t0=t;t=t.replace(/【[^】$]*(?:自命題|龍騰|翰林|南一|三民|泰宇|全華|指考|學測|分科|段考|期中考|期末考|模考|模擬|競試|講義|補充|素養題|高中|附中|女中|中學|高工|高商|工家|家商)[^】]*】[,，、]?/g,'');if(t!==t0&&!t.replace(/[\s\u3000]/g,''))continue;}
     if(/^[\s\u3000]*(?:祝|預祝)[^$]{0,20}(?:順利|快樂|愉快|高分|成功)[\s\u3000！!。～~]*$/.test(t))continue;
-    if(/班級.{0,4}座號.{0,4}姓名.{0,12}(?:務必|扣分|請記得|！)|請記得.{0,6}班級/.test(t))continue;
+    if(/班級.{0,4}座號.{0,4}姓名.{0,12}(?:務必|扣分|請記得|！)|請記得.{0,6}班級|班級.{0,3}座號.{0,16}扣\s*\d/.test(t))continue;
+    if(cur&&mode!=='stem'&&/^[\s\u3000]*(?:難易度|難度|出處|來源|編號|題號|章節|單元|認知向度)\s*[:：][^$]{0,60}$/.test(t))continue;
+    if(cur&&mode!=='stem'&&/^[\s\u3000]*【\s*\d+\s*課綱\s*】[^$]{0,60}$/.test(t))continue;
     if(DX_META.test(t.trim())){t=t.trim().replace(DX_META,'').trim();if(!t||!/【/.test(t))continue;}
+    let isStart=false;
     if(key){
       const pool=keySec?[keySec]:secs;
       const find=n=>{for(const s of pool){const q=s.raw.find(q=>q.n===n&&!q.keyed);if(q)return q;}return null;};
       let parts=ln.num&&ln.num.lvl===0&&/^(?:\d+|[A-Z])[.、]?$/.test(ln.num.text)?[{n:ln.num.n,text:t.trim()}]:keyParts(t);
 
+      if(!parts&&keySec&&keySec.type==='calc'){const q=dxStart(t,null,'calc');if(q&&q.cn)parts=[{n:q.n,text:q.rest.trim()}];}
       if(parts&&parts.some(x=>find(x.n))){
         for(const x of parts){const q=find(x.n);if(!q){if(cur)put(cur,mode,x.text);continue;}
           cur=q;q.keyed=true;mode='ans';
           const k=dxMask(x.text).search(/【?(?:詳解|解析)/);
-          if(x.text)put(q,'ans',k<0?x.text:x.text.slice(0,k));
+          q.src.push({t:x.text,full:x.text,k:'ans'});if(x.text)put(q,'ans',k<0?x.text:x.text.slice(0,k));
           if(k>=0){mode='sol';put(q,'sol',x.text.slice(k).replace(/^【?(?:詳解|解析)】?[:：]?/,''));}}
         continue;
       }
+      // 先列一排簡答、後面再逐題寫詳解：照題目順序往下接
+      if(parts&&parts.length===1){
+        const flat=[].concat(...secs.map(s=>s.raw)),k=flat.findIndex((q,i)=>i>solAt&&q.n===parts[0].n&&q.keyed&&!q.sol&&pool.some(s=>s.raw.includes(q)));
+        if(k>=0){solAt=k;cur=flat[k];mode='sol';t=parts[0].text;if(/^(?:出處|來源|難易度|難度)\s*[:：]/.test(t))continue;}
+      }
       if(!cur&&keySec&&keySec.raw.length===1&&t.trim()){cur=keySec.raw[0];mode='sol';}
-      if(!cur)continue;
+      if(!cur){if(t.trim())drop(t.trim());continue;}
     }else{
-    const qs=dxStart(t,ln.num,sec&&sec.type);
+    let qs=dxStart(t,ln.num,sec&&sec.type);
+    // 混合題接著填充題的字母題號往下編（…C. 之後的 D.）
+    if(!qs&&sec&&sec.type==='mixed'){const L=[].concat(...secs.map(s=>s.raw)).filter(q=>q.letter).pop(),m=L&&/^[\s\u3000]*(?:[（(][^（()）]{0,12}[）)])*[\s\u3000]*([A-Z])\s*[.、．]/.exec(t),x=m&&m[1].charCodeAt(0)-64===L.n+1&&dxStart(t.slice(t.indexOf(m[1])),null,'fill');
+      if(x&&x.letter){const a=/[（(]([^（()）]*)[）)]/.exec(m[0]);qs={...x,ans:a?a[1]:undefined};}}
+    // 選擇題的選項寫成「1. 2. 3. 4.」：不是新的題目
+    if(qs&&!qs.paren&&qs.ans==null&&cur&&mode==='stem'&&(sec.type==='single'||sec.type==='multi')){
+      const n=qs.n,o=cur.optN||0,ahead=()=>{let w=2;for(let k=li+1;k<lines.length&&w<4;k++){const x=lines[k];if(!x.t.trim())continue;const q=dxStart(x.t,x.num,sec.type);if(!q||q.n!==w)return false;w++;}return w===4;};
+      if(o?n===o+1&&!(o>=4&&n===lastN()+1):n===1&&lastN()>=1&&ahead()){cur.optN=n;t='('+n+')'+qs.rest;qs=null;}
+    }
+    isStart=!!qs;
 
     if(qs&&sec&&sec.type==='fill'&&!sec.raw.length&&!/\blank|\u0005|_{2,}|＿{2,}/.test(t)&&/每[題格].{0,14}(?:給|得)\s*\d|答案(?:請)?(?:畫|劃)記|不倒扣/.test(t))continue;
     if(qs){
@@ -20363,14 +20957,20 @@ function docxParse(ent){
       if(!isNew&&cur&&mode!=='stem'&&(n===1||n===cur.list+1))cur.list=n;
       if(isNew){
         if(!sec)newSec({type:'unclassified',name:'',pts:'',total:''});
-        cur={n,stem:'',ans:qs.ans!=null?qs.ans:'',sol:'',paren:qs.ans!=null,list:-1,lead:sec.lead||''};sec.lead='';sec.raw.push(cur);found++;mode='stem';
+        cur={n,stem:'',ans:qs.ans!=null?qs.ans:'',sol:'',paren:qs.ans!=null,list:-1,lead:sec.lead||'',src:[],notes:[]};sec.lead='';if(qs.letter)cur.letter=true;cur.head=cur.ans;sec.raw.push(cur);cur.ord=++found;mode='stem';
         t=qs.rest;
       }
     }
     }
     if(!cur){
-      if(sec&&(sec.type==='mixed'||sec.type==='calc')&&t.trim())sec.pre=(sec.pre?sec.pre+'\n':'')+t;
+      if(sec&&(sec.type==='mixed'||sec.type==='calc')&&t.trim()&&!/^[\s\u3000]*(?:作答)?說明\s*[:：]/.test(t)){sec.pre=(sec.pre?sec.pre+'\n':'')+t;(sec.preSrc=sec.preSrc||[]).push({t,full:t});}
+      else if(t.trim())drop(t.trim());
       continue;
+    }
+    // Word 自動編號的選項「(A)」、小題「(1)」不在文字裡，要補回來
+    if(ln.num&&!isStart&&t.trim()&&!/^\([1-9]\)/.test(t)){
+      const lb=/^[（(]?\s*([A-Ja-j1-9])\s*[）).、．]?$/.exec(dxHalf(ln.num.text)),w=lb?'('+lb[1]+')':/^[①-⑨]$/.test(ln.num.text)?ln.num.text:'';
+      if(w&&!t.trim().startsWith(ln.num.text))t=w+t;
     }
     if(!key&&sec&&sec.type==='mixed'&&mode==='stem'&&/^[\s\u3000]*(?:\\uline\{)?承上/.test(t)){sec.lead=t;continue;}
 
@@ -20389,23 +20989,21 @@ function docxParse(ent){
       }
     }
 
-    const mask=dxMask(t);DX_MARK.lastIndex=0;
-    let m,pos=0,first=true;
-    while((m=DX_MARK.exec(mask))){
-      const word=(m[1]||m[2]||m[3]||m[0]).replace(/[\s\u3000:：【】]/g,'');
-      const before=t.slice(pos,m.index);
-      if(before.trim())put(cur,mode,before);
-      mode=/^(?:答案|解答|標準答案|參考答案|正確答案|答|Ans|ANS|ans)$/.test(word)?'ans':'sol';
-      pos=m.index+m[0].length;first=false;
-    }
-    const tail=t.slice(pos);
-    if(tail.trim())put(cur,mode,tail);
+    cur.src.push({t,full:isStart&&ln.num&&!/^[\s\u3000]*[（(\d]/.test(ln.t)?ln.num.text+' '+ln.t:ln.t,k:key?mode:undefined,m:mode});
+    mode=dxFeed(cur,mode,t);
   }
+  hang(lines[lines.length-1]);
   secs.forEach(solo);
+  if(tail)for(const e of tail.list){
+    const all=[].concat(...secs.map(s=>s.raw)),fit=q=>q.n===e.n&&(q.tail===e.id||q.tail==null&&!q.ans.trim()&&!q.keyed);
+    const q=all.find(q=>q.tail===e.id&&q.n===e.n)||all.find(q=>fit(q)&&!!q.letter===e.letter)||all.find(fit);
+    if(!q){drop(e.full,1e9);continue;}
+    q.tail=e.id;q.ans+=(q.ans?' ':'')+e.text;q.src.push({t:e.text,full:e.full,k:'ans',m:'ans'});q.notes.push(...e.notes);
+  }
 
   const out=[];const loose={};
   const KIND_SEC={single:'單選題',multi:'多選題',fill:'填充題',calc:'計算證明題',open:'未分類（請手動整理）'};
-  let noAns=0,noOpt=0,noBlank=0,extraImg=0;
+  const cnt={noAns:0,noOpt:0,noBlank:0,extraImg:0},items=[],heads=[];   // items：匯入總表的每一列，照原檔順序
   secs.forEach(s=>{
     const ps={type:s.type,name:s.name,pts:s.type==='mixed'||!+s.pts?'':s.pts,qs:[]};
     if(s.type==='mixed'&&s.pre&&s.raw.length){const p=dxTakeImgs(s.pre);const g=dxClean(p.t);if(g||p.ids.length)ps.qs.push({kind:'group',stem:g,opts:[],ans:'',pts:'',sol:'',imgs:p.ids,optImgs:[]});}
@@ -20415,82 +21013,18 @@ function docxParse(ent){
       const m=/\n[\s\u3000]*(\u0001[^\u0002]*\u0002)[\s\u3000]*$/.exec(r.stem);
       if(m){r.stem=r.stem.slice(0,m.index);nx.stem+='\n'+m[1];}
     });
+    const si=heads.push({type:s.type,name:s.name,pts:s.type==='mixed'||!+s.pts?'':s.pts})-1;
+    if(s.type==='mixed'&&s.pre&&s.raw.length)items.push({sec:si,type:'mixed:group',r:{n:'',stem:s.pre,ans:'',sol:'',src:s.preSrc||[],notes:s.preNotes||[]}});
     s.raw.forEach(r=>{
-      let stem=r.stem,ans=r.ans.trim(),sol=r.sol,pts='';
-      if(r.inline){if(!ans)ans=r.inline.join('；');else sol=r.inline.join('；')+(sol?'\n'+sol:'');}
-
-      stem=dxBlanks(stem.replace(/^[\s\u3000]*[（(](?:[\s\u3000$]|\u0005)*[）)][\s\u3000]*/,''));
-      sol=dxBlanks(sol);ans=dxBlanks(ans);
-
-      {const im=dxTakeImgs(ans);if(im.ids.length){ans=im.t.trim();sol+=(sol?'\n':'')+im.ids.map(id=>'\u0001'+id+'\u0002').join('');}}
-
-      if(ans.includes('\\blank')){const al=ans.split('\n'),has=x=>x.includes('\\blank');
-        stem=stem.replace(/[\s\u3000]*(?:\\blank[\s\u3000]*)?$/,'')+'\nAns：'+al.filter(has).join('\n');ans=al.filter(x=>!has(x)).join('\n').trim();
-        const only=dxTakeImgs(sol),line=only.t.trim();if(!ans&&line&&!line.includes('\n')){ans=line;sol=only.ids.map(id=>'\u0001'+id+'\u0002').join('');}}
-      if(r.lead)stem=dxBlanks(r.lead)+'\n'+stem;
-      const red=[];
-      stem=stem.replace(/\u0003([\s\S]*?)\u0004/g,(m,a)=>{red.push(a);return ' \\blank ';});
-      const pm=dxHalf(stem).match(/^[\s\u3000]*\((\d+(?:\.\d+)?)\s*分\)/);
-      if(pm){pts=pm[1];stem=stem.replace(/^[\s\u3000]*[（(]\s*[\d０-９.．]+\s*分\s*[）)]/,'');}
-      const isChoice=s.type==='single'||s.type==='multi';
-      const original=stem;
-      let o=null,kind=null;
-      if(isChoice)stem=stem.replace(/\$([^$]+)\$/g,(m,x)=>{const re=/(?:\s{2,}|\\quad\s*|\u3000\s*)\(\s*([1-5])\s*\)(?=\s)/g;if((x.match(re)||[]).length<2)return m;return ('$'+x.replace(re,'$$ ($1) $$')+'$').replace(/\$\s*\$/g,'');});
-      if(isChoice||s.type==='mixed'||s.type==='unclassified')o=dxSplitOptions(stem,isChoice);
-
-      let tailQ=null;
-      if(o&&s.type==='mixed'){const x=o.opts[o.opts.length-1],k=/[\s\u3000]*[（(]\s*[2-9]\s*[）)](?=[\s\u3000]*[\u4e00-\u9fff])/.exec(x);if(k){tailQ=x.slice(k.index).trim();o.opts[o.opts.length-1]=x.slice(0,k.index);}}
-      let tailAns='';
-      if(tailQ){const al=ans.split('\n'),mm=/^\s*[（(]\s*1\s*[）)](.*?)[（(]\s*2\s*[）)](.*)$/.exec(al[0]||'');if(mm){al[0]=mm[1].replace(/^[\s\u3000$]+|[\s\u3000$;；,，]+$/g,'');tailAns=mm[2].trim();ans=al.join('\n');}}
-      if(o){
-        stem=o.stem;
-
-        const al=ans.split('\n');
-        let a=dxChoiceAns(al[0]||'',o.opts.length);
-        if(a===null){const mm=/^\s*((?:[（(]\s*[A-Ja-j1-9]\s*[）)]|[A-J])(?:[\s,，、]*(?:[（(]\s*[A-Ja-j1-9]\s*[）)]|[A-J](?![a-z])))*)/.exec(al[0]);if(mm){a=dxChoiceAns(mm[1],o.opts.length)||'';al[0]=al[0].slice(mm[0].length).replace(/^[。.\s\u3000]+/,'');}else a='';}
-        else al.shift();
-        const rest=al.join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');
-        ans=a;
-        kind=s.type==='single'||s.type==='multi'?s.type:(a.includes(',')?'multi':'single');
-      }else{
-        if(isChoice){noOpt++;stem=original;kind=s.type;o={opts:[]};}
-        else{
-          stem=stem.replace(/[_＿]{2,}/g,' \\blank ').replace(/(?:\\blank\s*){2,}/g,'\\blank ');
-          if(s.type==='fill')stem=stem.replace(/[（(][\s\u3000]{2,}[）)]/g,' \\blank ');
-
-          if(s.type==='fill'){const got=[];stem=stem.replace(/【\s*([^【】\u4e00-\u9fff]*(?:或[^【】\u4e00-\u9fff]*)?)\s*】/g,(m,a)=>{if(!a.trim())return ' \\blank ';got.push(a.trim());return ' \\blank ';});if(!ans&&got.length)ans=got.map(dxAnsTex).join('；');}
-          const hasBlank=/\\blank/.test(stem);
-          kind=s.type==='calc'?'calc':s.type==='fill'||hasBlank?'fill':s.type==='mixed'?'open':'calc';
-          if(kind==='fill'){
-            if(!ans&&red.length)ans=red.join('；');
-            let al=ans.split('\n').filter(x=>x.trim());
-
-            const nb=blankCount(stem);
-            if(nb>1){const one=al.slice(0,al.length>=nb&&al.slice(0,nb).every(x=>/^\s*[(（]\s*[1-9１-９]\s*[)）]/.test(x))?nb:1);
-              let parts=one.length===nb?one:one[0]?one[0].split(/(?=(?<![A-Za-z}])[(（]\s*[1-9１-９]\s*[)）])/).filter(x=>x.trim()):[];
-              if(parts.length===nb&&parts.every(x=>/^\s*[(（]\s*[1-9１-９]\s*[)）]/.test(x))){al=[parts.map(x=>dxAnsTex(x.replace(/^\s*[(（]\s*[1-9１-９]\s*[)）]/,'').replace(/[;；,，。]\s*$/,''))).join('；')].concat(al.slice(one.length));}}
-            if(al[0]&&al[0].length<=120){const rest=al.slice(1).join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');ans=dxAnsTex(al[0]);}
-            else if(ans){sol=ans+(sol?'\n'+sol:'');ans='';}
-            if(!hasBlank){noBlank++;stem=stem.replace(/[\s\u3000]*$/,'')+' \\blank ';}
-          }else{
-            if(kind==='calc'||kind==='open'){stem=stem.replace(/\\blank/g,'＿＿');if(ans)sol='答：'+ans+(sol?'\n'+sol:'');ans='';}
-          }
-        }
-      }
-      if(isChoice||kind==='single'||kind==='multi'){if(!ans)noAns++;}else if(kind==='fill'&&!ans)noAns++;
-
-      const a=dxTakeImgs(stem),b=dxTakeImgs(sol);
-      const opts=o?o.opts.map(x=>dxTakeImgs(x)):[];
-      const q={kind,stem:dxClean(a.t),opts:opts.map(x=>dxClean(x.t).replace(/[\n\u3000]+$/,'').replace(/\n/g,' ').replace(/[;；]$/,'').replace(/(\$|\d|個)[\s\u3000]*。$/,'$1')),ans,pts,sol:dxClean(b.t),imgs:a.ids,optImgs:opts.map(x=>x.ids[0]||null)};
-      extraImg+=b.ids.length+opts.reduce((n,x)=>n+Math.max(0,x.ids.length-1),0);
-      q.moreImgs=b.ids.concat(...opts.map(x=>x.ids.slice(1)));
-      let q2=null;
-      if(tailQ){const c=dxTakeImgs(tailQ);q2={kind:'open',stem:dxClean(c.t),opts:[],ans:'',pts:'',sol:tailAns?'答：'+dxClean(tailAns):'',imgs:c.ids,optImgs:[],moreImgs:[]};}
+      const {q,q2}=dxMakeQ(r,s.type,cnt),kind=q.kind;
+      {const u=s.type==='unclassified',k=kind==='open'&&u?'calc':kind;
+        items.push({sec:si,type:s.type==='mixed'?'mixed:'+k:u?k:s.type,guess:u,r:q2&&r.stem.includes(q2.stem)?{...r,stem:r.stem.slice(0,r.stem.lastIndexOf(q2.stem))}:r});
+        if(q2)items.push({sec:si,type:'mixed:open',r:q2});}
       if(s.type==='unclassified'){
         const k=kind==='open'?'calc':kind;
         if(!loose[k]){loose[k]={type:k,name:KIND_SEC[k],pts:'',qs:[]};out.push(loose[k]);}
         loose[k].qs.push(q);
-      }else{ps.qs.push(q);if(q2)ps.qs.push(q2);}
+      }else{ps.qs.push(q);if(q2)ps.qs.push(dxMakeQ(q2,'calc',{}).q);}
     });
     if(ps.pts===''&&s.type!=='mixed'&&s.total){const c=ps.qs.filter(q=>q.kind!=='group').length;if(c&&+s.total&&+s.total%c===0)ps.pts=String(+s.total/c);}
     if(s.type!=='unclassified'&&ps.qs.length)out.push(ps);
@@ -20500,14 +21034,14 @@ function docxParse(ent){
   if(st.eqObj)warns.push('有 '+st.eqObj+' 個方程式物件轉換失敗，原位置標了「【公式（請重打）】」。');
   if(st.eqField)warns.push('有 '+st.eqField+' 個功能變數（EQ）公式目前讀不到，原位置標了「【公式（請重打）】」。');
   if(st.badImg)warns.push('有 '+st.badImg+' 張圖的格式（例如 WMF、EMF）瀏覽器讀不到。');
-  if(extraImg)warns.push('有 '+extraImg+' 張圖沒有自動放進題目（詳解的圖不放，每個選項只放一張），已加進「圖庫」。');
+  if(cnt.extraImg)warns.push('有 '+cnt.extraImg+' 張選項的圖沒有自動放進題目（每個選項只放一張），已加進「圖庫」。');
   if(st.textbox)warns.push('文字方塊裡的文字沒有讀進來，請對照原檔。');
   if(st.table)warns.push('檔案裡有表格：內容已依儲存格順序讀成一般文字，請對照原檔。');
   if(st.badMath+st.badSym)warns.push('有 '+(st.badMath+st.badSym)+' 個符號認不出來，請對照原檔。');
-  if(noOpt)warns.push('有 '+noOpt+' 題選擇題沒有分出選項。');
-  if(noBlank)warns.push('有 '+noBlank+' 題填充題找不到空格，已在題目最後補一格，請確認位置。');
-  if(noAns)warns.push('有 '+noAns+' 題沒有讀到答案，答案欄留空。');
-  return {sections:out,warns,images};
+  if(cnt.noOpt)warns.push('有 '+cnt.noOpt+' 題選擇題沒有分出選項。');
+  if(cnt.noBlank)warns.push('有 '+cnt.noBlank+' 題填充題找不到空格，已在題目最後補一格，請確認位置。');
+  if(cnt.noAns)warns.push('有 '+cnt.noAns+' 題沒有讀到答案，答案欄留空。');
+  return {sections:out,warns,images,items,heads,lost};
 }
 
 function dxBlanks(s){
@@ -20532,9 +21066,258 @@ function dxAnsTex(a){
 
 // © math.epi
 async function docxImport(file){
-  const parsed=docxParse(await docxUnzip(await file.arrayBuffer()));
-  openTexImport(parsed,[file.name],'匯入 Word');
+  openWordReview(docxParse(await wordParts(await file.arrayBuffer())),file.name);
 }
+/** 看檔案內容（不看副檔名）決定怎麼讀：.docx 是 zip，.doc 是複合檔。 */
+async function wordParts(buf){
+  const u8=new Uint8Array(buf);
+  if(u8[0]===0xD0&&u8[1]===0xCF)return docParts(u8);
+  if(u8[0]===0x7B&&u8[1]===0x5C)throw new Error('這是 RTF 檔，請先在 Word 用「另存新檔」存成 .docx');
+  return docFrames(await docxUnzip(buf));
+}
+// © math.epi
+/**
+ * 匯入 Word｜匯入前的總表
+ *
+ * 讀完 Word 不直接放進考卷，先列出每一題讀到什麼、分在哪個題型，讓老師改題型、合併、拆開、挑掉，確定後才匯入。
+ * 每一列 row＝{id, r 原始文字（題目 stem、答案 ans、詳解 sol、每一行 src、讀不完整的提醒 notes）, type 題型, sec 原本的大題, use 要不要匯入}；
+ * type 是 single、multi、tf、fill、calc，或混合題的小題 mixed:group、mixed:single…。改題型就是用同一份原始文字重新整理一次（dxMakeQ），所以隨時可以改回來。
+ */
+const WR_TOP=['single','multi','tf','fill','calc'],WR_MIX=['group','single','multi','tf','fill','open'];
+const wrTop=t=>t.split(':')[0],wrName=t=>{const [a,k]=t.split(':');return k?'混合題・'+kn(k):a==='tf'?'是非題':kn(a);};
+
+/** 依題型把原始文字整理成題目，並列出要老師留意的地方。 */
+function wrMake(row,hasAns){
+  const [top,k]=row.type.split(':'),r=row.r,n={noAns:0,noOpt:0,noBlank:0,extraImg:0};let q;
+  if(k==='group'){const x=dxTakeImgs(dxBlanks([r.stem,r.ans,r.sol].filter(t=>t&&t.trim()).join('\n')));q={kind:'group',stem:dxClean(x.t),opts:[],ans:'',pts:'',sol:'',imgs:x.ids,optImgs:[],solImgs:[],moreImgs:[]};}
+  else{q=dxMakeQ({...r},k==='open'?'calc':k||top,n).q;if(k==='open')q.kind='open';}
+  const F=[],has=c=>r.notes.filter(x=>x.k===c),choice=q.kind==='single'||q.kind==='multi';
+  row.box=has('box').map(x=>x.t).filter(Boolean);
+  row.pics=[...new Set(has('eq').map(x=>x.t).filter(Boolean))];
+  if(has('eq').length)F.push(has('eq').length+' 個算式讀不到，請重打');
+  if(has('img').length)F.push(has('img').length+' 張圖讀不到，請自己補');
+  if(has('math').length+has('sym').length)F.push('有符號認不出來（印成 □）');
+  if(has('table').length)F.push('原檔是表格，只讀到文字');
+  if(has('box').length)F.push('有文字方塊，內容列在題目下面');
+  if(!q.stem.trim()&&!q.imgs.length)F.push('沒有題目文字');
+  if(choice&&!q.opts.length)F.push('沒有分出選項');
+  else if(choice&&q.opts.some((t,i)=>!t.trim()&&!q.optImgs[i]))F.push('有空白的選項');
+  if(q.kind==='single'&&q.ans.includes(','))F.push('單選題卻有兩個以上的答案');
+  if((q.kind==='fill'&&n.noBlank||q.kind==='calc'||q.kind==='open')&&dxSplitOptions(dxBlanks(r.stem),false))F.push('題目裡有選項，可能是選擇題');
+  else if(k!=='group'&&/(?:回答|作答)\s*(?:下列|以下|第)[^。]{0,16}題/.test(r.stem)&&!r.ans.trim())F.push('可能是一組題目共用的題幹');
+  else if(n.noBlank)F.push('找不到空格，已在最後補一格');
+  if(n.noAns&&hasAns)F.push('沒有讀到答案');
+  if(row.gap)F.push(row.gap);
+  if(row.guess)F.push('原檔沒寫題型，這是猜的');
+  row.q=q;row.flags=F;row.nb=!!n.noBlank;
+  return row;
+}
+
+/** 一行一行重新放進題目：拆題之後用。 */
+function wrReplay(src,first){
+  const r={n:'',stem:'',ans:'',sol:'',src:src.slice(),notes:[],list:-1};let mode='stem';
+  src.forEach((l,i)=>{
+    let t=l.t;
+    if(!i&&first){const x=dxStart(l.full,null,'');if(x){r.n=x.n;t=x.rest;if(x.ans)r.ans=x.ans;}}
+    if(l.k)dxFeed(r,l.k,t);else mode=dxFeed(r,mode,t);
+  });
+  return r;
+}
+/** 兩題接成一題；b 的題號是題目的一部分，要留著。 */
+function wrJoin(a,b){
+  const add=(x,y)=>x+(x&&y?'\n':'')+y,full=b.src.length?b.src.filter(l=>!l.k).map(l=>l.full):[b.stem],r={...a,src:[...a.src,...b.src.map(l=>({...l,t:l.full}))],notes:[...a.notes,...b.notes]};
+  if(a.inline||b.inline)r.inline=[...(a.inline||[]),...(b.inline||[])];
+  // 詳解裡的「1. 2. 3.」被當成新題目：接回詳解
+  if(a.sol.trim()&&!b.ans.trim()&&!b.sol.trim()){r.sol=add(a.sol,full.join('\n'));return r;}
+  const bn=b.src.length&&!b.src[0].k?b.src[0].full.slice(0,Math.max(0,b.src[0].full.length-b.src[0].t.length)):'';
+  r.stem=add(a.stem,bn+b.stem);r.ans=add(a.ans,b.ans);r.sol=add(a.sol,b.sol);
+  return r;
+}
+
+/** 總表 → 要匯入的大題（交給 texBuildSections）。題型沒改的留在原本的大題，改過的放進同題型的大題。 */
+function wrSections(rows,heads){
+  const L=rows.filter(x=>x.use),out=[],bySec={},byType={};
+  // 整個大題都改成同一種題型時，沿用原本的配分
+  const all={};L.forEach(x=>{const a=all[x.sec]=all[x.sec]||new Set();a.add(wrTop(x.type));});
+  const home=x=>{const H=heads[x.sec];return !!H&&(H.type===wrTop(x.type)||H.type!=='unclassified'&&all[x.sec].size===1);};
+  const near={};L.forEach(x=>{const t=wrTop(x.type);if(home(x)&&near[t]==null)near[t]=x.sec;});
+  L.forEach(x=>{
+    const top=wrTop(x.type),sec=home(x)?x.sec:near[top],H=heads[sec],keep=H&&H.type===top,whole=H!=null;
+    let s=whole?bySec[sec]:byType[top];
+    if(!s){
+      s={type:top,name:keep?H.name:'',pts:whole&&top!=='mixed'?H.pts:'',qs:[],at:whole?sec:null};out.push(s);
+      if(whole)bySec[sec]=s;
+    }
+    if(!byType[top])byType[top]=s;
+    s.qs.push({...x.q,moreImgs:[...x.q.moreImgs,...x.pics]});
+  });
+  // 原檔的大題照原本順序；新增的大題照題型順序插進去
+  const done=out.filter(s=>s.at!=null).sort((a,b)=>a.at-b.at);
+  out.filter(s=>s.at==null).forEach(s=>{const k=TYPE_ORDER.indexOf(s.type);let at=done.findIndex(x=>TYPE_ORDER.indexOf(x.type)>k);if(at<0)at=done.length;done.splice(at,0,s);});
+  return done;
+}
+
+function openWordReview(P,fileName){
+  if(document.getElementById('wrDlg'))return;
+  let rid=0;const mk=o=>({id:++rid,use:true,sel:false,open:false,guess:false,gap:'',...o});
+  let rows=P.items.map(x=>mk({r:x.r,type:x.type,sec:x.sec,guess:!!x.guess,from:x.type}));
+  const lost=[];P.lost.forEach(x=>{const l=lost[lost.length-1];if(l&&l.at===x.at)l.lines.push(x.t);else lost.push({at:x.at,lines:[x.t]});});
+  const hasAns=rows.some(x=>x.r.ans.trim()||(x.r.inline||[]).length);
+  // 題號中間少了幾號，可能是沒讀到
+  {let p=null;rows.forEach(x=>{const n=x.r.n;if(typeof n!=='number')return;if(p&&p.l===!!x.r.letter&&n>p.n+1&&n<p.n+30){const c=m=>x.r.letter?String.fromCharCode(64+m):m;x.gap='題號從 '+c(p.n)+' 跳到 '+c(n)+'，中間可能漏了題目';}p={n,l:!!x.r.letter};});}
+  rows.forEach(x=>wrMake(x,hasAns));
+
+  const undo=[],save=()=>{undo.push({rows:rows.map(x=>({...x})),lost:lost.slice()});if(undo.length>60)undo.shift();};
+  const urls={},url=id=>{const im=P.images[id];if(!im||im.table)return '';return urls[id]=urls[id]||URL.createObjectURL(new Blob([im.data],{type:im.type}));};
+  const pic=(id,cls)=>P.images[id]&&P.images[id].table?tableEl({rows:P.images[id].table,header:false}):url(id)?h('img',{src:url(id),class:'wrpic '+(cls||''),alt:'原檔的圖'}):null;
+  const rich=(t,cls)=>{const e=h('div',{class:cls||''});String(t).split(/(\u0001[^\u0002]*\u0002)/).forEach(p=>{const m=/^\u0001(.*)\u0002$/.exec(p);if(m){const i=pic(m[1]);if(i)e.append(i);}else if(p){const s=h('span');s.innerHTML=BANK_HOST.html(p.replace(/[\u0003\u0004]/g,'').replace(/\u0005/g,'＿＿'));e.append(s);}});return e;};
+  const lab=i=>optStyle()==='letter'?'('+String.fromCharCode(65+i)+')':'('+(i+1)+')';
+  const no=x=>x.r.n===''||x.r.n==null?'':x.r.letter?String.fromCharCode(64+x.r.n):String(x.r.n);
+  const selRows=()=>rows.filter(x=>x.sel);
+  let filter='',last=null;
+
+  const ov=h('div',{id:'wrDlg',role:'dialog','aria-modal':'true','aria-label':'匯入 Word：確認題型'});
+  const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);Object.values(urls).forEach(u=>URL.revokeObjectURL(u));};
+  const onKey=e=>{if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;if(undo.length)toast('總表改過了。不匯入的話請按「取消」。');else close();};
+  document.addEventListener('keydown',onKey);
+
+  const typeSel=(cur,on,first)=>{
+    const o=t=>h('option',{value:t,selected:t===cur},t.includes(':')?wrName(t).replace('混合題・','混合題：'):wrName(t));
+    return h('select',{'aria-label':'題型',onchange:e=>{if(e.target.value)on(e.target.value);}},first?h('option',{value:''},first):null,h('optgroup',{label:'一般題型'},...WR_TOP.map(o)),h('optgroup',{label:'混合題裡的小題'},...WR_MIX.map(k=>o('mixed:'+k))));
+  };
+  const setType=(L,t)=>{save();L.forEach(x=>{x.type=t;x.guess=false;wrMake(x,hasAns);});draw(L);};
+
+  const list=h('div',{class:'wrlist'}),els=new Map();
+  const answer=x=>{
+    const q=x.q;if(q.kind==='group'||!q.ans)return null;
+    const t=q.kind==='tf'?(q.ans==='1'?'○':'×'):q.kind==='fill'?q.ans.split('；').map(a=>/[\u3400-\u9fff【$]/.test(a)?a:'$'+a+'$').join('；'):/^\d(?:,\d)*$/.test(q.ans)?q.ans.split(',').map(i=>lab(i-1)).join(''):q.ans;
+    const e=h('div',{class:'wrans'},h('b',{},'答案'));e.append(rich(t,'wrin'));return e;
+  };
+  function rowEl(x){
+    const q=x.q,cb=h('input',{type:'checkbox',checked:x.sel,'aria-label':'選取第 '+(no(x)||'?')+' 題'});
+    cb.addEventListener('click',e=>{
+      const a=rows.indexOf(x),b=last?rows.indexOf(last):-1;
+      if(e.shiftKey&&b>=0)rows.slice(Math.min(a,b),Math.max(a,b)+1).forEach(y=>{if(shown(y))y.sel=cb.checked;});else x.sel=cb.checked;
+      last=x;marks();
+    });
+    const body=h('div',{class:'wrbody'},rich(q.stem,'wrstem'));
+    if(q.imgs.length)body.append(h('div',{class:'wrpics'},...q.imgs.map(i=>pic(i))));
+    if(q.kind!=='tf'&&q.opts.length)body.append(h('div',{class:'wropts'},...q.opts.map((t,i)=>{const e=h('div',{},h('span',{class:'wrlab'},lab(i)));if(t.trim())e.append(rich(t,'wrin'));if(q.optImgs[i])e.append(pic(q.optImgs[i])||'');return e;})));
+    const a=answer(x);if(a)body.append(a);
+    if(x.pics.length)body.append(h('div',{class:'wrpics wreq'},h('span',{},'讀不到的算式原本長這樣（匯入後圖會在圖庫）：'),...x.pics.map(i=>pic(i))));
+    if(x.box.length)body.append(h('div',{class:'wreq'},h('span',{},'原檔文字方塊裡的字（不會匯入）：'+x.box.join('／'))));
+    if(x.open){
+      if(q.sol||q.solImgs.length){const s=h('div',{class:'wrsol'},h('b',{},'詳解'),rich(q.sol,'wrstem'));q.solImgs.forEach(i=>{const p=pic(i);if(p)s.append(p);});body.append(s);}
+      const i=rows.indexOf(x),src=x.r.src.filter(l=>!l.k);
+      body.append(h('div',{class:'wrsrc'},h('b',{},'原檔內容'),h('span',{class:'hint'},src.length>1?'　兩題黏在一起時，在第二題的第一行按「從這裡拆開」。':''),
+        ...src.map((l,k)=>h('div',{class:'wrline'},rich(l.full,'wrin'),k?h('button',{class:'btn small',type:'button',onclick:()=>split(x,l)},'從這裡拆開'):null)),
+        i?h('div',{},h('button',{class:'btn small',type:'button',onclick:()=>join([rows[i-1],x])},'和上一題合併')):null));
+    }
+    const more=h('button',{class:'wrmore',type:'button','aria-expanded':String(x.open),onclick:()=>{x.open=!x.open;draw([x]);}},x.open?'收合':(q.sol||q.solImgs.length?'看詳解、拆題':'拆題、合併'));
+    const use=h('label',{class:'chk'},h('input',{type:'checkbox',checked:x.use,onchange:e=>{save();x.use=e.target.checked;draw([x]);}}),'匯入');
+    return h('div',{class:'wrrow'+(x.use?'':' off')+(x.sel?' sel':'')+(x.type.includes(':')?' mix':'')+(x.open?' open':''),style:tcStyle(wrTop(x.type)),'data-id':x.id},
+      h('label',{class:'wrno'},cb,h('span',{},x.type==='mixed:group'?'題幹':no(x)||'—')),
+      h('div',{class:'wrmid'},body),
+      h('div',{class:'wrside'},typeSel(x.type,t=>setType([x],t)),
+        x.flags.length&&x.use?h('ul',{class:'wrflags'},...x.flags.map(t=>h('li',{},t))):null,h('div',{class:'wrfoot'},use,more)));
+  }
+  const shown=x=>!filter||(filter==='!'?x.flags.length>0:filter==='off'?!x.use:wrTop(x.type)===filter&&x.use);
+
+  // 只重畫有變的列，數學式不必整張重排
+  function draw(L){
+    const fresh=[];
+    const want=rows.filter(shown),keep=new Set(L?L.map(x=>x.id):[]);
+    els.forEach((e,id)=>{if(!L||keep.has(id)||!rows.some(x=>x.id===id))els.delete(id);});
+    want.forEach(x=>{if(!els.has(x.id)){const e=rowEl(x);els.set(x.id,e);fresh.push(e);}});
+    const now=want.map(x=>els.get(x.id));
+    if(!now.length)now.push(h('div',{class:'wrnone'},rows.length?'這個分類沒有題目。':'沒有讀到任何題目。這份 Word 可能是整頁的圖，或是題目沒有題號。'));
+    const at=list.scrollTop;list.replaceChildren(...now,...(filter?[]:[lostEl()]).filter(Boolean));list.scrollTop=at;
+    fresh.forEach(e=>typeset(e));
+    marks();
+  }
+  function lostEl(){
+    if(!lost.length)return null;
+    const n=lost.reduce((a,l)=>a+l.lines.length,0);
+    const d=h('details',{class:'wrlost'},h('summary',{},'沒有放進任何題目的文字（'+n+' 行）',h('span',{class:'hint'},'　多半是考卷標題、作答說明；裡面如果有題目，按「變成一題」')));
+    d.addEventListener('toggle',()=>{if(!d.open||d.dataset.ok)return;d.dataset.ok='1';
+      lost.forEach(l=>d.append(h('div',{class:'wrline'},rich(l.lines.join('\n'),'wrstem'),h('button',{class:'btn small',type:'button',onclick:()=>{
+        save();const r=wrReplay(l.lines.map(t=>({t,full:t})),true),k=rows.findIndex(x=>(x.r.ord||0)>l.at),x=mk({r,type:dxSplitOptions(r.stem,true)?'single':/\\blank|_{2,}|＿{2,}/.test(r.stem)?'fill':'calc',sec:-1,guess:true});
+        rows.splice(k<0?rows.length:k,0,wrMake(x,hasAns));lost.splice(lost.indexOf(l),1);draw();show(x);}},'變成一題'))));typeset(d);});
+    return d;
+  }
+  const show=x=>{const e=els.get(x.id);if(e){e.scrollIntoView({block:'center'});e.classList.add('flash');}};
+
+  function split(x,l){
+    save();const k=x.r.src.indexOf(l),i=rows.indexOf(x),tail=x.r.src.slice(k).filter(z=>!z.k);   // 從卷末答案接回來的留給前一題
+    const a=wrReplay([...x.r.src.slice(0,k),...x.r.src.slice(k).filter(z=>z.k)]),b=wrReplay(tail,true);
+    a.n=x.r.n;a.letter=x.r.letter;a.ord=b.ord=x.r.ord;a.notes=x.r.notes;if(x.r.head)a.ans=x.r.head+(a.ans?'\n'+a.ans:'');if(x.r.inline)a.inline=x.r.inline;
+    const y=mk({r:b,type:x.type,sec:x.sec});x.r=a;wrMake(x,hasAns);x.open=false;rows.splice(i+1,0,wrMake(y,hasAns));
+    draw([x]);show(y);
+  }
+  function join(L){
+    save();const x=L[0];L.slice(1).forEach(y=>{x.r=wrJoin(x.r,y.r);rows.splice(rows.indexOf(y),1);});
+    x.sel=false;x.gap='';wrMake(x,hasAns);draw([x]);show(x);
+  }
+  function toMixed(L){
+    save();const sec=P.heads.push({type:'mixed',name:'',pts:''})-1;
+    const k=t=>{const m=t.split(':');return m[1]||(t==='calc'?'open':t);};
+    L.forEach((x,i)=>{const one=k(x.type);
+      // 第一列沒有答案、也沒有空格，多半是共用的題幹
+      x.type='mixed:'+(!i&&L.length>1&&(one==='open'||one==='fill'&&x.nb)&&!x.r.ans.trim()?'group':one);x.sec=sec;x.guess=false;x.sel=false;wrMake(x,hasAns);});
+    const at=rows.indexOf(L[0]);rows=rows.filter(x=>!L.includes(x));rows.splice(at,0,...L);draw(L);show(L[0]);
+  }
+  function toAnswers(L){
+    save();const ch=[];let miss=0;
+    L.forEach(x=>{
+      const n=x.r.n,t=rows.slice(0,rows.indexOf(x)).filter(y=>!L.includes(y)&&y.r.n===n&&!!y.r.letter===!!x.r.letter&&!y.q.ans)[0];
+      if(n===''||!t){miss++;return;}
+      const txt=x.r.stem.trim();t.r={...t.r,ans:[txt,x.r.ans].filter(Boolean).join('\n'),sol:[t.r.sol,x.r.sol].filter(Boolean).join('\n'),notes:[...t.r.notes,...x.r.notes],src:[...t.r.src,...x.r.src.map(l=>({...l,k:l.k||'ans'}))]};
+      wrMake(t,true);ch.push(t);rows.splice(rows.indexOf(x),1);
+    });
+    draw(ch);if(ch.length)show(ch[0]);
+    toast(ch.length?'已把 '+ch.length+' 題的答案放回題目。'+(miss?'有 '+miss+' 題找不到同題號、還沒有答案的題目，留在原處。':''):'前面找不到同題號、還沒有答案的題目。');
+  }
+
+  const chips=h('div',{class:'wrchips',role:'group','aria-label':'篩選'}),batch=h('div',{class:'wrbatch'}),bUndo=h('button',{class:'btn small',type:'button',onclick:()=>{const u=undo.pop();if(!u)return;rows=u.rows;lost.splice(0,lost.length,...u.lost);draw();}},'↶ 復原');
+  const bOk=h('button',{class:'btn primary',type:'button',id:'wrOk'}),bNo=h('button',{class:'btn',type:'button',onclick:()=>close()},'取消');
+  function marks(){
+    rows.forEach(x=>{const e=els.get(x.id);if(e){e.classList.toggle('sel',x.sel);e.querySelector('.wrno input').checked=x.sel;}});
+    const cnt=t=>rows.filter(x=>x.use&&x.q.kind!=='group'&&wrTop(x.type)===t).length,total=rows.filter(x=>x.use&&x.q.kind!=='group').length;
+    const c=(f,t,n,st)=>h('button',{type:'button',class:'wrchip',style:st||'','aria-pressed':String(filter===f),onclick:()=>{filter=filter===f?'':f;draw([]);list.scrollTop=0;}},t,h('b',{},n));
+    const nf=rows.filter(x=>x.flags.length&&x.use).length,off=rows.filter(x=>!x.use).length;
+    if(filter==='off'&&!off||filter==='!'&&!nf)filter='';
+    chips.replaceChildren(c('','全部',total),...TYPE_ORDER.filter(t=>cnt(t)||filter===t).map(t=>c(t,typeLabel(t),cnt(t),tcStyle(t))),nf?c('!','要留意',nf):'',off?c('off','不匯入',off):'');
+    bUndo.hidden=!undo.length;
+    const L=selRows(),n=L.length;batch.hidden=!n;
+    if(n)batch.replaceChildren(...[h('b',{},'已選 '+n+' 題'),typeSel('',t=>setType(L,t),'改成…'),
+      h('button',{class:'btn small',type:'button',title:'第一列當題幹，其他當小題；放在同一組混合題裡',onclick:()=>toMixed(L)},'合成一組混合題'),
+      n>1?h('button',{class:'btn small',type:'button',title:'同一題被拆成好幾題時用',onclick:()=>join(L)},'合併成一題'):null,
+      h('button',{class:'btn small',type:'button',title:'卷末的答案被當成題目時用：依題號放回前面的題目',onclick:()=>toAnswers(L)},'這些是答案'),
+      h('button',{class:'btn small',type:'button',onclick:()=>{save();const v=!L.some(x=>x.use);L.forEach(x=>{x.use=v;});draw(L);}},L.some(x=>x.use)?'不匯入':'要匯入'),
+      h('button',{class:'btn small',type:'button',onclick:()=>{rows.forEach(x=>{x.sel=false;});marks();}},'取消選取')].filter(Boolean));
+    bOk.textContent='匯入 '+total+' 題';bOk.disabled=!total;
+  }
+
+  const hasQs=S.sections.some(s=>s.qs.length),rep=h('input',{type:'radio',name:'wrMode',checked:!hasQs}),app=h('input',{type:'radio',name:'wrMode',checked:hasQs});
+  const cbAns=h('input',{type:'checkbox',checked:true}),cbSol=h('input',{type:'checkbox',checked:true}),nOld=S.figs.length,cbFig=h('input',{type:'checkbox',checked:true,disabled:!rep.checked});
+  [rep,app].forEach(r=>r.addEventListener('change',()=>{cbFig.disabled=!rep.checked;}));
+  bOk.addEventListener('click',async()=>{
+    bOk.disabled=true;
+    const secs=texBuildSections({sections:wrSections(rows,P.heads)}),total=rows.filter(x=>x.use&&x.q.kind!=='group').length;
+    try{await texImportGo(secs,P.images,{replace:rep.checked,clearFigs:cbFig.checked,ans:cbAns.checked,sol:cbSol.checked});}
+    catch(e){bOk.disabled=false;toast('匯入失敗：'+(e&&e.message||e));return;}
+    close();flashMsg('已匯入 '+total+' 題，請對照原檔檢查數學式與答案。');
+  });
+  ov.append(h('div',{class:'wrcard'},
+    h('div',{class:'wrhead'},h('div',{},h('h2',{},'匯入 Word：確認題型'),h('p',{class:'hint'},fileName+'。題型分錯的，直接在右邊改；確定後按「匯入」，才會放進考卷。')),bUndo),
+    h('div',{class:'wrbar'},chips,batch),list,
+    h('div',{class:'wrend'},h('div',{class:'wropt'},
+      h('label',{class:'chk'},rep,'取代目前考卷的題目'),h('label',{class:'chk'},app,'加在目前考卷後面'),
+      nOld?h('label',{class:'chk'},cbFig,'清掉圖庫原本的 '+nOld+' 個圖和表格'):null,
+      h('label',{class:'chk'},cbAns,'含答案'),h('label',{class:'chk'},cbSol,'含詳解')),h('div',{class:'wrgo'},bNo,bOk))));
+  document.body.append(ov);draw();bOk.focus({preventScroll:true});
+}
+
 
 /** 有設預設版型就套到現在的考卷，傳回那個版型。 */
 function putDefTpl(){const T=readTpls(),d=T.list.find(x=>x.id===T.def);return d&&putTpl(d.data)?d:null;}

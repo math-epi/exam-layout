@@ -657,6 +657,7 @@ body.peeking #hdFloat::after{content:'預覽中，按下去才會套用';display
 .figbox .pvtbl td,.figbox .pvtbl th,.figit .pvtbl td,.figit .pvtbl th{white-space:nowrap}
 .figbox .pvtbl mjx-container svg,.figit .pvtbl mjx-container svg{max-width:none!important}
 /*@include bank/bank.css*/
+/*@include import/review.css*/
 .tbl-ed{display:flex;flex-direction:column;gap:6px;margin:4px 0}
 .tbl-ed input[type=text]{width:100%;min-width:0;box-sizing:border-box}
 .opts{font-family:'Times New Roman','Noto Serif TC',serif}
@@ -1328,7 +1329,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.51';
+const APP_VER='2.8.52';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1337,7 +1338,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2026-12-31 18:18';
+const APP_BUILD='2026-12-31 18:20';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1351,6 +1352,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.52',items:[
+    '匯入 Word 考卷：選檔後先出現一張總表，每一題列出讀到的題目、選項、答案和題型。題型分錯了可以直接改，也可以拆題、合併、把幾題合成一組混合題，或挑掉不要的題目；按「匯入」才會放進考卷。讀不到的算式、圖、符號，以及題號跳號、沒分出選項的題目，會用黃底標出來。',
+    '匯入 Word 可以直接選舊版 .doc，不必先另存成 .docx。選項沒有括號、答案集中在卷末、「題號／答案」表格都讀得到；資料表格會變成可以編輯的表格，詳解裡的圖放進詳解附圖。'
+  ]},
   {v:'2.8.51',items:[
     '按 ⌘P（Windows 是 Ctrl+P）會打開工作台的列印視窗，排好後再按一次就列印；以前會把整個工作台畫面印出來。從瀏覽器選單列印時，只印右邊的考卷預覽，不再印出按鈕和操作標籤，數學式也不會變粗。',
     '修正：用「列印 / 另存 PDF（備用）」時，題後空白的藍色斜線會印出來；列印選項沒勾「背景圖形」時，版頭勾選的 ■ 會印成 □。「編譯成 PDF」不變。'
@@ -10851,11 +10856,11 @@ function texBuildSections(parsed){
       const q=newQ(pq.kind);
       q.stem=pq.stem;
       if(pq.kind==='single'||pq.kind==='multi'){q.opts=pq.opts.slice();q.ans=pq.ans;}
-      if(pq.kind==='fill')q.ans=pq.ans;
+      if(pq.kind==='fill'||pq.kind==='tf')q.ans=pq.ans;
       if(pq.sol)q.sol=pq.sol;
       if(pq.pts!=='')q.pts=pq.pts;
       if(S.cfg.autoFixCjk!==false)mathCjkApply(q,true);
-      if(pq.imgs)q._imp={imgs:pq.imgs,optImgs:pq.optImgs||[],more:pq.moreImgs||[]};
+      if(pq.imgs)q._imp={imgs:pq.imgs,optImgs:pq.optImgs||[],sol:pq.solImgs||[],more:pq.moreImgs||[]};
       s.qs.push(q);
     });
     return s;
@@ -10867,15 +10872,35 @@ async function importFigs(secs,images){
   const done={};
   const get=async rid=>{
     if(rid==null||!images||!images[rid])return null;
-    if(!(rid in done)){const im=images[rid];const ids=await addImages([new File([im.data],im.name,{type:im.type})]);done[rid]=ids.length?ids[0]:null;}
+    if(!(rid in done)){const im=images[rid];if(im.table){const f=newTable(im.table);f.header=false;f.name='Word 的表格 '+f.id;return done[rid]=f.id;}const ids=await addImages([new File([im.data],im.name,{type:im.type})]);done[rid]=ids.length?ids[0]:null;}
     return done[rid];
   };
   for(const s of secs)for(const q of s.qs){
     const x=q._imp;delete q._imp;if(!x)continue;
-    {const ids=[];for(const r of x.imgs){const id=await get(r);if(id!=null)ids.push(id);}if(ids.length)setFigIds(q,ids);}
+    {const ids=[];for(const r of x.imgs){const id=await get(r);if(id!=null)ids.push(id);}if(ids.length)setFigIds(q,ids);
+      const f=ids.length===1&&findFig(ids[0]);if(f&&f.kind==='table'&&(q.kind==='calc'||f.rows[0].length>4)&&!hasFigMark(q)){q.stem=q.stem.replace(/\s+$/,'')+'\n'+FIG_MARK;q.figW=60;}}
     for(let i=0;i<x.optImgs.length;i++){const id=await get(x.optImgs[i]);if(id!=null)optFigsSet(q,i,String(id));}
+    if(x.sol){const ids=[];for(const r of x.sol){const id=await get(r);if(id!=null)ids.push(id);}if(ids.length)setSolFigs(q,ids);}
     for(const r of x.more)await get(r);
   }
+}
+
+/** 把讀好的大題放進考卷：取代或附加，連同圖片。o：replace、clearFigs、ans、sol。 */
+async function texImportGo(secs,images,o){
+  HIST.commit();
+  if(o.replace&&hasContent()&&!await keepBackup('匯入取代之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
+  if(o.replace&&o.clearFigs){S.figs=[];S.sections=secs;}
+  if(!o.sol)secs.forEach(s=>s.qs.forEach(q=>{if(q._imp){q._imp.more=[];q._imp.sol=[];}}));
+  await importFigs(secs,images);
+  if(!o.ans)secs.forEach(s=>s.qs.forEach(q=>{q.ans='';}));
+  if(!o.sol)secs.forEach(s=>s.qs.forEach(q=>{q.sol='';}));
+  if(o.replace)S.sections=secs;
+  else secs.forEach(ns=>{
+    const rank=TYPE_ORDER.indexOf(ns.type);let at=S.sections.length;
+    for(let i=0;i<S.sections.length;i++){if(TYPE_ORDER.indexOf(S.sections[i].type)>rank){at=i;break;}}
+    S.sections.splice(at,0,ns);
+  });
+  lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();
 }
 
 function openTexImport(parsed,fileNames,title,onDone){
@@ -10903,20 +10928,8 @@ function openTexImport(parsed,fileNames,title,onDone){
   bNo.addEventListener('click',close);
   bOk.addEventListener('click',async()=>{
     bOk.disabled=true;
-    HIST.commit();
-    if(rep.checked&&hasContent()&&!await keepBackup('匯入取代之前'))toast('目前的考卷無法自動留底；要拿回來請按「上一步」（關掉網頁就拿不回來了）。');
-    if(rep.checked&&cbFig.checked){S.figs=[];S.sections=secs;}
-    if(!cbSol.checked)secs.forEach(s=>s.qs.forEach(q=>{if(q._imp)q._imp.more=[];}));
-    await importFigs(secs,parsed.images);
-    if(!cbAns.checked)secs.forEach(s=>s.qs.forEach(q=>{q.ans='';}));
-    if(!cbSol.checked)secs.forEach(s=>s.qs.forEach(q=>{q.sol='';}));
-    if(rep.checked)S.sections=secs;
-    else secs.forEach(ns=>{
-      const rank=TYPE_ORDER.indexOf(ns.type);let at=S.sections.length;
-      for(let i=0;i<S.sections.length;i++){if(TYPE_ORDER.indexOf(S.sections[i].type)>rank){at=i;break;}}
-      S.sections.splice(at,0,ns);
-    });
-    lastFocusQ=null;settingsBuilt=false;rerender();HIST.commit();close();
+    await texImportGo(secs,parsed.images,{replace:rep.checked,clearFigs:cbFig.checked,ans:cbAns.checked,sol:cbSol.checked});
+    close();
     flashMsg('已匯入 '+total+' 題，請逐題檢查數學式與答案。');
     if(onDone)onDone();
   });
@@ -11218,7 +11231,6 @@ async function texImportFiles(fileList){
     const list=Array.from(fileList),word=list.filter(f=>/\.docx?$/i.test(f.name));
     if(word.length){
       if(word.length>1||list.length>1){flashMsg('Word 檔請一次選一個。',true);toast('Word 檔請一次選一個。');return;}
-      if(/\.doc$/i.test(word[0].name)){toast('舊版 .doc 讀不到：請先在 Word 用「另存新檔」存成 .docx。');return;}
       await docxImport(word[0]);return;
     }
     const pdf=list.find(f=>/\.pdf$/i.test(f.name));
@@ -11229,11 +11241,13 @@ async function texImportFiles(fileList){
 
 // © math.epi
 
+/*@include import/doc.js*/
+/*@include import/wmf.js*/
 // © math.epi
 async function docxUnzip(buf){
   const dv=new DataView(buf),u8=new Uint8Array(buf);
   let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
-  if(e<0)throw new Error('這個檔案不是 .docx（舊版 .doc 請先在 Word 另存成 .docx）');
+  if(e<0)throw new Error('這個檔案不是 Word 檔，或是檔案已經損壞');
   const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
   for(let k=0;k<n;k++){
     if(dv.getUint32(p,true)!==0x02014b50)break;
@@ -11281,6 +11295,42 @@ function omText(t,plain){
 const omGroup=s=>'{'+s.trim()+'}';
 
 function omBase(s){s=s.trim();return /^(?:[A-Za-z0-9]|\\[A-Za-z]+)$/.test(s)||/^(?:\(.*\)|\\left[\s\S]*\\right.|\\(?:vv|overline|widehat|text|mathrm|mathbb)\{[^{}]*\})$/.test(s)?s:'{'+s+'}';}
+
+// 上方疊一個箭頭或橫線：寫成 \vv、\overline；留著組合字元 \u20d1 的話，PDF 會少掉箭頭
+function dxOver(top,e){
+  const c=top.trim().replace(/^\{(.*)\}$/,'$1').trim();
+  if(/^(?:[\u20d1\u20d7⇀→⟶]|\\(?:to|rightarrow|rightharpoonup|longrightarrow))$/.test(c))return '\\vv{'+e.trim()+'}';
+  if(/^[\u0305\u0304‾¯]$/.test(c))return '\\overline{'+e.trim()+'}';
+  return '\\overset{'+top+'}{'+e+'}';
+}
+// 同一個字連續接兩個上標或兩個下標（Word 看起來是 a_{n-1}，讀出來卻是 a_{n}_{-1}）LaTeX 不能編譯，合成一個
+function dxScripts(s){
+  let o='',i=0;
+  const tok=()=>{   // 讀一個參數：{…}、\指令或一個字
+    while(s[i]===' ')i++;
+    if(s[i]==='{'){const b=i;let d=0;for(;i<s.length;i++){if(s[i]==='\\'){i++;continue;}if(s[i]==='{')d++;else if(s[i]==='}'&&!--d){i++;break;}}return dxScripts(s.slice(b+1,i-1));}
+    if(s[i]==='\\'){const m=/^\\(?:[A-Za-z]+|[\s\S])/.exec(s.slice(i));i+=m?m[0].length:1;return m?m[0]:'\\';}
+    return s[i++]||'';
+  };
+  while(i<s.length){
+    if(s[i]==='\\'){o+=s[i++]+(s[i]||'');i++;continue;}
+    if(s[i]!=='_'&&s[i]!=='^'){o+=s[i++];continue;}
+    const b=i,g=[];let e=i;
+    for(;;){
+      while(s[i]===' ')i++;
+      const c=s[i];
+      if(c==='_'||c==='^'){i++;g.push([c,tok()]);}
+      else if(c==="'"&&g.some(x=>x[0]==='^')){i++;g.push(['^','\\prime ']);}
+      else break;
+      e=i;
+    }
+    i=e;
+    const of=k=>g.filter(x=>x[0]===k).map(x=>x[1]),sb=of('_'),sp=of('^');
+    if(sb.length<2&&sp.length<2){o+=s[b]+(g[0][1].length>1||s[b+1]==='{'?'{'+g[0][1]+'}':g[0][1])+(g[1]?g[1][0]+'{'+g[1][1]+'}':'');continue;}
+    o+=(sb.length?'_{'+sb.join('')+'}':'')+(sp.length?'^{'+sp.join('')+'}':'');
+  }
+  return o;
+}
 
 function omDelim(c,left){
   if(c==='')return '.';
@@ -11363,13 +11413,13 @@ function omml(el,st){
       return n+(a.startsWith('\\left')||a.startsWith('(')?'':' ')+a+' ';
     }
     case 'limLow':{const e=arg('e').trim(),l=arg('lim').trim();return /^\\(?:lim|max|min|sup|inf)$/.test(e)?e+'_'+omGroup(l):'\\underset'+omGroup(l)+omGroup(e);}
-    case 'limUpp':return '\\overset'+omGroup(arg('lim'))+omGroup(arg('e'));
+    case 'limUpp':return dxOver(arg('lim'),arg('e'));
     case 'acc':{
       const c=chr('chr','\u0302'),e=arg('e').trim();
       const long=e.replace(/\\[A-Za-z]+\s*/g,'x').length>1;
       const cmd={'\u20d7':'\\vv','\u20d1':'\\vv','⇀':'\\vv','→':'\\vv','\u0305':'\\overline','‾':'\\overline','\u0304':'\\overline','¯':'\\overline','\u0302':long?'\\widehat':'\\hat','^':long?'\\widehat':'\\hat','\u0303':long?'\\widetilde':'\\tilde','\u0307':'\\dot','\u0308':'\\ddot','\u030c':'\\check','\u20d6':'\\overleftarrow','\u20e1':'\\overleftrightarrow','⏜':'\\overparen'}[c];
       if(c==='⌢'||c==='\u0311'||c==='⏜')return '\\overset{\\frown}'+omGroup(e);
-      if(!cmd){st.badMath++;return e;}
+      if(!cmd){st.badMath++;dxNote(st,'math');return e;}
       return cmd+omGroup(e);
     }
     case 'bar':return (chr('pos','bot')==='top'?'\\overline':'\\underline')+omGroup(arg('e'));
@@ -11441,12 +11491,21 @@ function mmlLine(src){
   return pre+(m?'$'+m+'$':'')+post;
 }
 
-const DX_SYMBOL={0xA2:"'",0x70:'π',0x71:'θ',0x61:'α',0x62:'β',0x67:'γ',0x64:'δ',0x44:'Δ',0x6C:'λ',0x6D:'μ',0x73:'σ',0x53:'Σ',0x77:'ω',0x66:'φ',0xA3:'≤',0xB3:'≥',0xB9:'≠',0xB4:'×',0xB8:'÷',0xB1:'±',0xD7:'⋅',0xA5:'∞',0xCE:'∈',0xCF:'∉',0xC7:'∩',0xC8:'∪',0xCC:'⊂',0xCD:'⊆',0xC6:'∅',0xAE:'→',0xDE:'⇒',0xDB:'⇔',0xD0:'∠',0x5E:'⊥',0xBB:'≈',0xBA:'≡',0xB0:'°',0x2D:'−',0xD6:'√',0xE5:'∑',0x5C:'∴'};
+const DX_SYMBOL={0xA2:"'",0x70:'π',0x71:'θ',0x61:'α',0x62:'β',0x67:'γ',0x64:'δ',0x44:'Δ',0x6C:'λ',0x6D:'μ',0x73:'σ',0x53:'Σ',0x77:'ω',0x66:'φ',0xA3:'≤',0xB3:'≥',0xB9:'≠',0xB4:'×',0xB8:'÷',0xB1:'±',0xD7:'⋅',0xA5:'∞',0xCE:'∈',0xCF:'∉',0xC7:'∩',0xC8:'∪',0xCC:'⊂',0xCD:'⊆',0xC6:'∅',0xAE:'→',0xDE:'⇒',0xDB:'⇔',0xD0:'∠',0x5E:'⊥',0xBB:'≈',0xBA:'≡',0xB0:'°',0x2D:'−',0xD6:'√',0xE5:'∑',0x5C:'∴',0xAC:'←',0xAB:'↔',0xDC:'⇐',0xD9:'∧',0xDA:'∨',0xB2:'″',0xCA:'⊇',0xC9:'⊃',0x47:'Γ',0x51:'Θ',0x57:'Ω',0x72:'ρ',0x65:'ε',0x68:'η',0x74:'τ',0x6A:'ϕ',0x79:'ψ',0xBC:'…',0x7E:'∼',0x40:'≅',0x7C:'|',0xBD:'|',0xE6:'|',0xC4:'⊗',0xC5:'⊕',0x22:'∀',0x24:'∃',0xB6:'∂'};
+'0123456789()+,./:;<=>[]{}%!'.split('').forEach(c=>{DX_SYMBOL[c.charCodeAt(0)]=c;});
+
+// Wingdings 三套字的編碼互不相同
+const DX_WING={'':{0xCD:'×',0xFC:'✓',0x22:'→',0x6C:'●',0x6E:'■',0x6F:'□',0xA8:'□',0xA1:'○',0xFB:'×',0xE0:'→',0xF0:'⇒',0xAB:'★'},2:{0x50:'✓',0x4F:'×',0x81:'○',0x99:'○',0xCD:'×',0xCE:'×',0xA3:'□'},3:{0x72:'△',0x70:'▲',0x6B:'↗',0x6D:'↘'}};
+for(let i=0;i<10;i++){DX_WING[''][0x81+i]=DX_WING[2][0x6A+i]=String.fromCharCode(0x2460+i);DX_WING[''][0x8C+i]=DX_WING[2][0x75+i]=String.fromCharCode(0x2776+i);}
+/** 記下這一段有沒讀完整的地方；docxLines 會掛到那一行，總表再標在那一題。k：math、eq、sym、img、table、box */
+const dxNote=(st,k,t)=>{if(st.note)st.note.push({k,t});};
 
 function docxSym(el,st){
-  const font=dxAttr(el,'font')||'',code=parseInt(dxAttr(el,'char')||'0',16)&0xFF;
+  const font=dxAttr(el,'font')||'',full=parseInt(dxAttr(el,'char')||'0',16),code=full&0xFF;
   if(/symbol/i.test(font)&&DX_SYMBOL[code])return DX_SYMBOL[code];
-  st.badSym++;return '□';
+  const w=/^wingdings\s*([23]?)$/i.exec(font.trim()),c=w&&DX_WING[w[1]][code];if(c)return c;
+  if(full>=0x20&&(full<0xE000||full>0xF8FF)&&!/symbol|wingdings|webdings/i.test(font))return String.fromCharCode(full);
+  st.badSym++;dxNote(st,'sym');return '□';
 }
 
 function cfbStream(u8,want){
@@ -11483,7 +11542,7 @@ function mtefTree(d){
   const nudge=()=>{const a=u8(),b=u8();if(a===128&&b===128)p+=4;};
   const ruler=()=>{const n=u8();p+=n*3;};
   const dims=n=>{let hi=true,cur=0;const nib=()=>{if(hi){cur=u8();hi=false;return cur>>4;}hi=true;return cur&15;};for(let i=0;i<n;i++){nib();let g=0;while(nib()!==15&&g++<20);}};
-  let depth=0;
+  let depth=0;const fonts=[];   // face 是負數時，-face 是用到的第幾個字型
   const list=()=>{
     const out=[];if(++depth>60)throw new Error('deep');
     for(;;){
@@ -11512,6 +11571,7 @@ function mtefTree(d){
           c.code=u16();
           if(opt&2)c.emb=list().filter(x=>x.k==='embell').map(x=>x.t);
         }
+        if(c.face<0)c.font=fonts[-c.face-1]||'';
         out.push(c);
       }else if(type===3){
         moved();
@@ -11535,7 +11595,7 @@ function mtefTree(d){
       else if(ver===3&&type===8){u8();u8();str();}
       else if(type===15)uint();
       else if(type===16){const o=u8();p+=(o&1)?8:6;if(o&4)str();}
-      else if(type===17){uint();str();}
+      else if(type===17){uint();let n='';for(let c=u8();c;c=u8())n+=String.fromCharCode(c);fonts.push(n);}
       else if(type===18){u8();dims(u8());dims(u8());const n=u8();for(let i=0;i<n;i++)if(u8())u8();}
       else if(type===19)str();
       else if(type>=100){p+=uint();}
@@ -11544,6 +11604,14 @@ function mtefTree(d){
     depth--;return out;
   };
   return list();
+}
+
+/** MathType 裡用 Symbol、Wingdings 等字型打的字；認不得傳回 undefined。 */
+function dxPrivate(x){
+  const c=x.code&0xFF,f=(x.font||'').trim(),w=/^wingdings\s*([23]?)$/i.exec(f);
+  if(w)return DX_WING[w[1]][c];
+  if(/symbol/i.test(f)||x.face===6||x.face===3||x.face===4)return DX_SYMBOL[c];
+  if(x.code===0xF700)return '△';   // 題庫光碟自己造的字
 }
 
 // © math.epi
@@ -11559,9 +11627,9 @@ function mtefLatex(tree,ver,st){
     for(const x of items||[]){
       if(x.k==='char'){
         const code=x.code,ch=String.fromCharCode(code);
-        if(code>=0xEB00&&code<=0xF8FF){
+        if(code>=0xE000&&code<=0xF8FF){
           flush();const sp={0xEB01:'',0xEF02:'\\,',0xEF03:'\\:',0xEF04:'\\;',0xEF05:'\\quad ',0xEF06:'\\qquad ',0xEF00:'',0xEF01:'',0xEF08:'\\,'}[code];
-          if(sp!==undefined)o+=sp;else st.badMath++;continue;
+          if(sp!==undefined)o+=sp;else{const c=dxPrivate(x);o+=c?omText(c,true):'□';if(!c){st.badMath++;dxNote(st,'math');}}continue;
         }
         const cjk=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\u3001\u3002\uff0c\uff1a\uff1b\uff1f\uff01]/.test(ch);
         if(!x.emb.length&&(cjk||(x.face===1&&/[A-Za-z ]/.test(ch)))){if(fn)flush();text+=ch;continue;}
@@ -11575,7 +11643,7 @@ function mtefLatex(tree,ver,st){
           else if(e===5)s+="'";else if(e===6)s+="''";else if(e===18)s+="'''";else if(e===7)s='\\backprime '+s;
           else if(e===8)s='\\tilde{'+s+'}';else if(e===9)s='\\hat{'+s+'}';else if(e===10)s='\\not '+s;
           else if(e===11||e===14)s='\\vv{'+s+'}';else if(e===12||e===15)s='\\overleftarrow{'+s+'}';else if(e===13)s='\\overleftrightarrow{'+s+'}';
-          else if(e===16)s='\\cancel{'+s+'}';else if(e===17)s='\\overline{'+s+'}';else if(e===19)s='\\overset{\\frown}{'+s+'}';else st.badMath++;
+          else if(e===16)s='\\cancel{'+s+'}';else if(e===17)s='\\overline{'+s+'}';else if(e===19)s='\\overset{\\frown}{'+s+'}';else{st.badMath++;dxNote(st,'math');}
         }
         o+=s;continue;
       }
@@ -11628,7 +11696,7 @@ function mtefLatex(tree,ver,st){
         if(v===1)return {script:'_{'+(x[0]||x[1])+'}'};
         return {script:'_{'+x[0]+'}^{'+x[1]+'}'};}
       const map={0:0,1:1,2:2,3:3,4:4,5:5,6:6,7:7,13:10,14:11,16:12,17:13,18:14,19:14,20:14};
-      if(map[sel]===undefined){const o=op&&OPS[op.code];if(o)return {s:o+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' '+a};st.badMath++;return {s:a+b+c};}
+      if(map[sel]===undefined){const o=op&&OPS[op.code];if(o)return {s:o+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' '+a};st.badMath++;dxNote(st,'math');return {s:a+b+c};}
       sel=map[sel];
     }
     const F=[['\\langle','\\rangle'],['(',')'],['\\{','\\}'],['[',']'],['|','|'],['\\|','\\|'],['\\lfloor','\\rfloor'],['\\lceil','\\rceil']];
@@ -11646,7 +11714,7 @@ function mtefLatex(tree,ver,st){
     }
     if(sel===23){
       const m=a.replace(/^\\mathrm\{([a-z]+)\}$/,'$1');const base=OM_FUNC.test(m)?'\\'+m:a;
-      return {s:/^\\(?:lim|max|min|sup|inf)\b/.test(base)?base+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' ':(c?'\\overset{'+c+'}{':'{')+(b?'\\underset{'+b+'}{'+base+'}':base)+'}'};
+      return {s:/^\\(?:lim|max|min|sup|inf)\b/.test(base)?base+(b?'_{'+b+'}':'')+(c?'^{'+c+'}':'')+' ':(x=>c?dxOver(c,x):'{'+x+'}')(b?'\\underset{'+b+'}{'+base+'}':base)};
     }
     if(sel===24){const top=!(v&1)?false:true;return {s:(top?'\\overbrace{':'\\underbrace{')+a+'}'+(b?(top?'^{':'_{')+b+'}':'')};}
     if(sel===27||sel===28||sel===29){
@@ -11659,7 +11727,7 @@ function mtefLatex(tree,ver,st){
     if(sel===34)return {s:'\\overset{\\frown}{'+a+'}'};
     if(sel===36)return {s:'\\cancel{'+a+'}'};
     if(sel===37)return {s:'\\boxed{'+a+'}'};
-    st.badMath++;return {s:a+b+c};
+    st.badMath++;dxNote(st,'math');return {s:a+b+c};
   };
 
   const top=tree.filter(x=>x.k==='line'||x.k==='pile'||x.k==='char'||x.k==='tmpl'||x.k==='matrix');
@@ -11667,7 +11735,7 @@ function mtefLatex(tree,ver,st){
 }
 
 function mathTypeTex(bin,st){
-  let d=null;try{d=cfbStream(bin,'Equation Native');}catch(e){}
+  let d=null;try{d=bin.eq||(bin.doc?null:cfbStream(bin,'Equation Native'));}catch(e){}
   if(!d||d.length<34)return null;
   try{
     const hdr=d[0]|(d[1]<<8),m=d.subarray(hdr);
@@ -11717,7 +11785,7 @@ function dxFieldChar(el,st){
     const f=st.f.pop();
     if(f&&/^\s*eq\b/i.test(f.i)){
       const r=eqTex(f.i.replace(/^\s*eq\b/i,'').trim());
-      if(r===null){st.eqField++;return {t:'【公式（請重打）】'};}
+      if(r===null){st.eqField++;dxNote(st,'eq');return {t:'【公式（請重打）】'};}
       return {m:r.trim()};
     }
   }
@@ -11765,24 +11833,76 @@ function docxNumbering(xml,styleXml){
 const dxEsc=t=>t.replace(/\\/g,'＼').replace(/\$/g,'\\$').replace(/\{/g,'\\{').replace(/\}/g,'\\}');
 
 // © math.epi
-function docxLines(ent){
+/**
+ * Word 表格的三種用途（rows：每列每格 {t 文字, num 有自動編號, note 有讀不到的東西, w 跨幾欄}）：
+ * 資料表 → {rows}，匯入成可以編輯的表格；「題號／答案」格子 → {keys}，一題一行（空白的作答格就是空陣列）；
+ * 其他（用表格排選項、排左右欄）→ null，照順序讀成文字。
+ */
+function dxTableKind(rows){
+  rows=rows.filter(r=>r.length);
+  const half=x=>dxHalf(x.t).trim(),no=t=>/^\(?(\d{1,2}|[A-Z])\)?\s*[.、]?$/.exec(t),val=m=>/\d/.test(m[1])?+m[1]:m[1].charCodeAt(0)-64;
+  // 題號一列、答案一列
+  const keys=[];let pairs=0;
+  for(let i=0;i+1<rows.length;i++){
+    const a=rows[i].map(half),b=rows[i+1].map(half),from=/^題\s*號?$/.test(a[0])?1:0,nums=a.slice(from).map(no);
+    while(nums.length&&!nums[nums.length-1]&&!a[from+nums.length-1])nums.pop();
+    if(nums.length<(from?1:3)||a.length!==b.length||!nums.every((m,k)=>m&&(!k||val(m)>val(nums[k-1])&&(from||val(m)===val(nums[k-1])+1))))continue;
+    if(from?!/^(?:標準|參考)?(?:答案|解答|答)?$/.test(b[0]):b.some(t=>t&&!/^[()A-J1-9,、○×]+$/.test(t)))continue;
+    pairs+=2;nums.forEach((m,k)=>{const t=rows[i+1][from+k].t.trim();if(t)keys.push(m[1]+'. '+t.replace(/\n/g,' '));});i++;
+  }
+  if(pairs&&pairs===rows.length)return {keys};
+  const cells=[].concat(...rows),full=cells.filter(x=>x.t);
+  if(rows.length<2||Math.max(...rows.map(r=>r.length))<2||full.length<3||full.length<cells.length*.5)return null;
+  if(cells.some(x=>x.num||x.note||x.t.length>60||/\u0001|\u0005|\\blank|_{2,}|^\s*[（(]\s*[A-Ea-e1-9]\s*[）)]|答案|解析|詳解/.test(x.t)))return null;
+  if(full.filter((x,i)=>{const n=/^(\d{1,2}|[A-Z])\s*[.、]/.exec(half(x)),p=i&&/^(\d{1,2}|[A-Z])\s*[.、]/.exec(half(full[i-1]));return n&&p&&val(n)===val(p)+1;}).length>1)return null;
+  const wide=rows.map(r=>[].concat(...r.map(x=>[x.t.replace(/\n/g,' '),...Array(Math.max(0,x.w-1)).fill('')]))),nc=Math.max(...wide.map(r=>r.length));
+  return {rows:wide.map(r=>r.concat(Array(nc-r.length).fill('')))};
+}
+
+/** 圖跟著文字排、高度不超過 36pt（約兩行字）。 */
+function dxLow(el,box){
+  if(box&&box.localName==='anchor')return false;
+  const e=box&&dxKid(box,'extent');if(e)return +e.getAttribute('cy')>0&&+e.getAttribute('cy')<=457200;
+  const s=Array.from(el.getElementsByTagName('*')).map(x=>x.getAttribute('style')||'').find(x=>/height:/.test(x)),m=s&&!/position:\s*absolute/.test(s)&&/(?:^|;)\s*height:\s*([\d.]+)(pt|in|cm|mm|px)?/.exec(s);
+  return !!m&&+m[1]>0&&m[1]*({in:72,cm:28.35,mm:2.835,px:.75}[m[2]]||1)<=36;
+}
+
+function docxLines(ent,pre=''){
   const xml=n=>ent[n]?new DOMParser().parseFromString(new TextDecoder().decode(ent[n]),'application/xml'):null;
   const doc=xml('word/document.xml');
   if(!doc||!doc.documentElement||doc.getElementsByTagName('parsererror').length)throw new Error('讀不到 Word 的內文');
   const rels={};const rx=xml('word/_rels/document.xml.rels');
   if(rx)dxKids(rx.documentElement).forEach(r=>{rels[r.getAttribute('Id')]=r.getAttribute('Target');});
   const label=docxNumbering(xml('word/numbering.xml'),xml('word/styles.xml'));
-  const st={f:[],mt:0,eqObj:0,eqField:0,badImg:0,badMath:0,badSym:0,table:0,textbox:0};
-  const images={},lines=[];
+  const st={f:[],mt:0,eqObj:0,eqField:0,badImg:0,badMath:0,badSym:0,table:0,textbox:0,note:[]};
+  const images={},lines=[];let tables=0;
 
   function image(rid){
+    if(rid==='?'){st.badImg++;dxNote(st,'img');return '【圖（格式無法讀取，請另外插入）】';}
     const target=rels[rid];if(!target)return '';
     const path=('word/'+target.replace(/^\/?(?:word\/)?/,''));
     const ext=(path.split('.').pop()||'').toLowerCase();
     const type={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',bmp:'image/bmp'}[ext];
-    if(!type||!ent[path]){st.badImg++;return '【圖（格式無法讀取，請另外插入）】';}
-    images[rid]={data:ent[path],type,name:'Word '+path.split('/').pop()};
-    return '\u0001'+rid+'\u0002';
+    let data=type&&ent[path];
+    if(ext==='wmf'&&ent[path]){
+      let w=null;try{w=wmfPng(ent[path]);}catch(e){}
+      // 只剩圖片的數學式：文字裡留「請重打」的位置，圖給老師在總表對照
+      if(w&&w.eq){images[pre+rid]={data:w.data,type:'image/png',name:'Word '+path.split('/').pop().replace(/\.wmf$/i,'.png')};st.eqObj++;dxNote(st,'eq',pre+rid);return '【公式（請重打）】';}
+      if(w)data=w.data;
+    }
+    if(!data||!data.length){st.badImg++;dxNote(st,'img');return '【圖（格式無法讀取，請另外插入）】';}
+    images[pre+rid]={data,type:type||'image/png',name:'Word '+path.split('/').pop().replace(/\.wmf$/i,'.png')};
+    return '\u0001'+pre+rid+'\u0002';
+  }
+
+  // Word 圖框：裡面只有文字和算式就讀文字；有畫圖（或讀不出文字）傳回 null，照圖片處理
+  let frames=0;
+  function dxFrame(sub){
+    const key=pre+'f'+(++frames)+'_';let r;try{r=docxLines(sub,key);}catch(e){return null;}
+    const text=r.lines.map(l=>l.t).filter(x=>x.trim()).join('\n');
+    if(!text||r.st.badImg||/\u0001/.test(text))return null;
+    ['mt','eqObj','eqField','badMath','badSym'].forEach(k=>{st[k]+=r.st[k];});r.lines.forEach(l=>st.note.push(...(l.notes||[])));Object.assign(images,r.images);
+    return text;
   }
 
   function paragraph(p){
@@ -11792,8 +11912,8 @@ function docxLines(ent){
       for(const c of el.children){
         const n=c.localName;
         if(/\/math$/.test(c.namespaceURI||'')){
-          if(n==='oMath'){const m=omml(c,st).trim();if(m)add('$'+m+'$',{raw:1});}
-          else if(n==='oMathPara'){const ms=dxKids(c,'oMath').map(x=>omml(x,st).trim()).filter(Boolean);if(ms.length)add(ms.map(m=>'$$'+m+'$$').join(' '),{raw:1});}
+          if(n==='oMath'){const m=dxScripts(omml(c,st)).trim();if(m)add('$'+m+'$',{raw:1});}
+          else if(n==='oMathPara'){const ms=dxKids(c,'oMath').map(x=>dxScripts(omml(x,st)).trim()).filter(Boolean);if(ms.length)add(ms.map(m=>'$$'+m+'$$').join(' '),{raw:1});}
           continue;
         }
         if(n==='r'){run(c);continue;}
@@ -11801,7 +11921,7 @@ function docxLines(ent){
         if(n==='del'||n==='moveFrom'||n==='pPr')continue;
         if(n==='fldSimple'){
           const ins=dxAttr(c,'instr')||'';
-          if(/^\s*eq\b/i.test(ins)){const r=eqTex(ins.replace(/^\s*eq\b/i,'').trim());if(r===null){st.eqField++;add('【公式（請重打）】',{raw:1});}else add('$'+r.trim()+'$',{raw:1});}else walk(c);
+          if(/^\s*eq\b/i.test(ins)){const r=eqTex(ins.replace(/^\s*eq\b/i,'').trim());if(r===null){st.eqField++;dxNote(st,'eq');add('【公式（請重打）】',{raw:1});}else add('$'+r.trim()+'$',{raw:1});}else walk(c);
           continue;
         }
         walk(c);
@@ -11814,7 +11934,7 @@ function docxLines(ent){
       const fmt={u:!!u&&dxAttr(u,'val')!=='none',red:/^(FF0000|C00000|EE0000|FF[0-3][0-9A-F]{3})$/.test(color),sup:va==='superscript',sub:va==='subscript'};
       const inner=el=>{for(const c of el.children){
         const n=c.localName;
-        if(n==='t'){if(dxShown(st))add(dxEsc(c.textContent),fmt);}
+        if(n==='t'){if(dxShown(st)){let t=c.textContent;if(/[\ue000-\uf8ff]/.test(t)){t=t.replace(/[\ue000-\uf8ff]/g,'□');st.badSym++;dxNote(st,'sym');}add(dxEsc(t),fmt);}}
         else if(n==='tab')add('\u3000',fmt);
         else if(n==='br'||n==='cr'){if(dxAttr(c,'type')!=='page')add('\n',{raw:1});}
         else if(n==='noBreakHyphen')add('-',fmt);
@@ -11825,9 +11945,11 @@ function docxLines(ent){
           let ole=null;
           for(const x of c.getElementsByTagName('*'))if(x.localName==='OLEObject')ole=x;
           const target=ole&&rels[dxAttr(ole,'id')],bin=target&&ent['word/'+target.replace(/^\/?(?:word\/)?/,'')];
-          const tex=bin?mathTypeTex(bin,st):null;
-          if(typeof tex==='string'){st.mt++;if(tex)add('$'+tex+'$',{raw:1});}
-          else if(tex===false||(ole&&/equation|mathtype/i.test(dxAttr(ole,'ProgID')||''))){st.eqObj++;add('【公式（請重打）】',{raw:1});}
+          const frame=bin&&bin.doc?dxFrame(bin.doc):null;
+          if(frame!==null){add(frame,{raw:1});continue;}
+          let tex=bin?mathTypeTex(bin,st):null;if(typeof tex==='string')tex=dxScripts(tex);
+          if(typeof tex==='string'){st.mt++;if(tex.replace(/\\(?:[,:; ]|q?quad\b)|[\s~]/g,''))add('$'+tex+'$',{raw:1});}
+          else if(tex===false||(ole&&/equation|mathtype/i.test(dxAttr(ole,'ProgID')||''))){st.eqObj++;const im=Array.from(c.getElementsByTagName('*')).find(x=>x.localName==='imagedata'),s=im?image(dxAttr(im,'id')):'';if(!/公式/.test(s))dxNote(st,'eq',/\u0001/.test(s)?s.slice(1,-1):undefined);add('【公式（請重打）】',{raw:1});}
           else walk2(c);
         }
         else if(n==='drawing'||n==='pict')walk2(c);
@@ -11838,7 +11960,8 @@ function docxLines(ent){
     };
     const walk2=el=>{
       const all=Array.from(el.getElementsByTagName('*'));
-      if(all.some(x=>x.localName==='txbxContent'&&x.textContent.trim()))st.textbox++;
+      const box=all.filter(x=>x.localName==='txbxContent').map(x=>x.textContent.trim()).filter(Boolean);
+      if(box.length){st.textbox++;dxNote(st,'box',[...new Set(box)].join(' ').slice(0,200));}
       const seen=new Set();
       all.forEach(x=>{
         const rid=x.localName==='blip'?dxAttr(x,'embed'):x.localName==='imagedata'?dxAttr(x,'id'):null;
@@ -11847,11 +11970,14 @@ function docxLines(ent){
           let box=x;while(box&&box!==el&&!/^(?:inline|anchor)$/.test(box.localName))box=box.parentElement;
           const pr=box&&dxKid(box,'docPr'),src=pr?mmlSource(pr.getAttribute('descr')):'';
           const t=src?mmlLine(src):null;
-          if(t!==null){st.mt++;add(t,{raw:1});}else add(image(rid),{raw:1});
+          if(t!==null){st.mt++;add(t,{raw:1});}else add(image(rid),{raw:1,low:dxLow(el,box)});
         }
       });
     };
     walk(p);
+    // 夾在文字中間、和一行字差不多高的圖，多半是存成圖片的算式：留在原位請老師重打
+    const word=L=>/[^\s\u3000（()）0-9A-E.,，。、；;]/.test(L.filter(s=>!/\u0001/.test(s.t)).map(s=>s.t).join(''));
+    segs.forEach((s,i)=>{const m=s.low&&/^\u0001([^\u0002]*)\u0002$/.exec(s.t);if(m&&word(segs.slice(0,i))&&word(segs.slice(i+1))){st.eqObj++;dxNote(st,'eq',m[1]);s.t='【公式（請重打）】';}});
     return segs;
   }
 
@@ -11894,11 +12020,23 @@ function docxLines(ent){
       const n=c.localName;
       if(n==='p'){
         const num=label(dxKid(c,'pPr'));
-        render(paragraph(c)).split('\n').forEach((t,i)=>lines.push({t,num:i?null:num}));
+        const keep=st.note;st.note=[];const ts=render(paragraph(c)).split('\n'),notes=st.note;st.note=keep;
+        ts.forEach((t,i)=>lines.push({t,num:i?null:num,notes:i?null:notes.length?notes:null}));
       }else if(n==='tbl'){
         const all=Array.from(c.getElementsByTagName('*')).filter(x=>x.localName==='t').map(x=>x.textContent).join('').replace(/\s/g,'');
         if(/命題範圍/.test(all)&&/班級|座號|P\.\d|共\d頁/.test(all))continue;
-        st.table++;dxKids(c,'tr').forEach(tr=>dxKids(tr,'tc').forEach(block));}
+        const at=lines.length,sub=[],nest=el=>dxKids(el,'tbl').length>0;let deep=false;
+        dxKids(c,'tr').forEach(tr=>sub.push(dxKids(tr,'tc').map(tc=>{
+          const from=lines.length;deep=deep||nest(tc);block(tc);const L=lines.slice(from),pr=dxKid(tc,'tcPr'),w=pr?+dxVal(pr,'gridSpan')||1:1;
+          return {t:L.map(l=>l.t.trim()).filter(Boolean).join('\n'),num:L.some(l=>l.num),note:L.some(l=>l.notes),w};})));
+        const k=deep?null:dxTableKind(sub);
+        if(k){lines.length=at;
+          if(k.rows){const id=pre+'T'+(++tables);images[id]={table:k.rows};lines.push({t:'\u0001'+id+'\u0002',num:null,notes:null});}
+          else k.keys.forEach(t=>lines.push({t,num:null,notes:null}));
+          continue;}
+        st.table++;
+        const cells=dxKids(c,'tr').reduce((n,tr)=>n+dxKids(tr,'tc').length,0);const lay=sub.length<2||[].concat(...sub).every(x=>!x.t||/^\s*(?:[（(]\s*[A-Ea-e1-9]\s*[）)]|\u0001[^\u0002]*\u0002$)/.test(x.t));   // 只是用表格排選項或左右欄，順序不會亂
+        if(cells>1&&!lay&&lines[at])(lines[at].notes=lines[at].notes||[]).push({k:'table'});}
       else if(n==='sdt'){const k=dxKid(c,'sdtContent');if(k)block(k);}
       else if(n==='AlternateContent'){const k=dxKid(c,'Choice')||dxKid(c,'Fallback');if(k)block(k);}
       else if(n==='customXml'||n==='ins'||n==='moveTo')block(c);
@@ -11921,8 +12059,8 @@ function dxHeader(line,num){
   const rest=(m?m[1]:t).replace(/^[】〕\]]/,'');
   const head=rest.split(/[(（：:】〕\]。，,]/)[0].trim();
   if(!(numbered||(head.length<=8&&/[題部]/.test(head)))||head.length>14)return null;
-  if(!/^(?:[^題]{0,6})(?:單選|單一選擇|多選|多重選擇|複選|選擇|選填|填充|填空|混合|題組|計算|證明|非選擇)(?:[題與及、或和]|單選|多選|選擇|填充|非選擇|計算|證明|作圖)*[部分區]*$/.test(head))return null;
-  const type=texTypeOf(head);if(!type)return null;
+  if(!/^(?:[^題]{0,6})(?:是非|單選|單一選擇|多選|多重選擇|複選|選擇|選填|填充|填空|混合|題組|計算|證明|非選擇)(?:[題與及、或和]|單選|多選|選擇|填充|非選擇|計算|證明|作圖)*[部分區]*$/.test(head))return null;
+  const type=/是非/.test(head)?'tf':texTypeOf(head);if(!type)return null;
   const plain=dxHalf(rest);
   const pm=plain.match(/每[題格]\s*\$?(\d+(?:\.\d+)?)\$?\s*分/),tm=plain.match(/(?:共|占|佔)\s*\$?(\d+(?:\.\d+)?)\$?\s*分/);
   return {type,name:head,pts:pm?pm[1]:'',total:tm?tm[1]:''};
@@ -11932,12 +12070,14 @@ function dxStart(line,num,secType){
   const s=dxHalf(line).replace(/[\u0003\u0004]/g,'');
   const cut=(re)=>{const m=re.exec(s);if(!m)return null;let used=m[0].length,i=0,k=0;while(k<used&&i<line.length){if(line[i]!=='\u0003'&&line[i]!=='\u0004')k++;i++;}return {m,rest:line.slice(i)};};
   let r;
+  if(secType==='tf'&&(r=cut(/^[\s\u3000]*\([\s\u3000]*([○◯〇OＯ×✕╳XＸVv✓TF是非對錯]?)[\s\u3000]*\)[\s\u3000]*(\d{1,3})\s*[.、](?!\d)/)))return {n:+r.m[2],ans:r.m[1],rest:r.rest,paren:true};
   if((r=cut(/^[\s\u3000]*\(([\s\u3000]*(?:[A-Ja-j1-9][\s\u3000,、]*){0,10}(?:\([A-Ja-j1-9]\))*)\)[\s\u3000]*(\d{1,3})\s*[.、](?!\d)/)))return {n:+r.m[2],ans:r.m[1],rest:r.rest,paren:true};
   if((r=cut(/^[\s\u3000]*((?:\([1-9A-E]\))+)[\s\u3000]*(\d{1,3})\s*[.、](?!\d)/)))return {n:+r.m[2],ans:r.m[1],rest:r.rest};
   if((r=cut(/^[\s\u3000]*(?:【?\s*題目?\s*】|第\s*(?=\d))?[\s\u3000]*(\d{1,3})\s*(?:[.、](?!\d)|題\s*[:：.]?)/)))return {n:+r.m[1],rest:r.rest};
   if(secType==='fill'&&(r=cut(/^[\s\u3000]*([A-Z])\s*[.、](?![A-Za-z]\.)/)))return {n:r.m[1].charCodeAt(0)-64,rest:r.rest,letter:true};
+  if(secType==='calc'&&(r=cut(/^[\s\u3000]*([一二三四五六七八九])\s*[、．.]/)))return {n:'一二三四五六七八九'.indexOf(r.m[1])+1,rest:r.rest,cn:true};
   if(num&&num.lvl===0){
-    const x=dxHalf(num.text);
+    const x=dxHalf(num.text).replace(/^\s*\([\s\u3000]*\)\s*/,'');   // 題號設成「(　　)1.」的
     if(/^\d{1,3}\s*[.、)]?$|^第\s*\d+\s*題/.test(x))return {n:num.n,rest:line};
     if(secType==='fill'&&/^[A-Z]\s*[.、)]?$/.test(x))return {n:num.n,rest:line,letter:true};
   }
@@ -11951,7 +12091,9 @@ function dxSplitOptions(stem,isChoice){
     {re:/\((\d)\)/g,seq:i=>String(i+1)},
     {re:/\(([A-J])\)/g,seq:i=>String.fromCharCode(65+i)},
   ];
-  if(isChoice)tries.push({re:/(?<![A-Za-z0-9])([A-J])\s*[.、](?![A-Za-z]\.)/g,seq:i=>String.fromCharCode(65+i)},{re:/([①-⑨])/g,seq:i=>String.fromCharCode(0x2460+i)});
+  if(isChoice)tries.push({re:/(?<![A-Za-z0-9])([A-J])\s*[.、](?![A-Za-z]\.)/g,seq:i=>String.fromCharCode(65+i)},{re:/([①-⑨])/g,seq:i=>String.fromCharCode(0x2460+i)},
+    {re:/(?:^|\n)[\s\u3000]*([A-J])\)/g,seq:i=>String.fromCharCode(65+i)},{re:/(?:^|\n)[\s\u3000]*([1-9])\s*[.、)](?!\d)/g,seq:i=>String(i+1),min:3},
+    {re:/(?:^|\n)[\s\u3000]*([A-J])(?=[\s\u3000¤\u3400-\u9fff])/g,seq:i=>String.fromCharCode(65+i),min:4},{re:/(?:^|[\n\s\u3000])([A-J])(?=[\s\u3000])/g,seq:i=>String.fromCharCode(65+i),min:4});
   let best=null;
   for(const t of tries){
     const all=[...mask.matchAll(t.re)];
@@ -11960,7 +12102,7 @@ function dxSplitOptions(stem,isChoice){
       if(all[a][1]!==t.seq(0))continue;
       const picked=[all[a]];
       for(let k=a+1;k<all.length;k++)if(all[k][1]===t.seq(picked.length))picked.push(all[k]);
-      if(picked.length>=(isChoice?2:4)&&(!best||picked.length>best.length))best=picked;
+      if(picked.length>=(t.min||(isChoice?2:4))&&(!best||picked.length>best.length))best=picked;
     }
     if(best)break;
   }
@@ -11981,10 +12123,136 @@ const dxClean=s=>s.replace(/[\u0003\u0004]/g,'').replace(/\^\{\{\}\^\{((?:[^{}]|
 
 function dxTakeImgs(s){const ids=[];const t=s.replace(/\u0001([^\u0002]*)\u0002/g,(m,id)=>{ids.push(id);return '';});return {t,ids};}
 
+/** 一行文字放進題目 q：遇到「答案」「解析」就換欄位，回傳現在的欄位（stem、ans、sol）。 */
+function dxFeed(q,mode,t){
+  const put=x=>{q[mode]+=(q[mode]?'\n':'')+x;};
+  const mask=dxMask(t);DX_MARK.lastIndex=0;
+  let m,pos=0;
+  while((m=DX_MARK.exec(mask))){
+    const word=(m[1]||m[2]||m[3]||m[0]).replace(/[\s\u3000:：【】]/g,'');
+    const before=t.slice(pos,m.index);
+    if(before.trim())put(before);
+    mode=/^(?:答案|解答|標準答案|參考答案|正確答案|答|Ans|ANS|ans)$/.test(word)?'ans':'sol';
+    pos=m.index+m[0].length;
+  }
+  const tail=t.slice(pos);
+  if(tail.trim())put(tail);
+  return mode;
+}
+
+/** 一題的原始文字 r（題目、答案、詳解三段）→ 工作台的題目；type 是大題題型。n 累計各種提醒的題數。 */
+function dxMakeQ(r,type,n){
+  let stem=r.stem,ans=r.ans.trim(),sol=r.sol,pts='';
+  if(r.inline){if(!ans)ans=r.inline.join('；');else sol=r.inline.join('；')+(sol?'\n'+sol:'');}
+
+  stem=dxBlanks(stem.replace(/^[\s\u3000]*[（(](?:[\s\u3000$]|\u0005)*[）)][\s\u3000]*/,''));
+  sol=dxBlanks(sol);ans=dxBlanks(ans);
+
+  {const im=dxTakeImgs(ans);if(im.ids.length){ans=im.t.trim();sol+=(sol?'\n':'')+im.ids.map(id=>'\u0001'+id+'\u0002').join('');}}
+
+  if(ans.includes('\\blank')){const al=ans.split('\n'),has=x=>x.includes('\\blank');
+    stem=stem.replace(/[\s\u3000]*(?:\\blank[\s\u3000]*)?$/,'')+'\nAns：'+al.filter(has).join('\n');ans=al.filter(x=>!has(x)).join('\n').trim();
+    const only=dxTakeImgs(sol),line=only.t.trim();if(!ans&&line&&!line.includes('\n')){ans=line;sol=only.ids.map(id=>'\u0001'+id+'\u0002').join('');}}
+  if(r.lead)stem=dxBlanks(r.lead)+'\n'+stem;
+  const red=[];
+  stem=stem.replace(/\u0003([\s\S]*?)\u0004/g,(m,a)=>{red.push(a);return ' \\blank ';});
+  const pm=dxHalf(stem).match(/^[\s\u3000]*\((\d+(?:\.\d+)?)\s*分\)/);
+  if(pm){pts=pm[1];stem=stem.replace(/^[\s\u3000]*[（(]\s*[\d０-９.．]+\s*分\s*[）)]/,'');}
+  const isChoice=type==='single'||type==='multi';
+  // 「（Ａ）（Ｄ）題目…(A)…(B)…」：題目最前面的是答案
+  if(isChoice&&!ans){const m=/^\s*((?:\(\s*(?:[A-J]|[1-9])\s*\)\s*)+)/.exec(dxHalf(stem)),rest=m&&stem.slice(m[0].length),x=m&&/[^\s\u3000]/.test(rest)&&dxSplitOptions(rest,true);if(x&&x.stem.trim()){ans=m[1].trim();stem=rest;}}
+  const original=stem;
+  let o=null,kind=null;
+  if(type==='tf'){
+    let m=/^[\s\u3000]*[（(][\s\u3000]*([○◯〇OＯ×✕╳XＸVv✓TF是非對錯])[\s\u3000]*[）)][\s\u3000]*/.exec(stem);if(m&&!ans){ans=m[1];stem=stem.slice(m[0].length);}
+    m=/^[\s\u3000$（(]*(○|◯|〇|O|Ｏ|V|v|✓|T(?:rue)?|是|對|正確|\\bigcirc|×|✕|╳|X|Ｘ|x|F(?:alse)?|非|否|錯誤?|\\times)[\s\u3000$）)。.，,、：:]*/.exec(ans);
+    if(m){const rest=ans.slice(m[0].length).trim();if(rest)sol=rest+(sol?'\n'+sol:'');ans=/^(?:×|✕|╳|X|Ｘ|x|F|非|否|錯|\\times)/.test(m[1])?'2':'1';}
+    else if(ans){sol='答：'+ans+(sol?'\n'+sol:'');ans='';}
+    kind='tf';if(!ans)n.noAns++;
+  }
+  if(isChoice)stem=stem.replace(/\$([^$]+)\$/g,(m,x)=>{const re=/(?:\s{2,}|\\quad\s*|\u3000\s*)\(\s*([1-5])\s*\)(?=\s)/g;if((x.match(re)||[]).length<2)return m;return ('$'+x.replace(re,'$$ ($1) $$')+'$').replace(/\$\s*\$/g,'');});
+  if(isChoice||type==='mixed'||type==='unclassified')o=dxSplitOptions(stem,isChoice);
+
+  let tailQ=null;
+  if(o&&type==='mixed'){const x=o.opts[o.opts.length-1],k=/[\s\u3000]*[（(]\s*[2-9]\s*[）)](?=[\s\u3000]*[\u4e00-\u9fff])/.exec(x);if(k){tailQ=x.slice(k.index).trim();o.opts[o.opts.length-1]=x.slice(0,k.index);}}
+  let tailAns='';
+  if(tailQ){const al=ans.split('\n'),mm=/^\s*[（(]\s*1\s*[）)](.*?)[（(]\s*2\s*[）)](.*)$/.exec(al[0]||'');if(mm){al[0]=mm[1].replace(/^[\s\u3000$]+|[\s\u3000$;；,，]+$/g,'');tailAns=mm[2].trim();ans=al.join('\n');}}
+  if(kind==='tf');
+  else if(o){
+    stem=o.stem;
+
+    const al=ans.split('\n');
+    let a=dxChoiceAns(al[0]||'',o.opts.length);
+    if(a===null){const mm=/^\s*((?:[（(]\s*[A-Ja-j1-9]\s*[）)]|[A-J])(?:[\s,，、]*(?:[（(]\s*[A-Ja-j1-9]\s*[）)]|[A-J](?![a-z])))*)/.exec(al[0]);if(mm){a=dxChoiceAns(mm[1],o.opts.length)||'';al[0]=al[0].slice(mm[0].length).replace(/^[。.\s\u3000]+/,'');}else a='';}
+    else al.shift();
+    const rest=al.join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');
+    ans=a;
+    kind=type==='single'||type==='multi'?type:(a.includes(',')?'multi':'single');
+  }else{
+    if(isChoice){n.noOpt++;stem=original;kind=type;o={opts:[]};const a=dxChoiceAns(ans.split('\n')[0],0);if(a){const rest=ans.split('\n').slice(1).join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');ans=a;}}
+    else{
+      stem=stem.replace(/[_＿]{2,}/g,' \\blank ').replace(/(?:\\blank\s*){2,}/g,'\\blank ');
+      if(type==='fill')stem=stem.replace(/[（(][\s\u3000]{2,}[）)]/g,' \\blank ');
+
+      if(type==='fill'){const got=[];stem=stem.replace(/【\s*([^【】\u4e00-\u9fff]*(?:或[^【】\u4e00-\u9fff]*)?)\s*】/g,(m,a)=>{if(!a.replace(/\\blank|[\s\u3000()（）,，.、$]/g,''))return ' \\blank ';got.push(a.trim());return ' \\blank ';});if(!ans&&got.length)ans=got.map(dxAnsTex).join('；');}
+      const hasBlank=/\\blank/.test(stem);
+      kind=type==='calc'?'calc':type==='fill'||hasBlank?'fill':type==='mixed'?'open':'calc';
+      if(kind==='fill'){
+        if(!ans&&red.length)ans=red.join('；');
+        let al=ans.split('\n').filter(x=>x.trim());
+
+        const nb=blankCount(stem);
+        if(nb>1){const one=al.slice(0,al.length>=nb&&al.slice(0,nb).every(x=>/^\s*[(（]\s*[1-9１-９]\s*[)）]/.test(x))?nb:1);
+          let parts=one.length===nb?one:one[0]?one[0].split(/(?=(?<![A-Za-z}])[(（]\s*[1-9１-９]\s*[)）])/).filter(x=>x.trim()):[];
+          if(parts.length===nb&&parts.every(x=>/^\s*[(（]\s*[1-9１-９]\s*[)）]/.test(x))){al=[parts.map(x=>dxAnsTex(x.replace(/^\s*[(（]\s*[1-9１-９]\s*[)）]/,'').replace(/[;；,，。]\s*$/,''))).join('；')].concat(al.slice(one.length));}}
+        if(al[0]&&al[0].length<=120){const rest=al.slice(1).join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');ans=dxAnsTex(al[0]);}
+        else if(ans){sol=ans+(sol?'\n'+sol:'');ans='';}
+        if(!hasBlank){n.noBlank++;stem=stem.replace(/[\s\u3000]*$/,'')+' \\blank ';}
+      }else{
+        if(kind==='calc'||kind==='open'){stem=stem.replace(/\\blank/g,'＿＿');if(ans)sol='答：'+ans+(sol?'\n'+sol:'');ans='';}
+      }
+    }
+  }
+  if(isChoice||kind==='single'||kind==='multi'){if(!ans)n.noAns++;}else if(kind==='fill'&&!ans)n.noAns++;
+
+  const a=dxTakeImgs(stem),b=dxTakeImgs(sol);
+  const opts=o?o.opts.map(x=>dxTakeImgs(x)):[];
+  const q={kind,stem:dxClean(a.t),opts:opts.map(x=>dxClean(x.t).replace(/[\n\u3000]+$/,'').replace(/\n/g,' ').replace(/[;；]$/,'').replace(/(\$|\d|個)[\s\u3000]*。$/,'$1')),ans,pts,sol:dxClean(b.t),imgs:a.ids,optImgs:opts.map(x=>x.ids[0]||null)};
+  n.extraImg+=opts.reduce((k,x)=>k+Math.max(0,x.ids.length-1),0);
+  q.solImgs=b.ids;q.moreImgs=[].concat(...opts.map(x=>x.ids.slice(1)));
+  let q2=null;
+  if(tailQ)q2={n:'',stem:tailQ,ans:tailAns,sol:'',src:[{t:tailQ,full:tailQ},...(tailAns?[{t:tailAns,full:tailAns,k:'ans'}]:[])],notes:[]};
+  return {q,q2};
+}
+
+/** 考卷最後的答案列（「1. 23」「A. 5」「(1). 134」一行一題，前面沒有「答案」兩個字）；不是就回傳 null。 */
+function dxTailKey(lines){
+  const list=[];let at=0,cont=[];
+  for(let i=lines.length-1;i>=0;i--){
+    const ln=lines[i],t=dxHalf(ln.t).replace(/^[\s\u3000]+|[\s\u3000]+$/g,'');
+    if(!t){if(!ln.notes)continue;break;}
+    const plain=t.replace(/\$[^$]*\$/g,'').replace(/\u0001[^\u0002]*\u0002/g,'');
+    if(plain.length>40||/[?？求設若]|已知|\\blank|\u0005|_{2,}|下列|如圖/.test(t))break;
+    if(/^[^\d$]{0,8}(?:答案|解答|試題結束|試題完|全卷完)[^\d$]{0,4}$/.test(t)||dxHeader(ln.t,ln.num))continue;
+    const num=ln.num&&/^\(?(\d{1,2}|[A-Z])\)?\s*[.、]?$/.exec(dxHalf(ln.num.text));
+    const m=num?[0,num[1],t]:/^(?:\((\d{1,2})\)\s*[.、]|(\d{1,2})\s*[.、]|([A-Z])\s*[.、])\s*(.+)$/.exec(t);
+    if(!m){if(/^\([1-9]\)/.test(t)){cont.unshift(ln);continue;}break;}
+    const id=num?num[1]:m[1]||m[2]||m[3],letter=/[A-Z]/.test(id);
+    list.unshift({id:id+'',n:letter?id.charCodeAt(0)-64:+id,letter,text:[num?t:m[4],...cont.map(x=>dxHalf(x.t).trim())].join(' '),full:(num?ln.num.text+' ':'')+[ln,...cont].map(x=>x.t.trim()).join(' '),notes:[].concat(...[ln,...cont].map(x=>x.notes||[])).filter(x=>x.k!=='table')});
+    cont=[];list[0].at=i;
+  }
+  while(list.length&&list[0].n!==1){list.shift();}
+  if(list.length<3)return null;
+  at=list[0].at;
+  let before=0;for(let i=0;i<at;i++)if(dxStart(lines[i].t,lines[i].num,'fill'))before++;
+  return before>=new Set(list.map(x=>x.id)).size?{at,list}:null;
+}
+
 function docxParse(ent){
   const {lines,images,st}=docxLines(ent);
-  const warns=[];
-  const secs=[];let sec=null,cur=null,mode='stem',key=false,keySec=null,found=0;
+  const warns=[],lost=[];   // lost：沒有放進任何題目的文字，總表會列出來；at 是它前面有幾題
+  const drop=(t,at=found)=>{lost.push({t,at});};
+  const secs=[];let sec=null,cur=null,mode='stem',key=false,solAt=-1,keySec=null,found=0;
   const newSec=h=>{sec={type:h.type,name:h.name,pts:h.pts,total:h.total,raw:[]};secs.push(sec);cur=null;};
   const lastN=()=>sec&&sec.raw.length?sec.raw[sec.raw.length-1].n:0;
   const put=(q,field,text,fresh)=>{q[field]+=(q[field]&&(fresh||text)?'\n':'')+text;};
@@ -11997,7 +12265,7 @@ function docxParse(ent){
       if(x.num&&/^[A-Z]\.?$/.test(x.num.text))return x.t.replace(/\$[^$]*\$/g,'').trim().length<8;
       const parts=keyParts(x.t);return !!parts&&parts.length>1&&parts.every(q=>q.text&&q.text.replace(/\$[^$]*\$/g,'').length<14);}
     return false;};
-  const solo=s=>{if((s.type==='mixed'||s.type==='calc')&&!s.raw.length&&s.pre){s.raw.push({n:1,stem:s.pre,ans:'',sol:'',list:-1});s.pre='';found++;}};
+  const solo=s=>{if((s.type==='mixed'||s.type==='calc')&&!s.raw.length&&s.pre){s.raw.push({n:1,stem:s.pre,ans:'',sol:'',list:-1,src:s.preSrc||[],notes:s.preNotes||[]});s.pre='';s.preSrc=null;s.preNotes=null;found++;}};
   for(let i=lines.length-1;i>=0;i--){
     const l=lines[i];
     if(/\n[\s\u3000]*(?:解答|答案|詳解|解析|Ans)/.test(l.t)){const p=l.t.split(/\n(?=[\s\u3000]*(?:解答|答案|詳解|解析|Ans))/);lines.splice(i,1,...p.map((t,k)=>({t,num:k?null:l.num})));}
@@ -12008,7 +12276,11 @@ function docxParse(ent){
 
     if(l.num&&/^[（(]\s*[1A]\s*[）)]$/.test(l.num.text)&&/[（(]\s*[2B]\s*[）)]/.test(l.t))l.t=l.num.text+l.t;
   }
+  const tail=dxTailKey(lines);if(tail)lines.length=tail.at;
+  // 讀不完整的提醒跟著那一行走到它所在的題目
+  const hang=ln=>{if(!ln||!ln.notes)return;if(cur)cur.notes.push(...ln.notes);else if(sec&&sec.pre)(sec.preNotes=sec.preNotes||[]).push(...ln.notes);else drop('（這裡有'+(ln.notes.some(x=>x.k==='table')?'表格':'讀不到的內容')+'）');};
   for(let li=0;li<lines.length;li++){
+    hang(lines[li-1]);
     const ln=lines[li];
     let t=ln.t.replace(/[ \t]+$/,'');
     const bare=t.replace(/[\s\u3000【】\[\]\u0003\u0004:：]/g,'');
@@ -12019,34 +12291,52 @@ function docxParse(ent){
     const hd=dxHeader(t,ln.num);
     if(hd){
       if(!key&&secs.some(s=>s.type===hd.type&&s.raw.length)&&looksKey(li))key=true;
-      if(key){keySec=secs.find(s=>s.type===hd.type)||null;cur=null;if(keySec)solo(keySec);continue;}
+      if(key){keySec=secs.find(s=>s.type===hd.type&&s.raw.length)||secs.find(s=>s.type===hd.type)||null;cur=null;if(keySec)solo(keySec);continue;}
       if(sec)solo(sec);
       newSec(hd);continue;
     }
     if(key&&/^[\s\u3000]*[一二三四五六]\s*[、．.][^$]{0,6}(?:題|部分)[\s\u3000]*$/.test(t)){keySec=secs.find(s=>s.type===(/選填|填|選題/.test(t)?'fill':/混合|非選/.test(t)?'mixed':'calc'))||null;cur=null;continue;}
     t=t.replace(/[\[［]\s*[A-Z]{1,4}\d[A-Z0-9]*(?:-[A-Z0-9]+){2,}\s*[\]］]/g,'');
 
-    {const t0=t;t=t.replace(/【[^】$]*(?:自命題|龍騰|翰林|南一|三民|泰宇|全華|指考|學測|分科|段考|期中考|期末考|模考|模擬|競試|講義|補充|素養題)[^】]*】[,，、]?/g,'');if(t!==t0&&!t.replace(/[\s\u3000]/g,''))continue;}
+    {const t0=t;t=t.replace(/【[^】$]*(?:自命題|龍騰|翰林|南一|三民|泰宇|全華|指考|學測|分科|段考|期中考|期末考|模考|模擬|競試|講義|補充|素養題|高中|附中|女中|中學|高工|高商|工家|家商)[^】]*】[,，、]?/g,'');if(t!==t0&&!t.replace(/[\s\u3000]/g,''))continue;}
     if(/^[\s\u3000]*(?:祝|預祝)[^$]{0,20}(?:順利|快樂|愉快|高分|成功)[\s\u3000！!。～~]*$/.test(t))continue;
-    if(/班級.{0,4}座號.{0,4}姓名.{0,12}(?:務必|扣分|請記得|！)|請記得.{0,6}班級/.test(t))continue;
+    if(/班級.{0,4}座號.{0,4}姓名.{0,12}(?:務必|扣分|請記得|！)|請記得.{0,6}班級|班級.{0,3}座號.{0,16}扣\s*\d/.test(t))continue;
+    if(cur&&mode!=='stem'&&/^[\s\u3000]*(?:難易度|難度|出處|來源|編號|題號|章節|單元|認知向度)\s*[:：][^$]{0,60}$/.test(t))continue;
+    if(cur&&mode!=='stem'&&/^[\s\u3000]*【\s*\d+\s*課綱\s*】[^$]{0,60}$/.test(t))continue;
     if(DX_META.test(t.trim())){t=t.trim().replace(DX_META,'').trim();if(!t||!/【/.test(t))continue;}
+    let isStart=false;
     if(key){
       const pool=keySec?[keySec]:secs;
       const find=n=>{for(const s of pool){const q=s.raw.find(q=>q.n===n&&!q.keyed);if(q)return q;}return null;};
       let parts=ln.num&&ln.num.lvl===0&&/^(?:\d+|[A-Z])[.、]?$/.test(ln.num.text)?[{n:ln.num.n,text:t.trim()}]:keyParts(t);
 
+      if(!parts&&keySec&&keySec.type==='calc'){const q=dxStart(t,null,'calc');if(q&&q.cn)parts=[{n:q.n,text:q.rest.trim()}];}
       if(parts&&parts.some(x=>find(x.n))){
         for(const x of parts){const q=find(x.n);if(!q){if(cur)put(cur,mode,x.text);continue;}
           cur=q;q.keyed=true;mode='ans';
           const k=dxMask(x.text).search(/【?(?:詳解|解析)/);
-          if(x.text)put(q,'ans',k<0?x.text:x.text.slice(0,k));
+          q.src.push({t:x.text,full:x.text,k:'ans'});if(x.text)put(q,'ans',k<0?x.text:x.text.slice(0,k));
           if(k>=0){mode='sol';put(q,'sol',x.text.slice(k).replace(/^【?(?:詳解|解析)】?[:：]?/,''));}}
         continue;
       }
+      // 先列一排簡答、後面再逐題寫詳解：照題目順序往下接
+      if(parts&&parts.length===1){
+        const flat=[].concat(...secs.map(s=>s.raw)),k=flat.findIndex((q,i)=>i>solAt&&q.n===parts[0].n&&q.keyed&&!q.sol&&pool.some(s=>s.raw.includes(q)));
+        if(k>=0){solAt=k;cur=flat[k];mode='sol';t=parts[0].text;if(/^(?:出處|來源|難易度|難度)\s*[:：]/.test(t))continue;}
+      }
       if(!cur&&keySec&&keySec.raw.length===1&&t.trim()){cur=keySec.raw[0];mode='sol';}
-      if(!cur)continue;
+      if(!cur){if(t.trim())drop(t.trim());continue;}
     }else{
-    const qs=dxStart(t,ln.num,sec&&sec.type);
+    let qs=dxStart(t,ln.num,sec&&sec.type);
+    // 混合題接著填充題的字母題號往下編（…C. 之後的 D.）
+    if(!qs&&sec&&sec.type==='mixed'){const L=[].concat(...secs.map(s=>s.raw)).filter(q=>q.letter).pop(),m=L&&/^[\s\u3000]*(?:[（(][^（()）]{0,12}[）)])*[\s\u3000]*([A-Z])\s*[.、．]/.exec(t),x=m&&m[1].charCodeAt(0)-64===L.n+1&&dxStart(t.slice(t.indexOf(m[1])),null,'fill');
+      if(x&&x.letter){const a=/[（(]([^（()）]*)[）)]/.exec(m[0]);qs={...x,ans:a?a[1]:undefined};}}
+    // 選擇題的選項寫成「1. 2. 3. 4.」：不是新的題目
+    if(qs&&!qs.paren&&qs.ans==null&&cur&&mode==='stem'&&(sec.type==='single'||sec.type==='multi')){
+      const n=qs.n,o=cur.optN||0,ahead=()=>{let w=2;for(let k=li+1;k<lines.length&&w<4;k++){const x=lines[k];if(!x.t.trim())continue;const q=dxStart(x.t,x.num,sec.type);if(!q||q.n!==w)return false;w++;}return w===4;};
+      if(o?n===o+1&&!(o>=4&&n===lastN()+1):n===1&&lastN()>=1&&ahead()){cur.optN=n;t='('+n+')'+qs.rest;qs=null;}
+    }
+    isStart=!!qs;
 
     if(qs&&sec&&sec.type==='fill'&&!sec.raw.length&&!/\blank|\u0005|_{2,}|＿{2,}/.test(t)&&/每[題格].{0,14}(?:給|得)\s*\d|答案(?:請)?(?:畫|劃)記|不倒扣/.test(t))continue;
     if(qs){
@@ -12060,14 +12350,20 @@ function docxParse(ent){
       if(!isNew&&cur&&mode!=='stem'&&(n===1||n===cur.list+1))cur.list=n;
       if(isNew){
         if(!sec)newSec({type:'unclassified',name:'',pts:'',total:''});
-        cur={n,stem:'',ans:qs.ans!=null?qs.ans:'',sol:'',paren:qs.ans!=null,list:-1,lead:sec.lead||''};sec.lead='';sec.raw.push(cur);found++;mode='stem';
+        cur={n,stem:'',ans:qs.ans!=null?qs.ans:'',sol:'',paren:qs.ans!=null,list:-1,lead:sec.lead||'',src:[],notes:[]};sec.lead='';if(qs.letter)cur.letter=true;cur.head=cur.ans;sec.raw.push(cur);cur.ord=++found;mode='stem';
         t=qs.rest;
       }
     }
     }
     if(!cur){
-      if(sec&&(sec.type==='mixed'||sec.type==='calc')&&t.trim())sec.pre=(sec.pre?sec.pre+'\n':'')+t;
+      if(sec&&(sec.type==='mixed'||sec.type==='calc')&&t.trim()&&!/^[\s\u3000]*(?:作答)?說明\s*[:：]/.test(t)){sec.pre=(sec.pre?sec.pre+'\n':'')+t;(sec.preSrc=sec.preSrc||[]).push({t,full:t});}
+      else if(t.trim())drop(t.trim());
       continue;
+    }
+    // Word 自動編號的選項「(A)」、小題「(1)」不在文字裡，要補回來
+    if(ln.num&&!isStart&&t.trim()&&!/^\([1-9]\)/.test(t)){
+      const lb=/^[（(]?\s*([A-Ja-j1-9])\s*[）).、．]?$/.exec(dxHalf(ln.num.text)),w=lb?'('+lb[1]+')':/^[①-⑨]$/.test(ln.num.text)?ln.num.text:'';
+      if(w&&!t.trim().startsWith(ln.num.text))t=w+t;
     }
     if(!key&&sec&&sec.type==='mixed'&&mode==='stem'&&/^[\s\u3000]*(?:\\uline\{)?承上/.test(t)){sec.lead=t;continue;}
 
@@ -12086,23 +12382,21 @@ function docxParse(ent){
       }
     }
 
-    const mask=dxMask(t);DX_MARK.lastIndex=0;
-    let m,pos=0,first=true;
-    while((m=DX_MARK.exec(mask))){
-      const word=(m[1]||m[2]||m[3]||m[0]).replace(/[\s\u3000:：【】]/g,'');
-      const before=t.slice(pos,m.index);
-      if(before.trim())put(cur,mode,before);
-      mode=/^(?:答案|解答|標準答案|參考答案|正確答案|答|Ans|ANS|ans)$/.test(word)?'ans':'sol';
-      pos=m.index+m[0].length;first=false;
-    }
-    const tail=t.slice(pos);
-    if(tail.trim())put(cur,mode,tail);
+    cur.src.push({t,full:isStart&&ln.num&&!/^[\s\u3000]*[（(\d]/.test(ln.t)?ln.num.text+' '+ln.t:ln.t,k:key?mode:undefined,m:mode});
+    mode=dxFeed(cur,mode,t);
   }
+  hang(lines[lines.length-1]);
   secs.forEach(solo);
+  if(tail)for(const e of tail.list){
+    const all=[].concat(...secs.map(s=>s.raw)),fit=q=>q.n===e.n&&(q.tail===e.id||q.tail==null&&!q.ans.trim()&&!q.keyed);
+    const q=all.find(q=>q.tail===e.id&&q.n===e.n)||all.find(q=>fit(q)&&!!q.letter===e.letter)||all.find(fit);
+    if(!q){drop(e.full,1e9);continue;}
+    q.tail=e.id;q.ans+=(q.ans?' ':'')+e.text;q.src.push({t:e.text,full:e.full,k:'ans',m:'ans'});q.notes.push(...e.notes);
+  }
 
   const out=[];const loose={};
   const KIND_SEC={single:'單選題',multi:'多選題',fill:'填充題',calc:'計算證明題',open:'未分類（請手動整理）'};
-  let noAns=0,noOpt=0,noBlank=0,extraImg=0;
+  const cnt={noAns:0,noOpt:0,noBlank:0,extraImg:0},items=[],heads=[];   // items：匯入總表的每一列，照原檔順序
   secs.forEach(s=>{
     const ps={type:s.type,name:s.name,pts:s.type==='mixed'||!+s.pts?'':s.pts,qs:[]};
     if(s.type==='mixed'&&s.pre&&s.raw.length){const p=dxTakeImgs(s.pre);const g=dxClean(p.t);if(g||p.ids.length)ps.qs.push({kind:'group',stem:g,opts:[],ans:'',pts:'',sol:'',imgs:p.ids,optImgs:[]});}
@@ -12112,82 +12406,18 @@ function docxParse(ent){
       const m=/\n[\s\u3000]*(\u0001[^\u0002]*\u0002)[\s\u3000]*$/.exec(r.stem);
       if(m){r.stem=r.stem.slice(0,m.index);nx.stem+='\n'+m[1];}
     });
+    const si=heads.push({type:s.type,name:s.name,pts:s.type==='mixed'||!+s.pts?'':s.pts})-1;
+    if(s.type==='mixed'&&s.pre&&s.raw.length)items.push({sec:si,type:'mixed:group',r:{n:'',stem:s.pre,ans:'',sol:'',src:s.preSrc||[],notes:s.preNotes||[]}});
     s.raw.forEach(r=>{
-      let stem=r.stem,ans=r.ans.trim(),sol=r.sol,pts='';
-      if(r.inline){if(!ans)ans=r.inline.join('；');else sol=r.inline.join('；')+(sol?'\n'+sol:'');}
-
-      stem=dxBlanks(stem.replace(/^[\s\u3000]*[（(](?:[\s\u3000$]|\u0005)*[）)][\s\u3000]*/,''));
-      sol=dxBlanks(sol);ans=dxBlanks(ans);
-
-      {const im=dxTakeImgs(ans);if(im.ids.length){ans=im.t.trim();sol+=(sol?'\n':'')+im.ids.map(id=>'\u0001'+id+'\u0002').join('');}}
-
-      if(ans.includes('\\blank')){const al=ans.split('\n'),has=x=>x.includes('\\blank');
-        stem=stem.replace(/[\s\u3000]*(?:\\blank[\s\u3000]*)?$/,'')+'\nAns：'+al.filter(has).join('\n');ans=al.filter(x=>!has(x)).join('\n').trim();
-        const only=dxTakeImgs(sol),line=only.t.trim();if(!ans&&line&&!line.includes('\n')){ans=line;sol=only.ids.map(id=>'\u0001'+id+'\u0002').join('');}}
-      if(r.lead)stem=dxBlanks(r.lead)+'\n'+stem;
-      const red=[];
-      stem=stem.replace(/\u0003([\s\S]*?)\u0004/g,(m,a)=>{red.push(a);return ' \\blank ';});
-      const pm=dxHalf(stem).match(/^[\s\u3000]*\((\d+(?:\.\d+)?)\s*分\)/);
-      if(pm){pts=pm[1];stem=stem.replace(/^[\s\u3000]*[（(]\s*[\d０-９.．]+\s*分\s*[）)]/,'');}
-      const isChoice=s.type==='single'||s.type==='multi';
-      const original=stem;
-      let o=null,kind=null;
-      if(isChoice)stem=stem.replace(/\$([^$]+)\$/g,(m,x)=>{const re=/(?:\s{2,}|\\quad\s*|\u3000\s*)\(\s*([1-5])\s*\)(?=\s)/g;if((x.match(re)||[]).length<2)return m;return ('$'+x.replace(re,'$$ ($1) $$')+'$').replace(/\$\s*\$/g,'');});
-      if(isChoice||s.type==='mixed'||s.type==='unclassified')o=dxSplitOptions(stem,isChoice);
-
-      let tailQ=null;
-      if(o&&s.type==='mixed'){const x=o.opts[o.opts.length-1],k=/[\s\u3000]*[（(]\s*[2-9]\s*[）)](?=[\s\u3000]*[\u4e00-\u9fff])/.exec(x);if(k){tailQ=x.slice(k.index).trim();o.opts[o.opts.length-1]=x.slice(0,k.index);}}
-      let tailAns='';
-      if(tailQ){const al=ans.split('\n'),mm=/^\s*[（(]\s*1\s*[）)](.*?)[（(]\s*2\s*[）)](.*)$/.exec(al[0]||'');if(mm){al[0]=mm[1].replace(/^[\s\u3000$]+|[\s\u3000$;；,，]+$/g,'');tailAns=mm[2].trim();ans=al.join('\n');}}
-      if(o){
-        stem=o.stem;
-
-        const al=ans.split('\n');
-        let a=dxChoiceAns(al[0]||'',o.opts.length);
-        if(a===null){const mm=/^\s*((?:[（(]\s*[A-Ja-j1-9]\s*[）)]|[A-J])(?:[\s,，、]*(?:[（(]\s*[A-Ja-j1-9]\s*[）)]|[A-J](?![a-z])))*)/.exec(al[0]);if(mm){a=dxChoiceAns(mm[1],o.opts.length)||'';al[0]=al[0].slice(mm[0].length).replace(/^[。.\s\u3000]+/,'');}else a='';}
-        else al.shift();
-        const rest=al.join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');
-        ans=a;
-        kind=s.type==='single'||s.type==='multi'?s.type:(a.includes(',')?'multi':'single');
-      }else{
-        if(isChoice){noOpt++;stem=original;kind=s.type;o={opts:[]};}
-        else{
-          stem=stem.replace(/[_＿]{2,}/g,' \\blank ').replace(/(?:\\blank\s*){2,}/g,'\\blank ');
-          if(s.type==='fill')stem=stem.replace(/[（(][\s\u3000]{2,}[）)]/g,' \\blank ');
-
-          if(s.type==='fill'){const got=[];stem=stem.replace(/【\s*([^【】\u4e00-\u9fff]*(?:或[^【】\u4e00-\u9fff]*)?)\s*】/g,(m,a)=>{if(!a.trim())return ' \\blank ';got.push(a.trim());return ' \\blank ';});if(!ans&&got.length)ans=got.map(dxAnsTex).join('；');}
-          const hasBlank=/\\blank/.test(stem);
-          kind=s.type==='calc'?'calc':s.type==='fill'||hasBlank?'fill':s.type==='mixed'?'open':'calc';
-          if(kind==='fill'){
-            if(!ans&&red.length)ans=red.join('；');
-            let al=ans.split('\n').filter(x=>x.trim());
-
-            const nb=blankCount(stem);
-            if(nb>1){const one=al.slice(0,al.length>=nb&&al.slice(0,nb).every(x=>/^\s*[(（]\s*[1-9１-９]\s*[)）]/.test(x))?nb:1);
-              let parts=one.length===nb?one:one[0]?one[0].split(/(?=(?<![A-Za-z}])[(（]\s*[1-9１-９]\s*[)）])/).filter(x=>x.trim()):[];
-              if(parts.length===nb&&parts.every(x=>/^\s*[(（]\s*[1-9１-９]\s*[)）]/.test(x))){al=[parts.map(x=>dxAnsTex(x.replace(/^\s*[(（]\s*[1-9１-９]\s*[)）]/,'').replace(/[;；,，。]\s*$/,''))).join('；')].concat(al.slice(one.length));}}
-            if(al[0]&&al[0].length<=120){const rest=al.slice(1).join('\n').trim();if(rest)sol=rest+(sol?'\n'+sol:'');ans=dxAnsTex(al[0]);}
-            else if(ans){sol=ans+(sol?'\n'+sol:'');ans='';}
-            if(!hasBlank){noBlank++;stem=stem.replace(/[\s\u3000]*$/,'')+' \\blank ';}
-          }else{
-            if(kind==='calc'||kind==='open'){stem=stem.replace(/\\blank/g,'＿＿');if(ans)sol='答：'+ans+(sol?'\n'+sol:'');ans='';}
-          }
-        }
-      }
-      if(isChoice||kind==='single'||kind==='multi'){if(!ans)noAns++;}else if(kind==='fill'&&!ans)noAns++;
-
-      const a=dxTakeImgs(stem),b=dxTakeImgs(sol);
-      const opts=o?o.opts.map(x=>dxTakeImgs(x)):[];
-      const q={kind,stem:dxClean(a.t),opts:opts.map(x=>dxClean(x.t).replace(/[\n\u3000]+$/,'').replace(/\n/g,' ').replace(/[;；]$/,'').replace(/(\$|\d|個)[\s\u3000]*。$/,'$1')),ans,pts,sol:dxClean(b.t),imgs:a.ids,optImgs:opts.map(x=>x.ids[0]||null)};
-      extraImg+=b.ids.length+opts.reduce((n,x)=>n+Math.max(0,x.ids.length-1),0);
-      q.moreImgs=b.ids.concat(...opts.map(x=>x.ids.slice(1)));
-      let q2=null;
-      if(tailQ){const c=dxTakeImgs(tailQ);q2={kind:'open',stem:dxClean(c.t),opts:[],ans:'',pts:'',sol:tailAns?'答：'+dxClean(tailAns):'',imgs:c.ids,optImgs:[],moreImgs:[]};}
+      const {q,q2}=dxMakeQ(r,s.type,cnt),kind=q.kind;
+      {const u=s.type==='unclassified',k=kind==='open'&&u?'calc':kind;
+        items.push({sec:si,type:s.type==='mixed'?'mixed:'+k:u?k:s.type,guess:u,r:q2&&r.stem.includes(q2.stem)?{...r,stem:r.stem.slice(0,r.stem.lastIndexOf(q2.stem))}:r});
+        if(q2)items.push({sec:si,type:'mixed:open',r:q2});}
       if(s.type==='unclassified'){
         const k=kind==='open'?'calc':kind;
         if(!loose[k]){loose[k]={type:k,name:KIND_SEC[k],pts:'',qs:[]};out.push(loose[k]);}
         loose[k].qs.push(q);
-      }else{ps.qs.push(q);if(q2)ps.qs.push(q2);}
+      }else{ps.qs.push(q);if(q2)ps.qs.push(dxMakeQ(q2,'calc',{}).q);}
     });
     if(ps.pts===''&&s.type!=='mixed'&&s.total){const c=ps.qs.filter(q=>q.kind!=='group').length;if(c&&+s.total&&+s.total%c===0)ps.pts=String(+s.total/c);}
     if(s.type!=='unclassified'&&ps.qs.length)out.push(ps);
@@ -12197,14 +12427,14 @@ function docxParse(ent){
   if(st.eqObj)warns.push('有 '+st.eqObj+' 個方程式物件轉換失敗，原位置標了「【公式（請重打）】」。');
   if(st.eqField)warns.push('有 '+st.eqField+' 個功能變數（EQ）公式目前讀不到，原位置標了「【公式（請重打）】」。');
   if(st.badImg)warns.push('有 '+st.badImg+' 張圖的格式（例如 WMF、EMF）瀏覽器讀不到。');
-  if(extraImg)warns.push('有 '+extraImg+' 張圖沒有自動放進題目（詳解的圖不放，每個選項只放一張），已加進「圖庫」。');
+  if(cnt.extraImg)warns.push('有 '+cnt.extraImg+' 張選項的圖沒有自動放進題目（每個選項只放一張），已加進「圖庫」。');
   if(st.textbox)warns.push('文字方塊裡的文字沒有讀進來，請對照原檔。');
   if(st.table)warns.push('檔案裡有表格：內容已依儲存格順序讀成一般文字，請對照原檔。');
   if(st.badMath+st.badSym)warns.push('有 '+(st.badMath+st.badSym)+' 個符號認不出來，請對照原檔。');
-  if(noOpt)warns.push('有 '+noOpt+' 題選擇題沒有分出選項。');
-  if(noBlank)warns.push('有 '+noBlank+' 題填充題找不到空格，已在題目最後補一格，請確認位置。');
-  if(noAns)warns.push('有 '+noAns+' 題沒有讀到答案，答案欄留空。');
-  return {sections:out,warns,images};
+  if(cnt.noOpt)warns.push('有 '+cnt.noOpt+' 題選擇題沒有分出選項。');
+  if(cnt.noBlank)warns.push('有 '+cnt.noBlank+' 題填充題找不到空格，已在題目最後補一格，請確認位置。');
+  if(cnt.noAns)warns.push('有 '+cnt.noAns+' 題沒有讀到答案，答案欄留空。');
+  return {sections:out,warns,images,items,heads,lost};
 }
 
 function dxBlanks(s){
@@ -12229,9 +12459,16 @@ function dxAnsTex(a){
 
 // © math.epi
 async function docxImport(file){
-  const parsed=docxParse(await docxUnzip(await file.arrayBuffer()));
-  openTexImport(parsed,[file.name],'匯入 Word');
+  openWordReview(docxParse(await wordParts(await file.arrayBuffer())),file.name);
 }
+/** 看檔案內容（不看副檔名）決定怎麼讀：.docx 是 zip，.doc 是複合檔。 */
+async function wordParts(buf){
+  const u8=new Uint8Array(buf);
+  if(u8[0]===0xD0&&u8[1]===0xCF)return docParts(u8);
+  if(u8[0]===0x7B&&u8[1]===0x5C)throw new Error('這是 RTF 檔，請先在 Word 用「另存新檔」存成 .docx');
+  return docFrames(await docxUnzip(buf));
+}
+/*@include import/review.js*/
 
 /** 有設預設版型就套到現在的考卷，傳回那個版型。 */
 function putDefTpl(){const T=readTpls(),d=T.list.find(x=>x.id===T.def);return d&&putTpl(d.data)?d:null;}
