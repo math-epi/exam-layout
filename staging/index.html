@@ -1498,7 +1498,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2027-01-01 10:39';
+const APP_BUILD='2027-01-01 10:41';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1513,7 +1513,8 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.8.60',items:[
-    '第一次直接存回原來的考卷檔時，瀏覽器會問要不要儲存變更。這個詢問跳出來之前，會先說明是什麼意思、要按哪一個。用快速鍵或「列印 / 存檔」都一樣，看過一次就不再出現。'
+    '第一次直接存回原來的考卷檔時，瀏覽器會問要不要儲存變更。這個詢問跳出來之前，會先說明是什麼意思、要按哪一個。用快速鍵或「列印 / 存檔」都一樣，看過一次就不再出現。',
+    '數學式編輯器裡還有式子沒插入時，按快速鍵會先提醒你完成，不會存檔，式子也留在編輯器裡。'
   ]},
   {v:'2.8.59',items:[
     '按 ⌘S（Windows 是 Ctrl+S）就能存考卷檔，不會再跳出瀏覽器的「儲存網頁」。',
@@ -16955,14 +16956,14 @@ function fieldFlush(){
   if(!fieldWas||fieldWas.t!==a||a.value===fieldWas.v||/^(checkbox|radio|file)$/.test(a.type))return;
   fieldWas.v=a.value;a.dispatchEvent(new Event('change',{bubbles:true}));
 }
+/** 數學式編輯器開著，而且有式子還沒插入。「視覺」和「LaTeX」兩種輸入框，只看得到其中一個。 */
+const mathPending=()=>MathEditor.isOpen()&&['mmVis','mmDraft'].some(id=>{const e=document.getElementById(id);return e&&e.offsetWidth&&String(e.value||'').trim();});
 /** 按快速鍵存檔：存回這份考卷原來的地方（電腦或雲端硬碟），還沒有就跳存檔視窗。 */
 async function saveByKey(){
   fieldFlush();HIST.commit();
   if(GD_ON&&!DEMO&&DOC.gd&&S.gd){gdSaveBack();return;}
-  // 編輯器「視覺」和「LaTeX」兩種輸入框，只看得到其中一個
-  const left=MathEditor.isOpen()&&['mmVis','mmDraft'].some(id=>{const e=document.getElementById(id);return e&&e.offsetWidth&&String(e.value||'').trim();});
   const name=await examSaveFile(projectFile(1));
-  if(name)histNote('已存檔：'+name+(left?'（編輯器裡的式子還沒插入，不在檔案裡）':''),left?6000:2500);
+  if(name)histNote('已存檔：'+name,2500);
 }
 function onSaveKey(e){
   if(!isSaveKey(e))return;
@@ -16971,6 +16972,7 @@ function onSaveKey(e){
   if(e.isComposing||e.keyCode===229){histNote('字還沒打完。請先選好字，再按 '+SAVE_KEY+' 存檔',4000);return;}
   if(document.getElementById('mfDlg')){histNote('請先把圖放進考卷，或關閉畫圖視窗，再按 '+SAVE_KEY+' 存檔',4000);return;}
   if(prState||dlgBlocked()){histNote('請先關閉目前的視窗，再按 '+SAVE_KEY+' 存檔',4000);return;}
+  if(mathPending()){histNote('還沒存檔。請先按「插入並關閉」放進考卷，或清除這個式子，再按 '+SAVE_KEY,6000);return;}
   saveByKey();
 }
 document.addEventListener('keydown',onSaveKey,true);

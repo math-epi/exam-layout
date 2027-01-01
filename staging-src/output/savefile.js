@@ -86,14 +86,14 @@ function fieldFlush(){
   if(!fieldWas||fieldWas.t!==a||a.value===fieldWas.v||/^(checkbox|radio|file)$/.test(a.type))return;
   fieldWas.v=a.value;a.dispatchEvent(new Event('change',{bubbles:true}));
 }
+/** 數學式編輯器開著，而且有式子還沒插入。「視覺」和「LaTeX」兩種輸入框，只看得到其中一個。 */
+const mathPending=()=>MathEditor.isOpen()&&['mmVis','mmDraft'].some(id=>{const e=document.getElementById(id);return e&&e.offsetWidth&&String(e.value||'').trim();});
 /** 按快速鍵存檔：存回這份考卷原來的地方（電腦或雲端硬碟），還沒有就跳存檔視窗。 */
 async function saveByKey(){
   fieldFlush();HIST.commit();
   if(GD_ON&&!DEMO&&DOC.gd&&S.gd){gdSaveBack();return;}
-  // 編輯器「視覺」和「LaTeX」兩種輸入框，只看得到其中一個
-  const left=MathEditor.isOpen()&&['mmVis','mmDraft'].some(id=>{const e=document.getElementById(id);return e&&e.offsetWidth&&String(e.value||'').trim();});
   const name=await examSaveFile(projectFile(1));
-  if(name)histNote('已存檔：'+name+(left?'（編輯器裡的式子還沒插入，不在檔案裡）':''),left?6000:2500);
+  if(name)histNote('已存檔：'+name,2500);
 }
 function onSaveKey(e){
   if(!isSaveKey(e))return;
@@ -102,6 +102,7 @@ function onSaveKey(e){
   if(e.isComposing||e.keyCode===229){histNote('字還沒打完。請先選好字，再按 '+SAVE_KEY+' 存檔',4000);return;}
   if(document.getElementById('mfDlg')){histNote('請先把圖放進考卷，或關閉畫圖視窗，再按 '+SAVE_KEY+' 存檔',4000);return;}
   if(prState||dlgBlocked()){histNote('請先關閉目前的視窗，再按 '+SAVE_KEY+' 存檔',4000);return;}
+  if(mathPending()){histNote('還沒存檔。請先按「插入並關閉」放進考卷，或清除這個式子，再按 '+SAVE_KEY,6000);return;}
   saveByKey();
 }
 document.addEventListener('keydown',onSaveKey,true);

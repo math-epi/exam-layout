@@ -1345,7 +1345,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2027-01-01 10:39';
+const APP_BUILD='2027-01-01 10:41';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1360,7 +1360,8 @@ on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sy
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
   {v:'2.8.60',items:[
-    '第一次直接存回原來的考卷檔時，瀏覽器會問要不要儲存變更。這個詢問跳出來之前，會先說明是什麼意思、要按哪一個。用快速鍵或「列印 / 存檔」都一樣，看過一次就不再出現。'
+    '第一次直接存回原來的考卷檔時，瀏覽器會問要不要儲存變更。這個詢問跳出來之前，會先說明是什麼意思、要按哪一個。用快速鍵或「列印 / 存檔」都一樣，看過一次就不再出現。',
+    '數學式編輯器裡還有式子沒插入時，按快速鍵會先提醒你完成，不會存檔，式子也留在編輯器裡。'
   ]},
   {v:'2.8.59',items:[
     '按 ⌘S（Windows 是 Ctrl+S）就能存考卷檔，不會再跳出瀏覽器的「儲存網頁」。',
