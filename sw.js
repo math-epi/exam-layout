@@ -73,7 +73,7 @@ self.addEventListener('fetch', e => {
         throw err;
       }
     })());
-  } else if (CDN_HOSTS.includes(url.hostname)) {
+  } else if (CDN_HOSTS.includes(url.hostname) && !url.pathname.startsWith('/gh/')) {   /* /gh/ 是數學式編輯器的備用網址，版本會變，不留舊的；上一份由網頁自己留著 */
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       const hit = await c.match(req.url, {ignoreVary: true});
