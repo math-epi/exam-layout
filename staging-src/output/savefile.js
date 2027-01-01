@@ -23,8 +23,9 @@ function fileAsk(title,text,btns){
 async function fileReady(d){
   const how={mode:'readwrite'};
   try{
-    if(await d.fh.queryPermission(how)!=='granted'&&await d.fh.requestPermission(how)!=='granted'){
-      return await fileAsk('沒有存檔','瀏覽器沒有允許工作台改「'+d.name+'」，原檔沒有變。可以再按一次存檔並選允許，或另存一份。',[['as','另存新檔','primary']]);
+    if(await d.fh.queryPermission(how)!=='granted'){
+      if(!await saveNoteOk(WRITE_NOTE)){histNote('已取消，尚未存檔。',2500);return '';}
+      if(await d.fh.requestPermission(how)!=='granted')return await fileAsk('沒有存檔','瀏覽器沒有允許工作台改「'+d.name+'」，原檔沒有變。可以再存一次並按「儲存變更」，或另存一份。',[['as','另存新檔','primary']]);
     }
     if((await d.fh.getFile()).lastModified===d.mt)return 'back';
   }catch(e){
