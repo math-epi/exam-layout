@@ -99,6 +99,7 @@ function wxStyleFor(el,st){
   if(c.contains('fw'))s.u='wave';
   if(c.contains('fe'))s.em=true;
   if(c.contains('fb'))s.box=true;
+  for(const [k,hex] of TX_COL)if(c.contains('cf'+k))s.color=hex;
   for(const k of c){const m=/^z([ud])(\d)$/.exec(k);if(m){const f=(m[1]==='u'?SZ_UP:SZ_DN)[+m[2]-1];if(f)s.sz=Math.max(12,Math.round((s.sz||WX_SZ)*f));}}
   const col=wxColorOf(wxStyleAttr(el,'color'));if(col)s.color=col;
   const fw=wxStyleAttr(el,'font-weight');if(/^(bold|[6-9]00)$/.test(fw))s.b=true;
