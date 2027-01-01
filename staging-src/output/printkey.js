@@ -8,7 +8,8 @@ const PRINT_MAC=/Mac|iPhone|iPad/.test(navigator.platform),PRINT_KEY=PRINT_MAC?'
 // Mac 的 Control+P 是「游標往上一行」，不能攔
 const isPrintKey=e=>(PRINT_MAC?e.metaKey&&!e.ctrlKey:e.ctrlKey&&!e.metaKey)&&!e.altKey&&!e.shiftKey&&histKey(e)==='p';
 
-const printBlocked=()=>[...document.querySelectorAll('[aria-modal="true"],.ocr-modal,#texDlg,#pdfDlg,#restoreDlg,#repDlg,#bkDlg')].some(e=>e.getClientRects().length);
+/** 有沒有開著要先處理的視窗（⌘P 和 ⌘S 共用）。 */
+const dlgBlocked=()=>[...document.querySelectorAll('[aria-modal="true"],.ocr-modal,#texDlg,#pdfDlg,#restoreDlg,#repDlg,#bkDlg')].some(e=>e.getClientRects().length);
 
 document.addEventListener('keydown',e=>{
   if(!isPrintKey(e))return;
@@ -16,7 +17,7 @@ document.addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(prState){prState.print();return;}
   if(document.getElementById('saveDlg'))return;
-  if(printBlocked()){histNote('請先關閉目前的視窗，再按 '+PRINT_KEY+' 列印',4000);return;}
+  if(dlgBlocked()){histNote('請先關閉目前的視窗，再按 '+PRINT_KEY+' 列印',4000);return;}
   openSave();
   document.getElementById(CAN_COMPILE?'saveCompile':'saveClose').focus({preventScroll:true});   // 游標也離開題目欄位，打字才不會改到題目
 },true);

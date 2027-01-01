@@ -41,6 +41,7 @@ function mfOpen(data,onSave){
     const m=e.data;
     if(m.type==='math-figure:ready'){
       ready=true;clearTimeout(timer);note.hidden=true;
+      try{frame.contentWindow.addEventListener('keydown',onSaveKey,true);}catch(e){}   // 在工具裡按 ⌘S 也不要變成瀏覽器的儲存網頁
       frame.contentWindow.postMessage(Object.assign({type:'math-figure:open',label:data?'改好了':'放進考卷'},data?{data}:{}),url.origin);
       frame.focus();
     }else if(m.type==='math-figure:cancel')close();
