@@ -373,6 +373,24 @@ function texQuizColumns(X){
   }
 }
 
+/** 底線裡再包顏色，或包很長的粗體、字級時：改成它們包在外面、底線包在裡面。
+ *  底線套件把大括號裡的一段當成一整塊、不換行；線的顏色也要跟著那一段文字（和預覽、Word 相同）。 */
+function texUlInside(t){
+  if(!/\\CJKunder(?:line|dblline|wave)\{/.test(t))return t;
+  const src=g=>t.slice(g.t==='fmt'?g.o:g.s,g.t==='fmt'?g.c+1:g.e);
+  const walk=l=>l.map(g=>{
+    if(g.t!=='fmt')return src(g);
+    const ul=/^CJKunder(?:line|dblline|wave)$/.test(g.cmd),wrap=x=>x?`\\${g.cmd}{${x}}`:'';
+    const long=k=>k.t==='fmt'&&(isColorCmd(k)||/^(?:textbf|Exam[UD][a-h])$/.test(k.cmd)&&k.c-k.cs>24);
+    if(!ul||!g.kids.some(long))return `\\${g.cmd}{${walk(g.kids)}}`;
+    let out='',run='';
+    g.kids.forEach(k=>{if(!long(k)){run+=src(k);return;}out+=wrap(run)+`\\${k.cmd}{${walkUl(g.cmd,k.kids)}}`;run='';});
+    return out+wrap(run);
+  }).join('');
+  const walkUl=(cmd,kids)=>{const x=`\\${cmd}{${kids.map(src).join('')}}`;return texUlInside(x);};
+  return walk(richParse(t,0,t.length));
+}
+
 /** 底線、雙底線、波浪線裡的數學式：底線套件把一個算式當成一整塊，不會換行。在最外層的 \opbrk 拆成兩個算式，中間放 \ExamULbrk（可以換行）。 */
 function texUlBreaks(t){
   if(!/\\CJKunder(?:line|dblline|wave)\{/.test(t))return t;
@@ -408,7 +426,7 @@ function texBuild(){
   const n=X.L.length;
   texQuizColumns(X);
   X.marks.forEach(m=>{m.at+=X.L.length-n;});   // 雙欄只改第一個大題前面的行，後面的整段往下移
-  X.L=X.L.map(x=>texColors(texUlBreaks(texBraces(x))));
+  X.L=X.L.map(x=>texColors(texUlBreaks(texUlInside(texBraces(x)))));
   return X;
 }
 

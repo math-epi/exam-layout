@@ -217,7 +217,7 @@ function hdfBar(){
     ta.addEventListener('input',()=>{s.desc=ta.value;changed();});
     ta.addEventListener('change',()=>{try{renderTypePicker();}catch(e){}});
     ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!descBoxed(s))e.preventDefault();});
-    const fb=fmtButtons(ta).slice(1,4);
+    const fb=[...fmtButtons(ta).slice(1,4),colorBtn('btn small',k=>applyFmt(ta,'col:'+k),()=>colorOf(ta))];
     rows.push(h('div',{class:'hdf-r'},hdfG('大題說明',ta)));
     rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',...fb)));
     rows.push(h('div',{class:'hdf-r'},
@@ -240,7 +240,7 @@ function hdfBar(){
       hdfBtn('底線','整段加底線',()=>op(()=>{b.under=!b.under;}),b.under),
       hdfBtn('外框','整段加外框',()=>op(()=>{b.box=!b.box;}),b.box)));
     const fb=(key,html,tip)=>{const x=h('button',{type:'button',class:'hdf-b',title:tip});x.innerHTML=html;x.addEventListener('mousedown',e=>e.preventDefault());x.addEventListener('click',()=>noteFmt(key));return x;};
-    rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',fb('b','<b>B</b>','粗體（Ctrl/⌘＋B）'),fb('u','<span class="fu">U</span>','底線（Ctrl/⌘＋U）'),fb('d','<span class="fd">U</span>','雙底線（Ctrl/⌘＋Shift＋U）'),fb('w','<span class="fw">U</span>','波浪線'),fb('e','<span class="fe">點</span>','著重點'),fb('f','<span class="fb">框</span>','加外框（再按一次取消）'),fb('x','清除','清除選取範圍內的格式'))));
+    rows.push(h('div',{class:'hdf-r'},hdfG('選取文字',fb('b','<b>B</b>','粗體（Ctrl/⌘＋B）'),fb('u','<span class="fu">U</span>','底線（Ctrl/⌘＋U）'),fb('d','<span class="fd">U</span>','雙底線（Ctrl/⌘＋Shift＋U）'),fb('w','<span class="fw">U</span>','波浪線'),fb('e','<span class="fe">點</span>','著重點'),fb('f','<span class="fb">框</span>','加外框（再按一次取消）'),colorBtn('hdf-b',k=>noteFmt('col:'+k)),fb('x','清除','清除選取範圍內的格式'))));
     rows.push(...noteFigBar(k,i));
     const mv=j=>op(()=>{const t=L[i];L[i]=L[j];L[j]=t;hdSel.i=j;});
     rows.push(h('div',{class:'hdf-r'},

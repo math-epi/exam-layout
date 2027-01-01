@@ -22,6 +22,7 @@
 - `staging-src/layouts/pack.js`：版型包 v2 格式、匯入過濾、版型存取與套用。
 - `staging-src/output/tex.js`：LaTeX 產生（`genTex` 與它呼叫的 `texContext`、`texClassOptions`、`texPreamble`、`texBody`、`texTail`、`texQuizColumns` 等，一個函式管一件事）。
 - 選取文字的格式（粗體、底線、外框…）碰到數學式：預覽靠 `.tb`、`uldeep`、`ulwave` 的樣式和 `ulMath()`，PDF 靠類別檔的 `\textbf`、`\UL@putbox`、`bold` 版數學字型，Word 靠 `wxMathFmt()`，三邊要一起改。數學式的顏色存成 `\textcolor{#C00000}{…}`，輸出 LaTeX 時由 `texColors()` 換成 `\ExamColor`。編輯器的改色按鈕由 `MathEditorConfig.color` 打開。
+- 文字顏色（`ui/fmtcolor.js`）：存成 `\ExamCa{…}`～`\ExamCi{…}`，九種顏色和講義排版工作台、數學式編輯器相同，要改時 `TX_COL` 和類別檔的 `\ExamCa`～`\ExamCi` 一起改。預覽樣式要接在第一個 `<style>` 後面，列印檔只抄那一個。底線裡包顏色時，`texUlInside()` 把底線移到顏色裡面，線才會跟著變色、也能換行。
 - `staging-src/output/mathbreak.js`：行內數學式的換行位置（在 =、＋、− 前面放 `\opbrk`，讓 PDF 的換行和預覽一致）。
 - `staging-src/import/`：匯入 Word。`doc.js` 把舊版 .doc 拆成和 .docx 一樣的零件，`wmf.js` 把 WMF 圖轉成 PNG，`review.js`（樣式 `review.css`）是匯入前確認題型的總表。
 - `staging-src/output/printkey.js`：⌘P／Ctrl+P 打開「列印 / 存檔」；從瀏覽器選單列印時，改印預覽的複本，不印操作用的標籤。
