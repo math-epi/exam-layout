@@ -63,12 +63,14 @@ function wxColorOf(v){
 
 function wxMR(t,o,ctx){
   if(t==='')return '';
-  o=o||{};const rp=[];
+  o=o||{};const rp=[],b=!!(ctx&&ctx.b);
+  if(b&&!o.nor)o=Object.assign({},o,{sty:o.sty==='p'||o.sty==='b'||o.scr?'b':'bi'});   // 粗體：直的還是直的，斜的還是斜的
   if(o.nor)rp.push('<m:nor/>');
   if(o.scr)rp.push(`<m:scr m:val="${o.scr}"/>`);
   if(o.sty)rp.push(`<m:sty m:val="${o.sty}"/>`);
   const wp=[];
   wp.push(`<w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:eastAsia="${WX_FONT_EA}" w:cs="Cambria Math"/>`);
+  if(b)wp.push('<w:b/><w:bCs/>');
   if(ctx&&ctx.color)wp.push(`<w:color w:val="${ctx.color}"/>`);
   if(ctx&&ctx.sz)wp.push(`<w:sz w:val="${ctx.sz}"/><w:szCs w:val="${ctx.sz}"/>`);
   return `<m:r>${rp.length?'<m:rPr>'+rp.join('')+'</m:rPr>':''}<w:rPr>${wp.join('')}</w:rPr><m:t xml:space="preserve">${wxEsc(t)}</m:t></m:r>`;

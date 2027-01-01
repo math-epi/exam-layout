@@ -21,6 +21,7 @@
 - `staging-src/layouts/`：每個版型一個檔（`three.js`、`title.js`、`exam2.js`、`custom.js`、`quiz.js`、`gsat.js`），檔內放該版型的資料、版頭繪製、設定面板與一筆 `LAYOUT_XXX` 宣告；`registry.js` 只負責把它們登錄成 `LAYOUTS`。
 - `staging-src/layouts/pack.js`：版型包 v2 格式、匯入過濾、版型存取與套用。
 - `staging-src/output/tex.js`：LaTeX 產生（`genTex` 與它呼叫的 `texContext`、`texClassOptions`、`texPreamble`、`texBody`、`texTail`、`texQuizColumns` 等，一個函式管一件事）。
+- 選取文字的格式（粗體、底線、外框…）碰到數學式：預覽靠 `.tb`、`uldeep`、`ulwave` 的樣式和 `ulMath()`，PDF 靠類別檔的 `\textbf`、`\UL@putbox`、`bold` 版數學字型，Word 靠 `wxMathFmt()`，三邊要一起改。數學式的顏色存成 `\textcolor{#C00000}{…}`，輸出 LaTeX 時由 `texColors()` 換成 `\ExamColor`。編輯器的改色按鈕由 `MathEditorConfig.color` 打開。
 - `staging-src/output/mathbreak.js`：行內數學式的換行位置（在 =、＋、− 前面放 `\opbrk`，讓 PDF 的換行和預覽一致）。
 - `staging-src/import/`：匯入 Word。`doc.js` 把舊版 .doc 拆成和 .docx 一樣的零件，`wmf.js` 把 WMF 圖轉成 PNG，`review.js`（樣式 `review.css`）是匯入前確認題型的總表。
 - `staging-src/output/printkey.js`：⌘P／Ctrl+P 打開「列印 / 存檔」；從瀏覽器選單列印時，改印預覽的複本，不印操作用的標籤。
