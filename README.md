@@ -37,6 +37,7 @@
 - `staging-src/core/docname.js`：標題右邊顯示的考卷檔名。`DOC` 記檔名和改過沒有，換成另一份考卷時要呼叫 `docNew()`，存成考卷檔後呼叫 `docSaved()`；只放在瀏覽器暫存，不進 `S`。
 - `staging-src/core/adopt.js`、`staging-src/ui/keepcards.js`：上一步／下一步只重畫有變的部分。`adoptSections` 把還原的內容放進現在的 `S`，沒變的題目沿用原來的物件；`keepSecCards` 只替換過物件的題目重做題目卡。題目卡的欄位記著自己是哪一個物件，所以還原時不可以直接把 `S` 換掉又留著舊卡片，否則之後的修改存不進考卷。
 - `staging-src/core/speech.js`：算式的螢幕報讀說明。MathJax 預設會等每個算式的說明做好才算排完，題目多時要好幾秒，所以改成預覽先換好，停下來再補。
+- `staging-src/ui/mathhost.js`：[數學式編輯器](https://github.com/math-epi/math-editor)由網址載入，不包在網頁裡。順序是編輯器公開頁的最新版、jsDelivr、這個瀏覽器留著的上一份（Cache `math-editor-last`）。考卷先用替身 `mathStandIn` 開好，編輯器到了再由 `mathAttach` 接上，所以考卷要用編輯器的新介面時，替身也要加。只接受 v1.x。編輯器一發布，測試站和正式站就跟著換；編輯器有問題時要由編輯器專案退版，退回考卷舊版沒有用。中文輸入提醒在編輯器裡由它自己跳（`MathEditor.hasImeTip`），其他欄位由 `initImeHint` 跳。v2.8.62 起在測試站；正式站到 v2.8.61 為止仍是內嵌。
 - `staging-src/ui/mathclick.js`：輸入欄位裡點算式的操作：點一下放游標、點兩下或按「∑ 編輯」開編輯器、算式上下插入一行文字。操作方式和講義排版工作台一致，要改時兩邊一起改。
 - `staging-src/core/mathfig.js`、`staging-src/ui/mathfig.js`：[數學繪圖工具](https://github.com/math-epi/math-figure)的圖怎麼存、怎麼輸出，以及打開工具的視窗。工具網址 `MATHFIG_URL` 在測試站用工具的 `test/`，在正式站由 `FEATURES.mathFig` 決定（v2.8.50 起是 `true`，用工具的 `stable/`）。`stable/` 不帶版號，工具一發布，正式站就跟著換，所以工具發布前要先在考卷測試站試過；`stable/` 也不可以退到比已經畫好的圖更舊的版本，否則那些圖不能再改（1.8.1 以前還會被當成別的圖蓋掉）。要關掉時把 `mathFig` 改回 `false`，並在 `manual.html` 的 `mathfig-sec` 加上 `hidden`；已經畫好的圖照樣能看、能印。
 - `staging/manual.html`（使用手冊）：正式站關閉的功能，手冊裡用 `hidden` 藏起來，發布時照常整份複製，不用另外拿掉。「指令面板」（`FEATURES.cmdp`，目前 `false`）那一條是 `id="cmdp-li"`，開放功能時拿掉它的 `hidden`。
