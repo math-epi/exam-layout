@@ -24,6 +24,7 @@
 - `staging-src/output/mathbreak.js`：行內數學式的換行位置（在 =、＋、− 前面放 `\opbrk`，讓 PDF 的換行和預覽一致）。
 - `staging-src/import/`：匯入 Word。`doc.js` 把舊版 .doc 拆成和 .docx 一樣的零件，`wmf.js` 把 WMF 圖轉成 PNG，`review.js`（樣式 `review.css`）是匯入前確認題型的總表。
 - `staging-src/output/printkey.js`：⌘P／Ctrl+P 打開「列印 / 存檔」；從瀏覽器選單列印時，改印預覽的複本，不印操作用的標籤。
+- `staging-src/output/savefile.js`：存考卷檔（`examSaveFile`）和 ⌘S／Ctrl+S。同一份考卷再存時直接寫回原檔：檔案代號放在 `DOC.fh`（`core/docname.js`），跟著暫存格存進 IndexedDB，重新整理後用 `fid` 對照接回來。換成另一份考卷一定要用 `docNew()`，不然會寫到原來的檔案。
 - 第一次存檔前的說明（`SAVE_NOTE`，在 `index.src.html` 的 `anchorSave` 上面；編譯頁 `staging/wasm/compile.html` 另有一份）：解釋「另存新檔」視窗上 Chrome 自己加的警告。瀏覽器名稱照實際的寫（Edge；Opera、Vivaldi 寫「瀏覽器」）。看過就記在 `exam-save-note`，兩頁共用。文字和講義排版工作台一致，要改時兩邊一起改。
 - `staging-src/output/word/`：Word 匯出，依功能分六檔（`math.js` 數學式、`text.js` 文字段落、`image.js` 圖片、`flow.js` 版面流程、`exam.js` 考卷結構、`package.js` 封裝成 .docx）。
 - `staging-src/output/examlock.js`：考卷檔的密碼保護（格式寫在檔頭），密碼視窗與金鑰共用 `bank/lock.js`。

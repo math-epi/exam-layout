@@ -6,7 +6,7 @@
  *   localStorage    全部分頁共用一格，放最後修改的那份。新開的分頁用；欄位和舊版相同，退版也讀得到。
  *   IndexedDB       每個分頁一份（暫存格 slot）。分頁關掉後，在「找回考卷」拿得回來。
  * 暫存格的編號記在前兩處的 LS_SLOT，寫成「編號|修改時間」；時間和 LS_CHG 不合，表示內容是舊版程式寫的，編號不能用。
- * 考卷的檔名（docname.js）跟著內容一起放：前兩處在 LS_DOC，暫存格在 file 欄位。
+ * 考卷的檔名（docname.js）跟著內容一起放：前兩處在 LS_DOC，暫存格在 file 欄位；電腦裡那個檔案的代號只有暫存格放得下（fh 欄位）。
  * 更新時可能還有分頁開著舊版（v2.8.12 以前），它們只會寫共用的那一格；新版看到就另外留底（oldKeep），免得互相蓋掉。
  * 開著的分頁用 navigator.locks 占住自己的編號：複製出來的分頁占不到，就換新編號，不會寫到同一格。
  * ============================================================ */
@@ -79,11 +79,11 @@ function slotHold(id){
 }
 /** 決定這個分頁用哪一格。原本那格比讀到的內容還新（例如當機），就留著給老師找回，另用新的一格。 */
 async function slotClaim(){
-  const id=autoFrom&&autoFrom.slot,held=id&&await slotHold(id);
+  const doc=DOC,id=autoFrom&&autoFrom.slot,held=id&&await slotHold(id);
   if(autoFrom)autoFrom.taken=!!id&&!held;
   if(held){
     let r=null;try{r=await slotRun('readonly',st=>st.get(id));}catch(e){}
-    if(!r||r.chg<=(autoFrom.chg0||0))return id;
+    if(!r||r.chg<=(autoFrom.chg0||0)){docRelink(doc,r);return id;}
     slotStale=id;
   }
   const fresh=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -94,7 +94,7 @@ let slotStale='',slotReady=null,slotNext=null,slotBusy=false;
 async function slotSave(text){
   if(!hasContent())return;
   const first=S.sections.flatMap(s=>s.qs).find(q=>String(q.stem||'').trim());
-  slotNext={chg:lastChange,exp:lastExport,file:docPack(),title:examFileBase(),n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data:text};
+  slotNext={chg:lastChange,exp:lastExport,file:docPack(),fh:DOC.fh||null,title:examFileBase(),n:qCount(),peek:first?noBox(first.stem).replace(/\s+/g,' ').slice(0,60):'',data:text};
   if(slotBusy)return;
   slotBusy=true;
   await slotReady;
