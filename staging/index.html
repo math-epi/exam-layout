@@ -1489,7 +1489,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.59';
+const APP_VER='2.8.60';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1498,7 +1498,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2027-01-01 10:27';
+const APP_BUILD='2027-01-01 10:41';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1512,6 +1512,10 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.60',items:[
+    '第一次直接存回原來的考卷檔時，瀏覽器會問要不要儲存變更。這個詢問跳出來之前，會先說明是什麼意思、要按哪一個。用快速鍵或「列印 / 存檔」都一樣，看過一次就不再出現。',
+    '數學式編輯器裡還有式子沒插入時，按快速鍵會先提醒你完成，不會存檔，式子也留在編輯器裡。'
+  ]},
   {v:'2.8.59',items:[
     '按 ⌘S（Windows 是 Ctrl+S）就能存考卷檔，不會再跳出瀏覽器的「儲存網頁」。',
     '同一份考卷再存檔時，直接存回原來的檔案，不用再選位置，也不再問要不要覆蓋（Chrome、Edge）。用「開啟舊檔」打開的考卷，第一次存回時瀏覽器會問一次能不能修改這個檔案。',
@@ -9079,18 +9083,21 @@ const SAVE_TYPES={docx:['Word 文件','application/vnd.openxmlformats-officedocu
 // 「另存新檔」視窗上有一句 Chrome 自己加的警告，網頁改不掉；第一次存檔前先說明。編譯頁（wasm/compile.html）用同一個記號，看過一次就不再出現
 // 說明裡的瀏覽器名稱：Edge 寫 Edge，Opera、Vivaldi 寫「瀏覽器」，其他寫 Chrome（判斷方式和講義、編譯頁一致，要改一起改）
 const SAVE_BROWSER=(u=>/Edg\//.test(u)?'Edge':/OPR\/|Vivaldi/.test(u)?'瀏覽器':'Chrome')(navigator.userAgent);
-const SAVE_NOTE='接下來 '+SAVE_BROWSER+' 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。';
-let saveNoteSeen=false;
-function saveNoteDone(){try{return saveNoteSeen||localStorage.getItem('exam-save-note')==='seen';}catch(e){return saveNoteSeen;}}
-function saveNoteDlg(){
+const SAVE_NOTE={key:'exam-save-note',ok:'知道了，選擇存檔位置',text:'接下來 '+SAVE_BROWSER+' 會提醒「這個網站可以看見你編輯的內容」，意思是工作台可以讀寫你選的這個檔案，看不到其他檔案。'};
+// 第一次直接存回原來的檔案時，瀏覽器問的是另一句，所以分開記：看過上面那個說明的老師，第一次還是會看到這個
+const WRITE_NOTE={key:'exam-write-note',ok:'知道了，繼續存檔',text:'接下來 '+SAVE_BROWSER+' 會問要不要把變更儲存到這個檔案，請按「儲存變更」（有時寫「允許」），才能存回原來的檔案。意思是工作台可以讀寫這個檔案，看不到其他檔案。'};
+function saveNoteDone(n){try{return n.seen||localStorage.getItem(n.key)==='seen';}catch(e){return n.seen;}}
+/** 瀏覽器跳出安全詢問以前的說明，每種只出現一次。回傳要不要繼續存檔。 */
+async function saveNoteOk(n){return saveNoteDone(n)||await saveNoteDlg(n);}
+function saveNoteDlg(n){
   return new Promise(res=>{
     let go=false;
     const {ov}=modalBox('saveNote','存檔前的說明',()=>res(go),close=>[
       h('div',{style:'font-weight:700;font-size:16px;margin-bottom:6px'},'存檔前的說明'),
-      h('p',{style:'margin:0 0 14px;font-size:14px'},SAVE_NOTE),
+      h('p',{style:'margin:0 0 14px;font-size:14px'},n.text),
       h('div',{style:'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap'},
         h('button',{class:'btn',type:'button',onclick:close},'取消'),
-        h('button',{class:'btn primary',type:'button',onclick:()=>{go=saveNoteSeen=true;try{localStorage.setItem('exam-save-note','seen');}catch(e){}close();}},'知道了，選擇存檔位置'))
+        h('button',{class:'btn primary',type:'button',onclick:()=>{go=n.seen=true;try{localStorage.setItem(n.key,'seen');}catch(e){}close();}},n.ok))
     ],440);
     ov.querySelector('.primary').focus();
   });
@@ -9099,7 +9106,7 @@ function saveNoteDlg(){
 async function anchorSave(name,blob,got){
   const ext=(/\.([A-Za-z0-9]+)$/.exec(name)||[])[1];const ex=ext&&ext.toLowerCase();
   if(!savePickOn()||typeof window.showSaveFilePicker!=='function'){anchorDl(name,blob);return name;}
-  if(!saveNoteDone()&&!await saveNoteDlg())return '';
+  if(!await saveNoteOk(SAVE_NOTE))return '';
   const tryPick=async()=>{
     const opt={suggestedName:name};if(ex&&SAVE_TYPES[ex])opt.types=[{description:SAVE_TYPES[ex][0],accept:{[SAVE_TYPES[ex][1]]:['.'+ex]}}];
     const fh=await window.showSaveFilePicker(opt);const w=await fh.createWritable();await w.write(blob);await w.close();
@@ -16886,8 +16893,9 @@ function fileAsk(title,text,btns){
 async function fileReady(d){
   const how={mode:'readwrite'};
   try{
-    if(await d.fh.queryPermission(how)!=='granted'&&await d.fh.requestPermission(how)!=='granted'){
-      return await fileAsk('沒有存檔','瀏覽器沒有允許工作台改「'+d.name+'」，原檔沒有變。可以再按一次存檔並選允許，或另存一份。',[['as','另存新檔','primary']]);
+    if(await d.fh.queryPermission(how)!=='granted'){
+      if(!await saveNoteOk(WRITE_NOTE)){histNote('已取消，尚未存檔。',2500);return '';}
+      if(await d.fh.requestPermission(how)!=='granted')return await fileAsk('沒有存檔','瀏覽器沒有允許工作台改「'+d.name+'」，原檔沒有變。可以再存一次並按「儲存變更」，或另存一份。',[['as','另存新檔','primary']]);
     }
     if((await d.fh.getFile()).lastModified===d.mt)return 'back';
   }catch(e){
@@ -16948,14 +16956,14 @@ function fieldFlush(){
   if(!fieldWas||fieldWas.t!==a||a.value===fieldWas.v||/^(checkbox|radio|file)$/.test(a.type))return;
   fieldWas.v=a.value;a.dispatchEvent(new Event('change',{bubbles:true}));
 }
+/** 數學式編輯器開著，而且有式子還沒插入。「視覺」和「LaTeX」兩種輸入框，只看得到其中一個。 */
+const mathPending=()=>MathEditor.isOpen()&&['mmVis','mmDraft'].some(id=>{const e=document.getElementById(id);return e&&e.offsetWidth&&String(e.value||'').trim();});
 /** 按快速鍵存檔：存回這份考卷原來的地方（電腦或雲端硬碟），還沒有就跳存檔視窗。 */
 async function saveByKey(){
   fieldFlush();HIST.commit();
   if(GD_ON&&!DEMO&&DOC.gd&&S.gd){gdSaveBack();return;}
-  // 編輯器「視覺」和「LaTeX」兩種輸入框，只看得到其中一個
-  const left=MathEditor.isOpen()&&['mmVis','mmDraft'].some(id=>{const e=document.getElementById(id);return e&&e.offsetWidth&&String(e.value||'').trim();});
   const name=await examSaveFile(projectFile(1));
-  if(name)histNote('已存檔：'+name+(left?'（編輯器裡的式子還沒插入，不在檔案裡）':''),left?6000:2500);
+  if(name)histNote('已存檔：'+name,2500);
 }
 function onSaveKey(e){
   if(!isSaveKey(e))return;
@@ -16964,6 +16972,7 @@ function onSaveKey(e){
   if(e.isComposing||e.keyCode===229){histNote('字還沒打完。請先選好字，再按 '+SAVE_KEY+' 存檔',4000);return;}
   if(document.getElementById('mfDlg')){histNote('請先把圖放進考卷，或關閉畫圖視窗，再按 '+SAVE_KEY+' 存檔',4000);return;}
   if(prState||dlgBlocked()){histNote('請先關閉目前的視窗，再按 '+SAVE_KEY+' 存檔',4000);return;}
+  if(mathPending()){histNote('還沒存檔。請先按「插入並關閉」放進考卷，或清除這個式子，再按 '+SAVE_KEY,6000);return;}
   saveByKey();
 }
 document.addEventListener('keydown',onSaveKey,true);
