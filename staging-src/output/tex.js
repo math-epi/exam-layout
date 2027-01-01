@@ -373,6 +373,32 @@ function texQuizColumns(X){
   }
 }
 
+/** 底線、雙底線、波浪線裡的數學式：底線套件把一個算式當成一整塊，不會換行。在最外層的 \opbrk 拆成兩個算式，中間放 \ExamULbrk（可以換行）。 */
+function texUlBreaks(t){
+  if(!/\\CJKunder(?:line|dblline|wave)\{/.test(t))return t;
+  const cuts=[];
+  const walk=(l,ul)=>l.forEach(g=>{
+    if(g.t==='fmt')walk(g.kids,/^CJKunder(?:line|dblline|wave)$/.test(g.cmd));   // 底線裡又包粗體的不拆：拆了後半段會變回細體
+    else if(ul&&g.t==='math'&&g.w===1)for(let i=g.s+1,d=0;i<g.e-1;i++){
+      if(t[i]==='{')d++;else if(t[i]==='}')d--;
+      else if(t[i]==='\\'){if(!d&&/^\\opbrk(?![A-Za-z])/.test(t.slice(i,i+7)))cuts.push(i);i++;}
+    }
+  });
+  walk(richParse(t,0,t.length),false);
+  return cuts.reverse().reduce((s,i)=>s.slice(0,i)+'$\\ExamULbrk${}'+s.slice(i+6),t);
+}
+
+/** 數學式編輯器的顏色寫成 \\textcolor{#C00000}{…}；LaTeX 不能直接寫 #，換成類別檔的 \\ExamColor。當上下標時補一層大括號。 */
+function texColors(t){
+  const re=/([\^_]\s*)?\\textcolor\s*\{#([0-9A-Fa-f]{6})\}\s*(?=\{)/;let m;
+  while((m=re.exec(t))){
+    const o=m.index+m[0].length,c=matchBrace(t,o);if(c<0)break;
+    const x=`\\ExamColor{${m[2].toUpperCase()}}${t.slice(o,c+1)}`;
+    t=t.slice(0,m.index)+(m[1]?m[1]+'{'+x+'}':x)+t.slice(c+1);
+  }
+  return t;
+}
+
 /** 把目前的考卷輸出成一行一行的 LaTeX（X.L），以及各題的位置記號（X.marks）。 */
 function texBuild(){
   const X=texContext();
@@ -382,7 +408,7 @@ function texBuild(){
   const n=X.L.length;
   texQuizColumns(X);
   X.marks.forEach(m=>{m.at+=X.L.length-n;});   // 雙欄只改第一個大題前面的行，後面的整段往下移
-  X.L=X.L.map(texBraces);
+  X.L=X.L.map(x=>texColors(texUlBreaks(texBraces(x))));
   return X;
 }
 

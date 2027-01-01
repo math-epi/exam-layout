@@ -25,6 +25,7 @@ const MB_SETS={
 // 帶尺寸的指令：\mkern-3mu、\hskip -1em plus 1em、\kern-\dimen0、\kern\dimexpr…\relax、\penalty-100
 const MB_NUM='(?:\\\\(?:dim|glue|mu|num)expr(?![A-Za-z])[\\s\\S]*?\\\\relax(?![A-Za-z])|\\\\[A-Za-z]+\\d*|(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)(?:\\s*(?:true\\s*)?(?:pt|mm|cm|em|ex|mu|in|pc|bp|dd|cc|sp))?)';
 const MB_TOKEN=new RegExp([
+  '\\\\textcolor\\s*\\{#[0-9A-Fa-f]{6}\\}\\s*\\{',
   '\\\\(?:left|right)(?![A-Za-z])\\s*(?:\\\\[A-Za-z]+|\\\\.|.)',
   '\\\\(?:hskip|kern|mskip|mkern|vskip|raise|lower|penalty)(?![A-Za-z])[\\s+-]*'+MB_NUM+'(?:\\s*(?:plus|minus)[\\s+-]*'+MB_NUM+')*',
   '\\\\(?:big|Big|bigg|Bigg)[lrm]?(?![A-Za-z])\\s*(?:\\\\[A-Za-z]+|\\\\.|[^\\\\{}])',
@@ -37,8 +38,10 @@ function mbToken(k){return MB_SETS.skip.test(k)?'skip':MB_SETS.op.has(k)?'op':MB
  */
 function mathOpBreaks(s){
   const toks=s.match(MB_TOKEN)||[];
-  let out='',sealed=0,paren=0,prev='lead',cls='',shut='ord';
+  let out='',color=0,sealed=0,paren=0,prev='lead',cls='',shut='ord';
   for(const k of toks){
+    if(/^\\textcolor/.test(k)){if(sealed||/^[\^_]$/.test(cls))sealed++;else color++;out+=k;continue;}   // 改顏色的範圍裡照樣可以換行
+    if(k==='}'&&!sealed&&color){color--;out+=k;continue;}
     if(/^(?:\{|\\left(?![A-Za-z])|\\begin\{)/.test(k)){if(!sealed)shut=k==='{'&&/^\\math(?:rel|bin)$/.test(cls)?'op':'ord';sealed++;out+=k;continue;}
     if(/^(?:\}|\\right(?![A-Za-z])|\\end\{)/.test(k)){sealed=Math.max(0,sealed-1);out+=k;if(!sealed){prev=shut;cls='';}continue;}
     if(sealed){out+=k;continue;}

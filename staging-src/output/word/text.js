@@ -60,6 +60,7 @@ function wxRPr(st){
   if(st.color)x+=`<w:color w:val="${st.color}"/>`;
   if(st.sz)x+=`<w:sz w:val="${st.sz}"/><w:szCs w:val="${st.sz}"/>`;
   if(st.u)x+=`<w:u w:val="${st.u}"/>`;
+  if(st.box)x+='<w:bdr w:val="single" w:sz="4" w:space="0" w:color="auto"/>';
   if(st.em)x+='<w:em w:val="dot"/>';
   return x;
 }
@@ -97,6 +98,7 @@ function wxStyleFor(el,st){
   if(c.contains('fd'))s.u='double';
   if(c.contains('fw'))s.u='wave';
   if(c.contains('fe'))s.em=true;
+  if(c.contains('fb'))s.box=true;
   for(const k of c){const m=/^z([ud])(\d)$/.exec(k);if(m){const f=(m[1]==='u'?SZ_UP:SZ_DN)[+m[2]-1];if(f)s.sz=Math.max(12,Math.round((s.sz||WX_SZ)*f));}}
   const col=wxColorOf(wxStyleAttr(el,'color'));if(col)s.color=col;
   const fw=wxStyleAttr(el,'font-weight');if(/^(bold|[6-9]00)$/.test(fw))s.b=true;
@@ -114,6 +116,35 @@ function wxIsBlock(el){
   return WX_BLOCK_TAGS.has(t);
 }
 
+/** 數學式的底線和外框：Word 的文字底線、文字框線對數學式沒有作用，改用數學式自己的橫線和方框（波浪線只能畫成直線） */
+function wxMathFmt(om,st){
+  const bar=x=>`<m:bar><m:barPr><m:pos m:val="bot"/></m:barPr>${wxE(x)}</m:bar>`;
+  const long=om.replace(/<[^>]*>/g,'').length>30;   // 放進橫線或方框的算式 Word 不會換行，太長會超出版面，寧可不畫
+  if(st.u&&!long)om=st.u==='double'?bar(bar(om)):bar(om);
+  return st.box&&!long?`<m:borderBox>${wxE(om)}</m:borderBox>`:om;
+}
+/** 外框裡同時有文字和數學式：整段放進一個數學式方框，框才不會斷開。太長、或有圖和空格時傳回 null，改成各框各的 */
+function wxFrameMath(box,st,ctx){
+  if(box.textContent.replace(WX_MATH_RE,'').length>30)return null;
+  let hasMath=false;
+  const walk=(n,s)=>{
+    if(n.nodeType!==3){
+      if(n.nodeType!==1||!/^(b|i|u|span)$/i.test(n.tagName)||!n.firstChild||n.classList.contains('slm'))throw 0;
+      const t=wxStyleFor(n,s);return [...n.childNodes].map(x=>walk(x,t)).join('');
+    }
+    const v=n.nodeValue.replace(/\u200b/g,'');let out='',last=0,m;WX_MATH_RE.lastIndex=0;
+    const text=t=>{if(t)out+=wxMathFmt(wxMR(t,{nor:1},s),s);};
+    while((m=WX_MATH_RE.exec(v))){
+      const doc=ctx.mml.get('I'+m[1]);if(m[1]==null||!doc||ctx.mathPics.get('I'+m[1]))throw 0;
+      text(v.slice(last,m.index));out+=wxMathFmt(wxMmlToOmml(doc,s),s);hasMath=true;last=m.index+m[0].length;
+    }
+    text(v.slice(last));return out;
+  };
+  try{
+    const s=Object.assign(wxStyleFor(box,st),{box:false}),om=[...box.childNodes].map(n=>walk(n,s)).join('');
+    return hasMath?`<m:oMath>${wxMathFmt(om,{box:true})}</m:oMath>`:null;
+  }catch(e){if(e)throw e;return null;}
+}
 const WX_MATH_RE=/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
 
 function wxText(s,st,P,ctx){
@@ -126,7 +157,7 @@ function wxText(s,st,P,ctx){
     if(pic&&disp){wxFlush(P,ctx);P.out.push(wxP(wxMathPicRun(pic,st,P.width,ctx),{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
     else if(pic)P.runs+=wxMathPicRun(pic,st,P.width,ctx);
     else if(doc){
-      const om=wxMmlToOmml(doc,{color:st.color,sz:st.sz});
+      const om=wxMathFmt(wxMmlToOmml(doc,{color:st.color,sz:st.sz,b:st.b}),st);
       if(disp){wxFlush(P,ctx);P.out.push(wxP(`<m:oMathPara><m:oMath>${om}</m:oMath></m:oMathPara>`,{before:60,after:60,left:P.left,line:ctx.line,jc:'center'},ctx));P.first=false;}
       else P.runs+=`<m:oMath>${om}</m:oMath>`;
     }else plain(tex);

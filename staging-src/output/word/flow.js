@@ -20,6 +20,7 @@ function wxInline(node,st,P,ctx){
   if(tag==='span'&&!node.firstChild&&(c.contains('qz-u')||/(^|;)\s*(width|margin-left)\s*:/.test(node.getAttribute('style')||''))){wxInlineGap(node,st,P);return;}
   if(c.contains('sp-pt')){P.space=(P.space||0)+wxNum(wxStyleAttr(node,'height'))*WX_EM;return;}
   if(wxIsBlock(node)){wxFlush(P,ctx);P.out.push(...wxBlock(node,st,ctx,{left:P.left,width:P.width}));return;}
+  if(c.contains('fb')){const om=wxFrameMath(node,st,ctx);if(om){P.runs+=om;return;}}
   const s2=wxStyleFor(node,st);
   if(c.contains('qz-bl')){wxInlineBlank(node,s2,P,ctx);return;}
   if(c.contains('as-u')){const s3=Object.assign({},s2,{u:'single'});P.runs+=wxRun('  ',s3);[...node.childNodes].forEach(ch=>wxInline(ch,s3,P,ctx));P.runs+=wxRun('  ',s3);return;}
