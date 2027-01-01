@@ -33,10 +33,10 @@ async function examFileData(text,state){
   await lockAsk({title:'設定考卷密碼',note:'下次開啟這個考卷檔要輸入這個密碼。密碼忘了沒有辦法救回，請記好。',ok:'加密並存檔',twice:true,run:async pass=>{out=await examLockMake(text,pass);}});
   return out;
 }
-/** 存成考卷檔。有給 state 是存別份考卷（找回考卷清單裡的），不影響目前這份的檔名和存檔狀態。 */
-async function examSaveFile(text,state){
+/** 存成考卷檔。有給 state 是存別份考卷（找回考卷清單裡的，file 是那份的檔名），不影響目前這份的檔名和存檔狀態。 */
+async function examSaveFile(text,state,file){
   const doc=DOC,data=await examFileData(text,state);if(data===null)return;
-  const name=await saveFile(examJsonName(state),data);
+  const name=await saveFile(examJsonName(state,file),data);
   if(name&&!state)docSaved(name,doc);
 }
 /** 存檔視窗裡的「用密碼保護」勾選；考卷裡有加密題庫的題目時多一行提醒。 */
