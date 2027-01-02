@@ -111,14 +111,16 @@ function richOffAt(ta,x,y){
   else if(document.caretRangeFromPoint){const p=document.caretRangeFromPoint(x,y);if(p){n=p.startContainer;o=p.startOffset;}}
   return n&&rv.contains(n)?richOff(rv,n,o):null;
 }
-/** 從算式開始按住拖曳：照樣可以選取一段 */
-function chipDrag(ta,from,e0){
+/** 從算式開始按住拖曳：按住的那個算式整個選進來，往哪邊拖都一樣；拖出欄位時，用欄位裡最靠近的位置 */
+function chipDrag(ta,c,e0){
   let on=false;
   const mv=e=>{
     if(!(e.buttons&1)){up();return;}
     if(!on&&Math.hypot(e.clientX-e0.clientX,e.clientY-e0.clientY)<5)return;
-    const o=richOffAt(ta,e.clientX,e.clientY);if(o===null)return;
-    on=true;richSetSel(ta,from,o);
+    const b=ta._rtv.getBoundingClientRect(),into=(v,a,z)=>Math.max(a+3,Math.min(z-3,v));
+    const o=richOffAt(ta,into(e.clientX,b.left,b.right),into(e.clientY,b.top,b.bottom));if(o===null)return;
+    on=true;
+    if(o<=c.s&&(o<c.s||e.clientX<e0.clientX))richSetSel(ta,c.e,o);else richSetSel(ta,c.s,Math.max(o,c.e));
   };
   const up=()=>{document.removeEventListener('mousemove',mv,true);document.removeEventListener('mouseup',up,true);};
   document.addEventListener('mousemove',mv,true);document.addEventListener('mouseup',up,true);
@@ -135,8 +137,29 @@ function chipDown(ta,m,e){
   mcTouch({ta,s:c.s,e:c.e,at,raw:m.dataset.raw,el:m,open(){
     const w=ta.value[c.s+1]==='$'?2:1;ta.setSelectionRange(c.s+w,c.s+w);MathEditor.openFresh(ta);
   }},e);
-  chipDrag(ta,at,e);
+  chipDrag(ta,c,e);
 }
+
+/* ---- 選到的算式加上和文字相同的底色（瀏覽器不會替算式的圖上色） ---- */
+let selChips=new Set();
+/** 選取範圍裡的算式；範圍的頭尾落在算式裡面時，和 richOff 一樣當作在算式前面 */
+function chipsInSel(){
+  const s=getSelection(),el=document.activeElement;
+  if(!el||!el._rteTa||!s.rangeCount||s.isCollapsed)return [];
+  const r=s.getRangeAt(0).cloneRange(),inChip=n=>(n.nodeType===1?n:n.parentElement).closest('.rtm');
+  if(!el.contains(r.startContainer)||!el.contains(r.endContainer))return [];
+  const a=inChip(r.startContainer),b=inChip(r.endContainer);
+  if(b)r.setEndBefore(b);if(a)r.setStartBefore(a);
+  return [...el.querySelectorAll('.rtm')].filter(m=>{const p=m.parentNode,i=[...p.childNodes].indexOf(m);return r.comparePoint(p,i)===0&&r.comparePoint(p,i+1)===0;});
+}
+function chipSelMark(){
+  const el=document.activeElement;if(el&&el._rteTa&&el._rteTa._rich&&el._rteTa._rich.comp)return;
+  const now=new Set(chipsInSel());
+  selChips.forEach(m=>{if(!now.has(m))m.classList.remove('rtsel');});
+  now.forEach(m=>m.classList.add('rtsel'));
+  selChips=now;
+}
+document.addEventListener('selectionchange',chipSelMark);
 
 /** 沒在編輯時才顯示排版結果的欄位（解答、代號與原始碼模式）：點一下回到原始文字，游標在算式前面或後面 */
 function viewDown(ta,m,e,focusAt){
