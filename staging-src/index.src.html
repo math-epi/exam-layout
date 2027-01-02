@@ -341,6 +341,7 @@ html.dark .qc-r.qc-h{color:var(--tl)}
 .rte.empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}
 .rte .rtm{background:var(--b-eef3fb);padding:0 3px;-webkit-user-select:all;user-select:all}
 .rte .rtm.rtd{display:block;text-align:center}
+.rte::selection,.rte ::selection{background:rgba(40,110,235,.32)}.rte .rtm.rtsel,.rte .rtm.rtsel:hover,.rte .rtsel svg{background:color-mix(in srgb,rgb(40,110,235) 32%,var(--panel));outline:0;border-radius:0}.rte .rtm.rtsel:not(.rtd){padding-block:.3em}
 .rte .rtm{cursor:text}.mc-ring{position:fixed;z-index:9999;border:1px solid var(--l-8fb3ee);border-radius:5px;pointer-events:none}.rte.mc-ins,.rte.mc-ins .rtm{cursor:pointer}
 .mc-edit{position:fixed;z-index:10000;height:26px;min-height:0;padding:0 9px;border:0;border-radius:7px;background:#175CA8;color:#fff;font:600 13px/26px system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px rgba(12,32,60,.28)}.mc-edit:hover{background:#0F4A8C}.mc-gap[hidden]{display:none}.mc-edit[hidden],.mc-ring[hidden]{display:block;visibility:hidden}
 .mc-gap{position:fixed;z-index:10000;height:0;border-top:2px dashed #2F7DE1;pointer-events:none}.mc-gap span{position:absolute;right:0;top:-11px;padding:0 8px;border-radius:9px;background:#2F7DE1;color:#fff;font:600 12px/20px system-ui,sans-serif}
@@ -1349,7 +1350,7 @@ function hfEditor(C){
 const OFFLINE=true;
 
 // © math.epi
-const APP_VER='2.8.64';
+const APP_VER='2.8.65';
 
 // © math.epi
 const FEATURES={fxTech:false,mmCalc:false,aiSol:true,gdrive:true,cmdp:false,mathFig:true};
@@ -1358,7 +1359,7 @@ if(/\/staging(\/|$)/.test(location.pathname)&&/[?&]cmdp=1(&|$)/.test(location.se
 // 數學繪圖工具的網址；空的＝不出現「畫數學圖形」。測試站一律用工具的測試版。
 // 正式站固定用工具的 stable（網址不帶版號，工具一更新這裡就跟著換）；要關掉時把上面的 mathFig 改成 false。
 const MATHFIG_URL=/\/staging(\/|$)/.test(location.pathname)?'https://math-epi.github.io/math-figure/test/':FEATURES.mathFig?'https://math-epi.github.io/math-figure/stable/':'';
-const APP_BUILD='2027-01-02 07:05';
+const APP_BUILD='2027-01-02 08:03';
 
 // © math.epi
 (function(){const KEY='exam-focus',COL={blue:'2,132,199',orange:'217,119,6',green:'5,150,105',purple:'99,102,241'};const COLD={blue:'56,189,248',orange:'251,146,60',green:'52,211,153',purple:'129,140,248'};let st={c:'blue',i:1,off:false};
@@ -1372,6 +1373,11 @@ sl.addEventListener('input',()=>{st.i=Math.min(1.8,Math.max(.4,+sl.value||1));ap
 on.addEventListener('change',()=>{st.off=!on.checked;apply();save();sync();});sync();};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();})();
 const APP_LOG=[
+  {v:'2.8.65',items:[
+    '在欄位裡選取一段時，選到的數學式會和文字有一樣的底色；底色只在畫面上，不會印出來。',
+    '從數學式上開始拖曳，會把那個式子整個選進來，往左、往右都可以；拖到欄位外面也會繼續選。',
+    '按住 Shift 用方向鍵選取，經過數學式時不用多按一下。'
+  ]},
   {v:'2.8.64',items:[
     '新增文字顏色：選取文字、數學式，或兩者一起選，按工具列的「A」，就能從九種顏色裡挑一種，數學式的字型不變；預覽、PDF、Word 都印得出來。按「原色」就變回原本的顏色。',
     '底線、雙底線、波浪線、著重號在 PDF 會跟著文字的顏色（以前一律是黑色）。',
@@ -13391,12 +13397,12 @@ function richInit(ta){
     if(cut)document.execCommand('delete');
   };
   rv.addEventListener('copy',e=>cp(e,false));rv.addEventListener('cut',e=>cp(e,true));
-  const skipZw=dir=>{
-    const s=getSelection();if(!s||!s.isCollapsed||!s.anchorNode||s.anchorNode.nodeType!==3)return;
-    const n=s.anchorNode,o=s.anchorOffset;
+  const skipZw=(dir,shift)=>{   // shift：按住 Shift 選取時移動的是選取範圍的尾端
+    const s=getSelection(),ext=!!s&&!s.isCollapsed;if(!s||!s.focusNode||s.focusNode.nodeType!==3||(ext&&!shift))return;
+    const n=s.focusNode,o=s.focusOffset;
     let i=o;
     if(dir<0)while(i>0&&n.data[i-1]===ZW)i--;else while(n.data[i]===ZW)i++;
-    if(i!==o)s.collapse(n,i);
+    if(i!==o){if(shift)s.extend(n,i);else s.collapse(n,i);}
   };
   rv.addEventListener('keydown',e=>{
     if(e.isComposing||R.comp)return;
@@ -13405,8 +13411,9 @@ function richInit(ta){
       e.preventDefault();richSyncSel(ta);
       ta.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,ctrlKey:e.ctrlKey,metaKey:e.metaKey,shiftKey:e.shiftKey,bubbles:true,cancelable:true}));return;
     }
-    if(e.key==='Backspace'||e.key==='ArrowLeft')skipZw(-1);
-    else if(e.key==='Delete'||e.key==='ArrowRight')skipZw(1);
+    const sh=e.shiftKey&&/^Arrow/.test(e.key);
+    if(e.key==='Backspace'||e.key==='ArrowLeft')skipZw(-1,sh);
+    else if(e.key==='Delete'||e.key==='ArrowRight')skipZw(1,sh);
   });
 
   mathClickInit(ta);
